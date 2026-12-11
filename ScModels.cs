@@ -598,6 +598,42 @@ namespace SurvivorCommunity
         /// body, and is parked on ScEnclaveDeals.ParkedKey while they have none (ScEnclaveDeals.RekeyFavour). Saved as encp=.
         /// </summary>
         public int EncPersonId;
+
+        // ---- round FV2: the home visit (ScVisit) ----
+
+        /// <summary>
+        /// Round FV2: where the recruiting stands (ScVisit): Legacy - today's flow, no visit (a favor taken before this update,
+        /// D17; an enclave person's); Met - asked, not yet shown the home; Visiting - said yes to the visit (with you, waiting
+        /// where an escort ended, or looking around); Seen - has looked, the verdict is asked next; Refused - said no, a guest
+        /// until RefusedUntil; Guest - said yes, a guest until her favor is done and she joins. Saved as stage=.
+        /// </summary>
+        public VisitStage Stage = VisitStage.Legacy;
+        /// <summary>Round FV2: her tier, 1 to 3 (ScSkills.RecruitTier + 1), rolled with the prospect; 0 = not yet (a save from before FV2). tier=.</summary>
+        public int Tier;
+        /// <summary>Round FV2 (D9): desperate - she takes any morale; rolled once with the prospect (DesperateChance by tier). desperate=1.</summary>
+        public bool Desperate;
+        /// <summary>
+        /// Round FV2 (D38): her favor was asked by a player with no community yet (multiplayer's "Is there anything I can do for
+        /// you?"): she keeps her promise - she still comes to see the home, but her verdict is always yes. held=1.
+        /// </summary>
+        public bool Held;
+        /// <summary>Round FV2 (D13): a refused visit's deadline (world time): she leaves for good after it. refusedUntil=.</summary>
+        public ulong RefusedUntil;
+        /// <summary>Round FV2 (D26): where you met her (for the later rounds' favors around her old life). metpos=.</summary>
+        public Vector3i MetPos;
+        /// <summary>Round FV2: the text read held a stage= line (a save from before FV2 has none: ScRegistry converts it, D17). Not saved.</summary>
+        public bool StageRead;
+    }
+
+    /// <summary>Round FV2: a prospect's recruiting stage (Prospect.Stage; ScVisit). The numbers are the talk facts' too.</summary>
+    public enum VisitStage
+    {
+        Legacy = 0,
+        Met = 1,
+        Visiting = 2,
+        Seen = 3,
+        Refused = 4,
+        Guest = 5
     }
 
     public sealed class Community

@@ -807,10 +807,15 @@ namespace SurvivorCommunity
             }
             foreach (var p in ScRegistry.Prospects.Values)
             {
+                // AWAITING APPROVAL (round FV2): the visit part of this console reply (stage, tier, desperate, held, refused until) and the
+                // home visits line after the list (ScVisit.Line)
                 Output("[SC] prospect " + p.Id + " " + p.Name + " (" + p.Class + ") favour " + p.Favour
-                       + (p.Favour == FavourKind.Poi ? " " + p.PoiName + " at " + p.PoiPos : " " + p.ItemCount + " " + p.ItemCategory)
-                       + (p.Started ? " taken on" : " not taken on") + (p.Done ? " DONE" : ""));
+                       + (p.Favour == FavourKind.Poi ? " " + p.PoiName + " at " + p.PoiPos : p.Favour == FavourKind.Supplies ? " " + p.ItemCount + " " + p.ItemCategory : "")
+                       + (p.Started ? " taken on" : " not taken on") + (p.Done ? " DONE" : "")
+                       + " | visit " + ScVisit.StageWord(p.Stage) + (p.Tier > 0 ? " tier " + p.Tier : "") + (p.Desperate ? " desperate" : "") + (p.Held ? " held" : "")
+                       + (p.Stage == VisitStage.Refused && p.RefusedUntil > 0UL ? " until day " + GameUtils.WorldTimeToDays(p.RefusedUntil) : ""));
             }
+            if (ScRegistry.Prospects.Count > 0) Output("[SC] " + ScVisit.Line());      // round FV2
             if (ScRegistry.Members.Count == 0 && ScRegistry.Prospects.Count == 0) Output("[SC] no members or prospects");
         }
 

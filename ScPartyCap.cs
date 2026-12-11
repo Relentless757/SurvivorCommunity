@@ -83,6 +83,27 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round FV2 (D20): would 0-XNPCCore's party take this survivor as the player's escort (ScVisit)? A quiet read - nothing
+        /// logged or counted (the talk asks it for every row it shows). SC's own MaxFollowers never applies to an escort.
+        /// </summary>
+        public static bool Room(EntityAlive npc, EntityPlayer player)
+        {
+            if (!ScConfig.SharePartyCap || npc == null || player == null || !Available) return true;
+            try { return !Overflows(npc, player); }
+            catch (Exception e)
+            {
+                ScLog.Once("party-cap-room", e);
+                return true;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool Overflows(EntityAlive npc, EntityPlayer player)
+        {
+            return SdcsParty.WouldOverflow(player, npc);
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool Full(EntityAlive npc, EntityPlayer player, out string error)
         {

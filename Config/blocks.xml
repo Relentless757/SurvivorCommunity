@@ -695,6 +695,27 @@
 			     "secure the POI" favour may send you -->
 			<property name="SuppliesFavours" value="food:15|meds:5|ammo:60" />
 			<property name="PoiFavourRange" value="300" />
+			<!-- AWAITING APPROVAL (round FV2): the comments of the eight home-visit keys below -->
+			<!-- THE HOME VISIT (round FV2). Every survivor you ask first wants to see your home: she comes with you (she follows
+			     you like a hired companion, free, and counts toward 0-XNPCCore's party cap, not toward MaxFollowers), looks around
+			     inside your land claim, then judges your community's morale. VisitMoraleT1: a tier 1 survivor joins at this morale
+			     or more. VisitMoraleSkilled: a tier 2 or 3 survivor joins at this morale or more. -->
+			<property name="VisitMoraleT1" value="50" />
+			<property name="VisitMoraleSkilled" value="80" />
+			<!-- DesperateChance: the chance a survivor is desperate and accepts any morale, by tier (tier:chance, 0 to 1). Rolled
+			     once, when you first ask her. -->
+			<property name="DesperateChance" value="1:0.70|2:0.15|3:0.10" />
+			<!-- VisitLookSeconds: she has seen your home after this many seconds inside your land claim with you there.
+			     VisitRefusedDays: after a no she stays this many game days at your home; ask her again any time, and after that
+			     she leaves for good. MaxGuests: at most this many survivors visiting or waiting at your home at once (0: no
+			     cap). -->
+			<property name="VisitLookSeconds" value="20" />
+			<property name="VisitRefusedDays" value="2" />
+			<property name="MaxGuests" value="3" />
+			<!-- EscortLeashMeters, EscortLeashSeconds: a survivor coming with you stops and waits where she stands when she is
+			     farther than this from you for this many seconds in a row. -->
+			<property name="EscortLeashMeters" value="150" />
+			<property name="EscortLeashSeconds" value="60" />
 			<!-- Round fx1: a cleared POI stays clear when zombies or animals wander in (outposts, favors, sc poi). Its own
 			     sleepers, raiders and hostile survivors still count. false = anything hostile inside counts. -->
 			<property name="PoiClearIgnoresWanderers" value="true" />

@@ -209,6 +209,8 @@ namespace SurvivorCommunity
                     // round IN5 (review): the special kills of the last second paid before the registry's last save (its own try)
                     try { ScInfluenceKills.DrainAtShutdown(); } catch (Exception e) { ScLog.Once("in5-drain-shutdown", e); }
                     ScRunners.OnWorldShuttingDown();   // first: runners in the world go back to their snapshot before the world is saved
+                    // round FV2: a survivor coming with a player waits where she stands, and one walking off goes, before the save (its own try)
+                    try { ScVisit.OnWorldShuttingDown(); } catch (Exception e) { ScLog.Once("fv2-shutdown", e); }
                     ScEnclavePeople.OnWorldShuttingDown();   // enclave bodies recorded and taken out before the save (E2)
                     ScBands.OnWorldShuttingDown();           // band bodies the same, their walk re-planned from where they were (E13a)
                     ScGarrison.OnWorldShuttingDown();        // round op1 review (M1): no brief load of a parked body outlives the world

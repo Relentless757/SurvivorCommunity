@@ -707,5 +707,14 @@
   <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScRunCars.cs" />
   </ItemGroup>
+  <!-- round FV2 (2026-12-11): the home visit - she comes with you (the shared escort), looks around, judges your morale, and
+       waits at your home as a guest (ScVisit; the ops visit.start, visit.verdict, escort.start and escort.stop: ScActionsVisit),
+       its dialog operators (DialogOpsVisit) and its config keys (ScConfigVisit) -->
+  <ItemGroup>
+    <Compile Include="ScVisit.cs" />
+    <Compile Include="ScActionsVisit.cs" />
+    <Compile Include="DialogOpsVisit.cs" />
+    <Compile Include="ScConfigVisit.cs" />
+  </ItemGroup>
 
 </Project>

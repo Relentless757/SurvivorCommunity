@@ -47,7 +47,7 @@ namespace SurvivorCommunity
         /// <summary>favour.given refused: the items the client took go back.</summary>
         public const string HintRefund = "refund";
 
-        private static string Fmt(string key, params object[] args)
+        internal static string Fmt(string key, params object[] args)
         {
             return string.Format(Localization.Get(key), args);
         }
@@ -63,7 +63,7 @@ namespace SurvivorCommunity
         /// The NPC a talk's request names: loaded and alive, and - for a remote player - within ScTalkContext.TalkRange of them
         /// (the host's own player talks to it right now: no new test there). Null otherwise.
         /// </summary>
-        private static EntityAlive TalkNpc(EntityPlayer sender, int npcId)
+        internal static EntityAlive TalkNpc(EntityPlayer sender, int npcId)
         {
             World w = ScCommunity.World;
             // round MP2 (review members NIT 1): ScNpc.Loaded, as ScCommunity.FindNpc - a body still being built is not forced
@@ -84,7 +84,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Round MP2 (review members MINOR 5): a favour op's NPC is in talking reach of a remote sender (the host's own player: always).</summary>
-        private static bool FavourInReach(EntityPlayer sender, int npcId)
+        internal static bool FavourInReach(EntityPlayer sender, int npcId)
         {
             return sender is EntityPlayerLocal || TalkNpc(sender, npcId) != null;
         }
@@ -278,6 +278,8 @@ namespace SurvivorCommunity
             EntityAlive npc = TalkNpc(sender, args.Int(0, -1));
             if (npc == null) { reply.Fail(""); return; }                    // the old row: silent without a body
             Prospect p = ScRegistry.OwnProspect(npc.entityId);      // round MP6 (part relations): the sender's community's own favour
+            // round FV2: no join before her yes (a stale row of the old flow: her visit and verdict come first)
+            if (ScVisit.BeforeYes(p)) { reply.Fail(""); return; }
             // a client's journal verdict: its POI favour quest is past the clearing - what ScFavourDone's requirement marks on the
             // host when the row is evaluated (the host's own requirements did it already: nothing new for it)
             if (p != null && !p.Done && p.Favour == FavourKind.Poi && args.Int(1, 0) != 0 && !(sender is EntityPlayerLocal))
@@ -310,6 +312,8 @@ namespace SurvivorCommunity
             Prospect p = ScRegistry.OwnProspect(args.Int(0, -1));      // round MP6 (part relations): the sender's community's own
             int kind = args.Int(1, 0);
             if (p == null || (int)p.Favour != kind || (p.Favour == FavourKind.Supplies && p.Done)) { reply.Fail("scFavourGone"); return; }
+            // round FV2: a community's favor is asked after her yes (a player with no community yet keeps D38's held favor)
+            if (!ScRegistry.Current.Personal && ScVisit.BeforeYes(p)) { reply.Fail(""); return; }
             if (!FavourInReach(sender, args.Int(0, -1))) { reply.Fail(""); return; }       // round MP2 (review members MINOR 5)
             ScFavourStart.Mark(p);
             if (p.Favour == FavourKind.Poi)
@@ -326,6 +330,7 @@ namespace SurvivorCommunity
             int npcId = args.Int(0, -1);
             Prospect p = ScRegistry.OwnProspect(npcId);      // round MP6 (part relations): the sender's community's own
             if (p == null || p.Favour != FavourKind.Poi) { reply.Fail(""); return; }
+            if (!ScRegistry.Current.Personal && ScVisit.BeforeYes(p)) { reply.Fail(""); return; }      // round FV2: after her yes
             if (!ScEnclaveDeals.FavourMayCount(p)) { reply.Fail(""); return; }               // round er1 (re-check): an enclave favor below Allied
             if (!FavourInReach(sender, npcId)) { reply.Fail(""); return; }                  // round MP2 (review members MINOR 5)
             if (!p.Done)
@@ -359,6 +364,8 @@ namespace SurvivorCommunity
             // all the same - it is held done on their record, and she joins once they start a community (or the community they join
             // gets the done favor: ScMembership.Merge). Her join's own tests (home, roster) are asked then
             if (ScRegistry.Current.Personal) return null;
+            // round FV2: a community's favor is handed over after her yes (her visit and verdict come first)
+            if (ScVisit.BeforeYes(p)) { silent = true; return "scFavourGone"; }
             // never take the goods when the join that follows would be refused. Round MP2 (review members MINOR 3): a remote
             // sender's hand-over never adopts their claim as the home (EnsureHomeFor: a read for them, EnsureHome for the host's)
             if (!ScZone.EnsureHomeFor(sender)) return ScZone.NeedHomeKey();

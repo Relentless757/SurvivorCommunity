@@ -91,9 +91,10 @@ namespace SurvivorCommunity
         /// Can this NPC be asked to join? (Host, hireable human framework NPC - SCore's legacy class or 0-XNPCCore's V4
         /// survivors - not hired by somebody else, not a member, roster not full.) enclavePath: E3's recruit of one of an
         /// enclave's people (ScEnclaveDeals.RecruitBlocked), which has its own gates - the only caller that passes the
-        /// enclave refusal.
+        /// enclave refusal. Round FV2: ignoreRoster - the roster's room is not asked (the home visit's verdict rows: a full roster is
+        /// a verdict of its own, scVerdictNoRoom_text; the join asks it again).
         /// </summary>
-        public static bool CanRecruit(EntityAlive npc, EntityPlayer player, out string why, bool enclavePath = false)
+        public static bool CanRecruit(EntityAlive npc, EntityPlayer player, out string why, bool enclavePath = false, bool ignoreRoster = false)
         {
             why = null;
             if (npc != null && npc.Buffs != null && npc.Buffs.HasCustomVar(ScRadio.StandInCvar)) { why = "scNotHireable"; return false; }
@@ -115,7 +116,7 @@ namespace SurvivorCommunity
             // Someone else's hire may not - the community must not poach another player's companion.
             int hirer = HiredBy(npc);
             if (hirer > 0 && !IsThisPlayer(hirer, player)) { why = "scAlreadyHired"; return false; }
-            if (ScRegistry.Members.Count >= ScConfig.MaxMembers) { why = "scRosterFull"; return false; }
+            if (!ignoreRoster && ScRegistry.Members.Count >= ScConfig.MaxMembers) { why = "scRosterFull"; return false; }
             return true;
         }
 
@@ -251,6 +252,7 @@ namespace SurvivorCommunity
                 npc.Buffs.SetCustomVar("Persist", 1f);
                 ClearSynced(npc, "sc_favour");          // round MP2 (E9): clients get the 0
                 ClearSynced(npc, "sc_favourDone");
+                ScVisit.OnJoined(npc);                  // round FV2: no escort or guest marks on a member (stationing or following re-stamps her leader)
                 StampCvars(m, npc, player);
                 ScTraits.ApplyBuffs(m, npc);
                 ApplyAiPackage(npc);
@@ -1509,6 +1511,8 @@ namespace SurvivorCommunity
                 ScTraits.RemoveAllBuffs(npc);
                 ClearSynced(npc, "sc_favour");             // round MP2 (E9): clients get the 0
                 ClearSynced(npc, "sc_favourDone");
+                ClearSynced(npc, ScVisit.EscortCvar);      // round FV2: a home visit's escort and guest marks
+                ClearSynced(npc, ScVisit.GuestCvar);
                 if (npc.AIPackages != null) npc.AIPackages.Remove(ResidentPackage);
                 ScDoors.Enable(npc, false);                // a former member no longer opens the player's doors
                 npc.Buffs.RemoveCustomVar("Persist");
@@ -1547,6 +1551,8 @@ namespace SurvivorCommunity
                 // the hit hook never sees a killing blow). Nothing with one community
                 if (ScRelations.Several) ScRelations.OnMemberHit(npc, npc.entityThatKilledMe as EntityPlayer);
                 Prospect p = ScRegistry.GetProspect(npc.entityId);
+                // round FV2 (D22): a survivor coming with a player - the hire comes off that player, who is told
+                ScVisit.OnDied(npc, p);
                 if (p != null)
                 {
                     // their favour quest would otherwise linger in the journal: failed while clearing or gathering,

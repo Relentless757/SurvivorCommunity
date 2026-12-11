@@ -38,7 +38,12 @@ namespace SurvivorCommunity
             // current body): the favour operators below then work for them as for anyone. Round MP6 (part relations): the asking
             // player's community's own favour - another community courting them rolls its own (the user's decision 2)
             Prospect p = ScCommunity.IsHost ? ScRegistry.OwnProspect(npc.entityId) : ScRegistry.GetProspect(npc.entityId);
-            if (p != null) return p;
+            if (p != null)
+            {
+                // round FV2: an older save's prospect gets her tier now; a Met one asked by a player with no community yet, her held favor (D38)
+                if (ScCommunity.IsHost) ScVisit.Touch(p, npc, player);
+                return p;
+            }
             // round MP1: rolling one is the server's (a client's copy of the prospects is read-only; round MP2 sends it there)
             if (!ScCommunity.IsHost) return null;
             // never rolled here for one of an enclave's people (E2): a prospect from here pins the body (Persist,
@@ -51,10 +56,12 @@ namespace SurvivorCommunity
             p.Look = ScLooks.Get(npc);        // null unless they wear the player's body
             p.Loadout = ScLoadout.Current(npc);   // their two weapons (null unless they carry a pair), handed on when they join
             World w = ScCommunity.World;
-            Roll(p, npc.position, npc.rand ?? (w != null ? w.GetGameRandom() : null));
+            // round FV2: no favor yet - she asks to see your home first (ScVisit: her tier, desperation, where you met; a player with
+            // no community yet gets the old favor now, held: D38). The favor is rolled once she has seen the home
+            ScVisit.Begin(p, npc, player, npc.rand ?? (w != null ? w.GetGameRandom() : null));
             ScRegistry.Prospects[p.Id] = p;
             npc.Buffs.SetCustomVar("Persist", 1f);                       // a prospect must survive the chunk
-            ScCommunity.SetSynced(npc, "sc_favour", (int)p.Favour);      // round MP2 (E9): force-sent
+            ScCommunity.SetSynced(npc, "sc_favour", ScVisit.FavourMark(p));      // round MP2 (E9): force-sent; round FV2: above 0 with no favor yet
             npc.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
             // they wait here (SCore guard order: fights what comes, walks back) so the player can find them again - unless
             // they are the player's own hired companion (decision D9: they may join), who keeps whatever order the player
@@ -63,7 +70,8 @@ namespace SurvivorCommunity
             if (ScCommunity.HiredBy(npc) <= 0
                 && EntityUtilities.GetCurrentOrder(npc.entityId) != EntityUtilities.Orders.Guard && !npc.Buffs.HasBuff("buffOrderGuard")) npc.Buffs.AddBuff("buffOrderGuard");
             ScRegistry.SaveAtomic();
-            ScLog.Out(p.Name + " asks for a favour: " + Describe(p));
+            if (p.Favour != FavourKind.None) ScLog.Out(p.Name + " asks for a favour: " + Describe(p) + " (round FV2: held for a player with no community yet, tier " + p.Tier + ")");
+            else ScLog.Out(p.Name + " wants to see the home before joining (round FV2: tier " + p.Tier + (p.Desperate ? ", desperate" : "") + ", met at " + p.MetPos + ")");
             return p;
         }
 

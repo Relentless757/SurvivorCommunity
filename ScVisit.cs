@@ -1,0 +1,883 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+
+namespace SurvivorCommunity
+{
+    /// <summary>
+    /// Round FV2 (2026-12-11; research favors_v2 DESIGN.md sections 2.1-2.6 and 2.8): the first half of the new recruiting flow.
+    /// Every survivor first asks to see your home (Prospect.Stage):
+    ///   Met       "I could use someone like you in my community." - "Show me your place first." No favor is rolled yet (a
+    ///             player with no community yet gets the old favor at once and her promise is kept: Held, D38).
+    ///   Visiting  "Come with me. I'll show you.": she comes with you (the shared escort below), or waits where an escort ended,
+    ///             or looks around (met inside the claim already).
+    ///   Seen      VisitLookSeconds inside the home's claim with her leader there (or, with nobody leading her, a player of
+    ///             the community): she has looked (tooltip scVisitLooked). Today's favor is rolled now, near her (ScFavours.Roll),
+    ///             so the yes's "Go on." rows show at once on a client too. She stays her leader's hire until the verdict talk.
+    ///   the verdict "So, what do you think?" (visit.verdict; Verdict below: the user's rule) - yes: Guest, the favor asked in
+    ///             the same talk; no (morale, a skilled survivor's higher bar, a full roster): Refused.
+    ///   Refused   a guest at your home until RefusedUntil (VisitRefusedDays); "Things are better now. Take another look." asks
+    ///             again any number of times; then she leaves (scVisitLeft), walks out of sight and is gone.
+    ///   Guest     a guest at your home (sc_guest) until her favor is done and she joins (the old rows, Legacy's and Guest's).
+    ///   Legacy    the old flow, no visit: a favor taken before this update (D17), an enclave person's (D18).
+    ///
+    /// The escort (D19-D24): SC's enclave-hire shape (ScEnclaveDeals.Hire): leader and owner the player (force-sent), Persist,
+    /// and the synced sc_escort (her prospect id), which keeps Voice Control's contract and billing off (Patches_VoiceControl)
+    /// and 0-XNPCCore's relationship writes (Patches_Relationship). Not SC's MaxFollowers; 0-XNPCCore's party cap holds
+    /// (ScPartyCap.Room). It ends - she waits where she stands, a Guard order there - on "Wait here. I'll handle it myself.",
+    /// Voice Control's spoken dismiss, a leash (EscortLeashMeters for EscortLeashSeconds), her leader gone for 60 s (a
+    /// disconnect), a side door (her Leader cvar no longer names him) and the shutdown (stripped before the save; a crash's
+    /// leftover is cleaned on the first tick). The escorts are this session's only (host).
+    /// </summary>
+    public static class ScVisit
+    {
+        /// <summary>Synced on a survivor coming with a player: her prospect id (&gt; 0). Server writes, every machine reads.</summary>
+        public const string EscortCvar = "sc_escort";
+        /// <summary>Synced on a guest at your home (Refused or Guest): 1.</summary>
+        public const string GuestCvar = "sc_guest";
+        /// <summary>sc_favour on a prospect with no favor rolled yet (its readers test &gt; 0 only: CarriesOurMarks).</summary>
+        public const int FavourMarkVisit = 3;
+
+        /// <summary>The verdict's codes (the talk facts', the rows' values and visit.verdict's argument).</summary>
+        public const int VerdictNone = 0, VerdictYes = 1, VerdictYesSkilled = 2, VerdictYesDesperate = 3, VerdictNoLow = 4,
+                         VerdictNoSkilled = 5, VerdictNoRoom = 6;
+        private static readonly string[] VerdictWords = { "", "yes", "yesskilled", "yesdesperate", "nolow", "noskilled", "noroom" };
+
+        /// <summary>A disconnected leader's grace before the escort ends (D24).</summary>
+        private const float LeaderGoneSeconds = 60f;
+        /// <summary>A verdict a row showed is still the one applied this long after (the morale may move while a talk is open).</summary>
+        private const float VerdictShownSeconds = 120f;
+        /// <summary>A leaver's walk: a point this far out from home, steps re-aimed every LeaverResteer seconds.</summary>
+        private const float LeaverDistance = 120f, LeaverResteer = 8f, LeaverReached = 3f;
+
+        private sealed class Escort
+        {
+            public int Id;
+            public int Cid;
+            public int LeaderId;
+            public float FarSince = -1f;
+            public float GoneSince = -1f;
+        }
+
+        private sealed class Leaver
+        {
+            public int Id;
+            public ulong Born;
+            public string Name = "";
+            public Vector3 Away;
+            public Vector3 Next;
+            public float SteeredAt = -1f;
+        }
+
+        private struct Shown
+        {
+            public int Verdict;
+            public float At;
+        }
+
+        private static readonly Dictionary<int, Escort> escorts = new Dictionary<int, Escort>();
+        private static readonly Dictionary<int, float> lookSince = new Dictionary<int, float>();
+        private static readonly List<Leaver> leavers = new List<Leaver>();
+        private static readonly Dictionary<long, Shown> shown = new Dictionary<long, Shown>();
+        private static readonly List<Prospect> scratch = new List<Prospect>();
+        private static int converted, started, seen, accepted, refused, left, ended, cleaned;
+
+        /// <summary>Game start (ScConfig.Reset) and the world's end: this session's escorts, look clocks, leavers and shown verdicts go.</summary>
+        public static void Reset()
+        {
+            escorts.Clear();
+            lookSince.Clear();
+            leavers.Clear();
+            shown.Clear();
+            converted = started = seen = accepted = refused = left = ended = cleaned = 0;
+        }
+
+        // ------------------------------------------------------------------ the stage word (the registry text) ----
+
+        public static VisitStage StageOf(string word)
+        {
+            switch ((word ?? "").Trim().ToLowerInvariant())
+            {
+                case "met": return VisitStage.Met;
+                case "visiting": return VisitStage.Visiting;
+                case "seen": return VisitStage.Seen;
+                case "refused": return VisitStage.Refused;
+                case "guest": return VisitStage.Guest;
+                default: return VisitStage.Legacy;
+            }
+        }
+
+        public static string StageWord(VisitStage s)
+        {
+            switch (s)
+            {
+                case VisitStage.Met: return "met";
+                case VisitStage.Visiting: return "visiting";
+                case VisitStage.Seen: return "seen";
+                case VisitStage.Refused: return "refused";
+                case VisitStage.Guest: return "guest";
+                default: return "legacy";
+            }
+        }
+
+        /// <summary>A verdict code from a row's word (ScVerdict's value), or VerdictNone.</summary>
+        public static int VerdictOf(string word)
+        {
+            string w = (word ?? "").Trim().ToLowerInvariant();
+            for (int i = 1; i < VerdictWords.Length; i++) if (VerdictWords[i] == w) return i;
+            return VerdictNone;
+        }
+
+        public static string VerdictWord(int v) { return v > 0 && v < VerdictWords.Length ? VerdictWords[v] : "none"; }
+
+        public static bool IsYes(int v) { return v == VerdictYes || v == VerdictYesSkilled || v == VerdictYesDesperate; }
+
+        /// <summary>
+        /// D17, the registry's read of a prospect with no stage= line (a save from before FV2; the server always writes one, so a
+        /// client's copy never converts): a favor already taken on (or done, or an enclave person's) keeps the old flow, Legacy;
+        /// one not taken yet starts over with the visit, Met, its favor rolled again after the visit.
+        /// </summary>
+        public static void ConvertOld(Prospect p)
+        {
+            if (p == null) return;
+            p.StageRead = true;
+            if (p.Started || p.Done || p.EncPersonId > 0) { p.Stage = VisitStage.Legacy; return; }
+            p.Stage = VisitStage.Met;
+            p.Favour = FavourKind.None;
+            p.PoiPos = Vector3i.zero;
+            p.PoiName = "";
+            p.PoiWidth = p.PoiDepth = 0;
+            p.ItemCount = 0;
+            converted++;
+            ScLog.Out(p.Name + "'s favor was never taken on (a save from before the home visit) - she asks to see the home first now (round FV2, D17)");
+        }
+
+        /// <summary>Asked, but not yet a yes: the favor rows and the join stay closed (Met, Visiting, Seen, Refused).</summary>
+        public static bool BeforeYes(Prospect p)
+        {
+            return p != null && (p.Stage == VisitStage.Met || p.Stage == VisitStage.Visiting || p.Stage == VisitStage.Seen || p.Stage == VisitStage.Refused);
+        }
+
+        /// <summary>sc_favour's value for this prospect: her favor's kind, or FavourMarkVisit while none is rolled.</summary>
+        public static int FavourMark(Prospect p)
+        {
+            return p == null ? 0 : p.Favour != FavourKind.None ? (int)p.Favour : FavourMarkVisit;
+        }
+
+        // ------------------------------------------------------------------ the prospect's start (ScFavours.Ensure) ----
+
+        /// <summary>
+        /// ScFavours.Ensure, a new prospect (server): Met, her tier, desperation (DesperateChance, once) and where you met her; no
+        /// favor yet - except for a player with no community yet (multiplayer's own relations, D38), whose favor is rolled now
+        /// and held: she still comes to see the home later, and her verdict is always yes.
+        /// </summary>
+        internal static void Begin(Prospect p, EntityAlive npc, EntityPlayer player, GameRandom rnd)
+        {
+            p.Stage = VisitStage.Met;
+            p.StageRead = true;
+            RollPerson(p, npc, rnd);
+            if (ScTalkContext.NoCommunity(player))
+            {
+                ScFavours.Roll(p, npc.position, rnd);
+                p.Held = true;
+            }
+        }
+
+        /// <summary>
+        /// ScFavours.Ensure, a prospect already there (server): one converted from an older save gets her tier and desperation now;
+        /// a Met one asked by a player with no community yet gets the held favor (D38). Saves and re-marks when it changed.
+        /// </summary>
+        internal static void Touch(Prospect p, EntityAlive npc, EntityPlayer player)
+        {
+            if (p == null || npc == null || p.Stage == VisitStage.Legacy || !ScRegistry.Loaded) return;
+            bool changed = false;
+            GameRandom rnd = npc.rand ?? (ScCommunity.World != null ? ScCommunity.World.GetGameRandom() : null);
+            if (p.Tier <= 0)
+            {
+                RollPerson(p, npc, rnd);
+                changed = true;
+            }
+            if (p.Stage == VisitStage.Met && p.Favour == FavourKind.None && ScTalkContext.NoCommunity(player))
+            {
+                ScFavours.Roll(p, npc.position, rnd);
+                p.Held = true;
+                changed = true;
+                ScLog.Out(p.Name + " asks " + (player != null ? player.PlayerDisplayName : "a player") + " (no community yet) for a favour: " + ScFavours.Describe(p) + " - held: she still comes to see the home later and says yes (round FV2, D38)");
+            }
+            if (!changed) return;
+            ScCommunity.SetSynced(npc, "sc_favour", FavourMark(p));
+            ScRegistry.SaveAtomic();
+        }
+
+        private static void RollPerson(Prospect p, EntityAlive npc, GameRandom rnd)
+        {
+            p.Tier = Math.Max(1, Math.Min(3, ScSkills.RecruitTier(npc) + 1));
+            float chance = ScConfig.DesperateChance[p.Tier - 1];
+            p.Desperate = chance > 0f && (rnd != null ? rnd.RandomFloat : UnityEngine.Random.value) < chance;
+            if (p.MetPos == Vector3i.zero) p.MetPos = npc.GetBlockPosition();
+        }
+
+        // ------------------------------------------------------------------ the verdict (the user's rule) ----
+
+        /// <summary>
+        /// The verdict now (server; the community in scope): a full roster - no room; a held favor (D38) - the tier's yes; her
+        /// tier's bar met (T1 VisitMoraleT1, T2 and T3 VisitMoraleSkilled) - the tier's yes; desperate - yes all the same; a skilled
+        /// survivor below VisitMoraleT1 and anyone T1 below it - no (low); a skilled survivor between the bars - no (skilled).
+        /// </summary>
+        public static int Verdict(Prospect p)
+        {
+            if (p == null) return VerdictNone;
+            if (ScRegistry.Members.Count >= ScConfig.MaxMembers) return VerdictNoRoom;
+            bool skilled = p.Tier >= 2;
+            int yes = skilled ? VerdictYesSkilled : VerdictYes;
+            if (p.Held) return yes;
+            int morale = ScRegistry.Community.Morale;
+            if (morale >= (skilled ? ScConfig.VisitMoraleSkilled : ScConfig.VisitMoraleT1)) return yes;
+            if (p.Desperate) return VerdictYesDesperate;
+            if (!skilled || morale < ScConfig.VisitMoraleT1) return VerdictNoLow;
+            return VerdictNoSkilled;
+        }
+
+        private static long ShownKey(int npcId, int playerId) { return ((long)npcId << 32) ^ (uint)playerId; }
+
+        /// <summary>Server: the verdict a talk showed this player (a row's requirement, the talk facts) - visit.verdict applies it.</summary>
+        internal static void NoteShown(int npcId, EntityPlayer player, int verdict)
+        {
+            if (player == null || verdict == VerdictNone) return;
+            shown[ShownKey(npcId, player.entityId)] = new Shown { Verdict = verdict, At = Time.realtimeSinceStartup };
+        }
+
+        private static bool WasShown(int npcId, EntityPlayer player, int verdict)
+        {
+            Shown s;
+            return player != null && shown.TryGetValue(ShownKey(npcId, player.entityId), out s) && s.Verdict == verdict
+                   && Time.realtimeSinceStartup - s.At <= VerdictShownSeconds;
+        }
+
+        // ------------------------------------------------------------------ reads for the rows (any machine) ----
+
+        /// <summary>A survivor coming with a player (the synced sc_escort; 0 on a client once cleared).</summary>
+        public static bool IsEscortBody(EntityAlive e)
+        {
+            return e != null && e.Buffs != null && e.Buffs.GetCustomVar(EscortCvar) > 0f;
+        }
+
+        /// <summary>Who leads this escort (her Leader cvar), or 0.</summary>
+        public static int EscortLeader(EntityAlive npc)
+        {
+            return IsEscortBody(npc) ? Math.Max(0, (int)npc.Buffs.GetCustomVar("Leader")) : 0;
+        }
+
+        /// <summary>The home's claim holds her (server: the zone; a client: the talk facts).</summary>
+        public static bool InZone(EntityAlive npc)
+        {
+            if (npc == null) return false;
+            if (!ScCommunity.IsHost)
+            {
+                ScTalkFacts f = ScTalkContext.Facts(npc.entityId);
+                return f != null && f.VisitInZone;
+            }
+            return ScZone.HasHome && ScZone.Contains(npc.position);
+        }
+
+        /// <summary>
+        /// 0-XNPCCore's party has room for her with this player (D20; server: ScPartyCap.Room, a client: the talk facts). SC's own
+        /// MaxFollowers never counts an escort.
+        /// </summary>
+        public static bool PartyRoom(EntityAlive npc, EntityPlayer player)
+        {
+            if (npc == null || player == null) return false;
+            if (!ScCommunity.IsHost)
+            {
+                ScTalkFacts f = ScTalkContext.Facts(npc.entityId);
+                return f == null || f.EscortRoom;
+            }
+#if SC_V34
+            return ScPartyCap.Room(npc, player);
+#else
+            return true;
+#endif
+        }
+
+        /// <summary>The community in scope's guests and visitors now (Visiting, Seen, Refused, Guest), but not this one.</summary>
+        public static int GuestCount(int exceptId)
+        {
+            int n = 0;
+            foreach (Prospect p in ScRegistry.Prospects.Values)
+            {
+                if (p.Id == exceptId) continue;
+                if (p.Stage == VisitStage.Visiting || p.Stage == VisitStage.Seen || p.Stage == VisitStage.Refused || p.Stage == VisitStage.Guest) n++;
+            }
+            return n;
+        }
+
+        /// <summary>Room for one more visitor (D16; server: the count, a client: the talk facts). MaxGuests 0: no cap.</summary>
+        public static bool GuestRoom(EntityAlive npc)
+        {
+            if (npc == null) return false;
+            if (!ScCommunity.IsHost)
+            {
+                ScTalkFacts f = ScTalkContext.Facts(npc.entityId);
+                return f == null || f.GuestRoom;
+            }
+            return ScConfig.MaxGuests <= 0 || GuestCount(npc.entityId) < ScConfig.MaxGuests;
+        }
+
+        /// <summary>The guest cap's tooltip text (the grayed row's words).</summary>
+        public static string GuestCapText(EntityAlive npc)
+        {
+            int cap = ScConfig.MaxGuests;
+            if (npc != null && !ScCommunity.IsHost)
+            {
+                ScTalkFacts f = ScTalkContext.Facts(npc.entityId);
+                if (f != null && f.GuestCap > 0) cap = f.GuestCap;
+            }
+            return string.Format(Localization.Get("scGuestCap"), cap);
+        }
+
+        /// <summary>
+        /// The verdict a row shows (ScVerdict): the server's own now (noted, so visit.verdict applies what was shown), a client's
+        /// from the talk facts.
+        /// </summary>
+        public static int VerdictFor(EntityAlive npc, EntityPlayer player)
+        {
+            if (npc == null) return VerdictNone;
+            if (!ScCommunity.IsHost)
+            {
+                ScTalkFacts f = ScTalkContext.Facts(npc.entityId);
+                return f != null ? f.Verdict : VerdictNone;
+            }
+            Prospect p = ScRegistry.OwnProspect(npc.entityId);
+            if (p == null || (p.Stage != VisitStage.Seen && p.Stage != VisitStage.Refused)) return VerdictNone;
+            int v = Verdict(p);
+            NoteShown(npc.entityId, player, v);
+            return v;
+        }
+
+        /// <summary>The ask's tooltip (scVisitBar50 / 80 / Any; none for a held favor): what her verdict will need.</summary>
+        public static string BarTip(Prospect p)
+        {
+            if (p == null || p.Held || !BeforeYes(p)) return "";
+            if (p.Desperate) return Localization.Get("scVisitBarAny");
+            return p.Tier >= 2 ? string.Format(Localization.Get("scVisitBar80"), ScConfig.VisitMoraleSkilled)
+                               : string.Format(Localization.Get("scVisitBar50"), ScConfig.VisitMoraleT1);
+        }
+
+        /// <summary>
+        /// The talk card's short bar (D10; the {snapbond} label, a member's Bond there): before her verdict, not for a held favor -
+        /// "Morale 50+", "Morale 80+" or "Desperate". "" for anyone else. Any machine (a client: the facts, else its copy).
+        /// </summary>
+        public static string CardBar(EntityAlive npc)
+        {
+            if (npc == null) return "";
+            int stage, tier;
+            bool desperate, held;
+            ScTalkFacts f = ScCommunity.IsHost ? null : ScTalkContext.Facts(npc.entityId);
+            if (f != null && f.VisitStage != ScTalkFacts.NoStage)
+            {
+                stage = f.VisitStage;
+                tier = f.VisitTier;
+                desperate = f.VisitDesperate;
+                held = f.VisitHeld;
+            }
+            else
+            {
+                Prospect p = ScRegistry.GetProspect(npc.entityId);
+                if (p == null) return "";
+                stage = (int)p.Stage;
+                tier = p.Tier;
+                desperate = p.Desperate;
+                held = p.Held;
+            }
+            if (held || stage < (int)VisitStage.Met || stage > (int)VisitStage.Refused || tier <= 0) return "";
+            if (desperate) return Localization.Get("scSnapBarDesperate");
+            return string.Format(Localization.Get("scSnapBarMorale"), tier >= 2 ? ScConfig.VisitMoraleSkilled : ScConfig.VisitMoraleT1);
+        }
+
+        // ------------------------------------------------------------------ the talk facts (server) ----
+
+        /// <summary>ScTalkContext.Build: the visit's part of the facts for player p (the community in scope).</summary>
+        internal static void FillFacts(ScTalkFacts f, EntityPlayer player, EntityAlive npc, Prospect pr, bool visitOk)
+        {
+            f.VisitOk = visitOk;
+            f.GuestCap = ScConfig.MaxGuests;
+            if (pr == null) return;
+            f.VisitStage = (int)pr.Stage;
+            f.VisitTier = pr.Tier;
+            f.VisitDesperate = pr.Desperate;
+            f.VisitHeld = pr.Held;
+            f.VisitInZone = ScZone.HasHome && ScZone.Contains(npc.position);
+            f.EscortRoom = PartyRoom(npc, player);
+            f.GuestCount = GuestCount(npc.entityId);
+            f.GuestRoom = ScConfig.MaxGuests <= 0 || f.GuestCount < ScConfig.MaxGuests;
+            f.EscortBy = EscortLeader(npc);
+            if (pr.Stage == VisitStage.Seen || pr.Stage == VisitStage.Refused)
+            {
+                f.Verdict = Verdict(pr);
+                NoteShown(npc.entityId, player, f.Verdict);
+            }
+        }
+
+        // ------------------------------------------------------------------ the verbs (server; ScActionsVisit's ops) ----
+
+        /// <summary>
+        /// "Come with me. I'll show you." (visit.start): Met becomes Visiting - inside the claim already, she looks around at once;
+        /// else she comes with the player (the escort), or, with 0-XNPCCore's party full, waits where she stands (D20). null when
+        /// it went ahead (partyFull says which), else the refusal's key ("" silent).
+        /// </summary>
+        internal static string Start(Prospect p, EntityAlive npc, EntityPlayer player, out bool partyFull)
+        {
+            partyFull = false;
+            if (p == null || npc == null || player == null || npc.IsDead()) return "";
+            if (p.Stage != VisitStage.Met) return "";
+            if (!ScZone.HasHome) return ScZone.NeedHomeKey();
+            if (ScConfig.MaxGuests > 0 && GuestCount(p.Id) >= ScConfig.MaxGuests) return "";        // the row is grayed with its words
+            p.Stage = VisitStage.Visiting;
+            started++;
+            if (ScZone.Contains(npc.position))
+            {
+                ScLog.Out(p.Name + " is shown " + ScRegistry.Current.Label + "'s home by " + player.PlayerDisplayName + " - inside the claim already, she looks around (round FV2)");
+            }
+            else if (ScCommunity.HiredBy(npc) > 0)
+            {
+                // the player's own paid companion (D9: she may be asked): she follows him already, under her contract - no escort
+                ScLog.Out(p.Name + " comes along to see the home as " + player.PlayerDisplayName + "'s hired companion already (no escort; round FV2)");
+            }
+            else if (PartyRoom(npc, player))
+            {
+                Hire(p, npc, player);
+                ScLog.Out(p.Name + " comes with " + player.PlayerDisplayName + " to see the home (round FV2: tier " + p.Tier + (p.Desperate ? ", desperate" : "") + (p.Held ? ", held favor" : "") + ")");
+            }
+            else
+            {
+                partyFull = true;
+                Wait(npc);
+                ScLog.Out(p.Name + " would come with " + player.PlayerDisplayName + " to see the home, but 0-XNPCCore's party is full - she waits where she stands (round FV2)");
+            }
+            p.NpcPos = npc.GetBlockPosition();
+            ScRegistry.SaveAtomic();
+            return null;
+        }
+
+        /// <summary>"Change of plans - come with me." (escort.start): a visitor nobody leads, outside the claim, comes along again.</summary>
+        internal static string Resume(Prospect p, EntityAlive npc, EntityPlayer player, out bool partyFull)
+        {
+            partyFull = false;
+            if (p == null || npc == null || player == null || npc.IsDead()) return "";
+            if (p.Stage != VisitStage.Visiting || escorts.ContainsKey(p.Id) || IsEscortBody(npc)) return "";
+            if (ScCommunity.HiredBy(npc) > 0) return "scAlreadyHired";
+            if (!PartyRoom(npc, player)) { partyFull = true; return null; }
+            Hire(p, npc, player);
+            ScRegistry.SaveAtomic();
+            ScLog.Out(p.Name + " comes with " + player.PlayerDisplayName + " again (round FV2)");
+            return null;
+        }
+
+        /// <summary>"Wait here. I'll handle it myself." (escort.stop) and Voice Control's spoken dismiss: only her leader (D24).</summary>
+        internal static bool StopBy(Prospect p, EntityAlive npc, EntityPlayer player, string why)
+        {
+            if (p == null || npc == null || player == null) return false;
+            Escort e;
+            bool session = escorts.TryGetValue(p.Id, out e);
+            int leader = session ? e.LeaderId : EscortLeader(npc);
+            if (leader != player.entityId) return false;
+            Stop(p, npc, player, why, null);
+            ScRegistry.SaveAtomic();
+            return true;
+        }
+
+        /// <summary>
+        /// "So, what do you think?" / "Take another look." (visit.verdict): the verdict the row showed, when it is the one now or
+        /// was shown to this player within VerdictShownSeconds; else false (silent - the facts follow). Yes: the escort ends where
+        /// she stands, she is a guest, her favor (rolled when she had seen the home; here if not yet) is asked in the same talk.
+        /// No: Refused, a guest until RefusedUntil (set once, at the first no).
+        /// </summary>
+        internal static bool Judge(Prospect p, EntityAlive npc, EntityPlayer player, int verdictShown)
+        {
+            if (p == null || npc == null || player == null || npc.IsDead()) return false;
+            if (p.Stage != VisitStage.Seen && p.Stage != VisitStage.Refused) return false;
+            int now = Verdict(p);
+            if (verdictShown != now && !WasShown(npc.entityId, player, verdictShown)) return false;
+            int v = verdictShown;
+            int morale = ScRegistry.Community.Morale;
+            Escort e;
+            if (escorts.TryGetValue(p.Id, out e) || IsEscortBody(npc))
+            {
+                int leaderId = e != null ? e.LeaderId : EscortLeader(npc);
+                EntityPlayer leader = ScCommunity.World != null ? ScCommunity.World.GetEntity(leaderId) as EntityPlayer : null;
+                Stop(p, npc, leader, "her verdict", null);
+            }
+            else if (ScCommunity.HiredBy(npc) <= 0) Wait(npc);          // a paid companion keeps her contract's orders (D9)
+            ScCommunity.SetSynced(npc, GuestCvar, 1f);
+            if (IsYes(v))
+            {
+                p.Stage = VisitStage.Guest;
+                p.RefusedUntil = 0UL;
+                if (p.Favour == FavourKind.None) RollFavour(p, npc);
+                accepted++;
+                ScLog.Out(p.Name + " says yes to " + ScRegistry.Current.Label + " (" + VerdictWord(v) + ": morale " + morale + ", tier " + p.Tier + (p.Desperate ? ", desperate" : "")
+                          + (p.Held ? ", held favor" : "") + ") - a guest at your home until her favor is done: " + ScFavours.Describe(p) + " (round FV2)");
+            }
+            else
+            {
+                bool first = p.Stage != VisitStage.Refused || p.RefusedUntil == 0UL;
+                p.Stage = VisitStage.Refused;
+                World w = ScCommunity.World;
+                if (first && w != null) p.RefusedUntil = w.worldTime + (ulong)Math.Max(1, ScConfig.VisitRefusedDays) * 24000UL;
+                refused++;
+                ScLog.Out(p.Name + " says no to " + ScRegistry.Current.Label + " (" + VerdictWord(v) + ": morale " + morale + ", tier " + p.Tier + ", roster " + ScRegistry.Members.Count + "/" + ScConfig.MaxMembers
+                          + ") - a guest until day " + (p.RefusedUntil > 0 ? GameUtils.WorldTimeToDays(p.RefusedUntil).ToString(CultureInfo.InvariantCulture) : "?") + ", then she leaves (round FV2)");
+            }
+            ScCommunity.SetSynced(npc, "sc_favour", FavourMark(p));
+            p.NpcPos = npc.GetBlockPosition();
+            ScRegistry.SaveAtomic();
+            return true;
+        }
+
+        /// <summary>Today's favor (the existing roll: a building near her or supplies), when she has seen the home or says yes.</summary>
+        private static void RollFavour(Prospect p, EntityAlive npc)
+        {
+            World w = ScCommunity.World;
+            ScFavours.Roll(p, npc.position, npc.rand ?? (w != null ? w.GetGameRandom() : null));
+        }
+
+        // ------------------------------------------------------------------ the escort ----
+
+        /// <summary>The hire shape (ScEnclaveDeals.Hire's, with sc_escort for sc_enlisted): she follows this player.</summary>
+        private static void Hire(Prospect p, EntityAlive npc, EntityPlayer player)
+        {
+            ScCommunity.DropPath(npc);
+            if (npc.Buffs.HasBuff("buffOrderGuard")) npc.Buffs.RemoveBuff("buffOrderGuard");      // the prospect's wait order is lifted
+            ScCommunity.SetSynced(npc, EscortCvar, p.Id);       // first: the billing guards read it the moment she has a leader
+            ScNpc.SetLeaderAndOwner(npc.entityId, player.entityId);
+            if (npc.Buffs.HasCustomVar("Leader")) npc.Buffs.SetCustomVar("Leader", npc.Buffs.GetCustomVar("Leader"), true, CVarOperation.set, true);
+            if (npc.Buffs.HasCustomVar("Owner")) npc.Buffs.SetCustomVar("Owner", npc.Buffs.GetCustomVar("Owner"), true, CVarOperation.set, true);
+            npc.Buffs.SetCustomVar("Persist", 1f);
+            escorts[p.Id] = new Escort { Id = p.Id, Cid = ScRegistry.CurrentId, LeaderId = player.entityId };
+        }
+
+        /// <summary>
+        /// The escort ends: the hire undone (on the body when there is one: ScCommunity.Detach, sc_escort, the Driver role, the
+        /// prospect's pin back - StaticSpawner, Persist - and the Guard order where she stands; else the player's side alone, the
+        /// body cleaned when it loads), the player told (tellKey, {0} her name) when there is one. The caller saves.
+        /// </summary>
+        private static void Stop(Prospect p, EntityAlive npc, EntityPlayer pl, string why, string tellKey)
+        {
+            int id = p != null ? p.Id : npc != null ? npc.entityId : -1;
+            escorts.Remove(id);
+            ended++;
+            if (npc != null)
+            {
+                Unhire(npc, pl, why);
+                if (!npc.IsDead())
+                {
+                    Wait(npc);
+                    if (p != null) p.NpcPos = npc.GetBlockPosition();
+                }
+            }
+            else if (id >= 0 && pl != null)
+            {
+                // the body is not loaded: the player's side of the hire alone (its own Leader and sc_escort are cleaned when it loads)
+                SphereCache.LeaderCache.Remove(id);
+                CompanionGroup g = pl.Companions;
+                if (g != null)
+                    for (int i = g.Count - 1; i >= 0; i--)
+                    {
+                        EntityAlive c = g[i];
+                        if ((object)c != null && c.entityId == id) g.Remove(c);
+                    }
+                pl.Buffs.RemoveCustomVar("hired_" + id);
+                EntityUtilities.CheckForDanglingHires(pl.entityId);
+            }
+            string name = p != null ? p.Name : npc != null ? ScCommunity.DisplayName(npc) : "?";
+            if (tellKey != null && pl != null) ScCommunity.TellKey(pl, tellKey, "", name);
+            ScLog.Out(name + " no longer comes with " + (pl != null ? pl.PlayerDisplayName : "her leader") + " (" + why + ")" + (npc != null && !npc.IsDead() ? " - she waits at " + npc.GetBlockPosition() : "") + " (round FV2)");
+        }
+
+        private static void Unhire(EntityAlive npc, EntityPlayer pl, string why)
+        {
+            ScCommunity.Detach(npc, pl);
+            ScCommunity.ClearSynced(npc, EscortCvar);
+#if SC_V34
+            ScDrivers.ClearRole(npc, why);
+#endif
+            if (!npc.IsDead())
+            {
+                npc.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);       // the prospect's pin (Ensure's) - never the enclave's Dynamic
+                npc.Buffs.SetCustomVar("Persist", 1f);
+            }
+        }
+
+        /// <summary>She waits where she stands (the Guard order there, facing on): the prospect's own wait, a guest's spot (D14).</summary>
+        private static void Wait(EntityAlive npc)
+        {
+            Vector3 at = npc.position;
+            Vector3 look = at + Quaternion.Euler(0f, npc.rotation.y, 0f) * Vector3.forward * 4f;
+            ScEnclavePeople.GuardAt(npc, at, look);
+        }
+
+        // ------------------------------------------------------------------ the tick (server, each community's pass) ----
+
+        /// <summary>ScTicker.TickCommunity, every second, in the community's scope: escorts, the look around, refusals, leavers.</summary>
+        public static void Tick(World w)
+        {
+            try
+            {
+                if (w == null || !ScRegistry.Loaded || !ScCommunity.IsHost) return;
+                int cid = ScRegistry.CurrentId;
+                float now = Time.realtimeSinceStartup;
+                scratch.Clear();
+                foreach (Prospect p in ScRegistry.Prospects.Values) if (p.Stage != VisitStage.Legacy && p.EncPersonId <= 0) scratch.Add(p);
+                for (int i = 0; i < scratch.Count; i++)
+                {
+                    Prospect p = scratch[i];
+                    EntityAlive npc = ScNpc.As(ScNpc.Loaded(w, p.Id));
+                    Escort e;
+                    // the escorts are keyed by her body: another community courting her (MP6) leaves this one's alone
+                    if (escorts.TryGetValue(p.Id, out e)) { if (e.Cid == cid) TickEscort(w, p, npc, e, now); }
+                    else if (npc != null && !npc.IsDead() && IsEscortBody(npc)) Clean(w, p, npc);
+                    if (npc == null || npc.IsDead()) continue;
+                    if (p.Stage == VisitStage.Visiting) TickLook(p, npc, cid, now);
+                    else if (p.Stage == VisitStage.Refused && p.RefusedUntil > 0UL && w.worldTime >= p.RefusedUntil) Leave(w, p, npc);
+                }
+                scratch.Clear();
+                if (leavers.Count > 0) TickLeavers(w, now);
+            }
+            catch (Exception ex)
+            {
+                ScLog.Once("fv2-tick", ex);
+            }
+        }
+
+        private static void TickEscort(World w, Prospect p, EntityAlive npc, Escort e, float now)
+        {
+            EntityPlayer pl = w.GetEntity(e.LeaderId) as EntityPlayer;
+            if (pl == null)
+            {
+                // her leader gone from the world (a disconnect): 60 s grace - a reconnect keeps his entity id (D24). The host's own
+                // player leaves the world only at the shutdown (OnWorldShuttingDown); his death and a respawn far away are the leash's
+                if (e.GoneSince < 0f) e.GoneSince = now;
+                if (now - e.GoneSince < LeaderGoneSeconds) return;
+                Stop(p, npc, null, "the player who led her left the game " + LeaderGoneSeconds + " s ago", null);
+                ScRegistry.SaveAtomic();
+                return;
+            }
+            e.GoneSince = -1f;
+            if (npc != null && npc.IsDead()) return;          // OnDied ends it
+            if (npc != null && (int)npc.Buffs.GetCustomVar("Leader") != e.LeaderId)
+            {
+                Stop(p, npc, pl, "the follow was dropped through a side door (no Leader)", null);
+                ScRegistry.SaveAtomic();
+                return;
+            }
+            bool far = npc == null || pl.IsDead() || ScRunners.XZ(npc.position, pl.position) > ScConfig.EscortLeashMeters;
+            if (!far) { e.FarSince = -1f; return; }
+            if (e.FarSince < 0f) { e.FarSince = now; return; }
+            if (now - e.FarSince < ScConfig.EscortLeashSeconds) return;
+            Stop(p, npc, pl, npc == null ? "her body was not loaded for " + ScConfig.EscortLeashSeconds + " s" : "more than " + ScConfig.EscortLeashMeters + " m from her leader for " + ScConfig.EscortLeashSeconds + " s", "scEscortLost");
+            ScRegistry.SaveAtomic();
+        }
+
+        /// <summary>A body still marked as coming with a player but with no escort this session (a crash, or ended while unloaded): cleaned.</summary>
+        private static void Clean(World w, Prospect p, EntityAlive npc)
+        {
+            int leader = (int)npc.Buffs.GetCustomVar("Leader");
+            EntityPlayer pl = leader > 0 ? w.GetEntity(leader) as EntityPlayer : null;
+            Unhire(npc, pl, "a leftover escort");
+            Wait(npc);
+            p.NpcPos = npc.GetBlockPosition();
+            cleaned++;
+            ScRegistry.SaveAtomic();
+            ScLog.Out(p.Name + " still carried a home visit's escort with no escort this session (a crash, or it ended while she was not loaded) - cleaned, she waits at " + p.NpcPos + " (round FV2)");
+        }
+
+        /// <summary>
+        /// D8: inside the home's claim for VisitLookSeconds with her leader there - or, with nobody leading her, a player of the
+        /// community - she has seen the home: Seen, today's favor rolled, the player told. She stays a hire until the verdict.
+        /// </summary>
+        private static void TickLook(Prospect p, EntityAlive npc, int cid, float now)
+        {
+            if (!ScZone.HasHome || !ScZone.Contains(npc.position)) { lookSince.Remove(p.Id); return; }
+            EntityPlayer witness = null;
+            int leader = EscortLeader(npc);
+            if (leader > 0)
+            {
+                EntityPlayer pl = ScCommunity.World.GetEntity(leader) as EntityPlayer;
+                if (pl != null && !pl.IsDead() && ScZone.Contains(pl.position)) witness = pl;
+            }
+            else
+            {
+                List<EntityPlayer> mine = ScPlayers.Community(cid);
+                for (int i = 0; i < mine.Count && witness == null; i++)
+                    if (mine[i] != null && !mine[i].IsDead() && ScZone.Contains(mine[i].position)) witness = mine[i];
+            }
+            if (witness == null) { lookSince.Remove(p.Id); return; }
+            float t;
+            if (!lookSince.TryGetValue(p.Id, out t)) { lookSince[p.Id] = now; return; }
+            if (now - t < ScConfig.VisitLookSeconds) return;
+            lookSince.Remove(p.Id);
+            p.Stage = VisitStage.Seen;
+            if (p.Favour == FavourKind.None) RollFavour(p, npc);
+            ScCommunity.SetSynced(npc, "sc_favour", FavourMark(p));
+            seen++;
+            ScRegistry.SaveAtomic();
+            ScCommunity.TellKey(witness, "scVisitLooked", "", p.Name);
+            ScLog.Out(p.Name + " has had a look around " + ScRegistry.Current.Label + "'s home (" + ScConfig.VisitLookSeconds + " s with " + witness.PlayerDisplayName + ") - her verdict is next; today's favor: " + ScFavours.Describe(p) + " (round FV2)");
+        }
+
+        /// <summary>
+        /// D13: a refused survivor's days are over - she tells the community, leaves its records and walks out of sight (a leaver),
+        /// then goes. Another community still courting her keeps her body (its own prospect pins it).
+        /// </summary>
+        private static void Leave(World w, Prospect p, EntityAlive npc)
+        {
+            Escort e;
+            if (escorts.TryGetValue(p.Id, out e) && e.Cid == ScRegistry.CurrentId)
+            {
+                Stop(p, npc, w.GetEntity(e.LeaderId) as EntityPlayer, "she leaves", null);
+            }
+            ScRegistry.Prospects.Remove(p.Id);
+            lookSince.Remove(p.Id);
+            if (ScCommunity.LocalPlayer != null) ScQuests.CloseFavour(ScCommunity.LocalPlayer, p.Id, false);
+            ScTalkContext.CloseFavourForOthers(p.Id, false, ScCommunity.LocalPlayer);
+            left++;
+            ScPlayers.TellCommunityKey("scVisitLeft", "", p.Name);
+            if (ScRegistry.GetProspect(npc.entityId) != null)
+            {
+                ScRegistry.SaveAtomic();
+                ScLog.Out(p.Name + " decided " + ScRegistry.Current.Label + " isn't for her and is no longer its prospect - another community still courts her, so her body stays (round FV2)");
+                return;
+            }
+            ScCommunity.ClearSynced(npc, "sc_favour");
+            ScCommunity.ClearSynced(npc, "sc_favourDone");
+            ScCommunity.ClearSynced(npc, GuestCvar);
+            npc.Buffs.RemoveCustomVar("Persist");
+            npc.SetSpawnerSource(EnumSpawnerSource.Dynamic);
+            Vector3 away = AwayPoint(npc.position);
+            leavers.Add(new Leaver { Id = npc.entityId, Born = npc.WorldTimeBorn, Name = p.Name ?? "", Away = away, Next = npc.position });
+            ScRegistry.SaveAtomic();
+            ScLog.Out(p.Name + " decided " + ScRegistry.Current.Label + " isn't for her and leaves - she walks off and goes once nobody sees her (round FV2)");
+        }
+
+        /// <summary>A point LeaverDistance out from the home's claim block, through her (straight out of the claim).</summary>
+        private static Vector3 AwayPoint(Vector3 from)
+        {
+            Vector3 home = from;
+            if (ScZone.HasHome)
+            {
+                Vector3i h = ScZone.Home;
+                home = new Vector3(h.x + 0.5f, h.y, h.z + 0.5f);
+            }
+            Vector3 d = from - home;
+            d.y = 0f;
+            if (d.sqrMagnitude < 1f) d = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f) * Vector3.forward;
+            return from + d.normalized * LeaverDistance;
+        }
+
+        /// <summary>Each leaver: gone with her body (an unload, a death), out of the world once nobody sees her, else on her way.</summary>
+        private static void TickLeavers(World w, float now)
+        {
+            for (int i = leavers.Count - 1; i >= 0; i--)
+            {
+                Leaver l = leavers[i];
+                EntityAlive npc = ScNpc.As(ScNpc.Loaded(w, l.Id));
+                if (npc == null || npc.WorldTimeBorn != l.Born || npc.IsDead()) { leavers.RemoveAt(i); continue; }
+                if (!ScEnclavePeople.SeenByAny(w, npc.position))
+                {
+                    leavers.RemoveAt(i);
+                    ScEnclavePeople.RemoveStray(npc);
+                    ScLog.Verbose(l.Name + " is out of sight - the body goes (round FV2)");
+                    continue;
+                }
+                Vector3 pos = npc.position;
+                if (l.SteeredAt >= 0f && now - l.SteeredAt < LeaverResteer && ScRunners.XZ(pos, l.Next) > LeaverReached) continue;
+                if (l.SteeredAt < 0f) ScCommunity.DropPath(npc);
+                l.SteeredAt = now;
+                Vector3 next;
+                if (!ScEnclaveDeals.StepToward(w, pos, l.Away, out next)) continue;
+                l.Next = next;
+                Vector3 d = next - pos;
+                d.y = 0f;
+                ScEnclavePeople.GuardAt(npc, next, d.sqrMagnitude > 0.01f ? next + d.normalized * 4f : next + Vector3.forward);
+            }
+        }
+
+        // ------------------------------------------------------------------ the other paths ----
+
+        /// <summary>ScCommunity.Admit: she is a member now - no escort or guest marks (her stationing or following re-stamps her leader).</summary>
+        public static void OnJoined(EntityAlive npc)
+        {
+            if (npc == null) return;
+            escorts.Remove(npc.entityId);
+            lookSince.Remove(npc.entityId);
+            ScCommunity.ClearSynced(npc, EscortCvar);
+            ScCommunity.ClearSynced(npc, GuestCvar);
+        }
+
+        /// <summary>
+        /// ScCommunity.OnMemberDied, before her prospect is removed (D22: a real death, after 0-XNPCCore's downed state): an escort's
+        /// hire comes off her leader, who is told (scEscortDied). The prospect's quest and record go in OnMemberDied.
+        /// </summary>
+        public static void OnDied(EntityAlive npc, Prospect p)
+        {
+            if (npc == null || !ScCommunity.IsHost) return;
+            lookSince.Remove(npc.entityId);
+            Escort e;
+            bool session = escorts.TryGetValue(npc.entityId, out e);
+            if (!session && !IsEscortBody(npc)) return;
+            World w = ScCommunity.World;
+            int leader = session ? e.LeaderId : EscortLeader(npc);
+            EntityPlayer pl = leader > 0 && w != null ? w.GetEntity(leader) as EntityPlayer : null;
+            escorts.Remove(npc.entityId);
+            ended++;
+            ScCommunity.Detach(npc, pl);
+            ScCommunity.ClearSynced(npc, EscortCvar);
+            string name = p != null ? p.Name : ScCommunity.DisplayName(npc);
+            if (pl != null) ScCommunity.TellKey(pl, "scEscortDied", "", name);
+            ScLog.Out(name + " died while she came with " + (pl != null ? pl.PlayerDisplayName : "her leader") + " to see the home (round FV2)");
+        }
+
+        /// <summary>
+        /// ModApi's WorldShuttingDown, before the save: every escort ends - she waits where she stands, as after "Wait here" (D23) -
+        /// and every leaver goes. Then this session's state is dropped.
+        /// </summary>
+        public static void OnWorldShuttingDown()
+        {
+            World w = ScCommunity.World;
+            if (w != null && ScCommunity.IsHost && ScRegistry.Loaded)
+            {
+                bool any = escorts.Count > 0;
+                foreach (Escort e in new List<Escort>(escorts.Values))
+                {
+                    try
+                    {
+                        using (ScRegistry.Use(e.Cid))
+                        {
+                            Prospect p = ScRegistry.OwnProspect(e.Id);
+                            EntityAlive npc = ScNpc.As(ScNpc.Loaded(w, e.Id));
+                            Stop(p, npc, w.GetEntity(e.LeaderId) as EntityPlayer, "the world is saved and shut down", null);
+                        }
+                    }
+                    catch (Exception ex) { ScLog.Once("fv2-shutdown-escort", ex); }
+                }
+                foreach (Leaver l in leavers)
+                {
+                    EntityAlive npc = ScNpc.As(ScNpc.Loaded(w, l.Id));
+                    if (npc != null && !npc.IsDead() && npc.WorldTimeBorn == l.Born) ScEnclavePeople.RemoveStray(npc);
+                }
+                if (any) ScRegistry.SaveAtomic();          // where each waits now (ScRegistry.FlushAndReset writes it last)
+            }
+            Reset();
+        }
+
+        /// <summary>The console's prospect list ends with this line: this session's visits.</summary>
+        // AWAITING APPROVAL (round FV2): this console reply's words
+        public static string Line()
+        {
+            return "home visits (round FV2): escorts now " + escorts.Count + ", looking " + lookSince.Count + ", leaving " + leavers.Count
+                   + "; this session: started " + started + ", seen " + seen + ", yes " + accepted + ", no " + refused + ", left " + left
+                   + ", escorts ended " + ended + ", leftovers cleaned " + cleaned + ", old prospects converted " + converted;
+        }
+    }
+}

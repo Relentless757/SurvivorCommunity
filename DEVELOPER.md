@@ -10165,6 +10165,109 @@ approved the eight wording passages, five changed again below):
   land-claim and map-marker icons, so a large `MaxMembers` at home can crowd those out whenever they were placed, and
   nav objects registered after the residents too (a quest marker, a backpack). `Map` keeps them off the compass.
 
+## The home visit: escort, look, verdict, guests (round FV2)
+
+Round FV2 (2026-12-11; the favors design study, sections 2.1-2.6 and 2.8, decisions D7-D24, D38, D39; the user's rule:
+every survivor first asks to see your home, T1 joins at morale 50 or more, T2/T3 at 80 or more, a desperate one at any).
+No new Harmony target (310: only existing prefixes changed), no new reflection. **Protocol 28** (ScNet's history line):
+`NetPackageScTalkContext` version 4 (the facts' visit block, read only from version 4) and four new ops. **Save change:**
+six new prospect keys, always written; an older build skips them (it would show the old favor flow for a prospect with no
+favor - a prospect saved by FV2 and loaded by an older build is not supported, as with every round's new keys).
+
+New files: `ScVisit.cs` (the stages, the verdict, the escort, the tick), `ScActionsVisit.cs` (the ops), `DialogOpsVisit.cs`
+(the rows' operators), `ScConfigVisit.cs` (eight keys). Changed: `ScModels.cs` (`Prospect.Stage`, `Tier`, `Desperate`,
+`Held`, `RefusedUntil`, `MetPos`, the unsaved `StageRead`; `enum VisitStage`), `ScRegistry.cs` (`ParseProspect`,
+`WriteProspect`, the D17 conversion in `ParseText`), `DialogOps.cs` (`ScFavours.Ensure`: `ScVisit.Begin` for a new
+prospect, `Touch` for one there), `ScTalkContext.cs` (the facts' fields, `Build`, `View`, the debug line),
+`NetPackageScTalkContext.cs`, `ScNet.cs`, `ScActionsMembers.cs` (three helpers internal; the gates), `ScCommunity.cs`
+(`CanRecruit`'s `ignoreRoster`; `Admit`, `CleanupStale` and `OnMemberDied` hooks), `ScPartyCap.cs` (`Room`),
+`ScTicker.cs` (`ScVisit.Tick` in `TickCommunity`; `TrackProspects` skips an escort), `ModApi.cs` (the shutdown hook),
+`Patches_VoiceControl.cs` (`NeverBilled`; the dismiss branch), `Patches_Relationship.cs` (`Ours`), `XUiC_ScSnapshot.cs`
+(`Covers`, the bar), `ConsoleCmdSc.cs` (`sc members`), `ScConfig.cs` (the hooks), `Config/dialogs.xml`,
+`Config/Localization.csv`, `Config/blocks.xml`.
+
+- **Stages** (`Prospect.Stage`, `stage=` in the registry): `Legacy` (the old flow: a favor taken on, done, or an enclave
+  person's - E3's `EnsureFavour` makes a `new Prospect` whose default is `Legacy`), `Met` (asked; no favor rolled), `Visiting`
+  ("Come with me."), `Seen` (has looked; today's favor rolled), `Refused` (a no; a guest until `RefusedUntil`), `Guest` (a
+  yes; a guest until the favor is done and she joins). `BeforeYes` = Met, Visiting, Seen or Refused: `member.join` refuses
+  (silent), and for a community (not a personal record) `favour.start`, `favour.poicleared` and the supplies hand-over
+  (`HandOverRefusal`) too - a stale old row never skips the visit.
+- **D17 (old saves).** A `[prospect]` without `stage=` is from before FV2 (`WriteProspect` always writes one, also to a
+  client's copy, so a client never converts): `ScVisit.ConvertOld` at `ParseText` makes it `Legacy` if `Started`, `Done` or
+  `EncPersonId`, else `Met` with its favor dropped (one log line each). Tier and desperation are rolled by `Touch` on the
+  next talk.
+- **Begin / Touch** (`ScFavours.Ensure`, host): tier = `ScSkills.RecruitTier + 1` (1-3; `ScXnpc.TierOf` is the wrong
+  reader), desperation rolled once from `DesperateChance[tier-1]`, `MetPos` (for FV3's keepsake and partner). A player with
+  no community yet (`ScTalkContext.NoCommunity`, MP7's personal record) gets the old favor rolled at once and `Held` (D38:
+  the MP7 rows work as before; once their community exists she still visits, and `Verdict` is always the tier's yes).
+  `sc_favour` is `FavourMark`: the kind, or 3 while none is rolled (its readers test > 0 only).
+- **The roster at Met.** `CanRecruit(..., ignoreRoster: true)` (`ScVisitOk`, the facts' `VisitOk`, the ops, and `Build`'s
+  Ensure) lets a full roster be asked and judged: the verdict is `NoRoom` (`scVerdictNoRoom_text`). The old rows keep
+  `ScCanRecruit` (the join still needs room).
+- **Verdict** (`ScVisit.Verdict`, host, the community in scope): roster full -> NoRoom; `Held` -> the tier's yes; morale
+  (`Community.Morale`, so `sc morale <n>`'s override counts) >= the tier's bar -> the tier's yes; `Desperate` -> YesDesperate;
+  T1, or below `VisitMoraleT1` -> NoLow; else NoSkilled. One `So, what do you think?` row per verdict (`ScVerdict`), each to
+  its line; the server notes the verdict a row showed a player (`NoteShown`, from the host's requirement or the facts) and
+  `visit.verdict` applies the code the row carried when it is the verdict now or was shown to that player within 120 s
+  (the morale may move while the talk is open: the line said is the one applied). A refusal of the op is silent.
+- **The escort** (`ScVisit.Hire`/`Stop`, D19-D24): `ScEnclaveDeals.Hire`'s shape - `DropPath`, `buffOrderGuard` off,
+  `sc_escort` (synced, her prospect id, set first so the billing guards read it), `ScNpc.SetLeaderAndOwner`, Leader and
+  Owner force-sent, `Persist`. Session-only `escorts` keyed by her entity id with the community id: never saved. Ends
+  (`Stop`): `ScCommunity.Detach`, `sc_escort` cleared, `ScDrivers.ClearRole`, `StaticSpawner` + `Persist` again (the
+  prospect pin), `ScEnclavePeople.GuardAt` where she stands (4 m look ahead), `NpcPos`. With no body loaded, the player's
+  side alone (`LeaderCache`, `Companions`, `hired_<id>`, `CheckForDanglingHires`); the body is cleaned when it loads
+  (`Clean`: a marked body with no session - also a crash's leftover). Ends on: "Wait here" (`escort.stop`, her leader
+  only), Voice Control's spoken dismiss from her leader (`Patch_VoiceDismiss`, before the member branch; anyone else's
+  dismiss goes on to SCore as before), the verdict, the leash (`EscortLeashMeters` on the ground plane for
+  `EscortLeashSeconds`; also a dead leader and an unloaded body), her leader gone from the world for 60 s (a reconnect
+  keeps the entity id), a side door (her `Leader` cvar no longer names him), `Leave`, the shutdown (`OnWorldShuttingDown`,
+  after `ScRunners`', before the registry's last save). SC's `MaxFollowers` never counts her; 0-XNPCCore's party cap is
+  read by `ScPartyCap.Room` (`SdcsParty.WouldOverflow`, true when `SharePartyCap` is off or the type is missing).
+  `TrackProspects` skips an escort (no registry write per block walked).
+- **What a contract-less hire gets for free** (not verified in game): 0-XNPCCore's follow, fight, vehicle seat, order
+  wheel and downed state (a hire with a player leader); `ScTrust.Subject` skips a hired body, so a stray shot does not make
+  her hostile; the talk card covers her by `ScVisit.IsEscortBody` (`ScTrust.Subject` no longer does). `NeverBilled` (the
+  five billing guards: no contract stamp, no bill, no payment) and `Patches_Relationship.Ours` (no relationship writes,
+  gifts are Bond's - for a non-member that is nothing - no week settled, gift coins refused) take `sc_escort` as they
+  take `sc_enlisted`. `ScDrivers`, `ScGreetings` and `ScSocial` read `IsEnlistedBody` inside enclave-only branches: an
+  escort needs nothing there. A spoken "follow me" to a waiting visitor is Voice Control's own paid hire (pre-existing
+  for any prospect).
+- **A paid companion** (D9: the player's own hire may be asked): "Come with me" makes her `Visiting` with no escort (she
+  follows under her contract), the look counts any community player in the claim, and her verdict leaves her orders alone.
+- **The look** (`TickLook`, D8): `Visiting`, inside `ScZone`, with her escort's leader inside it - or, with nobody leading
+  her, any of the community's players (`ScPlayers.Community`) - for `VisitLookSeconds`: `Seen`, today's favor rolled
+  (`ScFavours.Roll` near her: the old 50/50 building or supplies; FV3 reworks it), `sc_favour` re-marked, the witness told
+  `scVisitLooked`. She stays her leader's hire until the verdict (the design: so she does not wander off). The favor is
+  rolled here, not at the yes, so a client's "Go on." rows read it from facts it already has.
+- **Guests** (D13-D16): the verdict ends the escort where she stands (inside the claim: her guest spot, a Guard order),
+  `sc_guest` 1 (synced; nothing reads it yet - RA1/SA1 will), `sc_favour` re-marked. A no sets `RefusedUntil` once (world
+  time + `VisitRefusedDays` x 24000; "Take another look" never extends it). At the deadline, with her body loaded,
+  `Leave`: the community told (`scVisitLeft`), the favor quests closed, the prospect removed; with no other community's
+  prospect for her, `sc_favour`, `sc_favourDone`, `sc_guest` cleared, `Persist` off, `Dynamic` spawner, and a leaver walks
+  `LeaverDistance` (120 m) straight out from the claim block (`StepToward` + `GuardAt`, re-aimed every 8 s) until
+  `SeenByAny` is false, then `RemoveStray`. A leaver is session-only; at the shutdown she is removed. The cap
+  (`GuestCount`: the other prospects at Visiting, Seen, Refused or Guest) grays the three "Come with me" rows with
+  `scGuestCap` (`ScGuestRoom`: a `label` requirement first gives the words, the test last grays the row - vanilla's
+  `XUiC_DialogResponseEntry` stops at the first failing requirement and a grayed row reads `RequirementList[0]`'s
+  description; `ScEscortTaken` + `ScVisitGray` does the same for someone else's escort).
+- **Death** (D22): `OnMemberDied` calls `ScVisit.OnDied` before it fails the quest and removes the prospect: the session
+  ends, `Detach` takes the hire off the leader, who is told `scEscortDied`.
+- **Joins**: `Admit` calls `OnJoined` (no `sc_escort`, no `sc_guest`; stationing or following re-stamps her leader).
+  Enclave recruits and bands (D18) never get a `Met` prospect (`Ensure` refuses them; E3's own prospect is `Legacy`).
+- **Multiplayer.** Every row is evaluated on the talking machine: the server's requirements read the registry (and roll
+  her up, as `ScFavour` does), a client's read the facts (`ScVisit.FillFacts` in `Build`: stage, tier, desperate, held,
+  `VisitOk`, in the claim, party and guest room, the escort's leader, the verdict for that player) and the synced body
+  cvars (`sc_escort`, `Leader`). Each op sends the remote sender fresh facts before its answer (`SendFactsAfter`; the
+  reliable channel keeps the order), so the open talk's rows settle when the reply comes (`OnFacts` -> `Refresh`). `View`
+  takes the facts' stage over the copy's while they exist, and the favor from the facts when the copy has none yet.
+  Someone else's escort: `CanRecruit` refuses her (`scAlreadyHired`), so only the grayed "already with" row shows.
+  Another community courting the same survivor (MP6) leaves the escort alone (the session's community id).
+- **Known / not done:** a refused survivor leaves only once her body is loaded at the deadline; "Wait here" is offered
+  while `Visiting` only (Voice Control's dismiss works through `Seen` too); a verdict on a client shows her line at once
+  and the "Go on." / join rows settle a moment later; the talk card's bar is the short "Morale 50+" / "Desperate" (the
+  label is 112 px at font 16); FV3's escort on the clear favor and its lines (`scEscortGo_text`, `scEscortAlone_text`)
+  are not in.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

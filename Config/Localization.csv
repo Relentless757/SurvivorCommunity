@@ -14,11 +14,14 @@ scStartPoi,Dialog,Response,,,,Mark it. I'll take care of it.
 scPoiDone,Dialog,Response,,,,That place is clear now. Come join my community.
 scGiveSupplies,Dialog,Response,,,,Here are the supplies you asked for. Come join my community.
 scCommunity,Dialog,Response,,,,Let's talk about the community.
-scFavourPoiText,UI,Tooltip,,,,"Favour: secure {0}."
-scFavourSuppliesText,UI,Tooltip,,,,"Favour: bring {0} {1} items."
+# round FV2 - the row below changed: D39: favor in American spelling (the key stays) <!-- AWAITING APPROVAL (round FV2) -->
+scFavourPoiText,UI,Tooltip,,,,"Favor: secure {0}."
+# round FV2 - the row below changed: D39: favor in American spelling (the key stays) <!-- AWAITING APPROVAL (round FV2) -->
+scFavourSuppliesText,UI,Tooltip,,,,"Favor: bring {0} {1} items."
 scFavourAlreadyDone,UI,Tooltip,,,,(already done)
 scFavourNotEnough,UI,Tooltip,,,,You are not carrying enough of what they asked for.
-scFavourNotDone,UI,Tooltip,,,,They are still waiting for their favour.
+# round FV2 - the row below changed: D39: favor in American spelling (the key stays) <!-- AWAITING APPROVAL (round FV2) -->
+scFavourNotDone,UI,Tooltip,,,,They are still waiting for their favor.
 scFavourPoiDone,UI,Tooltip,,,,"{0} is clear - go back to {1} and they will join your community."
 scHostOnly,UI,Tooltip,,,,The community is managed by the host in this version.
 scStockNotStation,UI,Packing,,,,That box is not a packing station any more.
@@ -81,8 +84,10 @@ scQuestAlready,UI,Tooltip,,,,You already have that quest.
 scQuestFailed,UI,Tooltip,,,,Could not start the quest - see the log.
 scQuestSecureName,UI,Quest,,,,Secure the area
 scQuestSecureNameFmt,UI,Quest,,,,"Secure {0}"
-scQuestSecureSubtitle,UI,Quest,,,,Community favour
-scQuestSecureDesc,UI,Quest,,,,"Clear every sleeper in the marked building, then return to the survivor who asked - they wait where you left them and will join your community."
+# round FV2 - the row below changed: D39: favor in American spelling (the key stays) <!-- AWAITING APPROVAL (round FV2) -->
+scQuestSecureSubtitle,UI,Quest,,,,Community favor
+# round FV2 - the row below changed: the home visit: the survivor who asked waits at your home now (an older favor: where you left them) <!-- AWAITING APPROVAL (round FV2) -->
+scQuestSecureDesc,UI,Quest,,,,"Clear every sleeper in the marked building, then return to the survivor who asked - they wait at your home, or where you left them, and will join your community."
 scQuestSecureOffer,UI,Quest,,,,Clear this building and they will join you.
 scQuestSecureCompletion,UI,Quest,,,,The area is secure and the survivor will join your community.
 scResFood,UI,Resource,,,,food
@@ -1026,7 +1031,8 @@ scFavourPoiNotClear,UI,Tooltip,,,,{0} isn't clear yet: {1}.
 scAcceptSupplies,Dialog,Response,,,,"Sure, I'll see what I can find."
 scQuestSuppliesName,UI,Quest,,,,Supplies for a survivor
 scQuestSuppliesNameFmt,UI,Quest,,,,Supplies for {0}
-scQuestSuppliesDesc,UI,Quest,,,,Gather what the survivor asked for and bring it to them - they wait where you left them and will join your community once they have it.
+# round FV2 - the row below changed: the home visit: the survivor who asked waits at your home now (an older favor: where you left them) <!-- AWAITING APPROVAL (round FV2) -->
+scQuestSuppliesDesc,UI,Quest,,,,"Gather what the survivor asked for and bring it to them - they wait at your home, or where you left them, and will join your community once they have it."
 scQuestSuppliesOffer,UI,Quest,,,,Bring them what they need and they will join you.
 scQuestSuppliesCompletion,UI,Quest,,,,The survivor has the supplies and will join your community.
 scQuestSuppliesWhat,UI,Quest,,,,{0} {1} items
@@ -3455,3 +3461,41 @@ scRunCarDied,UI,Tooltip,,,,{0} did not make it. Your {1} is about {2} m {3} of h
 scRunCarBack,UI,Tooltip,,,,"{0} did not make it home, but your {1} is back at home."
 scUiLentCarRun,UI,Menu,,,,"{0} (on {2}'s supply run), {1}"
 scLendInUse,UI,Tooltip,,,,Not while someone is in the driver's seat.
+# round FV2 - the home visit: her lines (voiced once recorded; the captions meanwhile) <!-- AWAITING APPROVAL (round FV2) -->
+scVisitAsk_text,Dialog,Statement,,,,"Maybe. But I don't join anything I haven't seen with my own eyes. Show me your place first."
+scVisitGo_text,Dialog,Statement,,,,Lead the way. I'll keep up.
+scVisitLooking_text,Dialog,Statement,,,,So this is your place. Give me a minute to look around.
+scVerdictYes_text,Dialog,Statement,,,,"It's not bad. People look fed, and nobody's at each other's throats. I could live here. One thing first, though."
+scVerdictYesSkilled_text,Dialog,Statement,,,,"I've seen a lot of camps. This one's actually run well - I could do some good here. One thing first, though."
+scVerdictYesDesperate_text,Dialog,Statement,,,,"It's rough. But it's walls and people, and that's more than I've had in a long time. I'll take it. One thing first, though."
+scVerdictNoLow_text,Dialog,Statement,,,,"Your people look like they're barely holding on. I'm not walking into that. I'll stick around a couple of days - if things get better, ask me again."
+scVerdictNoSkilled_text,Dialog,Statement,,,,"It's not terrible. But I'm good at what I do, and I can afford to be picky. Get this place running better in the next couple of days and I'll take another look."
+scVerdictNoRoom_text,Dialog,Statement,,,,Where would you even put me? You're full up. Make some room in the next couple of days and ask me again.
+scGuestStill_text,Dialog,Statement,,,,Nothing's changed yet. I'm still thinking it over.
+scGuestWaiting_text,Dialog,Statement,,,,Still here. Still waiting on that favor.
+scEscortFull_text,Dialog,Statement,,,,Looks like you've got plenty of people with you already. I'll wait here.
+scEscortWait_text,Dialog,Statement,,,,All right. I'll wait right here. Don't make me come looking for you.
+scEscortAgain_text,Dialog,Statement,,,,About time. Let's go.
+scVisitFavourPoi_text,Dialog,Statement,,,,"There's a place near here crawling with them - clear it out and I'll know you can keep people safe. Say the word and I'll mark it on your map."
+scVisitFavourSupplies_text,Dialog,Statement,,,,I want to know there's enough to go around. Bring me some supplies first and I'm in.
+# round FV2 - the home visit: the player's rows <!-- AWAITING APPROVAL (round FV2) -->
+scVisitCome,Dialog,Response,,,,Come with me. I'll show you.
+scVisitNotNow,Dialog,Response,,,,Not right now.
+scVisitVerdict,Dialog,Response,,,,"So, what do you think?"
+scVerdictGoOn,Dialog,Response,,,,Go on.
+scVisitAgain,Dialog,Response,,,,Things are better now. Take another look.
+scEscortSendBack,Dialog,Response,,,,Wait here. I'll handle it myself.
+scEscortResume,Dialog,Response,,,,Change of plans - come with me.
+# round FV2 - the home visit: tooltips and the talk card's bar ({0} is a morale or a count or her name; {1} the player she is with) <!-- AWAITING APPROVAL (round FV2) -->
+scVisitBar50,UI,Tooltip,,,,Needs morale {0} or more.
+scVisitBar80,UI,Tooltip,,,,Skilled: needs morale {0} or more.
+scVisitBarAny,UI,Tooltip,,,,Desperate: any morale will do.
+scVisitLooked,UI,Tooltip,,,,{0} has had a look around - talk to them.
+scVisitLeft,UI,Tooltip,,,,{0} decided your community isn't for them and left.
+scGuestCap,UI,Tooltip,,,,You already have {0} guests waiting at your home.
+scEscortDied,UI,Tooltip,,,,{0} didn't make it.
+scEscortLost,UI,Tooltip,,,,{0} lost you and is waiting where they stopped.
+scEscortPartyFull,UI,Tooltip,,,,Your party is full - {0} will wait here.
+scEscortTaken,UI,Tooltip,,,,{0} is already with {1}.
+scSnapBarMorale,UI,Menu,,,,Morale {0}+
+scSnapBarDesperate,UI,Menu,,,,Desperate

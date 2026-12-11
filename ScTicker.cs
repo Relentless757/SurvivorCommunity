@@ -283,6 +283,7 @@ namespace SurvivorCommunity
 #endif
                 ScRunners.Tick(w, player);            // physical supply runs: walk, capture out of range, re-create near the player
                 TrackProspects(w);
+                ScVisit.Tick(w);                      // round FV2: the home visit - escorts, the look around, refusals running out, leavers
                 ScQuests.SyncCompleted(player);
                 ScQuests.TickMarkers(player);
                 ScScan.RunIfDue(15f);                  // beds / facilities / crops from the loaded chunks, so the HUD morale follows what you build
@@ -388,6 +389,9 @@ namespace SurvivorCommunity
                 if (p.EncPersonId > 0) continue;
                 EntityAlive npc = ScNpc.As(ScNpc.Loaded(w, p.Id));
                 if (npc == null || npc.IsDead()) continue;
+                // round FV2: nor one coming with a player to see the home (no registry write for every block of the walk) - the
+                // escort's end records where she waits (ScVisit)
+                if (ScVisit.IsEscortBody(npc)) continue;
                 Vector3i at = npc.GetBlockPosition();
                 if (at != p.NpcPos) { p.NpcPos = at; changed = true; }
             }

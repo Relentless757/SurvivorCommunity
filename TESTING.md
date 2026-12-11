@@ -198,6 +198,124 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round FV2 (2026-12-11): the home visit - "comes with you", the look around, the verdict, refusal and guests
+
+Built on branch `fv2` (from fv1 4f5a629f, on round RD3): DLL `3f295aee25a00a779c9ec4d1135b8696` (two clean builds, the
+same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved
+each). **Not deployed.** No new Harmony target (the start-up log still says 310), no new reflection. **Protocol 28**: the
+server and every client need this build (the talk facts carry the visit, four new requests). **Save change:** six new
+prospect keys (`stage=` always written); an older SC build cannot read a prospect's visit back. Config: `blocks.xml`
+(eight settings), `dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. Player-facing words are
+AWAITING APPROVAL (the favors study's FV2_WORDING.md). Nothing in this round is tested in game.
+
+What changed (the favors design study, sections 2.1-2.6 and 2.8; the user's rule: every survivor first asks to see your
+home; tier 1 joins at morale 50 or more, tier 2/3 at 80 or more, a desperate one at any morale):
+- "I could use someone like you in my community." on a new survivor now leads to "Show me your place first." with "Come
+  with me. I'll show you." (inside the claim she looks around at once; outside she follows you as a free hire) and "Not
+  right now.". A tooltip says what she will need. The talk card shows `Morale 50+`, `Morale 80+` or `Desperate`.
+- After `VisitLookSeconds` (20) inside the claim with you there: "<name> has had a look around - talk to them." Then "So,
+  what do you think?": one of six lines (three yes, three no). A yes: "One thing first, though." -> "Go on." -> today's
+  favor (the old building/supplies roll, the old rows). A no: a guest for `VisitRefusedDays` (2), "Things are better now.
+  Take another look." any time, then she leaves for good.
+- "Wait here. I'll handle it myself." / "Change of plans - come with me."; the leash (150 m for 60 s); at most
+  `MaxGuests` (3) visiting or waiting at once; a survivor whose favor was already taken on in an older save keeps the old
+  flow (D17); one whose favor was never taken on starts at the visit.
+
+**Setup for the tests below:** `sc spawn T1` / `sc spawn T2` / `sc spawn T3` spawns a survivor of that tier in front of
+you; `sc members` lists prospects with `| visit <stage> tier N [desperate] [held] [until day D]`. To force desperation,
+set `DesperateChance` to `1:1|2:1|3:1` (always) or `1:0|2:0|3:0` (never) and restart. `sc morale <n>` sets the morale the
+verdict reads (`sc morale -1` clears). To fill the roster, lower `MaxMembers` to your member count and restart.
+
+Single player:
+- [ ] **The ask:** a fresh `sc spawn T1`, "I could use someone like you...": "Maybe. But I don't join anything I haven't
+      seen..." and the tooltip `Needs morale 50 or more.` (or `Desperate: any morale will do.`); the card's bar reads
+      `Morale 50+` (or `Desperate`). A T2/T3: `Skilled: needs morale 80 or more.` and `Morale 80+`. The log: `<name>
+      wants to see the home before joining (round FV2: tier N...)`. "Not right now." ends the talk; asking again shows the
+      same ask (she stays `met`).
+- [ ] **No home:** without a community home the row is hidden (as before); "Is there anything I can do for you?" (no
+      community, multiplayer only) is unchanged.
+- [ ] **Escort on foot:** away from the base, "Come with me. I'll show you.": "Lead the way. I'll keep up."; she follows
+      like a hired companion; no contract, no bill, no Voice Control payment prompt, nothing in `sc members`' follower
+      count; `sc members` says `visit visiting`. Walk home; she keeps up through doors and zombies (she fights for you).
+- [ ] **Escort by vehicle:** with her following, get into a 4x4 or a truck: she takes a seat (0-XNPCCore's hire
+      behavior); drive home; she gets out with you.
+- [ ] **The look:** inside the claim with her for 20 s: the tooltip `<name> has had a look around - talk to them.` and
+      the log line `has had a look around ... today's favor: ...`. She keeps following you until you talk to her.
+- [ ] **Inside already:** with a survivor spawned inside your claim, "Come with me.": "So this is your place. Give me a
+      minute to look around." - she does not follow; 20 s later she has looked.
+- [ ] **Asked too early:** before the 20 s are up, "So, what do you think?" gives "So this is your place. Give me a
+      minute..." (no verdict).
+- [ ] **Verdict T1 yes** (`sc morale 60`, not desperate): "It's not bad. People look fed..." -> "Go on." -> the favor's
+      ask (building: "There's a place near here crawling with them..." -> "Mark it."; supplies: "I want to know there's
+      enough to go around..." -> "Sure, I'll see what I can find."). She stops following and stands where she was
+      (`visit guest`). The quest's journal text says "they wait at your home, or where you left them".
+- [ ] **Verdict skilled yes** (T2 or T3, `sc morale 85`): "I've seen a lot of camps. This one's actually run well...".
+- [ ] **Verdict desperate yes** (`DesperateChance` always, `sc morale 10`): "It's rough. But it's walls and people...".
+- [ ] **Verdict T1 no** (not desperate, `sc morale 40`): "Your people look like they're barely holding on..."; she stops
+      following and waits (`visit refused ... until day D`, D = today + 2).
+- [ ] **Verdict skilled no** (T2/T3, not desperate, `sc morale 60`): "It's not terrible. But I'm good at what I do...".
+      With `sc morale 40` a skilled survivor gets the T1 no line instead.
+- [ ] **Roster full** (`MaxMembers` = your count): the ask and the visit still work; the verdict is "Where would you even
+      put me? You're full up..." whatever the morale; desperate too.
+- [ ] **Take another look:** after a no, talk to her: "Nothing's changed yet. I'm still thinking it over." with "Things are
+      better now. Take another look."; `sc morale 90` and pick it: her yes line and the favor; with the morale still low:
+      the no line again, and `sc members`' `until day` does not move.
+- [ ] **The 2-day leave:** after a no, `settime` past day D (stay near so she is loaded): the tooltip `<name> decided
+      your community isn't for them and left.`, she walks away from the base and vanishes once nobody sees her; the log
+      line `... isn't for her and leaves ...`; `sc members` no longer lists her. Unloaded at the deadline: she leaves when
+      you come back and she loads.
+- [ ] **The guest cap:** three survivors visiting or waiting (any mix of `visiting`, `seen`, `refused`, `guest`): a fourth
+      one's "Come with me. I'll show you." is grayed and reads `You already have 3 guests waiting at your home.`; once one
+      joins or leaves, the row is back. `MaxGuests` 0: no cap.
+- [ ] **Wait here / Change of plans:** while she follows, talk: "Wait here. I'll handle it myself." -> "All right. I'll
+      wait right here. Don't make me come looking for you." - she stops and stands there (`visit visiting`, the log
+      `no longer comes with ... asked her to wait`); talk again: "Change of plans - come with me." -> "About time. Let's
+      go." - she follows again. Voice Control's spoken "wait"/dismiss on her does the same (`sc xnpc`:
+      `dismiss-escort-wait`), never a paid-hire dismiss line.
+- [ ] **Party full:** with 0-XNPCCore's party full (8 hires/followers), "Come with me.": "Looks like you've got plenty of
+      people with you already. I'll wait here." and the tooltip `Your party is full - <name> will wait here.`; make room
+      and use "Change of plans - come with me.".
+- [ ] **The leash:** run more than 150 m from her (or block her path) for a minute: the tooltip `<name> lost you and is
+      waiting where they stopped.`; she stands there; "Change of plans" picks her up.
+- [ ] **Save and reload mid-escort:** quit to the menu while she follows, load again: she stands where she was (not
+      following, no `Leader`), `visit visiting`, and only one of her exists (the static spawner did not make a second);
+      "Change of plans" works. The log at the quit: `... (the world is saved and shut down)`.
+- [ ] **Save and reload as a guest:** a yes and a no guest each: reload, both still there exactly once, same stage; the
+      refused one's day unchanged.
+- [ ] **A guest's death:** let zombies kill a visitor while she follows you: the tooltip `<name> didn't make it.`; the log
+      `died while she came with ...`; `sc members` no longer lists her; 0-XNPCCore's party has room again. A waiting
+      guest who dies: her prospect and favor quest go, as before.
+- [ ] **An old save, favor taken on:** load a save from before this round with a prospect whose favor was taken on (the
+      quest open): nothing changes for her (`visit legacy`), she waits where you left her and joins as before.
+- [ ] **An old save, favor not taken on:** a prospect who only asked: the log at load `<name>'s favor was never taken on
+      (a save from before the home visit) - she asks to see the home first now`; talking to her gives the visit ask; her
+      old favor is gone.
+- [ ] **A hired companion:** a paid companion of yours, "I could use someone like you...": the visit ask; "Come with me.":
+      no escort (she follows under her contract), she looks once both of you are inside the claim; the verdict does not
+      change her orders; a yes ends the contract only when she joins.
+- [ ] **Joining:** a yes guest's favor done -> the old join rows -> she joins and gets a post; she is a normal member
+      afterward (billing, orders, the talk card).
+
+Listen host and a client (the same community):
+- [ ] **Client ask and escort:** the client does the ask, "Come with me." and the walk home; the host sees her follow the
+      client; the client's own log has no errors; the client's card shows the bar.
+- [ ] **Client rows settle:** after "Come with me." the client's next talk shows "Wait here..." at once; after the look
+      the verdict row; after the verdict "Go on." (the rows come a moment after the choice; ask again if a row lags).
+- [ ] **Someone else's visitor:** while she follows the client, the host talks to her: a grayed "Come with me. I'll show
+      you." reading `<name> is already with <client>.`, no other visit rows (no "Wait here", no verdict).
+- [ ] **Disconnect:** the client leaves the game while she follows: after 60 s she stops and stands (`... left the game 60
+      s ago`); a reconnect within 60 s keeps the escort.
+- [ ] **Two communities** (`CommunityMode` PerPlayer): each player asks the same survivor; her escort belongs to whoever
+      took her; the other's verdict and leave do not touch it.
+- [ ] **No community yet** (PerPlayer, a player without one): "Is there anything I can do for you?" and her favor as
+      before (MP7); after the player starts a community, "I could use someone like you..." -> the visit; her verdict is
+      always yes (`held`).
+
+Dedicated server:
+- [ ] **A client of the dedicated server:** the ask, escort, look, each verdict and "Take another look" as above; the
+      server's log has the FV2 lines; `sc members` typed by the client (an admin) shows the visit stages.
+- [ ] **Server restart mid-escort:** stop the server while she follows: she stands where she was after the restart, once.
+
 ## Round W1 (2026-12-11): Weapons of the Apocalypse's melee weapons for survivors
 
 Built on branch `w1` (from 6d1240ed, the RD3 follow-up; first DLL `a3c1728f`), rebased onto f233bc49 (FV1, deployed)

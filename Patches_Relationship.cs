@@ -168,10 +168,14 @@ namespace SurvivorCommunity
             return false;
         }
 
-        /// <summary>One of SC's people for 0-XNPCCore's relationships: a member, a stand-in, or an enclave person enlisted with the player.</summary>
+        /// <summary>
+        /// One of SC's people for 0-XNPCCore's relationships: a member, a stand-in, an enclave person enlisted with the player, or
+        /// (round FV2) a survivor coming with a player to see the home - a free hire whose week is never paid (Patch_SettleWeek)
+        /// and whose gift coins are refused, as an enlisted person's (Patches_VoiceControl.NeverBilled's set).
+        /// </summary>
         private static bool Ours(EntityAlive e)
         {
-            return e != null && (Patches_VoiceControl.IsCommunityNpc(e) || ScEnclaveDeals.IsEnlistedBody(e));
+            return e != null && Patches_VoiceControl.NeverBilled(e);
         }
 
         // ------------------------------------------------------------------ the patches ----

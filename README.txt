@@ -154,13 +154,39 @@ Where you meet survivors
 Asking someone to join
 ~~~~~~~~~~~~~~~~~~~~~~
 
-Talk to a survivor and pick "I could use someone like you in my community." They ask a favor first, rolled once for that
-survivor:
+<!-- AWAITING APPROVAL (round FV2): from here to the favors' list (the home visit), and "who waits at your home" in it
+--> Talk to a survivor and pick "I could use someone like you in my community." Nobody joins a place they haven't seen:
+every survivor first wants to see your home (you need one: section 2). A tooltip and the talk card show what they will
+need: morale 50 or more, morale 80 or more (a skilled survivor), or nothing (a desperate one).
+
+1. Show them your place. Pick "Come with me. I'll show you." Outside your land claim they come with you, on foot or in
+   your vehicle, for free (they count toward the party size of 8, not toward your followers). Inside your claim they
+   look around right away. "Not right now." leaves it for later.
+   - "Wait here. I'll handle it myself." has them wait where they stand, and "Change of plans - come with me." picks
+     them up again. They also stop and wait if they lose you (more than 150 m away for a minute), if you leave the game,
+     or when the game is saved and closed.
+   - If your party is already full, they wait where they are. Make room and ask them again.
+2. They look around. After about 20 seconds inside your land claim with you there, they have seen enough.
+3. Their verdict. Ask "So, what do you think?" They judge your community's morale right then:
+   - an ordinary survivor (tier 1) says yes at morale 50 or more;
+   - a skilled survivor (tier 2 or 3) needs 80 or more;
+   - a desperate survivor says yes at any morale (most tier 1 survivors are, few skilled ones);
+   - with a full roster they say no.
+4. A no. They stay at your home as a guest for 2 days. Once things are better, "Things are better now. Take another
+   look." asks again, as often as you like. After 2 days they leave for good.
+5. A yes. They stay at your home as a guest and ask one favor in the same talk ("One thing first, though." - "Go on.").
+
+At most 3 survivors can visit or wait at your home at once; a fourth one's "Come with me" is grayed out. Survivors whose
+favor you had already taken on before this update keep the old way: no visit, and they wait where you left them. In
+multiplayer, a survivor whose favor you did before you had a community (section 21) still comes to see your home first,
+and always says yes.
+
+The favor is one of these, rolled when they have seen your home:
 
 - Secure a building. They name a nearby building full of zombies (within about 300 m) and offer to mark it. Pick "Mark
   it. I'll take care of it." and a journal quest marks the sleepers. When the building is clear, the quest's next step
-  is to return to the survivor, who waits where you left them. If you already cleared it, pick "Actually, I've already
-  cleared that."
+  is to return to the survivor, who waits at your home. If you already cleared it, pick "Actually, I've already cleared
+  that."
   - The favor only counts through its own quest. Clearing the building without the quest does nothing.
   - The quest has no rally point, so nothing you build there is ever reset.
 - Bring supplies. One of: 15 food items, 5 medical items or 60 rounds of ammo. "Sure, I'll see what I can find." puts a
@@ -198,7 +224,8 @@ The snapshot card
 While you talk to a survivor, a card on the left of the screen shows who they are: name and role, portrait, health,
 stamina, mood (a face and a word), their traits, the four skills and their specialty as stars. A stranger's profile is
 rolled the first time you talk to them and they bring exactly that profile when they join. Their traits read ???? until
-their favor is done.
+their favor is done. <!-- AWAITING APPROVAL (round FV2): the next sentence --> Until they have given their verdict, the
+card also shows the morale they need (Morale 50+, Morale 80+) or Desperate.
 
 If a UI mod lays out the talk window so that the card covers your responses, drag the card by its name bar: it stays
 where you put it, also in later talks. Right-click the name bar, or type "sc ui reset" in the console, to put it back.
@@ -3326,6 +3353,17 @@ Community
 - MaxFollowers = 2: Most members following you at once
 - SharePartyCap = true: "Come with me." also respects 0-XNPCCore's party cap (8, paid companions included); false: only
   "MaxFollowers"
+- VisitMoraleT1 / VisitMoraleSkilled = 50 / 80: <!-- AWAITING APPROVAL (round FV2): the eight home-visit rows --> The
+  morale an ordinary (tier 1) survivor and a skilled (tier 2 or 3) survivor need to say yes after seeing your home
+  (section 3)
+- DesperateChance = 70% / 15% / 10%: The chance a survivor is desperate and says yes at any morale, for tiers 1, 2 and 3
+  (rolled once, when you first ask; written "1:0.70" and so on, the tiers split by a vertical bar)
+- VisitLookSeconds = 20: Seconds a survivor spends inside your land claim, with you there, before they have seen your
+  home
+- VisitRefusedDays = 2: Game days a survivor who said no stays at your home before leaving for good
+- MaxGuests = 3: Most survivors visiting or waiting at your home at once (0: no cap)
+- EscortLeashMeters / EscortLeashSeconds = 150 / 60: A survivor coming with you stops and waits where they stand when
+  farther than this from you for this many seconds
 - PostRadius = 8: Residents' posts are within this many blocks of the land claim block
 - ResidentRoamZone = true: Residents walk about the whole base by day (false: they stay near their post)
 - ResidentMapArrows = Both: Your residents show as a pale-blue arrow with their name while near enough to be loaded:
@@ -4049,7 +4087,8 @@ Before you have a community
 In PerPlayer and PerParty you keep your own relations until you start or join one: talking, trading, survivors' favors
 (ask a survivor "Is there anything I can do for you?"), enclave requests and standing, and map markers. The community
 window shows its no-community page, and your Influence is held (section 5). All of it carries over when you start or
-join a community.
+join a community. <!-- AWAITING APPROVAL (round FV2): the next sentence --> A survivor whose favor you did then still
+wants to see your community's home before joining, and always says yes (section 3).
 
 In a community
 ~~~~~~~~~~~~~~

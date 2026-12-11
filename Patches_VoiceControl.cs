@@ -180,6 +180,16 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// The billing guards' test: never a contract, a bill or a payment for a member or a stand-in (IsCommunityNpc), an enclave
+        /// person enlisted with the player (E3) or - round FV2 - a survivor coming with a player to see the home (ScVisit's escort,
+        /// a free, contract-less hire: D19). One cvar read each.
+        /// </summary>
+        internal static bool NeverBilled(EntityAlive e)
+        {
+            return IsCommunityNpc(e) || ScEnclaveDeals.IsEnlistedBody(e) || ScVisit.IsEscortBody(e);
+        }
+
+        /// <summary>
         /// Removes a Voice Control hire contract. True when there was one. Round N35 (P1, the user's decision Q1): with it the
         /// marks a hire's neglect leaves (ScNpcNeeds.StripNeglect: the quit markers and the last contract's leader and week),
         /// which never count as a contract here.
@@ -222,7 +232,7 @@ namespace SurvivorCommunity
                 try
                 {
                     // E3: one of an enclave's people enlisted with the player is not billed either
-                    if (!IsCommunityNpc(____npcEntity) && !ScEnclaveDeals.IsEnlistedBody(____npcEntity)) return true;
+                    if (!NeverBilled(____npcEntity)) return true;     // round FV2: NeverBilled (a home visit's escort too)
                     Count("contract-refused");
                     return false;
                 }
@@ -248,7 +258,7 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (!IsCommunityNpc(____npcEntity) && !ScEnclaveDeals.IsEnlistedBody(____npcEntity)) return true;
+                    if (!NeverBilled(____npcEntity)) return true;     // round FV2: NeverBilled (a home visit's escort too)
                     StripContract(____npcEntity);
                     return false;
                 }
@@ -286,7 +296,7 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (!IsCommunityNpc(____npcEntity) && !ScEnclaveDeals.IsEnlistedBody(____npcEntity)) return true;
+                    if (!NeverBilled(____npcEntity)) return true;     // round FV2: NeverBilled (a home visit's escort too)
                     StripContract(____npcEntity);
                     Count("contract-seed-refused");
                     return false;
@@ -319,7 +329,7 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (!IsCommunityNpc(____npcEntity) && !ScEnclaveDeals.IsEnlistedBody(____npcEntity)) return true;
+                    if (!NeverBilled(____npcEntity)) return true;     // round FV2: NeverBilled (a home visit's escort too)
                     StripContract(____npcEntity);
                     Count("billing-reply-refused");
                     return false;
@@ -352,7 +362,7 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (!IsCommunityNpc(____npcEntity) && !ScEnclaveDeals.IsEnlistedBody(____npcEntity)) return true;
+                    if (!NeverBilled(____npcEntity)) return true;     // round FV2: NeverBilled (a home visit's escort too)
                     StripContract(____npcEntity);
                     Count("billing-deduct-refused");
                     __result = false;
@@ -404,6 +414,19 @@ namespace SurvivorCommunity
                     {
                         Count("dismiss-refused-enclave");
                         __result = Localization.Get("scEncVoiceStays");
+                        SetActionSubtitle(__instance, __result);   // round m1p: SC's answer is the subtitle too
+                        return false;
+                    }
+                    // round FV2: a survivor coming with you to see the home waits where she stands ("Wait here. I'll handle it myself.",
+                    // escort.stop: her leader only) - never SCore's Dismiss, which would leave her nobody's prospect waiting nowhere.
+                    // Anyone else's dismiss goes on as before (a Leader cleared by a side door ends the escort too: ScVisit's tick)
+                    EntityPlayer by = __args.Length > 1 ? __args[1] as EntityPlayer : null;
+                    if (by != null && ScVisit.IsEscortBody(npc) && ScVisit.EscortLeader(npc) == by.entityId)
+                    {
+                        Count("dismiss-escort-wait");
+                        int npcId = npc.entityId;
+                        ScActions.Request("escort.stop", r => ScTalkContext.Tell(by, r, false), npcId);
+                        __result = Localization.Get("scEscortWait_text");
                         SetActionSubtitle(__instance, __result);   // round m1p: SC's answer is the subtitle too
                         return false;
                     }

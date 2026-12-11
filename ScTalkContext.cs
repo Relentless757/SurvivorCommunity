@@ -83,6 +83,26 @@ namespace SurvivorCommunity
         /// <summary>Round MP5 (part E): the line's tokens in ScEncDialog.Fill's order (shared by Copy: never changed once made).</summary>
         public List<ScEncToken> EncTokens = new List<ScEncToken>();
 
+        // ---- round FV2: the home visit (ScVisit.FillFacts on the server; NetPackageScTalkContext version 4) ----
+
+        /// <summary>Round FV2: VisitStage's value for no prospect.</summary>
+        public const int NoStage = 255;
+        /// <summary>Round FV2: her Prospect.Stage (NoStage: no prospect), tier (1-3, 0 unknown), desperate and held favor (the talk card's bar).</summary>
+        public int VisitStage = NoStage;
+        public int VisitTier;
+        public bool VisitDesperate, VisitHeld;
+        /// <summary>Round FV2: ScCommunity.CanRecruit for the talker, the roster's room left out (the verdict rows: a full roster is a verdict).</summary>
+        public bool VisitOk;
+        /// <summary>Round FV2: she stands inside the home's claim; 0-XNPCCore's party has room for her with the talker (D20).</summary>
+        public bool VisitInZone, EscortRoom;
+        /// <summary>Round FV2: room for one more visitor (D16): the community's other visitors and guests, and MaxGuests.</summary>
+        public bool GuestRoom = true;
+        public int GuestCount, GuestCap;
+        /// <summary>Round FV2: the player she comes with (entity id), 0 none.</summary>
+        public int EscortBy;
+        /// <summary>Round FV2: her verdict for the talker now (Seen or Refused: ScVisit.Verdict*), 0 none.</summary>
+        public int Verdict;
+
         public bool Enc(int bit) { return (EncFlags & bit) != 0; }       // round MP5 (part E)
 
         public ScTalkFacts Copy() { return (ScTalkFacts)MemberwiseClone(); }
@@ -258,7 +278,8 @@ namespace SurvivorCommunity
             if (ScRegistry.GetMember(npcId) != null) return null;
             Prospect mp = ScRegistry.GetProspect(npcId);
             ScTalkFacts f = Facts(npcId);
-            if (mp == null && (f == null || f.Favour == (int)FavourKind.None)) return null;
+            // round FV2: a prospect with no favor yet (the home visit's stages) is one too
+            if (mp == null && (f == null || (f.Favour == (int)FavourKind.None && f.VisitStage == ScTalkFacts.NoStage))) return null;
             var v = new Prospect { Id = npcId };
             if (mp != null)
             {
@@ -276,6 +297,11 @@ namespace SurvivorCommunity
                 v.Done = mp.Done;
                 v.NpcPos = mp.NpcPos;
                 v.EncPersonId = mp.EncPersonId;
+                v.Stage = mp.Stage;                     // round FV2
+                v.Tier = mp.Tier;
+                v.Desperate = mp.Desperate;
+                v.Held = mp.Held;
+                v.RefusedUntil = mp.RefusedUntil;
             }
             else
             {
@@ -288,6 +314,25 @@ namespace SurvivorCommunity
                 v.ItemCategory = (Resource)Math.Max(0, Math.Min(ScNames.ResourceCount - 1, f.ItemCategory));
                 v.ItemCount = f.ItemCount;
                 v.EncPersonId = f.EncPerson;
+            }
+            // round FV2: the facts were sent for this talk (and again after each of its ops): their stage leads the copy's
+            if (f != null && f.VisitStage != ScTalkFacts.NoStage)
+            {
+                v.Stage = (VisitStage)f.VisitStage;
+                v.Tier = f.VisitTier;
+                v.Desperate = f.VisitDesperate;
+                v.Held = f.VisitHeld;
+                if (f.Favour != (int)FavourKind.None && v.Favour == FavourKind.None)
+                {
+                    // the favor rolled when she had seen the home: the facts' before the copy's push
+                    v.Favour = (FavourKind)f.Favour;
+                    v.PoiPos = f.PoiPos;
+                    v.PoiName = f.PoiName ?? "";
+                    v.PoiWidth = f.PoiWidth;
+                    v.PoiDepth = f.PoiDepth;
+                    v.ItemCategory = (Resource)Math.Max(0, Math.Min(ScNames.ResourceCount - 1, f.ItemCategory));
+                    v.ItemCount = f.ItemCount;
+                }
             }
             if (f != null && f.Favour == (int)v.Favour)
             {
@@ -403,6 +448,9 @@ namespace SurvivorCommunity
                     ScLog.Verbose("talk context for " + f.Npc + ": recruit " + f.Recruit + (f.RecruitWhy.Length > 0 ? " (" + f.RecruitWhy + ")" : "") + ", home " + f.HasHome
                                   + ", favour " + (FavourKind)f.Favour + (f.Started ? " started" : "") + (f.Done ? " done" : "") + (f.PoiCleared ? ", POI clear" : "")
                                   + (f.Band > 0 ? ", band " + f.Band + " come " + f.BandCome : "") + (f.Linked ? ", linked to you for the talk" : "")
+                                  + (f.VisitStage != ScTalkFacts.NoStage ? ", visit " + (VisitStage)f.VisitStage + " tier " + f.VisitTier + (f.VisitDesperate ? " desperate" : "") + (f.VisitHeld ? " held" : "")
+                                     + (f.VisitInZone ? " in zone" : "") + (f.EscortBy > 0 ? " escort " + f.EscortBy : "") + (f.Verdict > 0 ? " verdict " + ScVisit.VerdictWord(f.Verdict) : "")
+                                     + (f.GuestRoom ? "" : " guests full") + (f.EscortRoom ? "" : " party full") : "")      // round FV2
                                   + (f.EncFlags != 0 ? ", enclave " + f.EncId + " (flags " + f.EncFlags + ", " + f.EncStanding + (f.EncReqState.Length > 0 ? ", request " + f.EncReqState : "")
                                      + (f.EncSearch > 0 ? ", missing survivor " + f.EncSearch : "") + ")" : ""));      // round MP5 (part E)
                 NoteLink(f);            // round mt1 (part H): before the rows are evaluated (it drops this machine's leader cache for her)
@@ -987,7 +1035,11 @@ namespace SurvivorCommunity
             // to another community's, so a second community never rolled its own and could recruit on the first one's finished favour
             Prospect pr = ScRegistry.OwnProspect(npc.entityId);
             // E4: the roll is the server's (it saves). Round MP7 (part U): for a player with only their own relations too (decision 4)
-            if (pr == null && ((f.Recruit && f.HasHome) || ownRelations)) pr = ScFavours.Ensure(npc, p);
+            // round FV2: the home visit is asked with a full roster too (her verdict says no room: scVerdictNoRoom_text)
+            bool visitOk = !ownRelations && (f.Recruit || ScCommunity.CanRecruit(npc, p, out why, false, true));
+            if (pr == null && ((visitOk && f.HasHome) || ownRelations)) pr = ScFavours.Ensure(npc, p);
+            // round FV2: an older save's prospect gets her tier now, and a Met one asked by a player with no community yet her held favor (D38)
+            else if (pr != null) ScVisit.Touch(pr, npc, p);
             // round er1: never an enclave person's favor while their group is not Allied (no join can follow: no leadership count)
             if (pr != null && !pr.Done && journalDone && pr.Favour == FavourKind.Poi && ScEnclaveDeals.FavourMayCount(pr))
             {
@@ -1015,6 +1067,7 @@ namespace SurvivorCommunity
                     f.PoiWhy = poiWhy ?? "";
                 }
             }
+            ScVisit.FillFacts(f, p, npc, pr, visitOk);      // round FV2: the home visit's rows
             ScBands.TalkFacts(npc, p, f);
             if (changed) ScRegistry.SaveAtomic();
             return f;

@@ -1786,6 +1786,7 @@ namespace SurvivorCommunity
             ResetNpc306();                         // rounds U4-U6 (ScConfigNpc306.cs): Bond, gifts, weapon perks, the party cap
             ResetTraits();                         // round m1t (ScConfigTraits.cs): life-skill roll weights and effects
 #endif
+            ResetVisit();                          // round FV2 (ScConfigVisit.cs): the home visit, the verdict, guests, the escort
             XnpcSurvivorClasses.Clear();
             XnpcSurvivorClasses.AddRange(ScXnpc.DefaultClasses);
             XnpcBodyGetUp = true;
@@ -3039,6 +3040,7 @@ namespace SurvivorCommunity
                 ParseNpc306(p);                    // rounds U4-U6 (ScConfigNpc306.cs): Bond, gifts, weapon perks, the party cap
                 ParseTraits(p);                    // round m1t (ScConfigTraits.cs): life-skill roll weights and effects
 #endif
+                ParseVisit(p);                     // round FV2 (ScConfigVisit.cs): the home visit, the verdict, guests, the escort
                 bool xnpcGetUp = XnpcBodyGetUp;
                 if (p.Values.ContainsKey("XnpcBodyGetUp")) p.ParseBool("XnpcBodyGetUp", ref xnpcGetUp);
                 XnpcBodyGetUp = xnpcGetUp;
@@ -3375,6 +3377,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: gestures GS1 " + GesturesLine());   // round GS1 (ScConfigGestures.cs): members gesture
                 ScLog.Out("config: 0-XNPCCore 3.4.06 " + Npc306Line());   // rounds U4-U6 (ScConfigNpc306.cs)
 #endif
+                ScLog.Out("config: home visit FV2 " + VisitLine());   // round FV2 (ScConfigVisit.cs)
             }
             catch (Exception e)
             {

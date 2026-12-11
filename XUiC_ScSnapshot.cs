@@ -144,7 +144,9 @@ namespace SurvivorCommunity
         /// </summary>
         protected virtual bool Covers(EntityAlive npc, Member member)
         {
-            return member != null || ScTrust.Subject(npc) || ScEnclavePeople.IsEnclaveNpc(npc) || (ScBands.IsBandNpc(npc) && !ScXnpc.IsRaider(npc));
+            // round FV2: a survivor coming with a player to see the home too - a hire, which ScTrust.Subject leaves out
+            return member != null || ScTrust.Subject(npc) || ScEnclavePeople.IsEnclaveNpc(npc) || (ScBands.IsBandNpc(npc) && !ScXnpc.IsRaider(npc))
+                   || ScVisit.IsEscortBody(npc);
         }
 
         private bool Recompute()
@@ -189,7 +191,8 @@ namespace SurvivorCommunity
             changed |= Set(ref moodIcon, MoodIcon(shown.Mood));
             changed |= Set(ref moodColor, MoodColor(shown.Mood));
 #if SC_V34
-            changed |= Set(ref bond, member != null ? ScBond.Term(member) : "");   // round U4: members only
+            // round U4: members only; round FV2 (D10): before her verdict, a prospect's bar ("Morale 50+", "Desperate")
+            changed |= Set(ref bond, member != null ? ScBond.Term(member) : ScVisit.CardBar(npc));
 #endif
 
             // traits: a member's are known, and a former member's; anyone else's once their favour is done (Friendly); an

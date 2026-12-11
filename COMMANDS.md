@@ -643,6 +643,49 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   counts members of other classes (a hired character-pack companion who joined), placed by the once-a-second walk over
   the community's residents. `ResidentMapArrows` takes `true` (Both) and `false` (Off) too.
 
+## The home visit *(round FV2)*
+
+- **`sc members`** ends each prospect's line with `| visit <stage> tier N [desperate] [held] [until day D]` and adds a
+  last line, `home visits (round FV2): escorts now N, looking N, leaving N; this session: started N, seen N, yes N, no N,
+  left N, escorts ended N, leftovers cleaned N, old prospects converted N`. `sc morale <n>` sets the morale a verdict
+  reads (it is read once, at the question).
+- The config line: `config: home visit FV2 bars T1 50 / skilled 80, desperate 70%/15%/10%, look 20 s, refused 2 d,
+  guests 3, leash 150 m for 60 s`; a bad `DesperateChance` part warns `config DesperateChance: cannot parse '<part>'
+  (tier:chance, tier 1 to 3)`.
+- The log, in order of a visit:
+  - first talk: `<name> wants to see the home before joining (round FV2: tier N[, desperate], met at x, y, z)`; for a
+    player with no community yet (multiplayer) `<name> asks for a favour: <favor> (round FV2: held for a player with no
+    community yet, tier N)`, or on a prospect met before: `<name> asks <player> (no community yet) for a favour: <favor> -
+    held: she still comes to see the home later and says yes (round FV2, D38)`;
+  - a save from before this round, at its load: `<name>'s favor was never taken on (a save from before the home visit) -
+    she asks to see the home first now (round FV2, D17)` (a favor already taken on keeps the old way, no line);
+  - "Come with me.": `<name> comes with <player> to see the home (round FV2: tier N...)`, `<name> is shown <community>'s
+    home by <player> - inside the claim already, she looks around (round FV2)`, `<name> would come with <player> to see
+    the home, but 0-XNPCCore's party is full - she waits where she stands (round FV2)`, or for the player's own paid
+    companion `<name> comes along to see the home as <player>'s hired companion already (no escort; round FV2)`;
+    "Change of plans": `<name> comes with <player> again (round FV2)`;
+  - the escort's end: `<name> no longer comes with <player> (<why>) - she waits at x, y, z (round FV2)`, the why one of
+    `<player> asked her to wait` (the row or Voice Control's dismiss), `her verdict`, `more than 150 m from her leader for
+    60 s` (the player is told `<name> lost you and is waiting where they stopped.`), `her body was not loaded for 60 s`,
+    `the player who led her left the game 60 s ago`, `the follow was dropped through a side door (no Leader)`, `she
+    leaves`, `the world is saved and shut down`; a body still marked after a crash: `<name> still carried a home visit's
+    escort with no escort this session (a crash, or it ended while she was not loaded) - cleaned, she waits at x, y, z
+    (round FV2)`;
+  - the look: `<name> has had a look around <community>'s home (20 s with <player>) - her verdict is next; today's favor:
+    <favor> (round FV2)`;
+  - the verdict: `<name> says yes to <community> (<yes|yesskilled|yesdesperate>: morale M, tier T...) - a guest at your
+    home until her favor is done: <favor> (round FV2)` or `<name> says no to <community> (<nolow|noskilled|noroom>: morale
+    M, tier T, roster R/12) - a guest until day D, then she leaves (round FV2)`;
+  - leaving: `<name> decided <community> isn't for her and leaves - she walks off and goes once nobody sees her (round
+    FV2)` (with `DebugLogging`, `<name> is out of sight - the body goes (round FV2)` when she is removed), or, when another
+    community still courts her, `... is no longer its prospect - another community still courts her, so her body stays
+    (round FV2)`;
+  - a death on the way: `<name> died while she came with <player> to see the home (round FV2)`.
+- `sc xnpc`'s counters: `dismiss-escort-wait` (Voice Control's dismiss sent a survivor coming with you to wait), and the
+  existing `contract-refused` and billing counters also count escorts (they are never billed).
+- With `DebugLogging`, a client's talk facts line adds `, visit <Stage> tier N [desperate] [held] [in zone] [escort <id>]
+  [verdict <word>] [guests full] [party full]`.
+
 ---
 
 ## Not SC, but useful alongside it

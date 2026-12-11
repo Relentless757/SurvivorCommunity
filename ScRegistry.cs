@@ -55,6 +55,9 @@ namespace SurvivorCommunity
     ///                an older build ignores)
     ///   [prospect]   id=1300 class=.. name=.. favour=poi|supplies poi=x,y,z poiname=.. poisize=w,d items=food:15 done=1
     ///                loadout=ranged,melee; E3 encp=12 (an enclave person's favour: id is then their body's, parked at load)
+    ///                FV2: stage=legacy|met|visiting|seen|refused|guest (always written; a record without it is from before FV2
+    ///                and is converted at the read, ScVisit.ConvertOld), tier=1-3, desperate=1, held=1, refusedUntil=world time,
+    ///                metpos=x,y,z (the home visit, ScVisit)
     ///   [contact]    id=3 class=.. label=.. poi=x,y,z poiname=.. spawn=x,y,z day=12 expire=19 loadout=ranged,melee
     ///   [outpost]    id=2 flag=x,y,z poi=x,y,z size=w,h,d prefab=.. name=.. row=grocery weight=food:1.2 tier=4 day=20
     ///                carry=f,f,f,f,f pending=n,n,n,n,n state=Active lost=-1 last=f,f,f,f,f
@@ -1485,6 +1488,7 @@ namespace SurvivorCommunity
             }
             if (p != null)
             {
+                if (!p.StageRead) ScVisit.ConvertOld(p);         // round FV2 (D17): a record from before the home visit
                 if (p.Id > 0) LoadTarget(p.CommunityId).Prospects[p.Id] = p; else degraded = true;   // round MP6 (core)
                 p = null;
             }
@@ -2172,6 +2176,13 @@ namespace SurvivorCommunity
                 case "gear": { if (p.Look == null) p.Look = new Look(); p.Look.DecodeGear(val); break; }
                 case "loadout": p.Loadout = Loadout.Decode(val); break;
                 case "encp": p.EncPersonId = Math.Max(0, I(val)); break;     // E3: an enclave person's favour
+                // round FV2: the home visit (ScVisit)
+                case "stage": p.Stage = ScVisit.StageOf(val); p.StageRead = true; break;
+                case "tier": p.Tier = Math.Max(0, Math.Min(3, I(val))); break;
+                case "desperate": p.Desperate = val == "1"; break;
+                case "held": p.Held = val == "1"; break;
+                case "refuseduntil": { ulong u; if (ulong.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out u)) p.RefusedUntil = u; break; }
+                case "metpos": { Vector3i v; if (TryVec(val, out v)) p.MetPos = v; break; }
             }
         }
 
@@ -2989,6 +3000,13 @@ namespace SurvivorCommunity
             }
             if (p.Loadout != null) sb.AppendLine("loadout=" + Clean(p.Loadout.Encode()));
             if (p.EncPersonId > 0) sb.AppendLine("encp=" + p.EncPersonId.ToString(CultureInfo.InvariantCulture));
+            // round FV2: the home visit (ScVisit) - always a stage (legacy too), so a load never converts a record twice (D17)
+            sb.AppendLine("stage=" + ScVisit.StageWord(p.Stage));
+            if (p.Tier > 0) sb.AppendLine("tier=" + p.Tier.ToString(CultureInfo.InvariantCulture));
+            if (p.Desperate) sb.AppendLine("desperate=1");
+            if (p.Held) sb.AppendLine("held=1");
+            if (p.RefusedUntil > 0UL) sb.AppendLine("refusedUntil=" + p.RefusedUntil.ToString(CultureInfo.InvariantCulture));
+            if (p.MetPos != Vector3i.zero) sb.AppendLine("metpos=" + Vec(p.MetPos));
         }
 
         /// <summary>World shutdown: save, then latch and forget so the next world starts clean.</summary>

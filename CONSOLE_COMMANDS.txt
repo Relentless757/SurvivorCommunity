@@ -186,7 +186,12 @@ sc members [READ]
 ~~~~~~~~~~~~~~~~~
 One line per member (id, name, class, status, post, mood, injured, ranged/melee, run leg, where they are, order state,
 leader, AI packages) and a skills line (stars/XP, specialty, traits, damage/speed/HP bonuses, buffs). Prospects (people
-not yet recruited) are listed after. Example: "sc members"
+not yet recruited) are listed after. <!-- AWAITING APPROVAL (round FV2): the next two sentences --> Each prospect's line
+ends with their home visit: "visit" and the stage ("met", "visiting", "seen", "refused", "guest", or "legacy" for a
+favor from before the visit came), their tier, "desperate", "held" (a favor done before the player had a community) and,
+after a no, the day they leave. A last line counts this session's visits:
+"home visits (round FV2): escorts now N, looking N, leaving N; this session: started N, seen N, yes N, no N, left N, escorts ended N, leftovers cleaned N, old prospects converted N".
+Example: "sc members"
 
 sc dump [READ]
 ~~~~~~~~~~~~~~

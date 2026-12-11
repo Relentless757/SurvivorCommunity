@@ -17,7 +17,8 @@ namespace SurvivorCommunity
     ///            grace after they closed) - about once a second (ScWork.RemoteBeat).
     ///   4 TalkClosed client to server: its talk with her is over (ScWork.RemoteClosed): the server ends the hold.
     /// Layout (all little-endian, BinaryWriter):
-    ///   byte   version      3 (round MP5: the facts' enclave block; 2 since round mt1: kinds 3 and 4, the facts' Linked bit; 1 before)
+    ///   byte   version      4 (round FV2: the facts' visit block; 3 since round MP5: the facts' enclave block; 2 since round mt1:
+    ///                       kinds 3 and 4, the facts' Linked bit; 1 before)
     ///   byte   kind         0 | 1 | 2 | 3 | 4
     ///   int32  id           the NPC's entity id (0, 1, 3, 4), or the prospect id (2)
     ///   kind 0: byte flags  bit 0: this player's journal holds this NPC's POI favour quest past its clearing
@@ -50,6 +51,14 @@ namespace SurvivorCommunity
     ///     byte   search     0 none, 1 alive and waiting, 2 following
     ///     bool   hasWhere, then (when true) float x, y, z: where their leader is
     ///     byte   n tokens, then per token: string token, string key (localized on the client), string text (the server's words)
+    ///     round FV2, version 4: the home visit (ScTalkFacts.Visit*; ScVisit.FillFacts), after the enclave block:
+    ///     byte   stage      Prospect.Stage (VisitStage), 255: no prospect
+    ///     byte   tier       1-3, 0 unknown
+    ///     byte   flags      bit 0 desperate, 1 held favor, 2 VisitOk (CanRecruit, roster left out), 3 in the home's claim,
+    ///                       4 0-XNPCCore's party has room, 5 room for one more visitor
+    ///     int32  guestCount, guestCap
+    ///     int32  escortBy   the player she comes with (entity id), 0 none
+    ///     byte   verdict    ScVisit.Verdict* for the talker, 0 none
     /// Everything is captured in Setup*; write() only copies (it runs once per recipient on a network thread).
     /// </summary>
     public class NetPackageScTalkContext : NetPackage
@@ -57,7 +66,7 @@ namespace SurvivorCommunity
         public const byte KindOpen = 0, KindFacts = 1, KindClose = 2;
         /// <summary>Round mt1 (part H): a remote talker's hold - the client's heartbeat and its close.</summary>
         public const byte KindHeld = 3, KindTalkClosed = 4;
-        private const byte Version = 3;     // round mt1 (part H): 2 (kinds 3, 4 and the facts' Linked bit); round MP5 (part E): 3 (the facts' enclave block)
+        private const byte Version = 4;     // round mt1 (part H): 2 (kinds 3, 4 and the facts' Linked bit); round MP5 (part E): 3 (the facts' enclave block); round FV2: 4 (the visit block)
         /// <summary>A string is cut to this many characters (names and the band's facts are far shorter).</summary>
         private const int MaxString = 512;
         /// <summary>Round MP5 (part E): at most this many enclave line tokens (the server sends about 15).</summary>
@@ -153,7 +162,45 @@ namespace SurvivorCommunity
             f.BandLeader = Cut(r.ReadString());
             f.BandCount = r.ReadInt32();
             if (version >= 3) ReadEnclave(r, f);      // round MP5 (part E)
+            if (version >= 4) ReadVisit(r, f);        // round FV2
             facts = f;
+        }
+
+        /// <summary>Round FV2: the facts' visit block (see the layout).</summary>
+        private static void ReadVisit(BinaryReader r, ScTalkFacts f)
+        {
+            f.VisitStage = r.ReadByte();
+            f.VisitTier = r.ReadByte();
+            byte flags = r.ReadByte();
+            f.VisitDesperate = (flags & 1) != 0;
+            f.VisitHeld = (flags & 2) != 0;
+            f.VisitOk = (flags & 4) != 0;
+            f.VisitInZone = (flags & 8) != 0;
+            f.EscortRoom = (flags & 16) != 0;
+            f.GuestRoom = (flags & 32) != 0;
+            f.GuestCount = r.ReadInt32();
+            f.GuestCap = r.ReadInt32();
+            f.EscortBy = r.ReadInt32();
+            f.Verdict = r.ReadByte();
+        }
+
+        /// <summary>Round FV2: the facts' visit block (see the layout).</summary>
+        private static void WriteVisit(BinaryWriter w, ScTalkFacts f)
+        {
+            w.Write((byte)Math.Max(0, Math.Min(255, f.VisitStage)));
+            w.Write((byte)Math.Max(0, Math.Min(255, f.VisitTier)));
+            byte flags = 0;
+            if (f.VisitDesperate) flags |= 1;
+            if (f.VisitHeld) flags |= 2;
+            if (f.VisitOk) flags |= 4;
+            if (f.VisitInZone) flags |= 8;
+            if (f.EscortRoom) flags |= 16;
+            if (f.GuestRoom) flags |= 32;
+            w.Write(flags);
+            w.Write(f.GuestCount);
+            w.Write(f.GuestCap);
+            w.Write(f.EscortBy);
+            w.Write((byte)Math.Max(0, Math.Min(255, f.Verdict)));
         }
 
         /// <summary>Round MP5 (part E): the facts' enclave block (see the layout).</summary>
@@ -269,6 +316,7 @@ namespace SurvivorCommunity
             w.Write(Cut(f.BandLeader));
             w.Write(f.BandCount);
             WriteEnclave(w, f);               // round MP5 (part E)
+            WriteVisit(w, f);                 // round FV2
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)

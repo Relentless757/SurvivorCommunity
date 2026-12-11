@@ -1,6 +1,20 @@
 Unreleased
 ==========
 
+<!-- AWAITING APPROVAL (round FV2): the item below -->
+- Recruiting starts with a home visit: every survivor you ask first wants to see your home. "Come with me. I'll show
+  you." and they come with you (on foot or in your vehicle, free, toward the party size of 8 and not toward your
+  followers); "Wait here. I'll handle it myself." and "Change of plans - come with me." send them to wait and pick them
+  up again, and they wait where they stand if they lose you. After about 20 seconds inside your land claim with you,
+  they have seen enough, and "So, what do you think?" gets their verdict on your community's morale: an ordinary
+  survivor says yes at 50 or more, a skilled one at 80 or more, a desperate one at any morale, and nobody with a full
+  roster. A yes makes them a guest at your home who asks their favor in the same talk; a no makes them a guest for 2
+  days ("Things are better now. Take another look." asks again), then they leave. At most 3 survivors visit or wait at
+  once. The talk card shows the morale they need. A favor taken on before this update keeps the old way. New settings:
+  "VisitMoraleT1" (50), "VisitMoraleSkilled" (80), "DesperateChance" (70% / 15% / 10% by tier), "VisitLookSeconds" (20),
+  "VisitRefusedDays" (2), "MaxGuests" (3), "EscortLeashMeters" (150) and "EscortLeashSeconds" (60). The favor texts now
+  say "favor". Multiplayer: the server and every client need this version (the protocol is now 28).
+
 - Residents on your map and compass: each resident of your community shows as a pale-blue arrow with their name (the
   runners' arrow) while near enough to be loaded: on your map at any distance, and on your compass within 150 m. Members
   following a player, runners (who keep their own) and outpost stand-ins get none; a downed resident keeps only the map

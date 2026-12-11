@@ -18,6 +18,10 @@
 	                   scSuppliesDone (join) if the join was refused after the hand-over
 	  A favour completes only through itself: the quest's clearing (or "Actually, I've already cleared that."), or the
 	  supplies handed over.
+	  Round FV2: that flow is now the Legacy stage's (a favor taken before the home visit came). Everyone else first asks to see
+	  the home - the visit, her verdict on the community's morale, then today's favor as a guest at your home (the scVisit*,
+	  scVerdict*, scEscort* and scGuest* rows below; ScVisit). The join rows (scPoiDone, scSuppliesDone, the hand-overs) open
+	  for Legacy and Guest only.
 	  Members get "Community" (opens the roster) and lose the vanilla Hire entry.
 	-->
 
@@ -25,6 +29,21 @@
 	<insertAfter xpath="/dialogs/dialog[response[@id='Hire']]/statement/response_entry[@id='Hire']">
 		<response_entry id="scJoinPoi" />
 		<response_entry id="scJoinSupplies" />
+		<!-- round FV2: the home visit's rows (one or two show, by her stage) -->
+		<response_entry id="scVisitJoinAsk" />
+		<response_entry id="scEscortSendBack" />
+		<response_entry id="scEscortResume" />
+		<response_entry id="scEscortResumeFull" />
+		<response_entry id="scVisitEarly" />
+		<response_entry id="scVisitTaken" />
+		<response_entry id="scVerdictAsk1" />
+		<response_entry id="scVerdictAsk2" />
+		<response_entry id="scVerdictAsk3" />
+		<response_entry id="scVerdictAsk4" />
+		<response_entry id="scVerdictAsk5" />
+		<response_entry id="scVerdictAsk6" />
+		<response_entry id="scVisitRefusedAsk" />
+		<response_entry id="scGuestOpen" />
 		<response_entry id="scJoinNoHome" />
 		<response_entry id="scMp7AskPoi" />
 		<response_entry id="scMp7AskSupplies" />
@@ -81,9 +100,12 @@
 		     joining ends the paid hire - but never somebody else's hire. Nothing is offered (or rolled: requirements stop
 		     at the first that fails) before the player has a community home (round 32a: started from a land claim's radial,
 		     never by itself; scJoinNoHome answers in their place until then). -->
+		<!-- round FV2: these two are the old flow's (Legacy: a favor taken before the home visit came, D17; ScVisitStage) - everyone
+		     else first asks to see your home (scVisitJoinAsk below) -->
 		<response id="scJoinPoi" text="scJoinPoi" nextstatementid="scFavourPoi">
 			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="legacy" />
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<action type="ScFavourBrief, SurvivorCommunity" />
@@ -91,6 +113,7 @@
 		<response id="scJoinSupplies" text="scJoinSupplies" nextstatementid="scFavourSupplies">
 			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="legacy" />
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<action type="ScFavourBrief, SurvivorCommunity" />
@@ -221,6 +244,7 @@
 		<response id="scPoiClearedJoin" text="scPoiClearedJoin">
 			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="legacy guest" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" />
 			<action type="ScJoin, SurvivorCommunity" />
 		</response>
@@ -228,6 +252,7 @@
 		<response id="scPoiDone" text="scPoiDone">
 			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="legacy guest" />
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" />
 			<action type="ScJoin, SurvivorCommunity" />
@@ -245,6 +270,7 @@
 		<response id="scSuppliesDone" text="scSuppliesDone">
 			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="legacy guest" />
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" />
 			<action type="ScJoin, SurvivorCommunity" />
@@ -252,6 +278,7 @@
 		<response id="scGiveSupplies" text="scGiveSupplies">
 			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="legacy guest" />
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<requirement type="ScHasFavourItems, SurvivorCommunity" requirementtype="Hide" />
@@ -261,11 +288,311 @@
 		<response id="scGiveSuppliesNow" text="scGiveSupplies">
 			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="legacy guest" />
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<requirement type="ScHasFavourItems, SurvivorCommunity" requirementtype="Hide" value="any" />
 			<action type="ScTakeFavourItems, SurvivorCommunity" value="any" />
 			<action type="ScJoin, SurvivorCommunity" />
+		</response>
+
+		<!-- ================================================================================================================
+		     Round FV2 (2026-12-11): the home visit (ScVisit, DialogOpsVisit; research favors_v2 DESIGN.md 2.2-2.6). Every survivor
+		     first asks to see your home; her stage (Prospect.Stage, ScVisitStage) picks the rows:
+		       met       "I could use someone like you in my community." -> scVisitAsk: "Come with me. I'll show you." (inside the
+		                 claim: she looks around at once; outside: she comes with you, or waits when 0-XNPCCore's party is full) /
+		                 "Not right now." A fourth visitor's row is grayed (MaxGuests).
+		       visiting  her leader: "Wait here. I'll handle it myself."; nobody leads her, outside the claim: "Change of plans -
+		                 come with me."; inside the claim: "So, what do you think?" (she is still looking). Someone else's escort:
+		                 a grayed row says whose.
+		       seen      "So, what do you think?" - one row per verdict (ScVerdict), each to her line: a yes ends "One thing first,
+		                 though." -> "Go on." -> today's favor (the old favor rows); a no makes her a guest for VisitRefusedDays.
+		       refused   "I could use someone like you..." -> "Nothing's changed yet." -> "Things are better now. Take another look."
+		       guest     the favor open: "Still here. Still waiting on that favor." with its rows; done: the old join rows.
+		     A client's rows read the talk facts (each op sends them again before its answer: ScActionsVisit), so they settle a
+		     moment after a row is chosen there.
+		     AWAITING APPROVAL (round FV2): the words of every row and line below are Localization.csv's pending rows.
+		     ================================================================================================================ -->
+		<response id="scVisitJoinAsk" text="scJoinPoi" nextstatementid="scVisitAsk">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="met" />
+			<action type="ScVisitBrief, SurvivorCommunity" />
+		</response>
+		<statement id="scVisitAsk" text="scVisitAsk_text">
+			<response_entry id="scVisitComeLook" />
+			<response_entry id="scVisitComeGo" />
+			<response_entry id="scVisitComeFull" />
+			<response_entry id="scVisitNotNow" />
+		</statement>
+		<!-- "Come with me. I'll show you." - one of three shows (inside the claim / outside with party room / outside, party full); each is
+		     grayed with scGuestCap's words while MaxGuests visitors and guests wait at the home (ScGuestRoom: the label first, the test last) -->
+		<response id="scVisitComeLook" text="scVisitCome" nextstatementid="scVisitLooking">
+			<requirement type="ScGuestRoom, SurvivorCommunity" requirementtype="Hide" value="label" />
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="met" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScGuestRoom, SurvivorCommunity" />
+			<action type="ScVisitStart, SurvivorCommunity" />
+		</response>
+		<response id="scVisitComeGo" text="scVisitCome" nextstatementid="scVisitGo">
+			<requirement type="ScGuestRoom, SurvivorCommunity" requirementtype="Hide" value="label" />
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="met" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScGuestRoom, SurvivorCommunity" />
+			<action type="ScVisitStart, SurvivorCommunity" />
+		</response>
+		<response id="scVisitComeFull" text="scVisitCome" nextstatementid="scEscortFull">
+			<requirement type="ScGuestRoom, SurvivorCommunity" requirementtype="Hide" value="label" />
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="met" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScGuestRoom, SurvivorCommunity" />
+			<action type="ScVisitStart, SurvivorCommunity" />
+		</response>
+		<response id="scVisitNotNow" text="scVisitNotNow" />
+		<statement id="scVisitLooking" text="scVisitLooking_text">
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitGo" text="scVisitGo_text">
+			<response_entry id="done" />
+		</statement>
+		<statement id="scEscortFull" text="scEscortFull_text">
+			<response_entry id="done" />
+		</statement>
+
+		<!-- visiting: her leader sends her to wait (escort.stop); a player of the community picks a waiting visitor up again (escort.start)
+		     or, inside the claim, hears she is still looking -->
+		<response id="scEscortSendBack" text="scEscortSendBack" nextstatementid="scEscortWait">
+			<requirement type="ScEscorting, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting" />
+			<action type="ScEscortStop, SurvivorCommunity" />
+		</response>
+		<statement id="scEscortWait" text="scEscortWait_text">
+			<response_entry id="done" />
+		</statement>
+		<response id="scEscortResume" text="scEscortResume" nextstatementid="scEscortAgain">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScEscortStart, SurvivorCommunity" />
+		</response>
+		<response id="scEscortResumeFull" text="scEscortResume" nextstatementid="scEscortFull">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
+		</response>
+		<statement id="scEscortAgain" text="scEscortAgain_text">
+			<response_entry id="done" />
+		</statement>
+		<response id="scVisitEarly" text="scVisitVerdict" nextstatementid="scVisitLooking">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" />
+		</response>
+		<!-- D24: someone else's escort - a grayed row with whose (ScEscortTaken's words first, ScVisitGray last) -->
+		<response id="scVisitTaken" text="scVisitCome">
+			<requirement type="ScEscortTaken, SurvivorCommunity" requirementtype="Hide" value="label" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting seen" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScEscorting, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScVisitGray, SurvivorCommunity" />
+		</response>
+
+		<!-- seen: "So, what do you think?" - one row per verdict (one shows), each to her line; visit.verdict applies the verdict shown -->
+		<response id="scVerdictAsk1" text="scVisitVerdict" nextstatementid="scVerdictYes">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="yes" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="yes" />
+		</response>
+		<response id="scVerdictAsk2" text="scVisitVerdict" nextstatementid="scVerdictYesSkilled">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="yesskilled" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="yesskilled" />
+		</response>
+		<response id="scVerdictAsk3" text="scVisitVerdict" nextstatementid="scVerdictYesDesperate">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="yesdesperate" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="yesdesperate" />
+		</response>
+		<response id="scVerdictAsk4" text="scVisitVerdict" nextstatementid="scVerdictNoLow">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="nolow" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="nolow" />
+		</response>
+		<response id="scVerdictAsk5" text="scVisitVerdict" nextstatementid="scVerdictNoSkilled">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="noskilled" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="noskilled" />
+		</response>
+		<response id="scVerdictAsk6" text="scVisitVerdict" nextstatementid="scVerdictNoRoom">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="noroom" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="noroom" />
+		</response>
+		<!-- her lines. A yes asks today's favor in the same talk ("Go on." -> the old rows; a favor already done - D38's held one -
+		     joins at once); a no ends the talk, and she stays as a guest -->
+		<statement id="scVerdictYes" text="scVerdictYes_text">
+			<response_entry id="scVerdictGoOnPoi" />
+			<response_entry id="scVerdictGoOnSupplies" />
+			<response_entry id="scPoiDone" />
+			<response_entry id="scSuppliesDone" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVerdictYesSkilled" text="scVerdictYesSkilled_text">
+			<response_entry id="scVerdictGoOnPoi" />
+			<response_entry id="scVerdictGoOnSupplies" />
+			<response_entry id="scPoiDone" />
+			<response_entry id="scSuppliesDone" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVerdictYesDesperate" text="scVerdictYesDesperate_text">
+			<response_entry id="scVerdictGoOnPoi" />
+			<response_entry id="scVerdictGoOnSupplies" />
+			<response_entry id="scPoiDone" />
+			<response_entry id="scSuppliesDone" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVerdictNoLow" text="scVerdictNoLow_text">
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVerdictNoSkilled" text="scVerdictNoSkilled_text">
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVerdictNoRoom" text="scVerdictNoRoom_text">
+			<response_entry id="done" />
+		</statement>
+		<response id="scVerdictGoOnPoi" text="scVerdictGoOn" nextstatementid="scVisitFavourPoi">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+		</response>
+		<response id="scVerdictGoOnSupplies" text="scVerdictGoOn" nextstatementid="scVisitFavourSupplies">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+		</response>
+		<!-- today's favor after a yes: the old asks' words without their "Maybe." (scFavourPoi_text, scFavourSupplies_text answer the
+		     old question), the old rows -->
+		<statement id="scVisitFavourPoi" text="scVisitFavourPoi_text">
+			<response_entry id="scStartPoi" />
+			<response_entry id="scStartPoiCleared" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSupplies" text="scVisitFavourSupplies_text">
+			<response_entry id="scGiveSuppliesNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+
+		<!-- refused (D13): she stays VisitRefusedDays; "Take another look." judges again at that moment, any number of times -->
+		<response id="scVisitRefusedAsk" text="scJoinPoi" nextstatementid="scGuestStill">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="refused" />
+		</response>
+		<statement id="scGuestStill" text="scGuestStill_text">
+			<response_entry id="scVisitAgain1" />
+			<response_entry id="scVisitAgain2" />
+			<response_entry id="scVisitAgain3" />
+			<response_entry id="scVisitAgain4" />
+			<response_entry id="scVisitAgain5" />
+			<response_entry id="scVisitAgain6" />
+			<response_entry id="done" />
+		</statement>
+		<response id="scVisitAgain1" text="scVisitAgain" nextstatementid="scVerdictYes">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="refused" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="yes" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="yes" />
+		</response>
+		<response id="scVisitAgain2" text="scVisitAgain" nextstatementid="scVerdictYesSkilled">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="refused" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="yesskilled" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="yesskilled" />
+		</response>
+		<response id="scVisitAgain3" text="scVisitAgain" nextstatementid="scVerdictYesDesperate">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="refused" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="yesdesperate" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="yesdesperate" />
+		</response>
+		<response id="scVisitAgain4" text="scVisitAgain" nextstatementid="scVerdictNoLow">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="refused" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="nolow" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="nolow" />
+		</response>
+		<response id="scVisitAgain5" text="scVisitAgain" nextstatementid="scVerdictNoSkilled">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="refused" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="noskilled" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="noskilled" />
+		</response>
+		<response id="scVisitAgain6" text="scVisitAgain" nextstatementid="scVerdictNoRoom">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="refused" />
+			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="noroom" />
+			<action type="ScVisitVerdict, SurvivorCommunity" value="noroom" />
+		</response>
+
+		<!-- guest (D14): her favor still open - she says so, and its rows (each gated on the favor's kind: this statement holds both) -->
+		<response id="scGuestOpen" text="scJoinPoi" nextstatementid="scGuestWaiting">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<statement id="scGuestWaiting" text="scGuestWaiting_text">
+			<response_entry id="scGuestStartPoi" />
+			<response_entry id="scGuestStartPoiCleared" />
+			<response_entry id="scGuestAcceptSupplies" />
+			<response_entry id="scGiveSuppliesNow" />
+			<response_entry id="done" />
+		</statement>
+		<response id="scGuestStartPoi" text="scStartPoi">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourPoiCleared, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartPoiQuest, SurvivorCommunity" />
+		</response>
+		<response id="scGuestStartPoiCleared" text="scStartPoi" nextstatementid="scPoiMarked">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourPoiCleared, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScStartPoiQuest, SurvivorCommunity" />
+		</response>
+		<response id="scGuestAcceptSupplies" text="scAcceptSupplies">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartSuppliesQuest, SurvivorCommunity" />
 		</response>
 
 		<!-- members: open the roster, and the three orders (the vanilla hire / dismiss entries are hidden on them). Round MP2: the
