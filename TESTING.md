@@ -420,10 +420,10 @@ Delta review fixes (on 817b4ea1; the Opus delta review's SF1 and NIT 1-3), singl
 HUD quest tracker (the user's report on 3.5, older than this round), single player:
 - [ ] **A favor done in a talk:** `sc favor <id> roll supplies` (or `roll skill`) before the yes, then the yes and
       "Sure, I'll see what I can find." - the quest in your journal. Track it in the journal: its objectives show on the
-      HUD. Bring the items and hand them over in her talk ("Here are the supplies you asked for." or "Here's the gear
-      you asked for. Come join my community."): when the talk closes, the HUD tracker is empty - none of the finished
-      quest's objectives, and no new quest needed to clear it. Before this build they stayed until another quest was
-      tracked.
+      HUD. Bring the items and hand them over in her talk ("Here are the supplies you asked for. Come join my
+      community." or "Here's the gear you asked for. Come join my community."): when the talk closes, the HUD tracker is
+      empty - none of the finished quest's objectives, and no new quest needed to clear it. Before this build they
+      stayed until another quest was tracked.
 - [ ] **Vanilla tracking unchanged:** take a trader quest and track it: it shows on the HUD. Talk to anyone and close
       the talk: it still shows. Untrack it in the journal: gone; track it again: back. Finish it and turn it in at the
       trader: the tracker clears as before. Track a challenge (the journal's challenges) and talk to someone: after the
@@ -518,6 +518,9 @@ Known gaps (not bugs of this round's steps; say if one bites):
   player and their body is not loaded: where they were last seen is not saved (the final check's NIT B), so after the
   restart they can be made again where they waited before the escort (the building, for a first escort) once a player
   gets there first; the body left out where they were seen is then removed when it loads.
+- The HUD tracker fix covers a tracked quest only: a tracked challenge that finishes during a talk (the last of its
+  group, so nothing is tracked after it) can still stay on the HUD until something else is tracked - the game's own
+  gap, the same as the quest's, and rare (the HUD check's NIT 1).
 
 ## Round vo16 (2026-12-12): the keepsake, debt and raider lines are voiced
 
