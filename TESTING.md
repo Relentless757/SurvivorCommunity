@@ -205,13 +205,14 @@ there), then rebased onto 1e9902d1 (round W1, deployed): DLL `486c0326`; then th
 fixes (a test step the defaults could not pass, N5; `escort.stop` a personal-record op; "favor" in `sc members`; NITs 2,
 3, 5): DLL `a890d54fac960dac90293c96ca2b2200` (two clean builds, the same md5, the known 13 warnings; refcheck against
 the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). The first FV2 build,
-`3f295aee...` (from fv1 4f5a629f), is superseded. **Not deployed.** No new Harmony target (the start-up log still says
-310), no new reflection. **Protocol 28**: the server and every client need this build (the talk facts carry the visit,
-four new requests; the follow-up's hired bit rides in the same flags byte). **Save change:** six new prospect keys
-(`stage=` always written); an older SC build cannot read a prospect's visit back. Config: `blocks.xml` (eight settings),
-`dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. The user approved all of the round's wording
-on 2026-12-11 (the follow-up's tooltip `scVisitAtHome` too); the markers are gone, the words are as approved. Nothing in
-this round is tested in game.
+`3f295aee...` (from fv1 4f5a629f), is superseded. **Deployed to 3.5 on 2026-12-11 at 20:39** (c3765a9e, DLL
+`a890d54fac960dac90293c96ca2b2200`, with the user's go-ahead; final Opus check: deployable), pushed as origin/port-3.5.
+No new Harmony target (the start-up log still says 310), no new reflection. **Protocol 28**: the server and every client
+need this build (the talk facts carry the visit, four new requests; the follow-up's hired bit rides in the same flags
+byte). **Save change:** six new prospect keys (`stage=` always written); an older SC build cannot read a prospect's
+visit back. Config: `blocks.xml` (eight settings), `dialogs.xml`, `Localization.csv` - deploy the Config folder with the
+DLL. The user approved all of the round's wording on 2026-12-11 (the follow-up's tooltip `scVisitAtHome` too); the
+markers are gone, the words are as approved. Nothing in this round is tested in game.
 
 The review's fixes (an Opus review of the first build):
 - **S1:** an escort no longer gets SCore's hunger and thirst, 0-XNPCCore's restock of her bag from your base chests, or
