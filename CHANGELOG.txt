@@ -1,7 +1,6 @@
 Unreleased
 ==========
 
-<!-- AWAITING APPROVAL (round wg2): the entries below -->
 - Fixed: a reload no longer throws rounds away. If a member's gun left their hand partway through a reload (swapped for
   their melee weapon, or put away for a talk), the reload could finish into whatever was then in that slot, and the
   rounds were lost. Now that reload stops and the rounds stay in their bag.
