@@ -212,7 +212,9 @@ panel (the review's should-fix). A gun that will not go into her hand 3 times in
 unless you hand her another gun. A Stay order (the other HOLD) is unchanged. Built on aa7103f7 (rounds FV3 and vo15,
 deployed), with the Opus review's and delta check's fixes: DLL `667cd0f8daec7c837fadab64a9e1e310` (two clean builds, the
 same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved
-each; the voice check passes). No new Harmony target, no wire or save change. **NOT deployed.**
+each; the voice check passes). No new Harmony target, no wire or save change. The CHANGELOG entry was approved by the
+user. **Deployed to 3.5 on 2026-12-12 at 02:14** (ad025777, the live DLL `667cd0f8daec7c837fadab64a9e1e310`; the old
+install backed up).
 
 - [ ] **The case from the test:** hand a member a gun with an empty magazine while the stockpile has no ammo and let a
       zombie come at her: she takes her melee weapon. Give the stockpile ammo (`sc give ammo 10`); once she is
