@@ -212,7 +212,7 @@ the guard waits as before, and the log says why once per shift. And no member's 
 more (the warning above, then a 10 s back-off). Built on 6d01cd1f (round wg2, deployed): DLL
 `701802f3d445d1bc673d4930d8680481` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). No new Harmony target (316),
-no wire or save change. The CHANGELOG entry awaits the user's approval. **NOT deployed.**
+no wire or save change. The CHANGELOG entry was approved by the user. **NOT deployed.**
 
 - [ ] **Start-up:** "patch verification: all 316 targets patched"; no "watch (round wg3): ... not found" error line.
 - [ ] **The case from the test:** talk to a member (or open their member panel), put them on watch, close the talk.

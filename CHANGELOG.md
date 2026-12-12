@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round wg3): the entry below -->
 - **Fixed: a guard on watch takes their weapon out right after a talk.** Talking to a member, or opening their member
   panel, puts their weapon away until 20 s after it closes. A guard on watch now takes theirs back out as soon as the
   talk or panel is closed, instead of standing bare-handed through the wait. An order to put the weapon away still
