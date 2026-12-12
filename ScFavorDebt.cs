@@ -346,8 +346,6 @@ namespace SurvivorCommunity
         /// not.</summary>
         internal static void Command(Prospect p, string sub, Action<string> output)
         {
-            // AWAITING APPROVAL (round FV4): this console command's replies (sc favor debt <id|name>
-            // [check|paid|unpaid])
             if (p.Favour != FavourKind.Debt) { output("[SC] " + p.Name + "'s favor is no debt (" + p.Favour + ") - sc favor " + p.Id + " roll debt"); return; }
             if (sub == "paid" || sub == "unpaid")
             {

@@ -2612,8 +2612,7 @@ namespace SurvivorCommunity
         /// <summary>What they are doing now, for the console.</summary>
         private static string StateText(Band b, ulong now)
         {
-            // round FV5. AWAITING APPROVAL (round FV5): console text (the second: a crew whose favor is gone, waiting
-            // to go - the delta review's N4)
+            // round FV5 (the second: a crew whose favor is gone, waiting to go - the delta review's N4)
             if (b.Holed) return b.Arrived ? "at " + b.ToName + ", its favor gone - they go once nobody sees them" : "holed up at " + b.ToName + " for a favor";
             if (b.Arrived) return "arrived";
             if (now < b.Depart) return "setting out at " + Clock(b.Depart);

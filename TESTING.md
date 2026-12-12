@@ -215,11 +215,13 @@ reads all three kinds as no favor (and rolls her another at a talk's open, FV3's
 as a band that has arrived (gone at its next tick). Config: `blocks.xml` (FV4's two settings and the box block, FV5's
 `RaiderTroubleSize`, the `FavorKindWeights` comment), `items.xml` (thirteen items), `quests.xml` (two quests),
 `dialogs.xml`, `Localization.csv`, and thirteen icons in `UIAtlases/ItemIconAtlas/` (`scKeepsake*.png`) - deploy the
-Config and UIAtlases folders with the DLL. **Every new word awaits the user's approval** (`AWAITING APPROVAL (round
-FV4)`, `(round FV5)`, or `(rounds FV4, FV5)` where the merge combined both rounds' words; each round's wording list has
-each passage before and after, the combined ones too). Seven voiced lines are not recorded yet, so their captions show:
-FV4's `scFavourKeepsake`, `scKeepsakeDone`, `scFavourDebt`, `scDebtDone` and the enclave leader's `scDebtLeader`, FV5's
-`scVisitFavourRaiders` and `scRaidersDone`. Nothing in these rounds is tested in game.
+Config and UIAtlases folders with the DLL. **The words were approved by the user on 2026-12-12**, with the two changes
+they picked: the drawing is a `Crayon Drawing`, and `scKeepsakeBack` reads `Nobody is carrying <name>'s <item> - search
+the box in <building> again.`. No approval marker of these rounds is left but one: the count of raider crews in `sc band
+list`'s first line (still marked for approval in `ScBands.cs`, the merge review's N1). Seven voiced lines are not
+recorded yet, so their captions show: FV4's `scFavourKeepsake`, `scKeepsakeDone`, `scFavourDebt`, `scDebtDone` and the
+enclave leader's `scDebtLeader`, FV5's `scVisitFavourRaiders` and `scRaidersDone`. Nothing in these rounds is tested in
+game.
 
 What changed:
 - **Round FV4:** a survivor may ask you to find a keepsake she left in a building near where you met her (a box of SC's
@@ -277,7 +279,7 @@ Steps for the build as a whole (the two rounds' own steps below apply too; their
       searches its box (the log `<client> carries <name>'s keepsake (<item>) - its box goes (round FV4)`). Then `sc
       community leave <client>`: the log `<name>'s keepsake (<item>) is in nobody's hands now: <client> left <community>
       - its box comes back while her favor is taken on (rounds FV4, FV5)`. If the host took the favor on (the host's
-      quest stays): the host is told the keepsake is back in its box (`scKeepsakeBack`), and the box stands in the
+      quest stays): the host is told to search the box again (`scKeepsakeBack`), and the box stands in the
       building again (`sc favor keepsake <id>`: `box at x, y, z`, no `taken`). If the client took it on: the favor is
       free again (`sc favor` says `not taken on`); the host takes it on at her ("Come with me." or "I'll handle it
       myself.") and the box is back in the building. The client, still carrying the item, never claims it again (no
@@ -392,7 +394,7 @@ Single player:
       vanilla quest there) puts it back too.
 - [ ] **Nobody holds it:** search the box, then put the item in a storage box and walk away: 30 s later the log `<you>
       has not carried <name>'s keepsake for 30 s - in nobody's hands now, its box comes back (round FV4)` and the
-      tooltip `Nobody is carrying <name>'s <item> - it is back in its box in <building>.`; the box is back once its
+      tooltip `Nobody is carrying <name>'s <item> - search the box in <building> again.`; the box is back once its
       chunk is loaded. Take the item out of the storage box again: `<you> carries <name>'s keepsake (<item>) - its box
       goes`, and the box is taken away once its chunk is loaded (`keepsake box at ... taken away - no open favor's item
       is in it now`). Either copy can be handed over; once she has one, the other is worth nothing (no row for it).

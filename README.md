@@ -178,8 +178,6 @@ first, and always says yes.
 The favor is rolled when they have seen your home, and depends on who they are: an ordinary survivor (tier 1) asks you
 to secure a building or bring supplies, a skilled one (tier 2 or 3) to secure a building or bring the gear they need.
 
-<!-- AWAITING APPROVAL (rounds FV4, FV5): the next two sentences (FV4: the keepsake, the debt and the land claim; FV5:
-the raider crew) -->
 Any of them may also ask you to find a keepsake they left behind, to settle a debt they owe an enclave, or to deal with
 a raider crew. A favor never sends you to a building inside anyone's land claim.
 
@@ -208,9 +206,8 @@ a raider crew. A favor never sends you to a building inside anyone's land claim.
   with no list asks for supplies instead.
   - The gear is taken the lowest quality first; of equal quality, the backpack before the toolbelt; the item in your
     hand only when nothing else will do. Only plain items count: no mods and no cosmetics.
-<!-- AWAITING APPROVAL (round FV4): the two bullets below (the keepsake and the debt) -->
 - **Find a keepsake.** Something they left behind when their old place was overrun - a faded photograph, a wedding
-  ring, dog tags, a child's drawing, a pocket watch, a wristwatch, a silver locket, a teddy bear, a harmonica, a bundle
+  ring, dog tags, a crayon drawing, a pocket watch, a wristwatch, a silver locket, a teddy bear, a harmonica, a bundle
   of letters, a rosary, a baby shoe or a brass lighter - in a building of their tier **near where you met them** (around
   your home if SC does not know where you met them). The tooltip names the item and the building.
   - **"Come with me."** puts a journal quest on the building, and they come with you as for a building to secure;
@@ -229,9 +226,9 @@ a raider crew. A favor never sends you to a building inside anyone's land claim.
   - Back with them, **"Your debt's settled."** and they join.
   - If the enclave turns hostile to you or is gone before the debt is settled, they tell you they have another favor in
     mind, and the quest leaves your journal.
-- <!-- AWAITING APPROVAL (round FV5): this item and its points --> **Deal with a raider crew.** A crew of raiders is
-  holed up in a building **around your home**: one of the same tiers as a building to secure, at least 180 m from your
-  home and from any other community's. The tooltip names the building.
+- **Deal with a raider crew.** A crew of raiders is holed up in a building **around your home**: one of the same tiers
+  as a building to secure, at least 180 m from your home and from any other community's. The tooltip names the
+  building.
   - **"Come with me."** and they come with you and fight beside you, as for a building; **"I'll handle it myself."**
     and they wait at your home. Either way the crew is there from then on: 3, 4 or 5 raiders by the survivor's tier,
     marked on your map in red. They shoot on sight and hold their building: they give up the chase about 100 m from
@@ -495,7 +492,7 @@ Each member has a **Bond** with you, from -15 to +15, that adds to their mood. I
 | They survive a blood moon with you: following you, or at home while you are home, both when it starts and when it ends | +4 |
 | They go down | -2 |
 | You kill an enemy that was on them | +1, for at most 3 such kills a day |
-| <!-- AWAITING APPROVAL (rounds FV4, FV5): this row's new words --> You cleared their favor's building, found their keepsake, or destroyed their favor's raider crew, together before they joined (section 3) | +4, once |
+| You cleared their favor's building, found their keepsake, or destroyed their favor's raider crew, together before they joined (section 3) | +4, once |
 
 - Bond fades **1 a day** toward 0.
 - It shows on the talk card under their mood ("Bond +4") and in the community window beside their mood word.
@@ -3278,14 +3275,14 @@ These are the ones you are most likely to change. The file has many more.
 | `VisitRefusedDays` | 2 | Game days a survivor who said no stays at your home before leaving for good |
 | `MaxGuests` | 3 | Most survivors visiting or waiting at your home at once (0: no cap) |
 | `EscortLeashMeters` / `EscortLeashSeconds` | 150 / 60 | A survivor coming with you stops and waits where they stand when farther than this from you for this many seconds |
-| `FavorKindWeights` | clear 35, supplies 25, keepsake 20, raiders 10, debt 5 / clear 30, skill 25, keepsake 15, raiders 15, debt 5 (tiers 2 and 3) | <!-- AWAITING APPROVAL (rounds FV4, FV5): this row's new words; round FV5: and the EscortBondBonus and RaiderTroubleSize rows --> How likely each kind of favor is, for tiers 1, 2 and 3 (section 3). Written `1:clear=35,supplies=25,...` with the tiers split by a vertical bar; the partner kind listed there is for a later update |
+| `FavorKindWeights` | clear 35, supplies 25, keepsake 20, raiders 10, debt 5 / clear 30, skill 25, keepsake 15, raiders 15, debt 5 (tiers 2 and 3) | How likely each kind of favor is, for tiers 1, 2 and 3 (section 3). Written `1:clear=35,supplies=25,...` with the tiers split by a vertical bar; the partner kind listed there is for a later update |
 | `FavorPoiTiers` | 1-2 / 3-4 / 4-5 | The building tiers a tier 1, 2 and 3 survivor sends you to clear |
 | `PoiFavorMaxRange` | 1000 | How far from your home a favor's building may be, in meters (the search starts at `PoiFavourRange`, 300, then twice that) |
 | `EscortBondBonus` | 4 | Bond a survivor joins with after you cleared their building, or destroyed their raider crew, together |
 | `RaiderTroubleSize` | 3 / 4 / 5 | How many raiders a tier 1, 2 and 3 survivor's raider crew has (written `1:3`, `2:4` and `3:5` with the tiers split by a vertical bar; 1 to 8 each) |
 | `SkillFavors` | (a list per specialty) | The items a skilled survivor may ask for, by specialty: vanilla item names with a count. A specialty left out asks for supplies |
-| `DebtEnclaveRange` | 3000 | <!-- AWAITING APPROVAL (round FV4): this row --> How far from your home, in meters, the enclave a survivor owes a debt to may be |
-| `KeepsakeItems` | the thirteen keepsakes | <!-- AWAITING APPROVAL (round FV4): this row --> The items a keepsake may be, item names split by commas |
+| `DebtEnclaveRange` | 3000 | How far from your home, in meters, the enclave a survivor owes a debt to may be |
+| `KeepsakeItems` | the thirteen keepsakes | The items a keepsake may be, item names split by commas |
 | `PostRadius` | 8 | Residents' posts are within this many blocks of the land claim block |
 | `ResidentRoamZone` | true | Residents walk about the whole base by day (false: they stay near their post) |
 | `ResidentMapArrows` | Both | Your residents show as a pale-blue arrow with their name while near enough to be loaded: `Both` on your map and on your compass within 150 m, `Map` on your map only, `Off` none. In multiplayer the server's value applies to every player |

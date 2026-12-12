@@ -294,8 +294,7 @@
 	     the sack mesh, HoldType 45, with a pickup sound vanilla gives a like item. Their material is never one the
 	     forge melts (its inputs are iron, brass, lead, glass, stone and clay: Mmetal, Mbrass and the like would let a
 	     ring be smelted): metal ones MresourceSilverNugget (vanilla's nuggets' and raw diamond's: metal surface, no
-	     forge category), the rosary Mwood, the cloth ones Mcloth.
-	     AWAITING APPROVAL (round FV4): the names and the description are Localization.csv's pending rows. -->
+	     forge category), the rosary Mwood, the cloth ones Mcloth. -->
 	<append xpath="/items">
 		<item name="scKeepsakeMaster">
 			<property name="CreativeMode" value="None"/>

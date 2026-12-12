@@ -756,8 +756,6 @@ namespace SurvivorCommunity
             try
             {
                 ScConfig.EnsureParsed();
-                // AWAITING APPROVAL (rounds FV4, FV5): the usage reply's new words (FV4: keepsake|debt, sc favor
-                // keepsake ..., sc favor debt ...; FV5: raiders, pick raiders, crew)
                 const string usage = "[SC] usage: sc favor | sc favor pick [raiders] [1-3] | sc favor items | sc favor <id|name> roll [clear|supplies|skill|keepsake|raiders|debt] [as <Specialty>]"
                                      + " | sc favor <id|name> crew [kill|end] | sc favor keepsake ... | sc favor debt ...";
                 if (!ScRegistry.Loaded) { output("[SC] the community data is not loaded here (sc favor runs on the server)"); return; }
@@ -890,7 +888,7 @@ namespace SurvivorCommunity
                         : p.Favour == FavourKind.Supplies ? "supplies " + p.ItemCount + " " + p.ItemCategory
                         : p.Favour == FavourKind.Skill ? "skill " + p.SkillItems
                         : p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Debt ? ScFavorFv4.ConsoleText(p)     // round FV4
-                        // round FV5. AWAITING APPROVAL (round FV5): console text
+                        // round FV5
                         : p.Favour == FavourKind.Raiders ? "raiders at " + p.PoiName + " " + p.PoiPos + " (tier " + p.PoiTier + ")"
                                                            + (p.RaidBand > 0 ? ", band " + p.RaidBand : "")
                         : "none yet";

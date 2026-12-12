@@ -238,10 +238,8 @@ namespace SurvivorCommunity
                     // ScBond's tick writes it; MemberBond off: none). Influence and the leadership count are the favor's own, as ever
                     // The FV3 review's N3: the history names the player she cleared it with (ClearedWith), not the one
                     // who says "Join us" (a save from FV3's first build has none: the joining player, as before)
-                    // Round FV4: a keepsake found with her at her leader's side has its own words. AWAITING APPROVAL
-                    // (round FV4): "found her keepsake in <building> together with <player> before she joined"
-                    // Round FV5: a raider crew destroyed with her at her side too. AWAITING APPROVAL (round FV5):
-                    // "destroyed the raiders at <building> together with <player> before she joined"
+                    // Round FV4: a keepsake found with her at her leader's side has its own words; round FV5: a raider
+                    // crew destroyed with her at her side too
                     if (pr.ClearedTogether && ScConfig.EscortBondBonus != 0)
                         ScBond.Note(m.Id, ScConfig.EscortBondBonus, ScBond.SigFavor,
                                     (pr.Favour == FavourKind.Keepsake ? "found her keepsake in " + (pr.PoiName ?? "her old place")

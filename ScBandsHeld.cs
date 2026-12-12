@@ -318,7 +318,6 @@ namespace SurvivorCommunity
         private static bool HeldRefused(Band b, List<string> into)
         {
             if (!b.Holed) return false;
-            // AWAITING APPROVAL (round FV5): console reply
             into.Add("refused: band " + b.Id + " is holed up at " + b.ToName + " for a favor - it travels nowhere (sc favor <id|name> crew [kill|end])");
             return true;
         }
@@ -409,7 +408,6 @@ namespace SurvivorCommunity
         /// <summary>The console's line for a crew holed up (sc favor ... crew).</summary>
         internal static string HeldLine(Band b)
         {
-            // AWAITING APPROVAL (round FV5): console text (sc favor ... crew)
             int alive = 0, dead = 0, out_ = 0;
             foreach (BandPerson q in PeopleOf(b))
             {

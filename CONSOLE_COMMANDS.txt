@@ -74,10 +74,9 @@ Most useful for testing
 - sc recruit <id|name>: Join a loaded survivor to the community without the favor. [CHEAT]
 -
   sc favor [pick [raiders] | items | <id|name> roll [kind] [as <Specialty>] | <id|name> crew [kill|end] | keepsake ... | debt ...]:
-  <!-- AWAITING APPROVAL (rounds FV4, FV5): this row's new words --> Prospects' favors; the building each tier would be
-  sent to (or a raider crew would hold); the skill asks' items; roll a favor again; a survivor's raider crew; a
-  keepsake's box and a debt's state. ["roll", "crew kill", "crew end", "keepsake ... place|break|lose",
-  "debt ... check|paid|unpaid": CHEAT]
+  Prospects' favors; the building each tier would be sent to (or a raider crew would hold); the skill asks' items; roll
+  a favor again; a survivor's raider crew; a keepsake's box and a debt's state. ["roll", "crew kill", "crew end",
+  "keepsake ... place|break|lose", "debt ... check|paid|unpaid": CHEAT]
 - sc names / sc names test: Streamer names: the list file, names given and left; the next names in line. [READ]
 - sc xnpc [id|name]: Counters for all NPC hooks, or one NPC in full detail (AI, weapons, orders). Main bug-report probe.
   [READ]
@@ -198,9 +197,9 @@ not yet recruited) are listed after. Each prospect's line ends with their home v
 session's visits:
 "home visits (round FV2): escorts now N, looking N, leaving N; this session: started N, seen N, yes N, no N, left N, escorts ended N, leftovers cleaned N, old prospects converted N".
 A favor rolled by round FV3's rules adds "(FV3 rules)", the building's "tier N" or a skill ask's items
-("name:count,..."), and "cleared together" once the survivor was at your side when their building was cleared. <!--
-AWAITING APPROVAL (round FV5): the next sentence --> A raider crew's favor shows its building and tier, and "band N"
-once taken on. Another last line counts this session's favor rolls:
+("name:count,..."), and "cleared together" once the survivor was at your side when their building was cleared. A raider
+crew's favor shows its building and tier, and "band N" once taken on. Another last line counts this session's favor
+rolls:
 "favors (round FV3): rolled N (clear N, supplies N, skill N), rolled again at a talk's open N, no building N, no skill items N".
 Example: "sc members"
 
@@ -254,9 +253,6 @@ sc recruit <id|name> [CHEAT]
 Makes a loaded survivor join the community without doing their favor. All other rules still apply (a home must exist,
 room on the roster, hireable, not someone else's hire). Example: "sc recruit 4521"
 
-<!-- AWAITING APPROVAL (rounds FV4, FV5): this section's new words (FV4: roll keepsake|debt; FV5: pick raiders, roll
-raiders, crew) -->
-
 sc favor [pick [raiders] [1-3] | items | <id|name> roll [clear|supplies|skill|keepsake|raiders|debt] [as <Specialty>] | <id|name> crew [kill|end]] (also favors) [roll, crew kill, crew end: CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Runs on the server. Bare: each prospect's favor (id, name, visit stage, tier, the favor, "(FV3 rules)", taken on, done,
@@ -279,8 +275,6 @@ myself." "sc favor Dana crew"
 
 sc favor keepsake [<id|name> [place|break|lose]] and sc favor debt [<id|name> [check|paid|unpaid]] (round FV4) [steps: CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-<!-- AWAITING APPROVAL (round FV4): this section -->
-
 Runs on the server. Bare: the community's open keepsakes or debts (id, name, the favor, taken on or not, done), the
 usage and this session's round FV4 counts (keepsakes rolled, no building or item, boxes placed, put back, moved, taken,
 handed over, swept, back in the box; debts rolled, no enclave, paid, settled, withdrawn). With a survivor: her favor - a
@@ -1288,8 +1282,7 @@ All "band" subcommands are host only.
 - "sc band spawn [drifters|raiders] [trouble]" [CHEAT]: a new band about 140 m from you, walking through you.
 - "sc band here <id>" [CHEAT]: brings the band to you.
 - "sc band advance <id> [hours]" [CHEAT]: moves them on (0-240 h, default 1).
-- <!-- AWAITING APPROVAL (round FV5): this line --> Both refuse a raider crew holed up for a survivor's favor: it
-  travels nowhere ("sc favor <id|name> crew" handles it).
+- Both refuse a raider crew holed up for a survivor's favor: it travels nowhere ("sc favor <id|name> crew" handles it).
 - "sc band trust <id>" [CHEAT]: drifters trust you. Refused for raiders or bands that are against you.
 - "sc band kill <id> [<person id>|all]" [DESTRUCTIVE]
 - "sc band clear <id|all>" [DESTRUCTIVE]: ends bands and removes them from the map.

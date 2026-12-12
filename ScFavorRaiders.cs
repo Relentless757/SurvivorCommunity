@@ -167,7 +167,6 @@ namespace SurvivorCommunity
         /// changed.</summary>
         internal static string PickText(int tier)
         {
-            // AWAITING APPROVAL (round FV5): console text (sc favor pick raiders)
             var how = new StringBuilder();
             int ring;
             float dist;
@@ -259,7 +258,6 @@ namespace SurvivorCommunity
             ScFavourStart.Mark(p);         // Started, and saves
             made++;
             ScRegistry.SaveAtomic();
-            // AWAITING APPROVAL (round FV5): scRaidersMarked
             if (by != null) ScCommunity.TellKey(by, "scRaidersMarked", "", b.ToName);
             ScLog.Out(p.Name + "'s raider favor taken on by " + (by != null ? by.PlayerDisplayName : "a player") + ": band " + b.Id + ", " + b.Size + " raiders holed up at " + b.ToName
                       + " (tier " + p.PoiTier + ") (round FV5)");
@@ -381,7 +379,6 @@ namespace SurvivorCommunity
                     return;
                 }
                 destroyed++;
-                // AWAITING APPROVAL (round FV5): scRaidersFavorDone
                 ScPlayers.TellCommunityKey("scRaidersFavorDone", "", b.ToName, p.Name ?? "");
                 ScLog.Out(p.Name + "'s favor is done: her raider crew at " + b.ToName + " (band " + b.Id + ") is destroyed"
                           + (by != null ? ", the last killed by " + by.PlayerDisplayName : "") + (payee != null ? " - " + payee.PlayerDisplayName + " earns it" : " - nobody of her community earns it")
@@ -403,7 +400,6 @@ namespace SurvivorCommunity
             p.RaidBand = 0;
             withdrawn++;
             using (ScRegistry.Use(b.FavorCid))
-                // AWAITING APPROVAL (round FV5): scRaidersGone
                 ScPlayers.TellCommunityKey("scRaidersGone", "ui_denied", b.ToName, p.Name ?? "");
             ScLog.Out(p.Name + "'s raider crew (band " + b.Id + " at " + b.ToName + ") ended without being destroyed (" + cause + ") - her favor is withdrawn, her next talk rolls another (round FV5)");
         }
@@ -413,7 +409,6 @@ namespace SurvivorCommunity
         /// <summary>sc favor's line: this session's crews.</summary>
         internal static string Line()
         {
-            // AWAITING APPROVAL (round FV5): console text (sc favor)
             return "raider crews (round FV5): made " + made + ", destroyed " + destroyed + ", withdrawn " + withdrawn + ", holed up now " + ScBands.HeldCount();
         }
 
@@ -423,7 +418,6 @@ namespace SurvivorCommunity
         /// </summary>
         internal static void ConsoleCrew(Prospect p, string arg, Action<string> output)
         {
-            // AWAITING APPROVAL (round FV5): the replies of sc favor ... crew
             if (p.Favour != FavourKind.Raiders) { output("[SC] " + p.Name + "'s favor is no raider crew (" + p.Favour + ") - sc favor " + p.Id + " roll raiders asks one"); return; }
             Band b = p.RaidBand > 0 ? ScBands.ById(p.RaidBand) : null;
             if (b == null)
@@ -481,7 +475,6 @@ namespace SurvivorCommunity
         /// <summary>The config line's FV5 part.</summary>
         internal static string RaidersLine()
         {
-            // AWAITING APPROVAL (round FV5): console text (the config line)
             return "raider crews " + RaiderTroubleSize[0] + "/" + RaiderTroubleSize[1] + "/" + RaiderTroubleSize[2];
         }
     }

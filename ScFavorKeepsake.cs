@@ -848,8 +848,6 @@ namespace SurvivorCommunity
         /// broken, the item lost.</summary>
         internal static void Command(Prospect p, string sub, Action<string> output)
         {
-            // AWAITING APPROVAL (round FV4): this console command's replies (sc favor keepsake <id|name>
-            // [place|break|lose])
             if (p.Favour != FavourKind.Keepsake) { output("[SC] " + p.Name + "'s favor is no keepsake (" + p.Favour + ") - sc favor " + p.Id + " roll keepsake"); return; }
             World w = ScCommunity.World;
             if (sub == "place")
