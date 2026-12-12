@@ -1066,7 +1066,7 @@ WOTA_COND = "mod_loaded('WeaponsOfTheApocalypse')"              # its ModInfo Na
 WOTA_SHARE = 0.4                                                 # D5: WotA's share of the melee rolls at every band
 WOTA_RARITY = {"common": 1.0, "rare": 0.25}                      # D6
 WOTA_RARE_BELOW = 0.3                                            # D6: rare = under 30% of its loot group's heaviest
-WOTA_UNIQUE_BELOW = 0.0076                                       # D4: its uniques weigh <= 0.0073 in its loot, its rares 0.0079
+WOTA_UNIQUE_BELOW = 0.0076                                       # D4: container loot: uniques <= 0.0073, rares 0.0079
 WOTA_T3_RULE = 4                                                 # D7: WotA T3 on the T4 rule (TIER_BANDS[4], 0/0/0.4)
 WOTA_NPC_HOLDS = {2, 17, 33, 36, 47, 61, 65, 80}                 # the holds SC's vanilla melee rows already put on a body
 # round W1: until the user approves the wording of the comment written into blocks.xml; "" once approved

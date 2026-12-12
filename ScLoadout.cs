@@ -471,16 +471,26 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round W1 (the review's S2): a Weapons of the Apocalypse roll-list weapon's tier in that mod (0..3, WotaTier), or -1
-        /// for any other item. ScEncRequests.TierOf reads it before the T tags, which WotA's items inherit from the vanilla
-        /// weapon they extend. Its weapons off the roll list (job tools, one-of-a-kind ones) keep the T tags.
+        /// Round W1 (the review's S2): a Weapons of the Apocalypse roll-list weapon's tier on SC's scale, or -1 for any other
+        /// item. ScEncRequests.TierOf reads it before the T tags, which WotA's items inherit from the vanilla weapon they
+        /// extend. Its T0-T2 are vanilla's T0-T2 (its T2 shares vanilla's steel loot group); its T3 sits above vanilla's
+        /// steel and rolls on the T4 rule (D7, gen_arsenal.py WOTA_T3_RULE), so it scores as T4 (WotaT3Tier). Its weapons off
+        /// the roll list (job tools, one-of-a-kind ones) keep the T tags.
         /// </summary>
         public static int PackTierOf(string token)
         {
             if (string.IsNullOrEmpty(token)) return -1;
-            foreach (Weapon w in Catalogue()) if (string.Equals(w.Token, token, StringComparison.OrdinalIgnoreCase)) return WotaTier(w);
+            foreach (Weapon w in Catalogue())
+            {
+                if (!string.Equals(w.Token, token, StringComparison.OrdinalIgnoreCase)) continue;
+                int t = WotaTier(w);
+                return t == 3 ? WotaT3Tier : t;
+            }
             return -1;
         }
+
+        /// <summary>SC's tier for WotA's T3: the T4 rule it rolls on (D7, gen_arsenal.py WOTA_T3_RULE = 4).</summary>
+        private const int WotaT3Tier = 4;
 
         /// <summary>Is the weapon ranged?</summary>
         public static bool IsRangedToken(string token)

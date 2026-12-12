@@ -1517,7 +1517,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// A weapon's tier: Weapons of the Apocalypse's own tier for one of its roll-list weapons (ScLoadout.PackTierOf,
-        /// round W1), else a T# tag (vanilla T0-T3), else T and a digit in its name (IZY's IZYgunT0..T5), else the NPC weapon
+        /// round W1; its T3 as T4), else a T# tag (vanilla T0-T3), else T and a digit in its name (IZY's IZYgunT0..T5), else the NPC weapon
         /// catalogue's level + 1 (ScLoadout.LevelOf), else its EconomicValue against EnclaveGunValueBands. WotA's items
         /// extend vanilla weapons and inherit their T tags, so the tag alone scores a WotA T3 hammer as its T1 parent (the W1
         /// review): a member could swap it for a T1 bat for nothing and keep it.

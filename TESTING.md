@@ -201,7 +201,7 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Round W1 (2026-12-11): Weapons of the Apocalypse's melee weapons for survivors
 
 Built on branch `w1` (from 6d1240ed, the RD3 follow-up; first DLL `a3c1728f`), rebased onto f233bc49 (FV1, deployed)
-with the review's follow-up (below): DLL `129893cffc231b5f791b212dc0db86d3` (two clean builds, the same md5, the known
+with the review's follow-up (below): DLL `53fde805ab0cb05bd62934b4b60fe222` (two clean builds, the same md5, the known
 13 warnings; refcheck 0 unresolved against the 3.5 install's game DLLs and against a copy of the vanilla ones; the voice
 check passes; `verify_arsenal.py` ERRORS 0 without optional mods, with WotA and with IZY Classic + WotA). **Not
 deployed.** The weapons themselves are data only: a second conditional block at the end of `Config/blocks.xml`, written
@@ -215,9 +215,11 @@ approved.
 **The review's follow-up** (Opus review of 2de856b4: deployable, three should-fix): S2 - the Influence scored a WotA
 weapon by the T tag it inherits from the vanilla weapon it extends (45 of the 79 off: a T3 joiner's Firedevil Hammer
 read as T1, so a T1 bat replaced it for nothing and she handed it over); `ScEncRequests.TierOf` now reads WotA's own
-tier first (`ScLoadout.PackTierOf`). S1 - the `sc loadout sim` text was never marked (it was approved with the rest).
-S3 - the warm-up's memory with WotA is measured in the first test below (the warm step). Nit: the generator's unique
-cutoff sits between the uniques' 0.0073 and the rares' 0.0079 (0.0076; the generated XML is unchanged).
+tier first (`ScLoadout.PackTierOf`). S1 - the `sc loadout sim` text was never marked (it was approved with the rest). S3
+- the warm-up's memory with WotA is measured in the first test below (the warm step). Nit: the generator's unique cutoff
+sits between the uniques' 0.0073 and the rares' 0.0079 (0.0076; the generated XML is unchanged). The Opus delta check of
+that (deployable): WotA's T3 now scores as T4, the T4 rule it rolls on (D7), so a vanilla steel weapon does not replace
+it for nothing either (DLL `129893cf` before that).
 
 What it does, with Weapons of the Apocalypse (WotA) 0.5.14 installed: 79 of its 95 items join the survivors' melee roll
 (`XnpcWeapons`), each at WotA's own tier on the tier rule every weapon follows (its T3 on the T4 rule), its rare ones a
@@ -267,12 +269,15 @@ The vanilla weapons' odds among themselves are unchanged. Without WotA the roll 
 - [ ] **A member keeps her weapon:** on a save made without WotA, with a member: `sc loadout <name>` before, then install
       WotA and load: the same melee and ranged weapon (`[record]`), and in her hand the same one as before.
 - [ ] **Recruited with one:** recruit a stranger carrying a WotA weapon: she keeps it. Hand her a vanilla club on her
-      Melee slot: the WotA weapon comes back to you, and she fights with the club.
+      Melee slot: the WotA weapon comes back to you, and she fights with the club. (Since the review's S2 a club of a
+      lower tier than her WotA weapon is quoted its Influence price first, as any downgrade is; that is not a bug.)
 - [ ] **Influence by WotA's own tier (review S2):** recruit a stranger spawned with WotA's Firedevil Hammer (`sc spawn
       T3 WFiredevilHammer`; WotA T3, its vanilla parent T1). Hand her a vanilla T1 club on her Melee slot: the change
       costs Influence (`sc influence log`: her gear change), as swapping a T3 weapon for a T1 does; before the fix it
       was free. Then one who joined with the Iron Sickle (`sc spawn T1 WIronSickle`: WotA T1, its parent T3): a vanilla
-      T1 weapon of the same quality or better for it is free (before the fix it cost Influence, as a T3's would).
+      T1 weapon of the same quality or better for it is free (before the fix it cost Influence, as a T3's would). A
+      vanilla steel sledgehammer of the same quality for the Firedevil Hammer costs Influence too (WotA's T3 scores as
+      T4, above vanilla's steel).
 - [ ] **Handing over:** drop WotA's Fireman Axe (`bwp15hs08`, tagged a tool) on a member's Melee slot: taken (before this
       round it was refused as a tool; vanilla's fire axe is taken the same way). Its Shovel (`bwp2hbU`) or Miner's Pickaxe
       (`bwp15hs10`): refused as a tool. A one-of-a-kind that is not a tool (`bwp15hsS`, Michonne's Katana): taken, as

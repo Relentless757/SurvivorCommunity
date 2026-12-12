@@ -1812,15 +1812,16 @@ vanilla's.
     only DLL change is the count in `sc loadout sim` (`ScLoadout.WotaTier`): WotA's item names carry no tier (`NameTier`
     is -1 for every `bwp` name), so its rows are told apart by their band pattern (x/0/0 its T0, x/y/0 T1, 0/x/y T2,
     0/0/x T3). Weapons of the Apocalypse items outside the list handed to a member (`Extra`) still get tier 0 from
-    `NameTier`: it feeds only `Weapon.Level` (raider XP, and `LevelOf`, which `ScEncRequests.TierOf` reads only after
-    the T tags those items inherit), so a WotA tier for extras was left out: the Influence scores them by the T tag they
-    inherit.
-  - **The Influence score follows WotA's own tier** (the review's S2): `ScEncRequests.TierOf` (a member's weapon
-    score, `ScInfluenceGear.ScoreOf`) read the T tags first, and WotA's items inherit those of the vanilla weapon they
-    extend: 45 of the 79 rows read another tier than WotA's (32 lower, 13 higher), so a T3 joiner's Firedevil Hammer
-    (`bwp2hbT`, parent T1) could be swapped for a T1 bat for nothing and kept - the way around loot rarity D4 closes.
-    `ScLoadout.PackTierOf` (`WotaTier` of a roll-list row, else -1) now comes first. WotA's rows are melee only, so no
-    gun's tier changes.
+    `NameTier`: it feeds only `Weapon.Level`, which only raider XP reads for them (`LevelOf` looks at roll-list rows
+    only), so a WotA tier for extras was left out: the Influence scores them by the T tag they inherit.
+  - **The Influence score follows WotA's own tier** (the review's S2): `ScEncRequests.TierOf` (a member's weapon score,
+    `ScInfluenceGear.ScoreOf`) read the T tags first, and WotA's items inherit those of the vanilla weapon they extend:
+    45 of the 79 rows read another tier than WotA's (32 lower, 13 higher), so a T3 joiner's Firedevil Hammer (`bwp2hbT`,
+    parent T1) could be swapped for a T1 bat for nothing and kept - the way around loot rarity D4 closes.
+    `ScLoadout.PackTierOf` (`WotaTier` of a roll-list row, else -1) now comes first. Its T0-T2 score as vanilla's T0-T2
+    (its T2 shares vanilla's steel loot group); its T3, above vanilla's steel and rolled on the T4 rule (D7), scores as
+    T4 (the delta check: as 3 a steel sledgehammer would still have replaced the Firedevil Hammer for nothing). WotA's
+    rows are melee only, so no gun's tier changes.
   - **Its axes can be handed over:** `Find` looks in `Catalogue()` before `Extra` (which refuses the `tool` tag), so WotA's 17
     axes on the list, all tagged `tool`, can be handed to a member while the pack is installed, as vanilla's fire axe and
     steel axe already can. Its job tools and Double Trouble are `tool`-tagged and stay refused.
@@ -1830,10 +1831,11 @@ vanilla's.
   - **Pack checks** (when `SC_GEN_GAME\Mods\WeaponsOfTheApocalypse` exists; the generated XML is the same either way):
     the item, `Action0` and `Action1` both `DynamicMelee`, the hold type, no light-tool property or trigger (0-XNPCCore
     would not fight with it), the `melee` tag, the tier by loot group and crafting level, the rarity, and no unique's
-    loot weight (under 0.0076: its uniques weigh at most 0.0073 in its loot, its rare weapons 0.0079).
-    `verify_arsenal.py` repeats them and replays `Config/blocks.xml` on vanilla's with and without the pack (and IZY
-    Classic): without it the roll list is exactly the vanilla rows, with it WotA is 40.0% of each band's melee odds and
-    the vanilla rows' odds among themselves drift by 0.
+    loot weight (under 0.0076: in its container loot, which the generator reads, its uniques weigh at most 0.0073 and
+    its rare weapons 0.0079; its quest pools are left out). `verify_arsenal.py` repeats them and replays
+    `Config/blocks.xml` on vanilla's with and without the pack (and IZY Classic): without it the roll list is exactly
+    the vanilla rows, with it WotA is 40.0% of each band's melee odds and the vanilla rows' odds among themselves drift
+    by 0.
   - **Generator quirk, older than W1:** a run of `gen_arsenal.py` on the 3.5 install moves the six `scRaider*` rows of
     `Config/Localization.csv` to its end (the same rows, another order). Round W1 reverted that so the diff is only
     `Config/blocks.xml`; leave it reverted unless a round means to change the file.
