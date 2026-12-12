@@ -202,24 +202,24 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 Built on branch `fv45`: round FV4 (branch `fv4` at 9d265f66, with its review fix round) and round FV5 (branch `fv5` at
 c68509b0, with its review's and delta check's fixes), both on 29538fca (rounds FV1-FV3, vo14, vo15 and wg1-wg3,
-deployed), merged into one build: DLL `232a7623aee0c530237300bf5e33f427` (two clean builds, the same md5, the known 13
-warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check
-passes; SC's dialogs, quests, items and blocks patches replayed on the vanilla 3.5 Config after 0-SCore's and
-0-XNPCCore's: every patch matches; all thirteen keepsake items resolve, with their icons). **Not deployed.** No new
-Harmony target (316), no new reflection. **Protocol 30** for both rounds: the server and every client need this build
-(the three new kinds in the talk facts and the mirror, FV4's four ops and FV5's `favor.raiders`, the band keys `hold=`
-and `favor=`). **Save change:** `favour=keepsake|raiders|debt`; FV4's prospect keys (`keepsake=`, `keepsakeSpot=`,
-`keepsakeTaken=1`, `keepsakeBy=`, `debt=`, `debtPaid=1`) and `[world] keepsakebox=x,y,z;...`; FV5's prospect key
-`raidBand=N` and band keys `hold=1` and `favor=cid:pid`. An older SC build reads all three kinds as no favor (and rolls
-her another at a talk's open, FV3's N6), skips the keys, and reads a crew as a band that has arrived (gone at its next
-tick). Config: `blocks.xml` (FV4's two settings and the box block, FV5's `RaiderTroubleSize`, the `FavorKindWeights`
-comment), `items.xml` (thirteen items), `quests.xml` (two quests), `dialogs.xml`, `Localization.csv`, and thirteen icons
-in `UIAtlases/ItemIconAtlas/` (`scKeepsake*.png`) - deploy the Config and UIAtlases folders with the DLL. **Every new
-word awaits the user's approval** (`AWAITING APPROVAL (round FV4)`, `(round FV5)`, or `(rounds FV4, FV5)` where the
-merge combined both rounds' words; each round's wording list has each passage before and after, the combined ones too).
-Seven voiced lines are not recorded yet, so their captions show: FV4's `scFavourKeepsake`, `scKeepsakeDone`,
-`scFavourDebt`, `scDebtDone` and the enclave leader's `scDebtLeader`, FV5's `scVisitFavourRaiders` and `scRaidersDone`.
-Nothing in these rounds is tested in game.
+deployed), merged into one build (3e2879a7), with the merge review's fixes: DLL `73a5ffbfbe095b14d674f3549ee1f42a` (two
+clean builds, the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game
+DLL: 0 unresolved each; the voice check passes; SC's dialogs, quests, items and blocks patches replayed on the vanilla
+3.5 Config after 0-SCore's and 0-XNPCCore's: every patch matches; all thirteen keepsake items resolve, with their
+icons). **Not deployed.** No new Harmony target (316), no new reflection. **Protocol 30** for both rounds: the server
+and every client need this build (the three new kinds in the talk facts and the mirror, FV4's four ops and FV5's
+`favor.raiders`, the band keys `hold=` and `favor=`). **Save change:** `favour=keepsake|raiders|debt`; FV4's prospect
+keys (`keepsake=`, `keepsakeSpot=`, `keepsakeTaken=1`, `keepsakeBy=`, `debt=`, `debtPaid=1`) and `[world]
+keepsakebox=x,y,z;...`; FV5's prospect key `raidBand=N` and band keys `hold=1` and `favor=cid:pid`. An older SC build
+reads all three kinds as no favor (and rolls her another at a talk's open, FV3's N6), skips the keys, and reads a crew
+as a band that has arrived (gone at its next tick). Config: `blocks.xml` (FV4's two settings and the box block, FV5's
+`RaiderTroubleSize`, the `FavorKindWeights` comment), `items.xml` (thirteen items), `quests.xml` (two quests),
+`dialogs.xml`, `Localization.csv`, and thirteen icons in `UIAtlases/ItemIconAtlas/` (`scKeepsake*.png`) - deploy the
+Config and UIAtlases folders with the DLL. **Every new word awaits the user's approval** (`AWAITING APPROVAL (round
+FV4)`, `(round FV5)`, or `(rounds FV4, FV5)` where the merge combined both rounds' words; each round's wording list has
+each passage before and after, the combined ones too). Seven voiced lines are not recorded yet, so their captions show:
+FV4's `scFavourKeepsake`, `scKeepsakeDone`, `scFavourDebt`, `scDebtDone` and the enclave leader's `scDebtLeader`, FV5's
+`scVisitFavourRaiders` and `scRaidersDone`. Nothing in these rounds is tested in game.
 
 What changed:
 - **Round FV4:** a survivor may ask you to find a keepsake she left in a building near where you met her (a box of SC's
@@ -233,6 +233,10 @@ What changed:
   overlaps, and while a claim overlaps it later, none of its people is made there. One building holds one favor: a
   clear's, a keepsake's and a crew's building are each "taken" for the other picks, in every community. A favor that
   moves to another community (a merge, a disband) keeps both rounds' state.
+- **The merge review's fixes:** a keepsake held by a player who leaves the community (or is moved out by a mode switch
+  or a disband) is in nobody's hands from then on, so its box comes back (before, it stayed "held" by them for good);
+  `sc band list` counts the bands on the road and the raider crews apart; a raider crew whose favor is gone keeps
+  its building from other picks while its bodies stand; CHANGELOG says the protocol once.
 
 Steps for the build as a whole (the two rounds' own steps below apply too; their setups):
 - [ ] **Start-up:** "patch verification: all 316 targets patched". Bare `sc favor`: the line `favors (round FV3):
@@ -268,6 +272,17 @@ Steps for the build as a whole (the two rounds' own steps below apply too; their
       confirm`: the raider favor stays `taken on` with the same crew (`sc favor <id> crew`); the keepsake and the debt
       follow FV3's rule (still taken on while a player of the community holds the quest; else free to take on again,
       FV4's known gap below). Nothing is lost: `sc favor` lists all three.
+- [ ] **A keepsake's keeper leaves (listen host and a client; the merge review's S1):** the client in the host's
+      community (PerParty, or `sc community join <the host's community id> <client>`); a keepsake taken on. The client
+      searches its box (the log `<client> carries <name>'s keepsake (<item>) - its box goes (round FV4)`). Then `sc
+      community leave <client>`: the log `<name>'s keepsake (<item>) is in nobody's hands now: <client> left <community>
+      - its box comes back while her favor is taken on (rounds FV4, FV5)`. If the host took the favor on (the host's
+      quest stays): the host is told the keepsake is back in its box (`scKeepsakeBack`), and the box stands in the
+      building again (`sc favor keepsake <id>`: `box at x, y, z`, no `taken`). If the client took it on: the favor is
+      free again (`sc favor` says `not taken on`); the host takes it on at her ("Come with me." or "I'll handle it
+      myself.") and the box is back in the building. The client, still carrying the item, never claims it again (no
+      `carries` line for them). `sc band list` meanwhile counts `0 band(s) on the road (...), N raider crew(s) holed up
+      for a favor` with any crew apart (the merge review's N1).
 
 
 ### Round FV4: two more favors - a keepsake and an enclave debt
@@ -325,8 +340,8 @@ enclave's leader), runs the enclave check now, or marks it paid or not. A debt n
 
 Single player:
 - [ ] **Start-up:** "patch verification: all 316 targets patched"; no "the block scKeepsakeBox is not loaded" or "quest
-      class quest_scKeepsake is not loaded" line. `sc favor`'s config line ends `; debt within 3000 m; keepsakes 13`,
-      and a line starts `round FV4: keepsakes rolled 0 ...`.
+      class quest_scKeepsake is not loaded" line. `sc favor`'s config line has `; debt within 3000 m; keepsakes 13`
+      (then round FV5's `; raider crews 3/4/5`), and a line starts `round FV4: keepsakes rolled 0 ...`.
 - [ ] **The thirteen items and their icons:** `giveself scKeepsakePhoto` and the twelve others (`Ring`, `DogTags`,
       `Drawing`, `Watch`, `Wristwatch`, `Locket`, `TeddyBear`, `Harmonica`, `Letters`, `Rosary`, `BabyShoe`, `Lighter`):
       each shows its own picture (not a borrowed vanilla icon), its name, and the keepsake description. Held in the
@@ -516,7 +531,8 @@ nothing changed. **`sc favor <id> crew`** shows her crew (`band N (...) holed up
 ... dead, ... in the world, marked for community C`); **`crew kill`** kills every living one of them (the favor is
 done); **`crew end`** ends the crew without destroying it (the favor is withdrawn). `sc members` adds the building, its
 tier and `band N` once taken on; `sc band list` shows the crew as `holed up at <building> for a favor`; `sc favor`'s
-last line counts `raider crews (round FV5): made N, destroyed N, withdrawn N, holed up now N`.
+FV3 counts line ends `raider crews (round FV5): made N, destroyed N, withdrawn N, holed up now N` (round FV4's counts
+line and the config line follow it).
 
 Single player:
 - [ ] **Start-up:** "patch verification: all 316 targets patched"; the config line ends `; raider crews 3/4/5`.

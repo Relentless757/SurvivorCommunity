@@ -868,7 +868,15 @@ namespace SurvivorCommunity
                 // round MP7 (core review): m4, m8 - an offline mover: their last report this session says (1 held, 0 not), or nobody knows (-1)
                 int holds = mover == null ? ScQuestNet.ReportedFavour(pid, pr.Id)
                           : (host ? ScQuests.FindFavour(mover, pr.Id) != null : ScQuestNet.ReportHoldsFavour(mover, pr.Id)) ? 1 : 0;
-                if (holds == 0) continue;
+                // rounds FV4 and FV5 together (the merge review's S1): her keepsake in the mover's hands is in
+                // nobody's now (their machine no longer reports it), quest or not - dropped after the Started rule
+                // below, so the tell goes only while her favor stays taken on
+                bool keeper = pr.Favour == FavourKind.Keepsake && pr.KeepsakeTaken && pr.KeepsakeBy == pid;
+                if (holds == 0)
+                {
+                    if (keeper) ScFavorKeepsake.DropKeeper(pr, "left " + old.Label);
+                    continue;
+                }
                 if (mover != null)
                 {
                     if (host) ScQuests.CloseFavour(mover, pr.Id, false);
@@ -878,6 +886,7 @@ namespace SurvivorCommunity
                 // no longer "taken on" when nobody else of the community online holds it - an offline mover's copy closes at their next
                 // report (ScQuestNet.StaleFavours); another offline holder's report takes it on again (ScQuestNet.FavoursHeld)
                 if (!pr.Done && pr.Started && !ScQuestNet.AnyOtherHoldsFavour(old.Id, pr.Id, mover)) pr.Started = false;
+                if (keeper) ScFavorKeepsake.DropKeeper(pr, "left " + old.Label);
             }
             return n;
         }
@@ -1388,8 +1397,13 @@ namespace SurvivorCommunity
                 if (cs == null) continue;
                 // round FV5 (the review's N2): never a raider crew's - no journal holds it; its crew keeps it taken on
                 foreach (Prospect pr in cs.Prospects.Values)
+                {
                     if (pr != null && !pr.Done && pr.Started && pr.Favour != FavourKind.None && pr.Favour != FavourKind.Raiders
                         && !ScQuestNet.AnyOtherHoldsFavour(cid, pr.Id, null)) { pr.Started = false; freed++; }
+                    // rounds FV4 and FV5 together (the merge review's S1): a keepsake whose keeper the switch moved out
+                    // (an offline one too) is in nobody's hands now
+                    if (ScFavorKeepsake.KeeperOutside(pr)) ScFavorKeepsake.DropKeeper(pr, "is of another community after the mode switch");
+                }
             }
             // round IN1: every Influence entry stays with its community (a player moved out gets theirs back if they rejoin; their own
             // relations start at 0); the owners listed now and the other listed players get the starting grant once
@@ -2025,6 +2039,9 @@ namespace SurvivorCommunity
                     rec.Prospects[pr.Id] = pr;
                     // round FV5: her crew goes with her favor
                     ScFavorRaiders.MovedTo(pr, rec.Id, "a disband's hand-over");
+                    // rounds FV4 and FV5 together (the merge review's S1): her keepsake in the hands of a player
+                    // whose own record is another than the one her favor went to is in nobody's now
+                    if (ScFavorKeepsake.KeeperOutside(pr)) ScFavorKeepsake.DropKeeper(pr, "is not of the community her favor was handed to (a disband)");
                     res.FavoursMoved++;
                     EntityPlayer to = ScPlayers.ById(kv.Value);
                     if (to != null && held) ScCommunity.TellKey(to, "scDb1FavourYours", "", pr.Name);

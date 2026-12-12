@@ -135,10 +135,10 @@ namespace SurvivorCommunity
         // 3 is ScVisit.FavourMarkVisit's sc_favour value (no favor rolled yet), never a kind
         /// <summary>Round FV3 (D32): a T2 or T3 survivor's skill ask - the items of Prospect.SkillItems (ScFavorRoll).</summary>
         Skill = 4,
-        /// <summary>Round FV4 (3D): her keepsake in a building near where you met her (ScFavorKeepsake). 5 = KindNames'
-        /// order.</summary>
+        /// <summary>Round FV4 (3D): her keepsake in a building near where you met her (ScFavorKeepsake).</summary>
         Keepsake = 5,
-        // 6 is left for the partner kind (KindNames' order: FV6)
+        // 6 is left for the partner kind (round FV6). The numbers are what saves and the talk facts carry, not
+        // KindNames' order (raiders comes before partner there): rounds FV4 and FV5 were numbered on two branches
         /// <summary>
         /// Round FV5 (D35): Raider trouble - destroy the raider crew holed up at PoiPos (ScFavorRaiders;
         /// Prospect.RaidBand once taken on). An older build reads favour=raiders as no favor and rolls her another.

@@ -185,7 +185,8 @@ namespace SurvivorCommunity
         /// The POIs every community's tasks send someone to, added to into - each community's radio contacts, open POI favours,
         /// physical runners' destinations and radio scouting marks: the "in use" set the enclaves' and infestations' seeding and
         /// the missing-survivor pick keep clear of (a world loop: anyone's task). With one community: exactly the four loops it
-        /// replaces, in their order.
+        /// replaces, in their order. Since the merge of rounds FV4 and FV5: and the building of a raider crew whose
+        /// favor is gone, while its bodies stand.
         /// </summary>
         public static void AddTakenPois(System.Collections.Generic.ICollection<Vector3i> into)
         {
@@ -201,6 +202,9 @@ namespace SurvivorCommunity
                 foreach (Member m in cs.Members.Values) if (ScRunners.IsPhysical(m)) into.Add(m.RunDest);
                 foreach (Scout s in cs.Community.Scouts) into.Add(s.Poi);
             }
+            // rounds FV4 and FV5 together (the merge review's N3): a raider crew whose favor is gone keeps its building
+            // while its bodies stand (it ends once nobody sees them: ScBands' orphan rule)
+            foreach (Band b in ScRegistry.Bands) if (b.Holed && b.Arrived) into.Add(b.To);
         }
 
         // ------------------------------------------------------------------ positions ----

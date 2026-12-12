@@ -804,6 +804,12 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   - who holds it: `<player> carries <name>'s keepsake (<item>) - its box goes|passed on (round FV4)`, `<player> has not
     carried <name>'s keepsake for 30 s - in nobody's hands now, its box comes back (round FV4)` (the community is told
     `Nobody is carrying <name>'s <item> - it is back in its box in <building>.`);
+  - a keeper who left her community (rounds FV4 and FV5 together, the merge review's S1: `sc community leave`, an
+    admin's mode switch, a disband that hands her favor to another player's record, or any other way): `<name>'s
+    keepsake (<item>) is in nobody's hands now: <player> left <community>|is of another community after the mode
+    switch|is not of the community her favor was handed to (a disband)|is of another community now - its box comes
+    back while her favor is taken on (rounds FV4, FV5)` (an offline keeper's name is their key and ` (offline)`); her
+    community is told the keepsake is back (`scKeepsakeBack`) while her favor is taken on;
   - boxes no favor owns: `keepsake box at x, y, z taken away - no open favor's item is in it now (round FV4)`, `keepsake
     box at x, y, z searched by <player> - no open favor owns it: taken away (round FV4)` (the player is told `The box is
     empty.`);

@@ -123,14 +123,16 @@ namespace SurvivorCommunity
             return ScEncRequests.IsTarget(a);
         }
 
-        private static readonly List<int[]> claimRects = new List<int[]>();
+        private static List<int[]> claimRects = new List<int[]>();
+        private static List<int[]> claimRectsNext = new List<int[]>();     // the merge review's N5: filled, swapped in
         private static int claimRectsFrame = -1;
 
         /// <summary>
-        /// The FV4 review's A2: the footprint (a: its min corner, s: its size) overlaps the zone of any player's live
-        /// land claim (vanilla's m_lpBlockMap, every player's, online or not; ScZone.ClaimRects: LandClaimUpgrade's
-        /// pieces when it is loaded, else the vanilla square). The rectangles are read once per frame (a building pick
-        /// tests many).
+        /// The FV4 review's A2: the footprint (a: its min corner, s: its size) overlaps the zone of any land claim
+        /// block vanilla lists (m_lpBlockMap: every player's, online or not, an expired claim's too - it stays listed
+        /// until its block goes; ScZone.ClaimRects: LandClaimUpgrade's pieces when it is loaded, else the vanilla
+        /// square). The rectangles are read once per frame (a building pick tests many); a read that fails partway
+        /// keeps the last good ones and is tried again on the next call (the merge review's N5).
         /// </summary>
         public static bool AnyClaimOverlaps(Vector3i a, Vector3i s)
         {
@@ -138,11 +140,14 @@ namespace SurvivorCommunity
             {
                 if (claimRectsFrame != Time.frameCount)
                 {
-                    claimRectsFrame = Time.frameCount;
-                    claimRects.Clear();
+                    claimRectsNext.Clear();
                     var pp = GameManager.Instance != null ? GameManager.Instance.persistentPlayers : null;
                     if (pp != null && pp.m_lpBlockMap != null)
-                        foreach (Vector3i claim in pp.m_lpBlockMap.Keys) ScZone.ClaimRects(claim, claimRects);
+                        foreach (Vector3i claim in pp.m_lpBlockMap.Keys) ScZone.ClaimRects(claim, claimRectsNext);
+                    List<int[]> was = claimRects;
+                    claimRects = claimRectsNext;
+                    claimRectsNext = was;
+                    claimRectsFrame = Time.frameCount;
                 }
                 int x0 = a.x, x1 = a.x + Math.Max(1, s.x) - 1, z0 = a.z, z1 = a.z + Math.Max(1, s.z) - 1;
                 foreach (int[] r in claimRects)

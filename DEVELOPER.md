@@ -10753,9 +10753,28 @@ new Harmony target (316). What the merge settled:
 - **Saved keys:** both rounds' prospect keys, `[world] keepsakebox=` (server only) and the band keys `hold=` and
   `favor=`. `raidBand=` rides a client's mirror (only `sc favor` and `sc members` read it there); `keepsakeBy=` never
   does.
+- **The merge review's fixes** (on 3e2879a7):
+  - S1, a keepsake held by a player who left: `ReleaseFavours` freed the favor (`Started`) but left `KeepsakeTaken` and
+    `KeepsakeBy` naming the leaver, whose machine no longer reports it (`LocalTick` reads its own community's favors)
+    and whose `keepsake.keeper` is refused (`OwnProspect`), so no box ever came back. `ScFavorKeepsake.KeeperOutside`
+    (the keeper's `ScPlayers.CommunityOfId` is not the favor's community; never for a key that cannot be told: none,
+    or the `e<entity id>` fallback) and `DropKeeper` (nobody holds it; logged; her community told with
+    `scKeepsakeBack` while the favor is taken on) run on the three paths: `ReleaseFavours` (the mover's key, quest or
+    not, after the `Started` rule), the mode switch's freeing of the communities it emptied (offline keepers too), and
+    the disband hand-over (a keeper whose own record is not the one the favor went to). `ScFavorKeepsake.Tick` drops
+    any other keeper of another community each tick (the net for any way out not listed). A single player reaches it
+    only through a mode switch that moves the player out of an unowned community 0: its favors stay community 0's
+    there (MP7's rule) and the keepsake's box comes back in a favor nobody can take on, which is harmless.
+  - N1: `sc band list` counts the bands on the road (`RoadCount`, what `BandMax` counts) and the crews apart.
+  - N3: `ScGates.AddTakenPois` also holds the building of a raider crew whose favor is gone while its bodies stand
+    (`Holed` and `Arrived`), so no pick sends anyone there until it ends.
+  - N5: the `FavourKind` comment says the numbers are what saves and the facts carry, not `KindNames`' order;
+    `ScSecurity.AnyClaimOverlaps` fills a spare list and swaps it in, stamping the frame only on success, and its doc
+    says vanilla's list holds expired claims too (they count as claims); CHANGELOG's protocol sentence is said once.
 - **Left as found** (outside the merge): the community players panel's favor column (`XUiC_ScCommunityPlayers`) names a
   clear, a supplies favor and a raiders favor, and shows nothing for a skill ask, a keepsake or a debt. A road band may
-  still head for a clear's or a keepsake's building (`ScBands.Refuse` keeps road bands off crews' buildings only).
+  still head for a clear's or a keepsake's building (`ScBands.Refuse` keeps road bands off crews' buildings only). The
+  start-up log's `N band(s) on the road` (`ScRegistry`'s loaded line) still counts every band, crews included.
 
 ## A guard on watch takes her gun out (round wg1)
 

@@ -11,9 +11,8 @@ Unreleased
   known enclave near your home a bundle of one resource: pay it to the enclave's leader ("I'm here to settle <name>'s
   debt."; the enclave's standing does not change), tell them "Your debt's settled." and they join. If that enclave turns
   hostile to you or is gone first, they ask another favor instead. Favors no longer send you to a building inside
-  anyone's land claim (a building to secure included). New settings: "DebtEnclaveRange" (3000) and "KeepsakeItems".
-  Multiplayer: the server and every client need this version (the protocol is now 30). <!-- AWAITING APPROVAL (round
-  FV5): this entry -->
+  anyone's land claim (a building to secure included). New settings: "DebtEnclaveRange" (3000) and "KeepsakeItems". <!--
+  AWAITING APPROVAL (round FV5): this entry -->
 - A new favor: raider trouble. After their yes, a survivor may ask you to deal with a raider crew holed up in a building
   around your home (3, 4 or 5 raiders by the survivor's tier, at least 180 m from your home and from any other
   community's). "Come with me." and they come along to fight beside you; "I'll handle it myself." and they wait at your

@@ -323,6 +323,15 @@ namespace SurvivorCommunity
                 return;
             }
             scratch.Clear();
+            // rounds FV4 and FV5 together (the merge review's S1): a keeper of another community now holds it for
+            // nobody (ScMembership drops theirs as they go; this catches any other way out)
+            foreach (Prospect p in ScRegistry.Prospects.Values) if (KeeperOutside(p)) scratch.Add(p);
+            if (scratch.Count > 0)
+            {
+                for (int i = 0; i < scratch.Count; i++) DropKeeper(scratch[i], "is of another community now");
+                ScRegistry.SaveAtomic();
+                scratch.Clear();
+            }
             foreach (Prospect p in ScRegistry.Prospects.Values)
                 if (p.Favour == FavourKind.Keepsake && p.Started && !p.Done && !p.KeepsakeTaken) scratch.Add(p);
             for (int i = 0; i < scratch.Count; i++) Keep(w, scratch[i]);
@@ -504,6 +513,51 @@ namespace SurvivorCommunity
             if (respotAt.TryGetValue(id, out last) && now - last < RespotSeconds && now >= last) return true;
             respotAt[id] = now;
             return false;
+        }
+
+        // ------------------------------------------------------------------ a keeper who left (server) ----
+
+        /// <summary>
+        /// Rounds FV4 and FV5 together (the merge review's S1): the player who holds her keepsake (KeepsakeBy) is of
+        /// another community than hers now - they left it, an admin's mode switch moved them out, or a disband handed
+        /// her favor to another player's community. Nobody could hand it back then: their machine reports only its own
+        /// community's keepsakes (LocalTick), and Keeper takes only the sender's own community's. False for a favor
+        /// done, nobody holding it, or a key that cannot be told (none, or an entity id: a machine with no platform
+        /// id).
+        /// </summary>
+        internal static bool KeeperOutside(Prospect p)
+        {
+            if (p == null || p.Favour != FavourKind.Keepsake || p.Done || !p.KeepsakeTaken) return false;
+            string key = p.KeepsakeBy ?? "";
+            if (key.Length == 0 || IsEntityKey(key)) return false;
+            return ScPlayers.CommunityOfId(key) != p.CommunityId;
+        }
+
+        /// <summary>KeeperKey's fallback: "e" and the entity id (no platform id to tell a community by).</summary>
+        private static bool IsEntityKey(string key)
+        {
+            if (key.Length < 2 || key[0] != 'e') return false;
+            for (int i = 1; i < key.Length; i++) if (key[i] < '0' || key[i] > '9') return false;
+            return true;
+        }
+
+        /// <summary>
+        /// The merge review's S1: her keepsake is in nobody's hands now (its keeper is of another community, or is
+        /// leaving hers: why), so her box comes back while her favor is taken on (Tick: Keep). Her community is told
+        /// as at a hand-back when her favor is taken on now. The leaver's copy is worth nothing once she has hers.
+        /// </summary>
+        internal static void DropKeeper(Prospect p, string why)
+        {
+            if (p == null || p.Favour != FavourKind.Keepsake || !p.KeepsakeTaken) return;
+            string by = p.KeepsakeBy ?? "";
+            p.KeepsakeTaken = false;
+            p.KeepsakeBy = "";
+            back++;
+            ScLog.Out(p.Name + "'s keepsake (" + p.KeepsakeItem + ") is in nobody's hands now: " + (by.Length > 0 ? KeeperName(by) : "its keeper")
+                      + " " + why + " - its box comes back while her favor is taken on (rounds FV4, FV5)");
+            if (!p.Started || p.Done) return;
+            using (ScRegistry.Use(p.CommunityId))
+                ScPlayers.TellCommunityKey("scKeepsakeBack", "", p.Name ?? "", ItemName(p.KeepsakeItem), p.PoiName ?? "");
         }
 
         // ------------------------------------------------------------------ the ops (server) ----
