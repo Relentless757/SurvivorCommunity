@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round wg1): the entry below -->
 - **Fixed: guards on watch take their gun out.** A guard who had their melee weapon in hand when their shift started
   (say, after their gun ran dry) kept it all shift, even once the stockpile refilled the gun: they didn't shoot at
   zombies in range, and on a raised post couldn't hit one below them either. Now they take the gun out as soon as it has
