@@ -200,16 +200,16 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round FV2 (2026-12-11): the home visit - "comes with you", the look around, the verdict, refusal and guests
 
-Built on branch `fv2`, on f233bc49 (round FV1 with RD3b, deployed), with the review's fixes (below): DLL
-`bd3225623c7de2a51a6f09984f718f97` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
-install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). The first FV2 build,
-`3f295aee...` (from fv1 4f5a629f), is superseded. **Not deployed.** No new Harmony target (the start-up log still says
-310), no new reflection. **Protocol 28**: the server and every client need this build (the talk facts carry the visit,
-four new requests; the follow-up's hired bit rides in the same flags byte). **Save change:** six new prospect keys
-(`stage=` always written); an older SC build cannot read a prospect's visit back. Config: `blocks.xml` (eight settings),
-`dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. Player-facing words are AWAITING APPROVAL
-(the favors study's FV2_WORDING.md; the follow-up adds one tooltip, `scVisitAtHome`). Nothing in this round is tested in
-game.
+Built on branch `fv2`, on f233bc49 (round FV1 with RD3b, deployed), with the review's fixes (below; DLL `bd322562`
+there), then rebased onto 1e9902d1 (round W1, deployed): DLL `486c0326bfa28b17db73bead66bdf4a8` (two clean builds, the
+same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved
+each; the voice check passes). The first FV2 build, `3f295aee...` (from fv1 4f5a629f), is superseded. **Not deployed.**
+No new Harmony target (the start-up log still says 310), no new reflection. **Protocol 28**: the server and every client
+need this build (the talk facts carry the visit, four new requests; the follow-up's hired bit rides in the same flags
+byte). **Save change:** six new prospect keys (`stage=` always written); an older SC build cannot read a prospect's
+visit back. Config: `blocks.xml` (eight settings), `dialogs.xml`, `Localization.csv` - deploy the Config folder with the
+DLL. Player-facing words are AWAITING APPROVAL (the favors study's FV2_WORDING.md; the follow-up adds one tooltip,
+`scVisitAtHome`). Nothing in this round is tested in game.
 
 The review's fixes (an Opus review of the first build):
 - **S1:** an escort no longer gets SCore's hunger and thirst, 0-XNPCCore's restock of her bag from your base chests, or
