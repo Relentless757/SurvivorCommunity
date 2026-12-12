@@ -240,8 +240,7 @@ namespace SurvivorCommunity
                     // who says "Join us" (a save from FV3's first build has none: the joining player, as before)
                     // Round FV4: a keepsake found with her at her leader's side has its own words; round FV5: a raider
                     // crew destroyed with her at her side too. Round FV6: her partner brought home with her at her
-                    // leader's side. AWAITING APPROVAL (round FV6): "brought <partner> home together with <player>
-                    // before she joined"
+                    // leader's side.
                     if (pr.ClearedTogether && ScConfig.EscortBondBonus != 0)
                         ScBond.Note(m.Id, ScConfig.EscortBondBonus, ScBond.SigFavor,
                                     (pr.Favour == FavourKind.Keepsake ? "found her keepsake in " + (pr.PoiName ?? "her old place")

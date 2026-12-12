@@ -1273,7 +1273,6 @@
 	                 home into the claim, the favor is done.
 	       the join  "You're both home. Come join my community." in her talk: both join (grayed with the words while the
 	                 partner is not near or the roster has no room for two: ScPartner label/join).
-	     AWAITING APPROVAL (round FV6): the words of every row and line below are Localization.csv's pending rows.
 	     =========================================================================================================== -->
 	<insertAfter xpath="/dialogs/dialog[response[@id='Hire']]/statement/response_entry[@id='scGiveSkill']">
 		<response_entry id="scPartnerRescue" />

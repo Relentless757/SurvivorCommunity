@@ -283,8 +283,9 @@ namespace SurvivorCommunity
                 // N6: the lost favor's quest (a skill ask's supplies quest) goes with it - the new favor is taken on
                 // afresh
                 p.Started = false;
-                if (ScCommunity.LocalPlayer != null) ScQuests.CloseFavour(ScCommunity.LocalPlayer, p.Id, false);
-                ScTalkContext.CloseFavourForOthers(p.Id, false, ScCommunity.LocalPlayer);
+                // round FV6 (the delta review's follow-up): this community's journals only - another community's favor
+                // for her goes on (with one community: every journal, as before)
+                ScTrust.CloseFavourOfRecord(p, false);
             }
             string how = Roll(p, npc, npc != null ? npc.rand ?? (w != null ? w.GetGameRandom() : null) : null);
             again++;
@@ -769,7 +770,6 @@ namespace SurvivorCommunity
             try
             {
                 ScConfig.EnsureParsed();
-                // AWAITING APPROVAL (round FV6): the usage reply's partner and sc favor partner ...
                 const string usage = "[SC] usage: sc favor | sc favor pick [raiders] [1-3] | sc favor items | sc favor <id|name> roll [clear|supplies|skill|keepsake|raiders|debt|partner] [as <Specialty>]"
                                      + " | sc favor <id|name> crew [kill|end] | sc favor keepsake ... | sc favor debt ... | sc favor partner ...";
                 if (!ScRegistry.Loaded) { output("[SC] the community data is not loaded here (sc favor runs on the server)"); return; }
@@ -844,7 +844,7 @@ namespace SurvivorCommunity
                 }
                 if (target.Stage == VisitStage.Legacy || target.Held || target.Started || target.Done || target.EncPersonId > 0 || ScFavorPartner.IsPartner(target))
                 {
-                    // round FV6: a partner has no favor of its own (AWAITING APPROVAL (round FV6): "a partner's")
+                    // round FV6: a partner has no favor of its own
                     output("[SC] " + target.Name + "'s favor stays as it is (" + (target.Stage == VisitStage.Legacy ? "the old flow" : target.Held ? "held" : target.Done ? "done" : target.Started ? "taken on"
                            : ScFavorPartner.IsPartner(target) ? "a partner's" : "an enclave person's") + ")");
                     return;

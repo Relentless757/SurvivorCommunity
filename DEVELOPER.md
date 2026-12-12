@@ -10825,10 +10825,11 @@ partner), `ScNet.cs`, `SurvivorCommunity.csproj`, `Config/dialogs.xml`, `quests.
   then `ScVisit.Resume` (party full: found, they wait). Home (`Arrive`): the partner found, alive, up, inside her
   community's claim, with a live escort leader - the only way her favor is done (`ScFavours.MarkDone(her, leader)`:
   `OnFavorDone` gives her `ClearedTogether` when she came along and stands within 60 m of her leader, FV3's D30); her
-  quest completes for her community's players (`CloseHerQuests`); `scPartnerArrived` to the community. The partner keeps
-  coming along (a done favor's escort goes on, FV3) until the join or "Wait here.". Joined: `favor.partner` verb 2 in
-  her talk - `JoinRefusal` (the partner within 50 m of the talker, alive and up, room for two, `CanRecruit`) then
-  `ScCommunity.Join` for her and then the partner (a partner refused after her: a plain guest from then on).
+  quest completes for her community's players (`ScTrust.CloseFavourOfRecord`); `scPartnerArrived` to the community. The
+  partner keeps coming along (a done favor's escort goes on, FV3) until the join or "Wait here.". Joined:
+  `favor.partner` verb 2 in her talk - `JoinRefusal` (the partner within 50 m of the talker, alive and up, room for two,
+  `CanRecruit`) then `ScCommunity.Join` for her and then the partner (a partner refused after her: a plain guest from
+  then on).
 - **Two escorts at once.** `ScVisit.escorts` is keyed by the prospect, so her escort and the partner's run side by side
   (0-XNPCCore's party room limits them: the "Full" rows). The partner's escort ends as any escort (the leash, "Wait
   here.", the leader gone, her quest gone from the leader's journal for 30 s: `QuestHeld` reads `QuestOwner`); "Change
@@ -10852,7 +10853,8 @@ partner), `ScNet.cs`, `SurvivorCommunity.csproj`, `Config/dialogs.xml`, `quests.
   with me." (`ScPartner lost`, after the arrival too until the join); the vanilla Hire and the guest's own row hide on
   any community's partner (`ScPartner not`: the host's records, a client the synced `sc_partner`).
 - **Console.** `sc favor <id|name> roll partner`; `sc favor partner [<id|name> [spawn|show|tp|found|despawn|kill
-  [her]]]` (`despawn`: `World.RemoveEntity(Despawned)`, no death, to test `TickLost`). The replies await approval.
+  [her]]]` (`despawn`: `World.RemoveEntity(Despawned)`, no death, to test `TickLost`). The replies, as every word of the
+  round, were approved by the user on 2026-12-12.
 - **The review of 68f2de84 (fixes on top, protocol 31 still).** SF1, a player's stray hit on a partner (decided by the
   user, 2026-12-12: option (a)): forgiven, as a hired companion's - `ScTrust.OnHitBy` returns before the grudge when
   `ScFavorPartner.SparedTrust` (any community's partner record on the host; the delta review's NIT 1 dropped the body's
@@ -10904,20 +10906,32 @@ partner), `ScNet.cs`, `SurvivorCommunity.csproj`, `Config/dialogs.xml`, `quests.
   calls with null. The mode switch's and the disband's calls (`KeeperOutside`: the keeper is in another community by
   then) pass none.
 - **The delta review of 817b4ea1 (fixed in this round).** *SF1:* `Arrive` and `EndHer` closed her quest with
-  `ScQuests.CloseFavour` + `ScTalkContext.CloseFavourForOthers`, in every player's journal, so another community's
-  favor for the same survivor completed too, and its `CheckDone` marked it done (its players could recruit her from
-  under the pair). Both go through `CloseHerQuests` now: the host's own journal only when the host is of her community
-  (`ScRelations.Several`), then `ScTrust.CloseFavourForCommunity(her.CommunityId)`, as MP6's; with one community,
-  every journal as before. *NIT 1:* a partner record `DisbandSeparate` drops (`favDrop` after `PairHeirs`, or a `favTo`
-  entry with no record to go to) goes through `ReleaseBody`, and `Split` lets the body go the same way (the escort
-  ends, `WalkOff`; unloaded: `Doomed`) when nobody holds the id any more - before, both left `Persist`,
-  `StaticSpawner`, the guard order and `sc_partner` on it. `SparedTrust` reads the records only: `OnHitBy` is
-  host-only, and the cvar (the clients' `ScPartner not`) can outlive the favor on a body that is not loaded. *NIT 2:*
-  `ScVisit.Escort.LastAt` keeps a partner's last loaded block (`TickEscort`, no registry write); `Stop` with no body
-  writes it to `NpcPos`, so `TickLost` no longer makes a partner whose escort ended while unloaded again at the spot
-  they waited at before it (the building). Other escorts are unchanged: their `NpcPos` is only the quest's return
-  marker, which `Clean` corrects when the body loads. *NIT 3:* a `PopsInView` refusal in `TryMake` sets
-  `viewWaitUntil` (`ViewBackoffSeconds`, 5 s); no `FindSpot` (`FindBoxSpot`'s random search) runs before then.
+  `ScQuests.CloseFavour` + `ScTalkContext.CloseFavourForOthers`, in every player's journal, so another community's favor
+  for the same survivor completed too, and its `CheckDone` marked it done (its players could recruit her from under the
+  pair). Both go through one close now (`CloseHerQuests` then, `ScTrust.CloseFavourOfRecord` since SF1's follow-up
+  below): the host's own journal only when the host is of her community (`ScRelations.Several`), then
+  `ScTrust.CloseFavourForCommunity(her.CommunityId)`, as MP6's; with one community, every journal as before. *NIT 1:* a
+  partner record `DisbandSeparate` drops (`favDrop` after `PairHeirs`, or a `favTo` entry with no record to go to) goes
+  through `ReleaseBody`, and `Split` lets the body go the same way (the escort ends, `WalkOff`; unloaded: `Doomed`) when
+  nobody holds the id any more - before, both left `Persist`, `StaticSpawner`, the guard order and `sc_partner` on it.
+  `SparedTrust` reads the records only: `OnHitBy` is host-only, and the cvar (the clients' `ScPartner not`) can outlive
+  the favor on a body that is not loaded. *NIT 2:* `ScVisit.Escort.LastAt` keeps a partner's last loaded block
+  (`TickEscort`, no registry write); `Stop` with no body writes it to `NpcPos`, so `TickLost` no longer makes a partner
+  whose escort ended while unloaded again at the spot they waited at before it (the building). Other escorts are
+  unchanged: their `NpcPos` is only the quest's return marker, which `Clean` corrects when the body loads. *NIT 3:* a
+  `PopsInView` refusal in `TryMake` sets `viewWaitUntil` (`ViewBackoffSeconds`, 5 s); no `FindSpot` (`FindBoxSpot`'s
+  random search) runs before then.
+- **SF1's follow-up: one close for one community's favor.** `ScTrust.CloseFavourOfRecord(p, completed)` (beside
+  MP6's `CloseFavourForCommunity`) closes a favor's quest in the journals of `p.CommunityId` only (a record's table
+  stamps it, and a removal keeps it): the host's own when the host is of it, then the rest of that community. With one
+  community it is exactly the old pair, `ScQuests.CloseFavour(LocalPlayer)` + `ScTalkContext.CloseFavourForOthers`.
+  It replaces that pair, which reached every player, in FV6's `Arrive` and `EndHer` (FV6's own `CloseHerQuests` is
+  gone), FV2's `ScVisit.Leave` (D13), FV3's `ScFavorRoll.Refresh` (a favor an older build dropped, rolled again) and
+  FV4's `ScFavorFv4.CloseQuests` (a withdrawn debt). Left global on purpose: the join (`ScCommunity`'s admit, and
+  `ScEncJoin.CloseFavour` for an enclave person) and a death (`ScCommunity.OnMemberDied`,
+  `ScEnclaveDeals.DropFavour`) end every community's favor for her and drop every community's record with it
+  (`RemoveProspectEverywhere`, or a loop over every community). The rest close one player's own journal (a refused
+  start, a client's reply, the mover's quests at a membership move, `ScQuestNet`'s reconcile).
 - **Known gaps.** The arrival needs a leading player: a found partner brought into the claim by `sc favor partner tp`
   counts once a player leads them ("Change of plans - come with me."). The together log line is FV3's ("cleared"). A
   client's `ScPartner not` reads the synced cvar: a body loaded before the host's first tick of it may show the vanilla

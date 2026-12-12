@@ -1,7 +1,6 @@
 Unreleased
 ==========
 
-<!-- AWAITING APPROVAL (round FV6): this entry -->
 - A new favor: find their partner. A survivor may now tell you their partner went into a building near where you met
   them and never came back. "Come with me." and they come along to look, or "I'll handle it myself." and they wait at
   your home. Once you have taken it on, the partner waits inside the building, with a marker once you are inside: "Your

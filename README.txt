@@ -183,10 +183,9 @@ and always says yes.
 The favor is rolled when they have seen your home, and depends on who they are: an ordinary survivor (tier 1) asks you
 to secure a building or bring supplies, a skilled one (tier 2 or 3) to secure a building or bring the gear they need.
 
-<!-- AWAITING APPROVAL (round FV6): "or to find their partner, ..." in the next sentence --> Any of them may also ask
-you to find a keepsake they left behind, to settle a debt they owe an enclave, to deal with a raider crew, or to find
-their partner, who went missing in a building near where you met them. A favor never sends you to a building inside
-anyone's land claim.
+Any of them may also ask you to find a keepsake they left behind, to settle a debt they owe an enclave, to deal with a
+raider crew, or to find their partner, who went missing in a building near where you met them. A favor never sends you
+to a building inside anyone's land claim.
 
 - Secure a building. They name a building full of zombies around your home: the nearest one of the right difficulty,
   tier 1 or 2 for an ordinary survivor, tier 3 or 4 for a tier 2 survivor, tier 4 or 5 for a tier 3 survivor. They look
@@ -245,8 +244,7 @@ anyone's land claim.
   - If the crew is gone some other way (an admin's console command, or bands turned off with "Bands", section 20), the
     favor is withdrawn: you are told, and the survivor asks you for another favor the next time you talk.
   - If the survivor dies or leaves while the crew stands, the crew is nobody's favor any more: it stays until no player
-    is looking its way, so it never vanishes in front of you, then it is gone. <!-- AWAITING APPROVAL (round FV6): the
-    bullet below (the partner) -->
+    is looking its way, so it never vanishes in front of you, then it is gone.
 - Find their partner. They did not come out here alone: their partner went into a building to scavenge and never came
   back - a building of their tier near where you met them (around your home if SC does not know where you met them). The
   tooltip names the partner and the building. They only ask this when your community has room for both of them.
@@ -284,7 +282,7 @@ A survivor who is not in your community is Neutral toward you, and Friendly once
   explosion, running them over. Your turrets and traps do not count, nor does a molotov's fire.
 - A hostile survivor attacks you on sight, cannot be talked to, drops any favor they offered and will never join you.
 - Your own members cannot be hurt by you (unless you turn on "CommunityFriendlyFire"), nor can hired companions, so a
-  stray shot cannot turn them. Traders keep their protection. <!-- AWAITING APPROVAL (round FV6): the bullet below -->
+  stray shot cannot turn them. Traders keep their protection.
 - A partner a survivor asked you to find (section 3) forgives a stray hit: it lands, but they do not turn hostile.
 - A falling tree does not hurt your members, stand-ins, recruits, enclave people who aren't hostile or anyone's hired
   companion (turn on "FallingTreesHurtSurvivors" for the vanilla crush). Raiders, bandits and strangers nobody hired are
@@ -539,9 +537,8 @@ Each member has a Bond with you, from -15 to +15, that adds to their mood. It co
   ends: +4
 - They go down: -2
 - You kill an enemy that was on them: +1, for at most 3 such kills a day
-- <!-- AWAITING APPROVAL (round FV6): "or brought their partner home" --> You cleared their favor's building, found
-  their keepsake, destroyed their favor's raider crew, or brought their partner home, together before they joined
-  (section 3): +4, once
+- You cleared their favor's building, found their keepsake, destroyed their favor's raider crew, or brought their
+  partner home, together before they joined (section 3): +4, once
 
 - Bond fades 1 a day toward 0.
 - It shows on the talk card under their mood ("Bond +4") and in the community window beside their mood word.
@@ -3443,9 +3440,8 @@ Community
 - EscortLeashMeters / EscortLeashSeconds = 150 / 60: A survivor coming with you stops and waits where they stand when
   farther than this from you for this many seconds
 - FavorKindWeights = clear 35, supplies 25, keepsake 20, raiders 10, partner 5, debt 5 / clear 30, skill 25, keepsake
-  15, raiders 15, partner 10, debt 5 (tiers 2 and 3): <!-- AWAITING APPROVAL (round FV6): partner in the defaults, and
-  the end of this row (was: "; the partner kind listed there is for a later update") --> How likely each kind of favor
-  is, for tiers 1, 2 and 3 (section 3). Written "1:clear=35,supplies=25,..." with the tiers split by a vertical bar
+  15, raiders 15, partner 10, debt 5 (tiers 2 and 3): How likely each kind of favor is, for tiers 1, 2 and 3 (section
+  3). Written "1:clear=35,supplies=25,..." with the tiers split by a vertical bar
 - FavorPoiTiers = 1-2 / 3-4 / 4-5: The building tiers a tier 1, 2 and 3 survivor sends you to clear
 - PoiFavorMaxRange = 1000: How far from your home a favor's building may be, in meters (the search starts at
   "PoiFavourRange", 300, then twice that)

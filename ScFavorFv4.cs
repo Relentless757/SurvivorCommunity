@@ -361,14 +361,12 @@ namespace SurvivorCommunity
             return new Vector3(cx + 0.5f, y, cz + 0.5f);
         }
 
-        /// <summary>A favor ended or changed without a hand-over (the debt withdrawn): its quest leaves every journal
-        /// (removed).</summary>
+        /// <summary>A favor ended or changed without a hand-over (the debt withdrawn): its quest leaves the journals of
+        /// her community (removed). Round FV6 (the delta review's follow-up): never another community's favor for her
+        /// (ScTrust.CloseFavourOfRecord; with one community: every journal, as before).</summary>
         internal static void CloseQuests(Prospect p)
         {
-            if (p == null) return;
-            EntityPlayer local = ScCommunity.LocalPlayer;
-            if (local != null) ScQuests.CloseFavour(local, p.Id, false);
-            ScTalkContext.CloseFavourForOthers(p.Id, false, local);
+            ScTrust.CloseFavourOfRecord(p, false);
         }
 
         /// <summary>A quest reads stale this long (seconds) before SweepStale removes it: a client's copy can lag a

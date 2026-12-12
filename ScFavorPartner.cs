@@ -105,7 +105,6 @@ namespace SurvivorCommunity
         /// <summary>This session's counts (sc favor).</summary>
         public static string Line()
         {
-            // AWAITING APPROVAL (round FV6): this console text
             return "round FV6: partners rolled " + rolls + " (no room for two " + noRoom + ", no class " + noClass + ", no building " + noBuilding
                    + "), made " + made + ", made again " + remade + ", found " + found + ", home " + home + ", joined " + joined
                    + ", failed (a death or a split) " + failed + ", released " + released;
@@ -274,8 +273,6 @@ namespace SurvivorCommunity
         /// </summary>
         internal static bool TryRoll(Prospect p, int tier, GameRandom rnd, StringBuilder how)
         {
-            // AWAITING APPROVAL (round FV6): the reasons and the roll's text below (sc favor <id> roll partner shows
-            // them)
             if (NoRoomNow())
             {
                 how.Append("partner: no room for two in the roster (").Append(ScRegistry.Members.Count).Append(" of ").Append(ScConfig.MaxMembers).Append("); ");
@@ -637,8 +634,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// The arrival - the favor's earned event: the partner found and led home by a player of the community. Her
         /// favor is done (MarkDone: her Bond when she came along, the leader's Influence), her quest completes in her
-        /// community's journals (CloseHerQuests), the community is told. The partner keeps coming along with the leader
-        /// (a done favor's escort goes on, FV3) until the join or "Wait here.".
+        /// community's journals (ScTrust.CloseFavourOfRecord), the community is told. The partner keeps coming along
+        /// with the leader (a done favor's escort goes on, FV3) until the join or "Wait here.".
         /// </summary>
         private static void Arrive(Prospect her, Prospect pr, EntityAlive npc, EntityPlayer leader)
         {
@@ -656,7 +653,9 @@ namespace SurvivorCommunity
             }
             home++;
             ScRegistry.SaveAtomic();
-            CloseHerQuests(her, true);
+            // the delta review of 817b4ea1, SF1: her community's journals only - another community's favor for her
+            // goes on (closed as completed, its CheckDone would count it done)
+            ScTrust.CloseFavourOfRecord(her, true);
             ScPlayers.TellCommunityKey("scPartnerArrived", "", pr.Name, her.Name);
             ScLog.Out(pr.Name + " is home safe with " + leader.PlayerDisplayName + " - " + her.Name + "'s favor is done"
                       + (her.ClearedTogether ? ", brought home together (+Bond at the join)" : "") + "; both join in her talk (round FV6)");
@@ -906,13 +905,13 @@ namespace SurvivorCommunity
         }
 
         /// <summary>D36 (and Split): her favor fails - her escort ends, her quest leaves her community's journals
-        /// (CloseHerQuests), her record goes and she walks off (unloaded: removed when she loads). The caller's scope
-        /// is her community; this saves.</summary>
+        /// (ScTrust.CloseFavourOfRecord), her record goes and she walks off (unloaded: removed when she loads). The
+        /// caller's scope is her community; this saves.</summary>
         private static void EndHer(Prospect her, string why)
         {
             EntityAlive herNpc = ScCommunity.FindNpc(her.Id);
             ScVisit.EndEscort(her, herNpc, why);
-            CloseHerQuests(her, false);
+            ScTrust.CloseFavourOfRecord(her, false);      // the delta review's SF1: her community's journals only
             ScRegistry.Prospects.Remove(her.Id);
             settledSince.Remove(her.Id);
             viewWaitUntil.Remove(her.Id);
@@ -923,19 +922,6 @@ namespace SurvivorCommunity
             }
             failed++;
             ScRegistry.SaveAtomic();
-        }
-
-        /// <summary>
-        /// The delta review of 817b4ea1, SF1: Arrive's and EndHer's quest close (completed: done, else failed) reaches
-        /// her community's journals only, as MP6's (ScTrust.CloseFavourForCommunity) - another community's favor
-        /// for the same survivor goes on (closed as completed, its CheckDone would count it done). With one
-        /// community: every journal, as before.
-        /// </summary>
-        private static void CloseHerQuests(Prospect her, bool completed)
-        {
-            EntityPlayer local = ScCommunity.LocalPlayer;
-            if (local != null && (!ScRelations.Several || ScPlayers.CommunityOf(local) == her.CommunityId)) ScQuests.CloseFavour(local, her.Id, completed);
-            ScTrust.CloseFavourForCommunity(her.Id, completed, local, her.CommunityId);
         }
 
         // ------------------------------------------------------------------ the requests (server) ----
@@ -1324,14 +1310,12 @@ namespace SurvivorCommunity
         public static string Describe(Prospect p)
         {
             if (p == null || p.Favour != FavourKind.Partner) return "";
-            // AWAITING APPROVAL (round FV6): scFavorPartnerText's words (Localization.csv)
             return string.Format(Localization.Get("scFavorPartnerText"), p.PartnerName ?? "", p.PoiName ?? "");
         }
 
         /// <summary>The console's line for a partner favor, or for a partner's own record.</summary>
         public static string ConsoleText(Prospect p)
         {
-            // AWAITING APPROVAL (round FV6): this console text
             if (p == null) return "";
             if (IsPartner(p))
             {
@@ -1354,7 +1338,6 @@ namespace SurvivorCommunity
         /// </summary>
         public static void ConsoleCmd(List<string> p, Action<string> output)
         {
-            // AWAITING APPROVAL (round FV6): this console command's replies
             const string usage = "[SC] usage: sc favor partner [<id|name> [spawn|show|tp|found|despawn|kill [her]]]";
             if (p.Count < 3)
             {

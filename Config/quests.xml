@@ -106,7 +106,7 @@
 		     partner's arrival home, led by a player, closes it (Completed); the partner's or her death, a skipped or
 		     withdrawn favor removes it. No location objective: the mod's own marker, on the building until the partner
 		     is found, then on her (ScFavorPartner.MarkerPlace); a marker on the partner once the player is inside the
-		     building. AWAITING APPROVAL (round FV6): the words are Localization.csv's pending rows. -->
+		     building. -->
 		<quest id="quest_scPartner">
 			<property name="name_key" value="scQuestPartnerName"/>
 			<property name="subtitle_key" value="scQuestSecureSubtitle"/>

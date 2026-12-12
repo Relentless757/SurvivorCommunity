@@ -217,6 +217,23 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round FV6 (the delta review's SF1 and its follow-up): one community's favor for p ends - its quest closes
+        /// (completed: done, else failed) in the journals of p's community only (p.CommunityId: the table that holds or
+        /// held the record): the host's own when the host is of it, then every other player's of it
+        /// (CloseFavourForCommunity). Another community's favor for the same survivor goes on. With one community:
+        /// exactly ScQuests.CloseFavour for the host and ScTalkContext.CloseFavourForOthers, as before. Used by FV2's
+        /// leave (ScVisit.Leave), FV3's roll again (ScFavorRoll.Refresh), FV4's withdrawn debt
+        /// (ScFavorFv4.CloseQuests) and FV6's arrival and failed favor (ScFavorPartner.Arrive, EndHer).
+        /// </summary>
+        public static void CloseFavourOfRecord(Prospect p, bool completed)
+        {
+            if (p == null) return;
+            EntityPlayer local = ScCommunity.LocalPlayer;
+            if (local != null && (!ScRelations.Several || ScPlayers.CommunityOf(local) == p.CommunityId)) ScQuests.CloseFavour(local, p.Id, completed);
+            CloseFavourForCommunity(p.Id, completed, local, p.CommunityId);
+        }
+
         /// <summary>sc trust: forgives (testing). Clears this player's grudge, and the any-player marker when no other is left.</summary>
         public static bool Forgive(EntityAlive npc, EntityPlayer player)
         {

@@ -203,19 +203,19 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 Built on branch `fv6`, on rounds FV4 and FV5's final build `bf1d83cd` (branch `fv45`: both rounds with their review
 fixes, the user's words, round vo16 and the final check's notes; deployed, with TESTING's deployed note `cda68d91`): one
 commit holding 68f2de84, its review fix round and SF1 ("Review fixes" below), brought onto that build ("With rounds FV4
-and FV5" below), with the final check's NIT-2 and the delta review's SF1 and NIT 1-3 fixed ("Delta review fixes" below):
-DLL `42b25840ec83c08f13e4f47589b826f7` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
-install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes, with this round's three lines
-unrecorded; SC's dialogs, quests, items and blocks patches replayed on the vanilla 3.5 Config after 0-SCore's and
-0-XNPCCore's: every patch matches, the new ones too). **Not deployed.** No new Harmony target (316), no new reflection.
-**Protocol 31** (FV4 and FV5's is 30; this round ships after them): the server and every client need this build (the new
-kind in the talk facts and the mirror, one new op). **Save change:** new prospect keys (`partnerClass=`, `partnerName=`,
-`partnerId=`, `partnerFound=1`, `partnerOf=`) and `favour=partner`; an older SC build reads the kind as no favor (and
-rolls her another at a talk's open) and the partner as a plain guest. Config: `quests.xml` (one quest), `dialogs.xml`,
-`Localization.csv`, `blocks.xml` (the `FavorKindWeights` comment) - deploy the Config folder with the DLL. **Every new
-word awaits the user's approval** (`AWAITING APPROVAL (round FV6)`; the round's wording list has each passage). Three
-new voiced lines are not recorded yet, so their captions show: her `scFavourPartner` and `scPartnerHome`, and the
-partner's `scPartnerFound`. Nothing in this round is tested in game.
+and FV5" below), with the final check's NIT-2 and the delta review's SF1 and NIT 1-3 fixed, and SF1's scope given to
+FV2's, FV3's and FV4's favor closes too ("Delta review fixes" below): DLL `3de9f7c760ac0401196f5d77d2f8b5d4` (two clean
+builds, the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0
+unresolved each; the voice check passes, with this round's three lines unrecorded; SC's dialogs, quests, items and
+blocks patches replayed on the vanilla 3.5 Config after 0-SCore's and 0-XNPCCore's: every patch matches, the new ones
+too). **Not deployed.** No new Harmony target (316), no new reflection. **Protocol 31** (FV4 and FV5's is 30; this round
+ships after them): the server and every client need this build (the new kind in the talk facts and the mirror, one new
+op). **Save change:** new prospect keys (`partnerClass=`, `partnerName=`, `partnerId=`, `partnerFound=1`, `partnerOf=`)
+and `favour=partner`; an older SC build reads the kind as no favor (and rolls her another at a talk's open) and the
+partner as a plain guest. Config: `quests.xml` (one quest), `dialogs.xml`, `Localization.csv`, `blocks.xml` (the
+`FavorKindWeights` comment) - deploy the Config folder with the DLL. **The words were approved by the user on
+2026-12-12.** Three new voiced lines are not recorded yet, so their captions show: her `scFavourPartner` and
+`scPartnerHome`, and the partner's `scPartnerFound`. Nothing in this round is tested in game.
 
 What changed (the favors design study, section 3G; decisions D26, D28, D29, D36, D22):
 - **The roll:** `partner` joins FV3's roll with the weights `FavorKindWeights` already had (T1 5, T2 and T3 10). Skipped
@@ -258,6 +258,10 @@ What changed (the favors design study, section 3G; decisions D26, D28, D29, D36,
   is not loaded leaves them where they were last seen, so a lost body is made again there, not back in the building
   (NIT 2). A spot refused because a player would see the partner appear waits 5 s before the next search (NIT 3). No
   word changed.
+- **SF1's scope for older favors (fixed here):** three older favor ends closed her quest in every player's journal too,
+  and now close it in her own community's only: a survivor who said no leaving when her days are over (FV2), a favor an
+  older build dropped rolled again at a talk's open (FV3), and a debt withdrawn when its enclave turned hostile or went
+  (FV4). Another community's favor for the same survivor goes on. With one community nothing changes.
 
 **Setup for the steps below** (FV2's to FV5's setups apply too): `sc spawn T1` / `T2` / `T3`, ask her to join and do the
 visit ("Come with me. I'll show you.", 20 s inside the claim), `sc morale 85` for a yes. Before the yes, **`sc favor
@@ -401,6 +405,14 @@ with a home):
 - [ ] **SF1, a failed favor:** the same setup, the host's partner made: `sc favor partner <id> kill` on the host: the
       host's quest goes and she leaves the host's community (`sc favor` on the host no longer lists her); the client's
       clear quest stays in his journal, and she stays, waiting for his favor.
+- [ ] **SF1's scope, FV2's leave:** one survivor both communities court, in either order. The client: his visit and yes,
+      `sc favor <id> roll clear` typed by the client, and "I'll handle it myself." - a clear quest in his journal. The
+      host: `sc morale 40`, his visit: her no (`visit refused ... until day D`). `settime` past day D with a player near
+      her (so she is loaded): the host's community is told `<name> decided your community isn't for them and left.`, and
+      the log says `<name> decided <community> isn't for her and is no longer its prospect - another community still
+      courts her, so her body stays (round FV2)`. **The client's clear quest stays in his journal** and she stays for
+      his favor. Before this build the client's quest left his journal. (If a row the step needs is missing while the
+      other community courts her, say so.)
 
 Listen host and a client (the review fixes; `sc community` lists the communities, section "Useful console commands"):
 - [ ] **N2, a favor un-taken keeps its partner:** the client takes a partner favor on and finds the partner (found, not
@@ -464,6 +476,9 @@ Known gaps (not bugs of this round's steps; say if one bites):
   `<partner> (entity N) is no longer anyone's partner here and leaves - their community was disbanded and nobody took
   ...`); a stray hit on a body with a stale partner mark (no longer forgiven); the 5 s wait after a spot a player would
   see (no log line).
+- Not stepped here: SF1's scope for FV3's roll again (only a favor an older build dropped, from such a save, reaches it)
+  and for FV4's withdrawn debt with two communities; both go through the same close as the leave's step
+  (`ScTrust.CloseFavourOfRecord`).
 
 ## Round vo16 (2026-12-12): the keepsake, debt and raider lines are voiced
 

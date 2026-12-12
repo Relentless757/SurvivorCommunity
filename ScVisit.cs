@@ -1018,8 +1018,9 @@ namespace SurvivorCommunity
             }
             ScRegistry.Prospects.Remove(p.Id);
             lookSince.Remove(p.Id);
-            if (ScCommunity.LocalPlayer != null) ScQuests.CloseFavour(ScCommunity.LocalPlayer, p.Id, false);
-            ScTalkContext.CloseFavourForOthers(p.Id, false, ScCommunity.LocalPlayer);
+            // round FV6 (the delta review's follow-up): this community's journals only - another community's favor for
+            // her goes on (with one community: every journal, as before)
+            ScTrust.CloseFavourOfRecord(p, false);
             left++;
             ScPlayers.TellCommunityKey("scVisitLeft", "", p.Name);
             if (ScRegistry.GetProspect(npc.entityId) != null)

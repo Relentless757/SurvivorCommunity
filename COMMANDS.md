@@ -907,7 +907,6 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 
 ## Find my partner *(round FV6)*
 
-<!-- AWAITING APPROVAL (round FV6): this section (the console replies and log lines it quotes) -->
 - **`sc favor <id|name> roll partner`**: `<name>: tier T - partner: <partner> (<class>) in <building> (tier N, D m from
   where she was met|your home (no place she was met on record), the R m ring)`; with no partner possible here, its
   reason and then `supplies: ...`: `partner: no room for two in the roster (N of M); `, `partner: no place she was met
