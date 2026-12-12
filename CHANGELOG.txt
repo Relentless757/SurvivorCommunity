@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+<!-- AWAITING APPROVAL (round wg1): the entry below -->
+- Fixed: guards on watch take their gun out. A guard who had their melee weapon in hand when their shift started (say,
+  after their gun ran dry) kept it all shift, even once the stockpile refilled the gun: they didn't shoot at zombies in
+  range, and on a raised post couldn't hit one below them either. Now they take the gun out as soon as it has rounds,
+  unless you told them to use their melee weapon.
 - The favor after the yes depends on who asks: an ordinary survivor asks you to secure a building or bring supplies, a
   skilled one (tier 2 or 3) to secure a building or bring two or three items that fit their specialty (a medic asks for
   antibiotics or first aid kits, a cook for a cooking pot or honey; "Here's the gear you asked for. Come join my

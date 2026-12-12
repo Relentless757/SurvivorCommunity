@@ -1889,17 +1889,26 @@ namespace SurvivorCommunity
         {
             if (bout) return true;                                                   // 0-XNPCCore's own bout and exit (Stay: its reach rule)
             EntityAlive ct = CurrentTarget(e);
+            bool guard = ScWatch.Guarding(e.entityId);
             if (!HoldsRangedWeapon(e))
             {
-                // the gun for a target beyond 0-XNPCCore's exit distance (round n08's rule), once the clock allows
-                if (OrderedMelee(e) || ct == null || (ct.position - e.position).sqrMagnitude <= XnpcCloseExitDist * XnpcCloseExitDist || now < st.GunBackoffUntil) return true;
+                // the gun for a target beyond 0-XNPCCore's exit distance (round n08's rule), once the clock allows.
+                // Round wg1: a guard on watch takes it out with no target, or one up close, too (the README's "weapon
+                // always up"). With her melee weapon in hand none of the pack's attacks picks a target at range (each
+                // needs a gun in hand), so the target-first rule never drew: a guard whose gun had run dry before her
+                // shift kept her melee weapon all shift after the stockpile refilled it; and on a post a zombie below
+                // her is often out of her swing (0-XNPCCore's ray hits the post)
+                if (OrderedMelee(e) || now < st.GunBackoffUntil) return true;
+                if (!guard && (ct == null || (ct.position - e.position).sqrMagnitude <= XnpcCloseExitDist * XnpcCloseExitDist)) return true;
                 Loadout l = ScLoadout.Current(e);
                 if (l == null || !l.HasRanged) return true;
                 ItemClass gun = ItemClass.GetItemClass(l.Ranged, true);
                 if (ScAmmo.RangedAction(gun) == null || ScAmmo.Rounds(e, gun) <= 0) return true;
                 if (!ScPosture.HandClockAllows(e, now)) { ScPosture.NoteHeld(e); return true; }
+                string was = HeldItemName(e);
                 if (!DrawGun(c, e, l, st, now)) return true;
                 ScPosture.NoteSwap(e, l.Ranged, true, false);
+                if (guard) WatchDrawn(e, was, l.Ranged, ct);
                 return false;
             }
             // round nc1 (review): HOLD leaves the 3 m swap to 0-XNPCCore, which a ranged preference vetoes - R2's safety swap here
@@ -1912,6 +1921,29 @@ namespace SurvivorCommunity
             if (ScAmmo.RangedAction(hg) == null || ScAmmo.Rounds(e, hg) <= 0) return true;
             Patches_Xnpc.Count("x5-watch-keep-gun");
             return false;
+        }
+
+        /// <summary>
+        /// Round wg1: a guard's gun draw is logged at most once per WatchDrawLogSeconds per guard (the hand clock paces
+        /// the draws).
+        /// </summary>
+        private static readonly Dictionary<int, float> watchDrawLogAt = new Dictionary<int, float>();
+        private const float WatchDrawLogSeconds = 60f;
+
+        /// <summary>
+        /// Round wg1: HOLD's draw for a guard on watch (HoldHand) - counted, and logged (rate-limited).
+        /// </summary>
+        private static void WatchDrawn(EntityAlive e, string was, string gun, EntityAlive ct)
+        {
+            Patches_Xnpc.Count(ct == null ? "x5-watch-draw-gun-idle" : "x5-watch-draw-gun-close");
+            float now = Time.time, at;
+            if (watchDrawLogAt.TryGetValue(e.entityId, out at) && now - at < WatchDrawLogSeconds) return;
+            if (watchDrawLogAt.Count > 256) watchDrawLogAt.Clear();
+            watchDrawLogAt[e.entityId] = now;
+            ScLog.Out(ScRetreat.Name(e) + " is on watch: " + ScRetreat.Her(e) + " " + gun + " back in " + ScRetreat.Her(e) + " hand in place of "
+                      + (string.IsNullOrEmpty(was) ? "nothing" : "the " + was) + (ct == null ? ", with no target yet" : ", with " + ct.EntityName + " ("
+                      + ct.entityId + ") at " + (ct.position - e.position).magnitude.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m")
+                      + " (round wg1: a guard keeps her gun up)");
         }
 
 #if SC_V34

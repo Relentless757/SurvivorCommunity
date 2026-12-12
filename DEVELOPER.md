@@ -10473,6 +10473,21 @@ lines, H3), `ScBarks.cs` (the tags' doc) and `Tools/voice_lines.py` / `ScVoiceLi
   stop before the rows' "Come join my community." (as the old page did). The README and CHANGELOG sentence on the
   skill hand-over's order was corrected to `TakeOrder`'s (NIT4).
 
+## A guard on watch takes her gun out (round wg1)
+
+`ScArms.HoldHand` (HOLD: on watch, or a Stay order) drew the gun only for a target beyond 0-XNPCCore's exit distance (5
+m). A guard holding her melee weapon (after round wp1's dry swap, or 0-XNPCCore's own failover) never got one:
+0-XNPCCore's ranged actions gate on `SelfNotHasCVar CurrentWeaponClass 0`, its melee approach is off in HOLD (ScPosture)
+and its melee attack needs her within reach with a clear swing, so her attack target stayed empty and `ScAtPost` (2.2)
+won the UAI. On watch (`ScWatch.Guarding`) the draw now needs no target and ignores the 5 m rule; it still needs a
+loadout gun with rounds (`ScAmmo.Rounds`: loose rounds, L&L magazines), the hand clock, no gun back-off, no melee order
+(`OrderedMelee`) and no bout (`HoldHand`'s first line). A Stay order keeps the old rule. Counted
+`x5-watch-draw-gun-idle` / `x5-watch-draw-gun-close`; logged once a minute at most per guard (`WatchDrawn`).
+
+Why no loop: 0-XNPCCore's dry failover takes the gun only with no rounds anywhere, and then `Rounds` is 0 so HOLD does
+not draw; within 3 m HOLD already keeps a guard's gun up (`x5-watch-keep-gun`, skipping 0-XNPCCore's close tick); every
+draw stamps the hand clock (`TeamSwapHoldSeconds`).
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars
