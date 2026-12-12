@@ -313,7 +313,8 @@ namespace SurvivorCommunity
         /// EntityEnemy) and drones, which vanilla does not hear either. The heat is the shot sound's own, exactly as for
         /// the player (a bow's Noise entry has none: 0); only a sound with no Noise entry at all counts NoiseNpcShotDefault.
         /// Round wg2: whatever BaseNoise says, an SC survivor's shot is also counted for ScGunRounds' ledger (the
-        /// cross-check of its ConsumeAmmo count).
+        /// cross-check of its ConsumeAmmo count), and anyone's shot - players included - marks the gun's class as one
+        /// whose shots the hooks see (ScGunRounds.NoteShotClass, before the holder filter).
         /// </summary>
         [HarmonyPatch(typeof(ItemActionRanged), nameof(ItemActionRanged.ItemActionEffects), new[] { typeof(GameManager), typeof(ItemActionData), typeof(int), typeof(Vector3), typeof(Vector3), typeof(int) })]
         public static class Patch_ShotEffects
