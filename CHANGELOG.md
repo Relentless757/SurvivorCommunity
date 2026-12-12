@@ -1,5 +1,12 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round wg2): the entries below -->
+- **Fixed: a reload no longer throws rounds away.** When a member's reload finished after their gun had left their
+  hand (swapped for their melee weapon partway through), the rounds went into the melee weapon and were gone for good.
+  Now that reload stops and the rounds stay in their bag. And a guard on watch whose resupplied ammo keeps vanishing
+  without being fired gets no more of it for that gun for the rest of the shift, so the stockpile isn't drained.
+- **EFTX automatics fire bursts.** Members with an EFTX gun set to full auto (an MP5, an HK416) now fire short bursts
+  instead of one round at a time. Semi-auto and burst modes, and other guns, fire as before.
 - **Fixed: guards on watch take their gun out.** A guard who had their melee weapon in hand when their shift started
   (say, after their gun ran dry) kept it all shift, even once the stockpile refilled the gun: they didn't shoot at
   zombies in range, and on a raised post couldn't hit one below them either. Now they take the gun out as soon as it has

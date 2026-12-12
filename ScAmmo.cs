@@ -1590,7 +1590,13 @@ namespace SurvivorCommunity
             }
             waitingOutside.Remove(e.entityId);
             if (ammo == null || ammo.IsEmpty() || ammo.ItemClass == null) return;
-            if (mags) { ResupplyMagazines(m, e, gun, ammo, standIn, where, now); return; }
+            // round wg2 (B): the drain guard - a guard whose last watch resupply of this gun vanished unfired gets
+            // none more this shift (ScGunRounds.WatchDrainHeld)
+            if (ScGunRounds.WatchDrainHeld(m, e, gun)) return;
+            // round wg2 (A): her rounds everywhere before this resupply, for its line's window (ScGunRounds.Resupplied)
+            int beforeOff;
+            int before = ScGunRounds.RoundsAll(e, gun, out beforeOff);
+            if (mags) { ResupplyMagazines(m, e, gun, ammo, standIn, where, now, before, beforeOff); return; }
             bool bow = !ScLoadout.IsFirearm(gun.GetItemName());
             int want = Math.Min(bow ? ScConfig.XnpcResupplyArrows : ScConfig.XnpcResupplyAmmo, Room(e, ammo));
             if (want <= 0)
@@ -1635,11 +1641,12 @@ namespace SurvivorCommunity
             // a home attack's bill (base defence D2): what the stockpile paid now, not what a watch shift paid at its start
             if (where == "home" && fromStock > 0) ScBaseAttack.NoteResupply(RoundsPaid(fromStock, each, added), fromStock);   // round pv1
             Record(m, e);       // the stockpile just paid for these: a body that unloads before the next tick keeps them
+            string since = ScGunRounds.Resupplied(m, e, gun, ammo, before, beforeOff, added);     // round wg2 (A)
             ScLog.Out((standIn ? m.Name + "'s stand-in" : m.Name) + " (id " + e.entityId + ") resupplied " + (where == "home" ? "at home" : "at " + where) + ": "
                       + added + " " + ammo.ItemClass.GetItemName() + " for " + gun.GetItemName() + " at " + ScCategories.PointsText(each) + " point(s) each, " + cost + " in all"
                       + (fromShift > 0 ? " - " + fromShift + " point(s) from the watch shift, " + m.WatchPrepaid + " left" : "")
                       + (opened > 0 ? " - opened " + opened + " ammo unit(s), " + c.Get(Resource.Ammo) + " left" : "")
-                      + " (" + c.AmmoOpenPoints + " point(s) left in the open unit)");
+                      + " (" + c.AmmoOpenPoints + " point(s) left in the open unit)" + since);
             ScRegistry.SaveAtomic();
         }
 
@@ -1648,9 +1655,11 @@ namespace SurvivorCommunity
         /// basic ammo go into its magazines (ScMags.Refill), and the stockpile pays for exactly the rounds that went in -
         /// what it can pay for is offered, and bundles are opened only for what was taken. Magazines that take nothing are
         /// full: nothing to resupply, the stockpile untouched (the count is low only when its magazines hold fewer than
-        /// XnpcResupplyBelow in all).
+        /// XnpcResupplyBelow in all). Round wg2: before / beforeOff are her rounds everywhere before it
+        /// (ScGunRounds.RoundsAll), for the line's window.
         /// </summary>
-        private static void ResupplyMagazines(Member m, EntityAlive e, ItemClass gun, ItemValue ammo, bool standIn, string where, float now)
+        private static void ResupplyMagazines(Member m, EntityAlive e, ItemClass gun, ItemValue ammo, bool standIn, string where, float now,
+                                              int before, int beforeOff)
         {
             Community c = ScRegistry.Community;
             long each = MilliPerRound(ammo.ItemClass);     // round pv1: thousandths of a point a round
@@ -1695,11 +1704,12 @@ namespace SurvivorCommunity
             // a home attack's bill (base defence D2): what the stockpile paid now, not what a watch shift paid at its start
             if (where == "home" && fromStock > 0) ScBaseAttack.NoteResupply(RoundsPaid(fromStock, each, added), fromStock);   // round pv1
             Record(m, e);
+            string since = ScGunRounds.Resupplied(m, e, gun, ammo, before, beforeOff, added);     // round wg2 (A)
             ScLog.Out(who + " resupplied " + (where == "home" ? "at home" : "at " + where) + ": " + added + " " + ammo.ItemClass.GetItemName()
                       + " into their " + gun.GetItemName() + " magazines at " + ScCategories.PointsText(each) + " point(s) each, " + cost + " in all"
                       + (fromShift > 0 ? " - " + fromShift + " point(s) from the watch shift, " + m.WatchPrepaid + " left" : "")
                       + (opened > 0 ? " - opened " + opened + " ammo unit(s), " + c.Get(Resource.Ammo) + " left" : "")
-                      + " (" + c.AmmoOpenPoints + " point(s) left in the open unit)");
+                      + " (" + c.AmmoOpenPoints + " point(s) left in the open unit)" + since);
             ScRegistry.SaveAtomic();
         }
 

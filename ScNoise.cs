@@ -312,6 +312,8 @@ namespace SurvivorCommunity
         /// a plague spitter's vomit is an ItemActionVomit : ItemActionLauncher, and vanilla's own NotifyNoise drops every
         /// EntityEnemy) and drones, which vanilla does not hear either. The heat is the shot sound's own, exactly as for
         /// the player (a bow's Noise entry has none: 0); only a sound with no Noise entry at all counts NoiseNpcShotDefault.
+        /// Round wg2: whatever BaseNoise says, an SC survivor's shot is also counted for ScGunRounds' ledger (the
+        /// cross-check of its ConsumeAmmo count).
         /// </summary>
         [HarmonyPatch(typeof(ItemActionRanged), nameof(ItemActionRanged.ItemActionEffects), new[] { typeof(GameManager), typeof(ItemActionData), typeof(int), typeof(Vector3), typeof(Vector3), typeof(int) })]
         public static class Patch_ShotEffects
@@ -321,11 +323,13 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (__2 == 0 || !ScConfig.BaseNoise) return;
+                    if (__2 == 0) return;
                     ItemActionRanged.ItemActionDataRanged d = __1 as ItemActionRanged.ItemActionDataRanged;
                     if (d == null || d.invData == null) return;
                     EntityAlive holder = d.invData.holdingEntity;
                     if (holder == null || holder is EntityPlayer || holder is EntityEnemy || holder is EntityDrone) return;
+                    ScGunRounds.NoteShotEffect(holder);        // round wg2: ConsumeAmmo's cross-check
+                    if (!ScConfig.BaseNoise) return;
                     float v;
                     if (!HeatOf(__2 == 1 ? d.SoundStart : d.SoundLoop, out v) && !HeatOf(__2 == 1 ? d.SoundLoop : d.SoundStart, out v))
                         v = ScConfig.NoiseNpcShotDefault;

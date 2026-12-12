@@ -125,6 +125,7 @@ namespace SurvivorCommunity
                 ScXnpc.Reset();
                 Patches_Xnpc.Reset();
                 ScAmmo.Reset();
+                ScGunRounds.Reset();                   // round wg2: gun ledgers, drain guards, promoted automatics
                 ScMags.Reset();
                 ScArms.Reset();
                 ScMelee.Reset();
@@ -836,6 +837,9 @@ namespace SurvivorCommunity
 #if SC_V34
             // ScRangePractice.cs (round FA3b) - practice shots do no block damage and hit nothing but enemies
             Add(t, "ItemActionAttack::Hit", ScRangePractice.HitTarget());   // round TI1 (ScTrapImmunity) patches it too
+            // round wg2 (ScGunRounds, C): an EFTX automatic's burst plan and press gate on SC's bodies
+            Add(t, "AvatarSdcsNpcController::GunBurstPlanFor", ScGunRounds.PlanForTarget());
+            Add(t, "AvatarSdcsNpcController::GunBurstShouldSkipPress", ScGunRounds.SkipPressTarget());
 #endif
             // ScRelax.cs - a relaxed body's controller writes the bare-hands hold type, and a reload starting raises it (its
             // attack prefixes share the EntityAlive::UseHoldingItem and the two ExecuteAction entries above)
@@ -848,6 +852,12 @@ namespace SurvivorCommunity
             // ScNoise.cs - the base's noise (base defence D1): every vanilla heat event, and the NPC shots vanilla never hears
             Add(t, "AIDirector::NotifyActivity", AccessTools.Method(typeof(AIDirector), "NotifyActivity", new[] { typeof(EnumAIDirectorChunkEvent), typeof(Vector3i), typeof(float), typeof(float) }));
             Add(t, "ItemActionRanged::ItemActionEffects", AccessTools.DeclaredMethod(typeof(ItemActionRanged), "ItemActionEffects", new[] { typeof(GameManager), typeof(ItemActionData), typeof(int), typeof(UnityEngine.Vector3), typeof(UnityEngine.Vector3), typeof(int) }));
+            // ScGunRounds.cs (round wg2) - an SC body's shots and reloads counted, a reload into a gun no longer in
+            // its hand stopped, and an EFTX automatic's burst ended on release
+            Add(t, "ItemActionRanged::ConsumeAmmo", ScGunRounds.ConsumeAmmoTarget());
+            Add(t, "ItemActionRanged::CompleteReload", ScGunRounds.CompleteReloadTarget());
+            Add(t, "AnimatorRangedReloadState::OnStateExit", ScGunRounds.ReloadExitTarget());
+            Add(t, "ItemActionRanged::ExecuteAction", ScGunRounds.ExecuteActionTarget());
             // ScTower.cs - the Guard Tower kit's ghost of the whole tower rides vanilla's placement ghost (visual only)
             Add(t, "RenderDisplacedCube::Update", AccessTools.Method(typeof(RenderDisplacedCube), "Update", new[] { typeof(bool), typeof(World), typeof(WorldRayHitInfo), typeof(Vector3i), typeof(EntityAlive), typeof(PersistentPlayerData), typeof(bool) }));
             // ScFacilities.cs - the facility radial (hold E): wells are plain Block, dew collectors BlockCollector (round wl)

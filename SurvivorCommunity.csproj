@@ -175,6 +175,7 @@
     <Compile Include="ScGearQuality.cs" />            <!-- round GE1: gear by tier - weapon and attachment quality, the Q6 cap -->
     <Compile Include="ScConfigGear.cs" />             <!-- round GE1: WeaponQualityByTier, OutfitTierWeights, day spawns by gamestage -->
     <Compile Include="ScAmmo.cs" />
+    <Compile Include="ScGunRounds.cs" />      <!-- round wg2: shots, reloads, orphan reloads, drain guard, autos -->
     <Compile Include="ScMags.cs" />
     <Compile Include="ScArms.cs" />
     <Compile Include="ScMelee.cs" />

@@ -198,6 +198,57 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round wg2 (2026-12-12): a guard's rounds are counted and kept; EFTX automatics fire bursts
+
+From the user's test of round wg1 (2026-12-12, the EFTX save): Gina on watch with her Glock was resupplied 30 rounds at
+home about once a minute (270 points from the watch shift each time), drew the gun with no target in sight, and the
+rounds were gone before the next resupply; 0-XNPCCore's dry failover put the mace back each time. And EFTX automatics
+(the MDR) fired one round at a time. What changed: (A) every resupply line now ends with what happened since that
+member's previous resupply: her rounds then and just now (everywhere, the gun's rounds off her hand included), how
+many are gone, the shots counted, the reloads into the gun in her hand and their rounds, the reloads stopped, and her
+watch draws. (B) A reload that finishes after her gun left her hand (the melee weapon or nothing in that slot now) is
+stopped and the rounds stay in her bag; vanilla poured them into whatever was in the slot. And the drain guard: on
+watch, once her previous resupply of a gun is at least two thirds gone while she fired fewer than a third of it, she
+gets no more resupplies for that gun this shift. (C) An EFTX gun in a full-auto fire mode fires short bursts on SC's
+bodies (an MP5 at 800 RPM: 7 rounds, about 3 s apart); semi-auto and burst modes, and vanilla guns, are unchanged.
+Built on 617d1f29 (round wg1, deployed): DLL `d8890e74bf8b886e495b50af106042d8` (two clean builds, the same md5, the
+known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice
+check passes). Six new Harmony targets (four vanilla, two 0-XNPCCore), no wire or save change. The CHANGELOG entries
+await the user's approval. **NOT deployed.**
+
+- [ ] **Start-up:** "patch verification: all 316 targets patched" (310 before); no `MISSING PATCH` line and no "EFTX
+      automatics (round wg2): 0-XNPCCore's burst plan ... not found" error.
+- [ ] **The case from the test (settles where the rounds go):** a member with the Glock and a melee weapon on watch
+      at home, ammo in the stockpile, as in round wg1's test. From her second resupply on, each "resupplied at home"
+      line ends with " - round wg2, since her previous resupply N s ago: 30 given, A rounds then, B just now (O of
+      them off her hand) - G gone; S shot, R reload(s) into the gun in her hand (L rounds), X reload(s) into
+      something not in her hand stopped, drawn on watch D time(s)". Read it: G about S means she fired them (misses
+      at range); X above 0 means she was swapped mid-reload (those rounds now stay in her bag); a large G with few
+      shots and no stops means they go somewhere else - send the line. "(N shot effects)" appears only when the two
+      shot counts differ: note it if it does.
+- [ ] **A reload stopped:** when it happens, "<name> (id N): a reload of her <gun> ended with the <melee weapon> in
+      the slot it was loading (slot 0; she holds the <melee weapon>) - stopped, the rounds stay in her bag (round
+      wg2)" (once a minute at most per member) and `wg2-reload-orphan-stopped` in `sc xnpc`. Her bag keeps the rounds,
+      and the next time she has the gun out it reloads and fires normally (`wg2-reload-in-hand` rises; no reload that
+      never ends, no gun stuck unable to fire).
+- [ ] **The drain guard:** while her watch resupplies keep vanishing unfired: "<name> (id N) is on watch: the 30
+      <ammo> resupplied N s ago for her <gun> are gone (A rounds then, B now) and she fired F - no more resupplies for
+      that gun this shift (round wg2's drain guard; ...)", `wg2-watch-drain-stopped` 1, then `wg2-watch-drain-held`
+      rising every 5 s while she stays low, and no resupply line for her for the rest of the shift. Her next shift
+      (or another gun) is resupplied again. A guard who fires her rounds at zombies is never stopped.
+- [ ] **EFTX MP5 or HK416:** hand a member an EFTX MP5 (or HK416) in its full-auto mode, with ammo, and spawn zombies
+      15 to 20 m out: short bursts (the MP5 about 7 rounds) with about 3 s between them, the gun silent between
+      bursts (no magazine emptied in one go). Logged once per gun: "EFTX fire modes (round wg2): <gun> in an SC body's
+      hand has metadata [...]; fire mode 0 read from 'FireMode'" and "EFTX automatic (round wg2): <gun> (fire mode
+      0, full auto) on SC's bodies fires bursts of 7 at 13.3 rounds a second, 3.05 s apart (0-XNPCCore planned it as
+      semi-auto: 1 round(s), 0.67 s apart)". `wg2-auto-promoted`, `wg2-auto-press-early` and `wg2-auto-release-reset`
+      count in `sc xnpc`.
+- [ ] **A semi-auto EFTX gun stays semi:** an EFTX gun whose selected mode is not full auto (the MP5 switched to
+      single fire before you hand it over, or an EFTX pistol) fires one round per press as before; no "EFTX automatic"
+      line for it (its "EFTX fire modes" line may appear).
+- [ ] **Vanilla automatics unchanged:** a vanilla automatic (an AK-47, the M60) on a member fires as before
+      (0-XNPCCore's own automatic plan); no `wg2-auto-*` count rises for it.
+
 ## Round wg1 (2026-12-12): a guard on watch takes her gun out
 
 From the user's first FV3 test (2026-12-12, an EFTX save): a member handed a gun with an empty magazine and no ammo in

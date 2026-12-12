@@ -2000,6 +2000,7 @@ namespace SurvivorCommunity
         private static void WatchDrawn(EntityAlive e, string was, string gun, EntityAlive ct)
         {
             watchDrawFails.Remove(e.entityId);
+            ScGunRounds.NoteDraw(e);                   // round wg2: the draws in her resupply line's window
             float d = ct != null ? (ct.position - e.position).magnitude : -1f;
             Patches_Xnpc.Count(ct == null ? "x5-watch-draw-gun-idle" : d <= XnpcCloseExitDist ? "x5-watch-draw-gun-close" : "x5-watch-draw-gun-far");
             float now = Time.time, at;

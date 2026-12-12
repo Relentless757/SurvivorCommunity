@@ -86,6 +86,11 @@ namespace SurvivorCommunity
     ///   X31 UAI.UAITaskReviveHideSdcs.Start / Update          postfix  (round N35) a revived member hides inside the base at
     ///                                                                  home, and holds her post on watch
     ///   (round N35, ScNpcNeeds) AvatarSdcsNpcController.SdcsNeedsRestockTick: no needs restock from the base for SC's people
+    ///   (round wg2, ScGunRounds) AvatarSdcsNpcController.GunBurstPlanFor / GunBurstShouldSkipPress postfix: an EFTX
+    ///                                                                  gun in a full-auto fire mode is planned as
+    ///                                                                  automatic, pressed no faster than its Delay
+    ///                                                                  (with the vanilla hooks there: shots, reloads,
+    ///                                                                  orphan reloads, the release)
     ///   (3.4 build) X7 also builds an adopted creator face and stands aside while the hand is holstered (D8)
     ///
     /// Every target is DECLARED on the type named (CLAUDE.md pattern #4: a base-class match would patch every player body),
