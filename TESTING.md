@@ -215,7 +215,8 @@ member's gun is equipped under a stowed hand any more (the warning above, then a
 the gun after the gym now waits for the stow instead of giving up). Built on 6d01cd1f (round wg2, deployed), with the
 Opus review's fixes: DLL `0ec107ec115cf7b1f5b5fb2969565eda` (two clean builds, the same md5, the known 13 warnings;
 refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). No
-new Harmony target (316), no wire or save change. The CHANGELOG entry was approved by the user. **NOT deployed.**
+new Harmony target (316), no wire or save change. The CHANGELOG entry was approved by the user. **Deployed to 3.5 on
+2026-12-12 at 12:28** (e07e1375, the live DLL `0ec107ec115cf7b1f5b5fb2969565eda`; the old install backed up).
 
 - [ ] **Start-up:** "patch verification: all 316 targets patched"; no "watch (round wg3): ... not found" error line.
 - [ ] **The case from the test (it also tells what stowed the hand):** put a member on watch as you did Mike, then watch
