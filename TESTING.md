@@ -198,6 +198,23 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round vo17 (2026-12-12): the partner lines are voiced
+
+Round FV6's 3 voiced lines now have voice clips in each of the 16 voices (48 new clips with their `.txt` sidecars under
+`Resources/Voices/<voice>/`): her ask `scFavourPartner`, the partner's `scPartnerFound` and her answer after the join
+`scPartnerHome`. ElevenLabs eleven_v4, one take each, the approved words verbatim (the user approved the words and the
+recording on 2026-12-12); leveled to -20 dBFS gated (9 through the limiter, at most 4.98 dB; 1 redone with a per-clip
+gain fix after the check), no end cut needed. No code and no setting changed by the clips. `Tools/voice_lines.py
+check`: dialog 233 of 233 in every voice (the xn, ack and vc gaps are older and not this round's). **Not deployed.**
+
+- [ ] **Heard in the talk.** Run round FV6's steps: her ask after "Go on.", the partner's answer to "Your partner sent
+  me. Let's get you out of here." and her answer to "You're both home. Come join my community." play in the speaker's
+  own voice as the caption shows, with no clipped first or last word (`sc voice play scFavourPartner <name>` plays one
+  on demand).
+- [ ] **Ear check across voices.** `sc voice play <line> <name>` for a few lines with a man and a woman of each of the
+  four voice groups: the levels match the older lines, and no line ends in a stray sound. Listen to Jasper's
+  `scFavourPartner` (raised 1.1 dB after the check).
+
 ## Round FV6 (2026-12-12): a new favor - find my partner
 
 Built on branch `fv6`, on rounds FV4 and FV5's final build `bf1d83cd` (branch `fv45`: both rounds with their review
@@ -206,16 +223,16 @@ commit holding 68f2de84, its review fix round and SF1 ("Review fixes" below), br
 and FV5" below), with the final check's NIT-2 and the delta review's SF1 and NIT 1-3 fixed, and SF1's scope given to
 FV2's, FV3's and FV4's favor closes too ("Delta review fixes" below): DLL `3de9f7c760ac0401196f5d77d2f8b5d4` (two clean
 builds, the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0
-unresolved each; the voice check passes, with this round's three lines unrecorded; SC's dialogs, quests, items and
-blocks patches replayed on the vanilla 3.5 Config after 0-SCore's and 0-XNPCCore's: every patch matches, the new ones
-too). **Not deployed.** No new Harmony target (316), no new reflection. **Protocol 31** (FV4 and FV5's is 30; this round
-ships after them): the server and every client need this build (the new kind in the talk facts and the mirror, one new
-op). **Save change:** new prospect keys (`partnerClass=`, `partnerName=`, `partnerId=`, `partnerFound=1`, `partnerOf=`)
-and `favour=partner`; an older SC build reads the kind as no favor (and rolls her another at a talk's open) and the
-partner as a plain guest. Config: `quests.xml` (one quest), `dialogs.xml`, `Localization.csv`, `blocks.xml` (the
-`FavorKindWeights` comment) - deploy the Config folder with the DLL. **The words were approved by the user on
-2026-12-12.** Three new voiced lines are not recorded yet, so their captions show: her `scFavourPartner` and
-`scPartnerHome`, and the partner's `scPartnerFound`. Nothing in this round is tested in game.
+unresolved each; the voice check passes; SC's dialogs, quests, items and blocks patches replayed on the vanilla 3.5
+Config after 0-SCore's and 0-XNPCCore's: every patch matches, the new ones too). **Not deployed.** No new Harmony target
+(316), no new reflection. **Protocol 31** (FV4 and FV5's is 30; this round ships after them): the server and every
+client need this build (the new kind in the talk facts and the mirror, one new op). **Save change:** new prospect keys
+(`partnerClass=`, `partnerName=`, `partnerId=`, `partnerFound=1`, `partnerOf=`) and `favour=partner`; an older SC build
+reads the kind as no favor (and rolls her another at a talk's open) and the partner as a plain guest. Config:
+`quests.xml` (one quest), `dialogs.xml`, `Localization.csv`, `blocks.xml` (the `FavorKindWeights` comment) - deploy the
+Config folder with the DLL. **The words were approved by the user on 2026-12-12.** Its three voiced lines (her
+`scFavourPartner` and `scPartnerHome`, the partner's `scPartnerFound`) are recorded in all 16 voices: round vo17, above.
+Nothing in this round is tested in game.
 
 What changed (the favors design study, section 3G; decisions D26, D28, D29, D36, D22):
 - **The roll:** `partner` joins FV3's roll with the weights `FavorKindWeights` already had (T1 5, T2 and T3 10). Skipped

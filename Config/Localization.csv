@@ -3624,7 +3624,7 @@ scBandMarkerRaidersHeld,UI,Tooltip,,,,"Raiders, holed up in {0}"
 scBandGoneHeld,UI,Tooltip,,,,The {0} holed up in {1} are all dead.
 scBandLedgerGoneHeld,UI,Tooltip,,,,The {0} holed up in {1} are dead
 # round FV6 - find my partner: her lines and the partner's
-#   (not recorded yet: the captions meanwhile; scPartnerFound_text is the partner's, the other two hers)
+#   (recorded in all 16 voices in round vo17; scPartnerFound_text is the partner's, the other two hers)
 scFavourPartner_text,Dialog,Statement,,,,I didn't come out here alone. My partner went into a building to scavenge and never came back. Find them. Please.
 scPartnerFound_text,Dialog,Statement,,,,They're alive? Then what are we waiting for? Lead the way.
 scPartnerHome_text,Dialog,Statement,,,,You found them. I don't know how to thank you - but I know where we're staying.
