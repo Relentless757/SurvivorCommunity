@@ -194,8 +194,10 @@ namespace SurvivorCommunity
             {
                 CommunityState cs = all[i];
                 foreach (Contact ct in cs.Contacts) into.Add(ct.PoiKey);
-                // round FV4: a keepsake's building is held as a clear's (her box is placed in it)
-                foreach (Prospect p in cs.Prospects.Values) if ((p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake) && !p.Done) into.Add(p.PoiPos);
+                // round FV4: a keepsake's building is held as a clear's (her box is placed in it); round FV5: a raider
+                // crew's building too (FavourKind.Raiders), taken on or not
+                foreach (Prospect p in cs.Prospects.Values)
+                    if ((p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Raiders) && !p.Done) into.Add(p.PoiPos);
                 foreach (Member m in cs.Members.Values) if (ScRunners.IsPhysical(m)) into.Add(m.RunDest);
                 foreach (Scout s in cs.Community.Scouts) into.Add(s.Poi);
             }

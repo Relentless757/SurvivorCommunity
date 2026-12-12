@@ -138,7 +138,12 @@ namespace SurvivorCommunity
         /// <summary>Round FV4 (3D): her keepsake in a building near where you met her (ScFavorKeepsake). 5 = KindNames'
         /// order.</summary>
         Keepsake = 5,
-        // 6 and 7 are left for the raiders and partner kinds (KindNames' order: FV5, FV6)
+        // 6 is left for the partner kind (KindNames' order: FV6)
+        /// <summary>
+        /// Round FV5 (D35): Raider trouble - destroy the raider crew holed up at PoiPos (ScFavorRaiders;
+        /// Prospect.RaidBand once taken on). An older build reads favour=raiders as no favor and rolls her another.
+        /// </summary>
+        Raiders = 7,
         /// <summary>Round FV4 (3E): her debt to an enclave, paid at its leader (ScFavorDebt).</summary>
         Debt = 8
     }
@@ -698,6 +703,17 @@ namespace SurvivorCommunity
         /// <summary>Round FV4: the leader took the payment - "Your debt's settled." opens on her talk.
         /// debtPaid=1.</summary>
         public bool DebtPaid;
+
+        // ---- round FV5: Raider trouble (ScFavorRaiders) ----
+
+        /// <summary>
+        /// Round FV5 (D35): the id of the raider crew made for her favor when it was taken on (ScBands, a band holed up
+        /// at PoiPos); 0 before that. Taken on (Started) with no crew left: the crew ended some other way than
+        /// destroyed (the console, Bands off) - the favor is withdrawn and rolled again at the next talk
+        /// (ScFavorRoll.Refresh). Read on the server; raidBand= (a client's snapshot carries it for the console; an
+        /// older build ignores it).
+        /// </summary>
+        public int RaidBand;
     }
 
     /// <summary>Round FV2: a prospect's recruiting stage (Prospect.Stage; ScVisit). The numbers are the talk facts' too.</summary>

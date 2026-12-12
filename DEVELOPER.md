@@ -10477,8 +10477,8 @@ lines, H3), `ScBarks.cs` (the tags' doc) and `Tools/voice_lines.py` / `ScVoiceLi
 
 Round FV4 (2026-12-12; the favors design study, sections 3D, 3E and 5, decisions D26, D28, D29, D33, D34). No new
 Harmony target (316), no new reflection. **Protocol 30** (ScNet's history line): `FavourKind.Keepsake` (5) and
-`FavourKind.Debt` (8) in the talk facts' favor byte and the mirror (6 and 7 are left for the raiders and partner kinds,
-`KindNames`' order); the facts' skill text carries the FV4 state (`ScFavorFv4.FactsText`: `k|item|taken|x,y,z` or
+`FavourKind.Debt` (8) in the talk facts' favor byte and the mirror (7 is round FV5's raiders, 6 is left for the partner
+kind, `KindNames`' order); the facts' skill text carries the FV4 state (`ScFavorFv4.FactsText`: `k|item|taken|x,y,z` or
 `d|enclave|resource|units|paid`; no package change, `View` never keeps the encoded text as a skill ask's items);
 `favour.start` takes kinds 5 and 8 (a keepsake's escort argument as a clear's); four new ops: `keepsake.take`,
 `keepsake.keeper`, `favor.keepsake`, `favor.debt`. **Save change:** `favour=keepsake|debt` and the prospect keys
@@ -10590,6 +10590,172 @@ members`, the help), `ScNet.cs`, `Tools/voice_lines.py` (`scDebtLeader` in `RUNT
   ("cleared"). Who holds a keepsake is taken on each machine's word: the server cannot see a client's bag (its
   inventory reaches the server only as saved blobs), so `keepsake.keeper 1` is believed once a box was placed; a
   modified client could claim an item it never found (the box goes, and its hand-over row still needs the item).
+
+## Raider trouble: a raider crew holed up for a favor (round FV5)
+
+Round FV5 (2026-12-12; the favors design study, section 3 F, decisions D25, D26, D29 and D35). No new Harmony target
+(316), no new reflection. **Protocol 30** (ScNet's history line): `FavourKind.Raiders` (7) rides the talk facts' favor
+byte (`NetPackageScTalkContext` stays version 5: the crew's building rides the facts' `PoiPos`, size, name and tier, as
+a clear's does), the op `favor.raiders` (npc id, escort 0/1), the mirror's `favour=raiders` and `raidBand=`, and the
+band keys `hold=` and `favor=`. A protocol-29 client would read the favor as none (no rows for it); a 29 server knows no
+`favor.raiders`. **Save change:** prospect `favour=raiders` (with FV3's `poi=`, `poiname=`, `poisize=`, `poiTier=` for
+the crew's building) and `raidBand=N`; band `hold=1` and `favor=cid:pid`, written only when set. An older build reads
+`favour=raiders` as none and rolls her another favor (FV3's N6), and reads the crew as a band with `At == ToAt`: it
+arrives at its next tick and ends. FV4's keepsake and debt are `FavourKind` 5 and 8 (6 is left for the partner kind);
+the two rounds were built at the same time on two branches and ship as one build (protocol 30 for both: "Rounds FV4 and
+FV5 together", below).
+
+New files: `ScFavorRaiders.cs` (the pick, `favor.raiders`, the favor's side of the crew, `sc favor ... crew`,
+`RaiderTroubleSize`, the dialog classes `ScFavorTaken` and `ScStartRaiders`), `ScBandsHeld.cs` (the bands' side: `Band`
+and `ScBands` are partial now). Changed: `ScModels.cs` (`FavourKind.Raiders`, `Prospect.RaidBand`), `ScRegistry.cs`
+(parse and write), `ScBands.cs` (the hooks below), `ScFavorRoll.cs` (the roll, `Refresh`, `Stale`, `Wipe`, `sc favor`),
+`ScVisit.cs` (`FavorEscortable`, `StartFavor`, `OnFavorDone`, `TickEscort`), `DialogOps.cs` (`Describe`, `ScFavour
+raiders`), `ScGates.cs` / `ScRuns.cs` (the crew's building is taken), `ScCommunity.cs` (`Admit`'s Bond note),
+`ScTalkContext.cs` (`View` takes a new building), `XUiC_ScCommunityPlayers.cs` (the favor column), `ScActions.cs`
+(`PersonalOps`), `ScConfigFavor.cs` (the hooks), `ConsoleCmdSc.cs` (help, `sc members`), `ScNet.cs`,
+`ScMembership.cs` (the admin switches, below), `Config/dialogs.xml` (its own round FV5 block),
+`Config/Localization.csv` (its own round FV5 block), `Config/blocks.xml`.
+
+- **The kept rule.** The crew is made when the favor is taken on ("Come with me." / "I'll handle it myself." ->
+  `favor.raiders` -> `ScFavorRaiders.TakeOn`), never at the roll: the roll picks only its building. So the crew's
+  destruction is always an event after the favor was taken, and nothing at roll time or on a ticker can complete it.
+- **The pick** (`ScFavorRaiders.PickBuilding`, from `ScFavorRoll.Roll`): FV3's clear pick (her tier's `FavorPoiTiers`,
+  the rings of `RingsOf`, nearest first, not in `ScGates.AddTakenPois`, not `ScSecurity.FavorExcluded`) with three
+  differences: no sleeper rule and no "known cleared" rule (the crew is the target; a cleared building is a fine hideout
+  and no quest completes on it), at least `MinFromHome` (the larger of `BandSpawnRange` and `BandDespawnRange`, 180 m by
+  default) from the home point (a player at home never brings the crew's bodies, and the bodies never see the base), and
+  `Refused`: `Bands` off, infested (`ScInfestations.IsInfestedPoiKey`), a player's claim in it
+  (`PrefabInstance.CheckForAnyPlayerHome`), a band's end (`ScBands.BandAt`), or nearer than `MinFromHome` to any
+  community's home point (`NearAHome`, the review's S2: the rings are measured from her community's home, the distance
+  rule holds for every home; the pick counts it as `too near a home`). `Refused` is also what
+  `ScFavorRoll.Stale` asks of a raiders favor not taken on (after FV3's taken / excluded tests), so a building that can
+  no longer hide a crew is rolled again at a talk's open as a clear's is. A forced `roll raiders` with no building falls
+  back to supplies (as a forced clear does).
+- **The crew** (`ScBands.NewHeld`): a raider band (`Kind` raiders) with `From = To` the building, `At = ToAt = Via` its
+  center, `Size` from `RaiderTroubleSize` by her tier, `Seed` from the community, the prospect and the building, and
+  `Holed`, `FavorCid`, `FavorPid`. Known at once in her community's scope (`ScRegistry.Use(cid)`), its marker on the
+  host's map when the host is of her community (`AddMarker` is scoped) and on remote players' through `CollectMarkers`.
+  `BandPerson` records, the dead staying dead, health, the respawn after a reload and the spawn and despawn ranges are
+  the bands' own, unchanged.
+- **The hooks in `ScBands.cs`** (each a line or two, each marked `round FV5`): `VirtualPos` -> `HeldPos` (the center,
+  never arrived); `GoOnline` and `Replan` return at once (no walk to plan); `Daily` skips a crew in the trip clock's end
+  and `BandMax` counts the road bands only (`RoadCount`); `TickBand` ends a crew no favor holds (`Orphaned`, below) and
+  waits for the whole building's chunks (`HeldSettled`: `ScEnclavePeople.BoxSettled`); `SpawnNext` places people with
+  `Place` (`HeldSpot`: E2's `ScEnclavePeople.SpotsIn` over the footprint, roofed first, then rank, ties by the band's
+  seed so a reload puts them back; cached per band, retried every 10 s while none is found; a crew with no spot falls
+  back to the road file); `Steer` -> `SteerHeld` (the leash, below; then the Guard order at each spot every
+  `ResteerSeconds` unless one of them fights); `Engage` keeps a crew's fight on its leash; `Refuse` keeps road bands off
+  crews' buildings; `MarkKnown`, `Destroyed`, `AddMarkerScoped` and `CollectMarkers` use the held words (`SeenKey`,
+  `LedgerKey`, `MarkerKey`, `GoneKey`, `LedgerGoneKey`); `Destroyed` skips the near tell for the favor's own community
+  (it gets the favor's tell) and calls `ScFavorRaiders.OnDestroyed` before `End`; `End` calls
+  `ScFavorRaiders.OnBandEnded` first; `StateText` says `holed up at ...`; `sc band here` / `advance` refuse a crew
+  (`HeldRefused`).
+- **The base rules kept:** no body comes while `FightNear` (a base attack near the player, an outpost fight, an enclave
+  siege, a blood moon), none pops in within `BandNoPopRange` in a player's view, a crew never travels (so never toward a
+  home), its building is at least `MinFromHome` from every community's home, and its fight is on a leash.
+- **The leash** (the review's S3; `ScBandsHeld.cs`: `OffLeash`, `HeldLeash`, `LetGo`): a point is off a crew's leash
+  when it is farther from the building's center than `HeldLeash` (`BandSpawnRange`, or the building's half diagonal and
+  20 m more when that is longer; cached per band) or in any community's home zone (`ScZone.CommunityAt`). `Engage` lets
+  an engaged target go once it is off the leash (`Engaged` cleared, every body's attack and revenge target cleared when
+  it is that player, the log `... is off the leash of their building ...`), and `Sighted` passes over a player off it
+  (so one off the leash in view never keeps the crew from engaging a teammate on it; the delta review's N1).
+  `SteerHeld`, every second and fight or not, clears any body's attack target that is a player off the leash (one
+  SCore's AI picked up by itself too) and sends a body off the leash back to its spot (the Guard order; the building's
+  center with no spot), at most every `LeashSeconds` (5 s) each. Road bands are unchanged. SC can't switch SCore's own
+  pursuit of a player in view off: its AI may take that player as its target again, and the leash only clears it each
+  second and sends the body back every 5 s. So a crew gives up a chase at the leash rather than being unable to cross
+  it, and README and CHANGELOG promise only that ("they give up the chase about 100 m from it and go back").
+  **Fallback** if TESTING's "They don't follow you home" step fails: a UAI consideration on the bandits' attack and
+  approach actions (like `UAIConsiderationScNotBandWalking` in `UaiOps.cs`, on those actions in `Config/utilityai.xml`)
+  that scores 0 for a held crew's body whose target is off its leash (`OffLeash`). Not built.
+- **Orphaned** (`ScFavorRaiders.Orphaned`: her prospect gone - she joined, left or died, a merge's clash dropped her
+  favor, her community is gone - or her favor rolled again or withdrawn): with no body out (`LeadBody`, `HasBodyIds`)
+  `TickBand` ends the crew at once; with bodies out it marks the crew `Arrived` (its marker goes; the log `band N ... :
+  <why> - its bodies out go once nobody sees them`), `TickOnline` makes no more of its people and ends it as an arrived
+  band once nobody sees them (`ArrivedWhy`), so a guest's death mid-fight never makes the crew vanish in front of a
+  player (the review's S1). No favor tell: `OnBandEnded` and `OnDestroyed` find no favor holding it; destroyed
+  meanwhile, its own community gets the plain near tell (`scBandGoneHeld`), as any community's player does. While it
+  waits to go, `StateText` says `at <building>, its favor gone - they go once nobody sees them` and `HeldCount` (`sc
+  favor`'s "holed up now") leaves it out; `BandMax` counts `RoadCount` (no crew holed up, a favor's or one whose favor
+  is gone), so that is safe (the delta review's N4).
+- **A favor moved** (the delta review's N2): `ScFavorRaiders.MovedTo`, called where `ScMembership` moves a favor to
+  another community's record - a merge's `MergeFavour` (and its fallback when a merge step throws), a disband's
+  hand-over to an heir's own record, community 0's reset in place - moves her crew's `FavorCid` along and makes the
+  crew known to the new community (`KnowHeld`: its marker), so the crew is not orphaned and its kill completes the
+  moved favor. A favor a merge drops (the community's own is as far along) leaves its crew orphaned, as above.
+- **The admin switches** (the review's N2): a raiders favor has no journal quest, so the frees of a favor no journal
+  holds skip it - `ReleaseFavours` (a player leaving), the community mode switch and the per-player disband - and
+  `TakeOn` takes a favor whose crew of hers still stands on again with that crew (never a new one: the dead stay dead).
+- **Road bands** (the review's N3): `ScBands.PickTrip` fills `crewBuildings` (`ScFavorRaiders.AddCrewBuildings`: every
+  crew's building and every raiders favor's not done, taken on or not, in any community) and `Refuse` refuses them as
+  either end of a trip.
+- **Done** (`OnDestroyed`): the last one dies by anyone's hand (a player, her, zombies, another community, `sc favor ...
+  crew kill`), `ScBands.Destroyed` -> `ScFavours.MarkDone(npc, p, payee, true)`: `payee` is the killer when they are of
+  her community, else her escort leader or hirer of her community, else nobody (logged by `ScInfluenceEarn.FavorDone`).
+  `MarkDone` -> `ScVisit.OnFavorDone` judges "together" with FV3's rule (her body alive within `TogetherMeters` of her
+  leader), so FV3's `EscortBondBonus` applies at the join; `Admit`'s Bond note says "destroyed the raiders at". The tell
+  `scRaidersFavorDone` goes to her community; the root row `scRaidersReport` (`ScFavour raiders`, `ScFavourDone`) ->
+  `scRaidersDone` -> `ScJoin`, FV3's join. Chosen: anyone's kill counts, as the favor is "the crew is gone" and the crew
+  exists only since she was taken on.
+- **Withdrawn:** `End` for any other cause (`sc band clear`, `sc favor ... crew end`) while her favor holds the crew ->
+  `OnBandEnded`: `RaidBand` 0, `withdrawn`, the tell `scRaidersGone` to her community (an orphan's `End` tells nothing:
+  no favor holds it). `ScVisit.TickEscort` ends her escort quietly (`CrewStands` false; the tell was given). At her next
+  talk `ScFavorRoll.Refresh` sees `LostWhy` (no crew, `Bands` off, the record gone), calls `Withdraw` (not taken on any
+  more; a crew still on record ends quietly) and rolls another; it tells `scFavorRerolled` only when nothing was told
+  yet (`WithdrawTold`: `Bands` off). With `Bands` off the records stay but nothing ticks, so the talk is where it is
+  noticed.
+- **No journal quest** for a raiders favor (design point): the crew's marker is the target and its destruction the
+  completion; so the rows hide on `ScFavorTaken not` instead of FV3's `ScFavourQuestOpen`, and the escort ends on
+  `CrewStands` instead of `QuestHeld`.
+- **Multiplayer.** `favor.raiders` is a host-side request (`ScActionAccess.Community`, in `PersonalOps` as
+  `favour.start`'s twin) with FV3's checks: own prospect, the kind, not done, after her yes, `FavourInReach`. A client's
+  action notes the favor taken on in its view (`ScTalkContext.Note`) once the server says so. The crew's bodies are made
+  near any player (a listen host's client, a dedicated server's player), as every band's.
+- **FV3 fix on the way:** `ScFavorRoll.Stale` restored `FavourKind.Poi` after its taken test whatever the kind was; it
+  now restores the kind it found (only a clear reached it before, so FV3 was not affected).
+- `sc favor pick raiders [1-3]`, `sc favor <id|name> roll raiders`, `sc favor <id|name> crew [kill|end]`; `sc favor`'s
+  line counts the crews (made, destroyed, withdrawn, holed up now). COMMANDS.md lists the log lines.
+
+## Rounds FV4 and FV5 together (one build)
+
+Rounds FV4 (the keepsake and the enclave debt) and FV5 (raider trouble) were built at the same time on two branches from
+29538fca and merged into one build; they ship together as **protocol 30** (one history line in `ScNet` names both). No
+new Harmony target (316). What the merge settled:
+
+- **The kinds.** `FavourKind` Keepsake 5, Raiders 7, Debt 8; 6 is left for the partner kind (FV6).
+  `ScFavorRoll.KindNames` keeps the design's order (clear, supplies, skill, keepsake, raiders, partner, debt), and
+  `Built` takes the five built kinds. Both rounds had the same `FavorKindWeights` default; its `blocks.xml` comment and
+  README row now name both rounds' kinds.
+- **Code both rounds touched keeps both rounds' branches:** `ScFavorRoll.Refresh` (a keepsake's building; a raiders
+  favor's building, or its crew once taken on) and `Stale` (FV4's land-claim reason, then FV5's `Refused`; only a
+  clear's building is judged cleared), `Wipe` (`ScFavorFv4.Wipe` and `RaidBand`), the usage and `Describe` texts;
+  `ScRegistry` (`favour=` for both, the `poi*` keys for a keepsake's and a crew's building, both rounds' keys);
+  `ScGates.AddTakenPois` and `ScRuns` (a clear's, a keepsake's and a crew's building); `ScTalkContext.View`;
+  `ScVisit.FavorEscortable` and `OnFavorDone`; `ScCommunity.Admit`'s Bond note; `DialogOps` (`Describe`,
+  `KindMatches`); the csproj; `Config/dialogs.xml` and `Config/Localization.csv` (FV4's block, then FV5's).
+  `scFavorCome` and `scFavorAlone`, which both rounds added with the same words, are FV4's rows only.
+- **Land claims** (FV4's review A2, for a crew too): `ScSecurity.FavorExcluded` (with `AnyClaimOverlaps`) already ran in
+  `ScFavorRaiders.PickBuilding` and in `Stale`. The merge adds it where a crew is placed: `ScFavorRaiders.TakeOn`
+  refuses a building a claim overlaps now (`scFavourGone`; the next talk's `Stale` rolls another favor), and
+  `ScBands.HeldClaimed` (in `TickBand` before `HeldSettled`, and in `TickOnline` for the rest of the people) makes none
+  of a crew's people while a claim overlaps its building. It is logged once per band until the building is clear again;
+  the bodies out stay. It is the same rule as a keepsake's box.
+- **One building, one favor:** `AddTakenPois` holds a clear's, a keepsake's and a crew's building (not done, every
+  community's), and every pick reads it: FV3's clear (`PickPoi`), the keepsake's (`PickPoiAround`) and the crew's
+  (`PickBuilding`). `Stale` reads it too, so a building another favor took since the roll is rolled again. Nothing else
+  was needed in either direction.
+- **Favor moves** (`ScMembership`: a merge, a disband's hand-over, community 0's reset in place): prospects move as
+  objects, so FV4's fields (the keepsake's item, box spot and keeper; the debt's enclave, units and paid flag) go with
+  them. FV4 has no hook on these paths, and FV5's `MovedTo` acts on raiders favors only. A favor a merge drops for the
+  community's own leaves its keepsake box to FV4's `KeepsakeBoxes` sweep and its crew orphaned (FV5's rule).
+- **Admin switches** (`ReleaseFavours`, the mode switch, the per-player disband): they skip only raiders favors (no
+  journal quest); a keepsake's and a debt's are freed as FV3's are, as FV4 left them.
+- **Saved keys:** both rounds' prospect keys, `[world] keepsakebox=` (server only) and the band keys `hold=` and
+  `favor=`. `raidBand=` rides a client's mirror (only `sc favor` and `sc members` read it there); `keepsakeBy=` never
+  does.
+- **Left as found** (outside the merge): the community players panel's favor column (`XUiC_ScCommunityPlayers`) names a
+  clear, a supplies favor and a raiders favor, and shows nothing for a skill ask, a keepsake or a debt. A road band may
+  still head for a clear's or a keepsake's building (`ScBands.Refuse` keeps road bands off crews' buildings only).
 
 ## A guard on watch takes her gun out (round wg1)
 

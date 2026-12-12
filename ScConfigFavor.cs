@@ -15,7 +15,8 @@ namespace SurvivorCommunity
     public static partial class ScConfig
     {
         /// <summary>
-        /// Round FV3 (D25): FavorKindWeights' default - every kind's weight by tier, the kinds not built yet kept (FV4-FV6).
+        /// Round FV3 (D25): FavorKindWeights' default - every kind's weight by tier, the kind not built yet kept
+        /// (partner: FV6).
         /// </summary>
         public const string FavorKindWeightsDefault = "1:clear=35,supplies=25,keepsake=20,raiders=10,partner=5,debt=5"
                                                       + "|2:clear=30,skill=25,keepsake=15,raiders=15,partner=10,debt=5"
@@ -92,6 +93,7 @@ namespace SurvivorCommunity
             ParseKeepsakeItems(KeepsakeItemsDefault);
             SkillFavors.Clear();
             foreach (string[] row in SkillFavorsDefault) ParseSkillRow(row[0], row[1]);
+            ResetRaiders();                     // round FV5 (ScFavorRaiders.cs)
             ScFavorRoll.Reset();                // this session's counters
             ScFavorKeepsake.Reset();            // round FV4: this session's boxes, markers and counters
             ScFavorDebt.Reset();
@@ -110,6 +112,7 @@ namespace SurvivorCommunity
             }
             if (p.Values.TryGetValue("FavorKindWeights", out v) && !string.IsNullOrEmpty(v)) ParseKindWeights(v, true);
             if (p.Values.TryGetValue("FavorPoiTiers", out v) && !string.IsNullOrEmpty(v)) ParsePoiTiers(v);
+            ParseRaiders(p);                    // round FV5 (ScFavorRaiders.cs): RaiderTroubleSize
             DynamicProperties skills;
             if (p.Classes != null && p.Classes.TryGetValue("SkillFavors", out skills) && skills != null)
             {
@@ -242,6 +245,7 @@ namespace SurvivorCommunity
             sb.Append("; search ").Append(ScFavorRoll.Rings()).Append(" m; together Bond ").Append(EscortBondBonus >= 0 ? "+" : "").Append(EscortBondBonus);
             sb.Append("; skill rows ").Append(SkillFavors.Count);
             sb.Append("; debt within ").Append(DebtEnclaveRange).Append(" m; keepsakes ").Append(KeepsakeItems.Count);     // round FV4
+            sb.Append("; ").Append(RaidersLine());      // round FV5
             return sb.ToString();
         }
     }

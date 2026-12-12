@@ -9,8 +9,9 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round FV3 (2026-12-11; research favors_v2 DESIGN.md 2.7, section 3 A-C, D25-D32, D37): the favor a survivor asks once she
     /// has seen your home (ScVisit: rolled at her look, or at her yes when none was; Refresh: at a talk's open), server only:
-    ///   the kind   by her tier's weights (FavorKindWeights, D25): T1 clear or supplies, T2 and T3 clear or a skill ask. The kinds
-    ///              not built yet (raiders, partner: FV5, FV6) keep their weights in the setting and are skipped;
+    ///   the kind   by her tier's weights (FavorKindWeights, D25): T1 clear or supplies, T2 and T3 clear or a skill ask
+    ///              (rounds FV4 and FV5: a keepsake, raiders or a debt too). The kind not built yet (partner: FV6)
+    ///              keeps its weight in the setting and is skipped;
     ///              a kind with no target here is skipped too, and the next is drawn from the rest.
     ///   clear      (D26, D27) the nearest building around your home of her tiers (FavorPoiTiers: T1 1-2, T2 3-4, T3 4-5) with
     ///              sleepers, within PoiFavourRange, twice that, then PoiFavorMaxRange (300 / 600 / 1000 m) - none a favor never
@@ -21,6 +22,9 @@ namespace SurvivorCommunity
     ///   skill      (D32) two items (T2) or three (T3) of her specialty's SkillFavors row, picked at random among those the
     ///              game has (an overhaul may rename an item); no row, or too few items: the supplies favor instead, with the
     ///              skill ask's weight.
+    ///   raiders    round FV5 (D35): a building of her tiers around your home, at least the bands' despawn range from
+    ///              it, for a raider crew holed up there (ScFavorRaiders.PickBuilding); the crew itself is made when
+    ///              she is taken on. Bands off, or no such building: another kind.
     /// Prospect.FavorRound = Round marks it: FV3's rows (the escort's "Mark it. Come with me.", the skill ask's) are for these
     /// favors only. An older roll - an FV2 guest's favor asked after her yes, D38's held favor, a legacy favor - keeps its
     /// flow (D17).
@@ -44,18 +48,21 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, float> lastRefresh = new Dictionary<int, float>();
         private const float RefreshSeconds = 3f;
         private static int rolled, clears, supplies, skills, again, noBuilding, noSkill;
+        private static int raiders, noRaiders;          // round FV5
 
         /// <summary>Game start (ScConfig.ResetFavor): this session's counters.</summary>
         public static void Reset()
         {
             rolled = clears = supplies = skills = again = noBuilding = noSkill = 0;
+            raiders = noRaiders = 0;                    // round FV5
             near.Clear();
             taken.Clear();
             lastRefresh.Clear();
         }
 
-        /// <summary>A kind this build can ask (FV3: clear, supplies, skill; round FV4: keepsake and debt).</summary>
-        public static bool Built(string kind) { return kind == Clear || kind == Supplies || kind == Skill || kind == Keepsake || kind == Debt; }
+        /// <summary>A kind this build can ask (FV3: clear, supplies, skill; round FV4: keepsake and debt; round FV5:
+        /// raiders).</summary>
+        public static bool Built(string kind) { return kind == Clear || kind == Supplies || kind == Skill || kind == Keepsake || kind == Raiders || kind == Debt; }
 
         /// <summary>Her favor was rolled by FV3's rules (its rows: the escort, the skill ask).</summary>
         public static bool IsNew(Prospect p) { return p != null && p.FavorRound >= Round; }
@@ -68,7 +75,7 @@ namespace SurvivorCommunity
             return a + "/" + b + "/" + c;
         }
 
-        private static void RingsOf(out int r1, out int r2, out int r3)
+        internal static void RingsOf(out int r1, out int r2, out int r3)          // round FV5: ScFavorRaiders' pick too
         {
             r3 = Math.Max(20, ScConfig.PoiFavorMaxRange);
             r1 = Math.Max(1, Math.Min(ScConfig.PoiFavourRange, r3));
@@ -129,6 +136,26 @@ namespace SurvivorCommunity
                     }
                     noBuilding++;
                     if (force == Clear) cand.Add(new KeyValuePair<string, int>(Supplies, 1));
+                    continue;
+                }
+                if (kind == Raiders)
+                {
+                    // round FV5 (D35): the crew's building (the crew is made when she is taken on:
+                    // ScFavorRaiders.TakeOn)
+                    int ring;
+                    float dist;
+                    PoiEntry e = ScFavorRaiders.PickBuilding(tier, how, out ring, out dist);
+                    if (e != null)
+                    {
+                        SetPoi(p, e);
+                        p.Favour = FavourKind.Raiders;
+                        raiders++;
+                        how.Append("raiders: a crew of ").Append(ScFavorRaiders.CrewSize(tier)).Append(" at ").Append(e.Display).Append(" (tier ").Append(e.Tier)
+                           .Append(", ").Append(Mathf.RoundToInt(dist)).Append(" m from home, the ").Append(ring).Append(" m ring)");
+                        continue;
+                    }
+                    noRaiders++;
+                    if (force == Raiders) cand.Add(new KeyValuePair<string, int>(Supplies, 1));
                     continue;
                 }
                 if (kind == Skill)
@@ -214,8 +241,13 @@ namespace SurvivorCommunity
             if (p.Stage != VisitStage.Seen && p.Stage != VisitStage.Guest && p.Stage != VisitStage.Refused) return false;
             bool none = p.Favour == FavourKind.None;
             bool older = !none && !IsNew(p) && p.Stage != VisitStage.Guest;
-            if (!none && !older && (!IsNew(p) || (p.Favour != FavourKind.Poi && p.Favour != FavourKind.Keepsake))) return false;   // round FV4: a keepsake's building too
-            if (!none && p.Started) return false;
+            // round FV5: a raider crew's favor is looked at as a clear is - its building before it is taken on, and
+            // once taken on its crew, which may have ended some other way than destroyed (the console, Bands off:
+            // ScFavorRaiders.LostWhy). Round FV4: a keepsake's building too
+            bool raid = !none && IsNew(p) && p.Favour == FavourKind.Raiders;
+            if (!none && !older && !raid && (!IsNew(p) || (p.Favour != FavourKind.Poi && p.Favour != FavourKind.Keepsake))) return false;
+            string lost = raid && p.Started ? ScFavorRaiders.LostWhy(p) : null;
+            if (!none && p.Started && lost == null) return false;
             // the host's rows ask once per row: one look every RefreshSeconds per survivor is enough
             float now = Time.time, last;
             if (lastRefresh.TryGetValue(p.Id, out last) && now - last < RefreshSeconds && now >= last) return false;
@@ -223,11 +255,17 @@ namespace SurvivorCommunity
             bool heard = p.Stage == VisitStage.Guest;
             string why = none ? "no favor at all - an older build dropped it (the FV3 review's N6)"
                        : older ? "a favor of the older rules nobody has heard yet (the FV3 review's N9)"
-                       : Stale(p, !heard && p.Favour == FavourKind.Poi);      // round FV4: a keepsake's building may read cleared
+                       // round FV4: a keepsake's building may read cleared; round FV5: a crew's building is never
+                       // judged cleared
+                       : lost ?? Stale(p, !heard && p.Favour == FavourKind.Poi);
             if (why == null) return false;
             World w = ScCommunity.World;
             string old = ScFavours.Describe(p), oldBuilding = p.PoiName ?? "";
-            bool tell = heard && !none && !older;                 // N5: the guest's clear she asked after her yes
+            // N5: the guest's clear she asked after her yes. Round FV5: a crew that ended some other way was told then
+            // (ScFavorRaiders.OnBandEnded) - not again
+            bool tell = heard && !none && !older && !(lost != null && ScFavorRaiders.WithdrawTold(p));
+            // round FV5: her crew's record goes, the favor is no longer taken on
+            if (lost != null) ScFavorRaiders.Withdraw(p, why);
             if (none && p.Started)
             {
                 // N6: the lost favor's quest (a skill ask's supplies quest) goes with it - the new favor is taken on
@@ -253,7 +291,7 @@ namespace SurvivorCommunity
             if (w == null || pi == null) return null;          // no POI read here (the world's decorator): nothing to judge, she keeps it
             taken.Clear();
             Vector3i keep = p.PoiPos;
-            FavourKind kind = p.Favour;              // round FV4: a clear's or a keepsake's
+            FavourKind kind = p.Favour;              // round FV4: a clear's or a keepsake's; round FV5: a crew's too
             p.Favour = FavourKind.None;              // her own target is not "taken" by her
             try { ScGates.AddTakenPois(taken); }
             finally { p.Favour = kind; }
@@ -261,6 +299,8 @@ namespace SurvivorCommunity
             taken.Clear();
             if (held) return "another task took her building";
             if (ScSecurity.FavorExcluded(pi.boundingBoxPosition, pi.boundingBoxSize)) return "her building is an outpost's, an enclave's, by a home or in a player's land claim now";
+            // round FV5: infested, claimed, a band's
+            if (kind == FavourKind.Raiders) return ScFavorRaiders.Refused(w, pi);
             if (cleared && KnownCleared(w, pi)) return "her building reads cleared since her look";
             return null;
         }
@@ -286,6 +326,8 @@ namespace SurvivorCommunity
             p.ClearedBeforeTaken = false;      // the FV3 delta review's NIT3
             p.FavorRound = 0;
             ScFavorFv4.Wipe(p);                 // round FV4: the keepsake's and the debt's fields (a box left behind goes)
+            // round FV5 (a crew taken on is ended before a roll: ScFavorRaiders.Withdraw)
+            p.RaidBand = 0;
         }
 
         private static int Pick(List<KeyValuePair<string, int>> cand, GameRandom rnd)
@@ -699,7 +741,8 @@ namespace SurvivorCommunity
         public static string Line()
         {
             return "favors (round FV3): rolled " + rolled + " (clear " + clears + ", supplies " + supplies + ", skill " + skills
-                   + "), rolled again at a talk's open " + again + ", no building " + noBuilding + ", no skill items " + noSkill;
+                   + ", raiders " + raiders + "), rolled again at a talk's open " + again + ", no building " + noBuilding + ", no skill items " + noSkill
+                   + ", no raider building " + noRaiders + "; " + ScFavorRaiders.Line();          // round FV5
         }
 
         /// <summary>
@@ -713,9 +756,10 @@ namespace SurvivorCommunity
             try
             {
                 ScConfig.EnsureParsed();
-                // AWAITING APPROVAL (round FV4): the usage reply's new words (keepsake|debt, sc favor keepsake ..., sc
-                // favor debt ...)
-                const string usage = "[SC] usage: sc favor | sc favor pick [1-3] | sc favor items | sc favor <id|name> roll [clear|supplies|skill|keepsake|debt] [as <Specialty>] | sc favor keepsake ... | sc favor debt ...";
+                // AWAITING APPROVAL (rounds FV4, FV5): the usage reply's new words (FV4: keepsake|debt, sc favor
+                // keepsake ..., sc favor debt ...; FV5: raiders, pick raiders, crew)
+                const string usage = "[SC] usage: sc favor | sc favor pick [raiders] [1-3] | sc favor items | sc favor <id|name> roll [clear|supplies|skill|keepsake|raiders|debt] [as <Specialty>]"
+                                     + " | sc favor <id|name> crew [kill|end] | sc favor keepsake ... | sc favor debt ...";
                 if (!ScRegistry.Loaded) { output("[SC] the community data is not loaded here (sc favor runs on the server)"); return; }
                 if (p.Count < 2)
                 {
@@ -732,7 +776,15 @@ namespace SurvivorCommunity
                 if (verb == "pick")
                 {
                     int only = 0;
-                    if (p.Count >= 3 && (!int.TryParse(p[2], out only) || only < 1 || only > 3)) { output(usage); return; }
+                    // round FV5: sc favor pick raiders [1-3] - the raider crews' buildings instead
+                    bool raid = p.Count >= 3 && p[2].Equals(Raiders, StringComparison.OrdinalIgnoreCase);
+                    int at = raid ? 3 : 2;
+                    if (p.Count > at && (!int.TryParse(p[at], out only) || only < 1 || only > 3)) { output(usage); return; }
+                    if (raid)
+                    {
+                        for (int t = 1; t <= 3; t++) if (only == 0 || t == only) output("[SC] " + ScFavorRaiders.PickText(t));
+                        return;
+                    }
                     for (int t = 1; t <= 3; t++)
                     {
                         if (only > 0 && t != only) continue;
@@ -766,9 +818,15 @@ namespace SurvivorCommunity
                     }
                     return;
                 }
-                if (p.Count < 3 || !p[2].Equals("roll", StringComparison.OrdinalIgnoreCase)) { output(usage); return; }
+                bool crew = p.Count >= 3 && p[2].Equals("crew", StringComparison.OrdinalIgnoreCase);       // round FV5
+                if (p.Count < 3 || (!crew && !p[2].Equals("roll", StringComparison.OrdinalIgnoreCase))) { output(usage); return; }
                 Prospect target = Find(p[1]);
                 if (target == null) { output("[SC] no prospect '" + p[1] + "' in this community - sc favor lists them"); return; }
+                if (crew)
+                {
+                    ScFavorRaiders.ConsoleCrew(target, p.Count > 3 ? p[3] : null, output);
+                    return;
+                }
                 if (target.Stage == VisitStage.Legacy || target.Held || target.Started || target.Done || target.EncPersonId > 0)
                 {
                     output("[SC] " + target.Name + "'s favor stays as it is (" + (target.Stage == VisitStage.Legacy ? "the old flow" : target.Held ? "held" : target.Done ? "done" : target.Started ? "taken on" : "an enclave person's") + ")");
@@ -784,7 +842,8 @@ namespace SurvivorCommunity
                 for (int i = 3; i < p.Count; i++)
                 {
                     string a = p[i].ToLowerInvariant();
-                    if (a == Clear || a == Supplies || a == Skill || a == Keepsake || a == Debt) { force = a; continue; }     // round FV4: keepsake, debt
+                    // round FV4: keepsake, debt; round FV5: raiders
+                    if (a == Clear || a == Supplies || a == Skill || a == Keepsake || a == Raiders || a == Debt) { force = a; continue; }
                     Specialty sp;
                     if (a == "as" && i + 1 < p.Count && (p[i + 1].Equals("none", StringComparison.OrdinalIgnoreCase) || ScNames.TrySpecialty(p[i + 1], out sp)))
                     {
@@ -831,6 +890,9 @@ namespace SurvivorCommunity
                         : p.Favour == FavourKind.Supplies ? "supplies " + p.ItemCount + " " + p.ItemCategory
                         : p.Favour == FavourKind.Skill ? "skill " + p.SkillItems
                         : p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Debt ? ScFavorFv4.ConsoleText(p)     // round FV4
+                        // round FV5. AWAITING APPROVAL (round FV5): console text
+                        : p.Favour == FavourKind.Raiders ? "raiders at " + p.PoiName + " " + p.PoiPos + " (tier " + p.PoiTier + ")"
+                                                           + (p.RaidBand > 0 ? ", band " + p.RaidBand : "")
                         : "none yet";
             return p.Id + " " + p.Name + " - " + ScVisit.StageWord(p.Stage) + (p.Tier > 0 ? " tier " + p.Tier : "") + ": " + what
                    + (IsNew(p) ? " (FV3 rules)" : p.Favour != FavourKind.None ? " (older rules)" : "")

@@ -1154,6 +1154,111 @@
 		</response>
 	</append>
 
+	<!-- ===============================================================================================================
+	     Round FV5 (2026-12-12): Raider trouble (ScFavorRaiders; research favors_v2 DESIGN.md 3 F, D35). A favor of FV3's
+	     rules (ScFavour raiders): a raider crew holed up in a building of her tiers around your home.
+	       "Go on." (after her yes) tells it - her line, and the tooltip names the building.
+	       "Come with me." takes it on and she comes along (FV3's escort from the home; 0-XNPCCore's party full: the
+	       same row, she waits); "I'll handle it myself." takes it on and she waits at home. Taking it on makes the
+	       crew (favor.raiders) and marks it on your community's maps. Both only while nobody leads her (ScEscortLed
+	       not).
+	       Taken on: "Change of plans - come with me." at the root picks her up again; "Wait here. I'll handle it
+	       myself." (FV2's row) sends her back to waiting.
+	       Destroyed: "Those raiders won't bother anyone again." at the root - her answer, and she joins.
+	     AWAITING APPROVAL (round FV5): the words of these rows and lines (Config/Localization.csv, its round FV5 block)
+	     ============================================================================================================= -->
+	<!-- "Go on." in each of the three yes statements -->
+	<insertAfter xpath="/dialogs/dialog[response[@id='Hire']]/statement[@id='scVerdictYes' or @id='scVerdictYesSkilled' or @id='scVerdictYesDesperate']/response_entry[@id='scVerdictGoOnSkillEntertainment']">
+		<response_entry id="scVerdictGoOnRaiders" />
+	</insertAfter>
+	<!-- a guest waiting at your home: the crew's two rows until it is taken on -->
+	<insertAfter xpath="/dialogs/dialog[response[@id='Hire']]/statement[@id='scGuestWaiting']/response_entry[@id='scGiveSkillNow']">
+		<response_entry id="scFavorRaidersCome" />
+		<response_entry id="scFavorRaidersComeFull" />
+		<response_entry id="scFavorRaidersAlone" />
+	</insertAfter>
+	<!-- the root: taken on, she comes along again; destroyed, the report and the join -->
+	<insertAfter xpath="/dialogs/dialog[response[@id='Hire']]/statement/response_entry[@id='scFavorResumeFull']">
+		<response_entry id="scRaidersResume" />
+		<response_entry id="scRaidersResumeFull" />
+	</insertAfter>
+	<insertAfter xpath="/dialogs/dialog[response[@id='Hire']]/statement/response_entry[@id='scPoiDoneTogether']">
+		<response_entry id="scRaidersReport" />
+	</insertAfter>
+	<append xpath="/dialogs/dialog[response[@id='Hire']]">
+		<response id="scVerdictGoOnRaiders" text="scVerdictGoOn" nextstatementid="scVisitFavourRaiders">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="raiders" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<statement id="scVisitFavourRaiders" text="scFavourRaiders_text">
+			<response_entry id="scFavorRaidersCome" />
+			<response_entry id="scFavorRaidersComeFull" />
+			<response_entry id="scFavorRaidersAlone" />
+			<response_entry id="done" />
+		</statement>
+		<response id="scFavorRaidersCome" text="scFavorCome" nextstatementid="scEscortGo">
+			<requirement type="ScFavorRules, SurvivorCommunity" requirementtype="Hide" value="new" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="raiders" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorTaken, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartRaiders, SurvivorCommunity" value="escort" />
+		</response>
+		<response id="scFavorRaidersComeFull" text="scFavorCome" nextstatementid="scEscortFull">
+			<requirement type="ScFavorRules, SurvivorCommunity" requirementtype="Hide" value="new" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="raiders" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorTaken, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartRaiders, SurvivorCommunity" />
+		</response>
+		<response id="scFavorRaidersAlone" text="scFavorAlone" nextstatementid="scEscortAlone">
+			<requirement type="ScFavorRules, SurvivorCommunity" requirementtype="Hide" value="new" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="raiders" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorTaken, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartRaiders, SurvivorCommunity" />
+		</response>
+		<!-- taken on, her crew still standing, nobody leads her: she comes along again (escort.start; ScVisit.Resume) -->
+		<response id="scRaidersResume" text="scEscortResume" nextstatementid="scEscortGo">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="raiders" />
+			<requirement type="ScFavorEscort, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScHired, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScEscortStart, SurvivorCommunity" />
+		</response>
+		<response id="scRaidersResumeFull" text="scEscortResume" nextstatementid="scEscortFull">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="raiders" />
+			<requirement type="ScFavorEscort, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScHired, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
+		</response>
+		<!-- her crew destroyed: the report, the join (FV3's: ScJoin), and her answer -->
+		<response id="scRaidersReport" text="scRaidersReport" nextstatementid="scRaidersDone">
+			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="raiders" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScJoin, SurvivorCommunity" />
+		</response>
+		<statement id="scRaidersDone" text="scRaidersDone_text">
+			<response_entry id="done" />
+		</statement>
+	</append>
+
 	<!-- Round U1 (the user's D3): SC's "Use the weapons I gave you" row is retired. 0-XNPCCore 3.4.06 has no weapon menu
 	     ("Weapon Classes") on its survivors any more, and the member inventory panel's RANGED and MELEE slots take a handed
 	     gun, bow or melee weapon directly - an unloaded one too. -->

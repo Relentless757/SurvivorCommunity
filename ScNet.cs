@@ -58,13 +58,20 @@ namespace SurvivorCommunity
         // the prospects' new keys favorRound=, poiTier=, skill= and clearedTogether= (and favour=skill) in the mirror's text. A 28
         // client would read no favor block, see a skill ask as no favor at all and offer no escort row; a 28 server would send
         // no hint a 29 client's hand-over reads.
-        // 30: round FV4 (2026-12-12, the keepsake and the enclave debt) - favour= keepsake (5) and debt (8) in the talk
-        // facts' favour byte and the mirror's text, with the prospects' new keys keepsake=, keepsakeSpot=,
-        // keepsakeTaken=, debt= and debtPaid= (keepsakeBy= is never sent to a client); the facts' skill text carries
-        // the keepsake's and the debt's state (ScFavorFv4.FactsText, no package change); favour.start's kinds 5 and 8
-        // (a keepsake's escort argument as a clear's); the ops keepsake.take, keepsake.keeper, favor.keepsake and
-        // favor.debt through NetPackageScAction; the block scKeepsakeBox and the items scKeepsake*. A 29 client would
-        // read both kinds as no favor at all; a 29 server would not know the ops.
+        // 30: rounds FV4 (2026-12-12, the keepsake and the enclave debt) and FV5 (2026-12-12, raider trouble), one
+        // protocol for both.
+        //   FV4: favour= keepsake (5) and debt (8) in the talk facts' favour byte and the mirror's text, with the
+        //   prospects' new keys keepsake=, keepsakeSpot=, keepsakeTaken=, debt= and debtPaid= (keepsakeBy= is never
+        //   sent to a client); the facts' skill text carries the keepsake's and the debt's state (ScFavorFv4.FactsText,
+        //   no package change); favour.start's kinds 5 and 8 (a keepsake's escort argument as a clear's); the ops
+        //   keepsake.take, keepsake.keeper, favor.keepsake and favor.debt through NetPackageScAction; the block
+        //   scKeepsakeBox and the items scKeepsake*.
+        //   FV5: FavourKind.Raiders (7) in the talk facts' favor byte (NetPackageScTalkContext keeps version 5: the
+        //   building rides its PoiPos, size, name and tier), the op favor.raiders (her crew taken on: npc id, escort
+        //   0/1), favour=raiders and raidBand= in the mirror's text, and the [band] keys hold= and favor= (a crew holed
+        //   up for a favor).
+        //   A 29 client would read all three kinds as no favor at all and offer no row for them; a 29 server would not
+        //   know the ops.
 
         /// <summary>This build's id (the assembly's module version id, short) - logged beside a protocol mismatch.</summary>
         public static readonly string Build = MakeBuild();

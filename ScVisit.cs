@@ -516,12 +516,14 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round FV3 (D29): a guest's clear rolled by FV3's rules, taken on ("Mark it.") and not done - she may come along. Not
-        /// D38's held favor nor an FV2 guest's older favor (D17: their flow stays as it was).
+        /// D38's held favor nor an FV2 guest's older favor (D17: their flow stays as it was). Round FV5 (D35): her
+        /// raider crew's too, taken on ("Come with me." / "I'll handle it myself.") and not done.
         /// </summary>
         public static bool FavorEscortable(Prospect p)
         {
-            // round FV4: a keepsake too - "Come with me." to her old place and back (D29)
-            return p != null && p.Stage == VisitStage.Guest && ScFavorRoll.IsNew(p) && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake)
+            // round FV4: a keepsake too - "Come with me." to her old place and back (D29); round FV5: a raider crew's
+            return p != null && p.Stage == VisitStage.Guest && ScFavorRoll.IsNew(p)
+                   && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Raiders)
                    && p.Started && !p.Done;
         }
 
@@ -554,7 +556,8 @@ namespace SurvivorCommunity
             Hire(p, npc, player);
             favorEscorts++;
             ScRegistry.SaveAtomic();
-            ScLog.Out(p.Name + " comes with " + player.PlayerDisplayName + " to clear " + p.PoiName + " (tier " + p.PoiTier + ") for her favor (round FV3)");
+            ScLog.Out(p.Name + " comes with " + player.PlayerDisplayName + (p.Favour == FavourKind.Raiders ? " to the raiders at " : " to clear ") + p.PoiName
+                      + " (tier " + p.PoiTier + ") for her favor (round " + (p.Favour == FavourKind.Raiders ? "FV5" : "FV3") + ")");
             return null;
         }
 
@@ -572,8 +575,10 @@ namespace SurvivorCommunity
         internal static void OnFavorDone(Prospect p, EntityAlive npc, EntityPlayer by)
         {
             // round FV4: a keepsake's find too (ScFavorKeepsake.Take calls this as the box is searched: found with her
-            // beside you)
-            if (p == null || p.ClearedTogether || (p.Favour != FavourKind.Poi && p.Favour != FavourKind.Keepsake) || !ScFavorRoll.IsNew(p)) return;
+            // beside you). Round FV5 (D35): her raider crew destroyed counts the same (ScFavorRaiders.OnDestroyed) -
+            // its "by" is the player who killed the last of them, or her leader
+            if (p == null || p.ClearedTogether || (p.Favour != FavourKind.Poi && p.Favour != FavourKind.Keepsake && p.Favour != FavourKind.Raiders)
+                || !ScFavorRoll.IsNew(p)) return;
             string reporter = by != null ? by.PlayerDisplayName : "a report";
             // the FV3 delta review's NIT3: the building already read cleared when the favor was taken on ("Mark
             // it." on a building cleared before) - its quest completed at once, no clear was done with her (as
@@ -605,7 +610,7 @@ namespace SurvivorCommunity
             p.ClearedTogether = true;
             p.ClearedWith = lead.PlayerDisplayName ?? "";
             together++;
-            ScLog.Out(p.Name + " cleared " + p.PoiName + " together with " + lead.PlayerDisplayName + " (" + Mathf.RoundToInt(d) + " m apart"
+            ScLog.Out(p.Name + (p.Favour == FavourKind.Raiders ? " destroyed the raiders at " : " cleared ") + p.PoiName + " together with " + lead.PlayerDisplayName + " (" + Mathf.RoundToInt(d) + " m apart"
                       + (lead != by ? "; " + reporter + "'s report marked it done" : "") + ") - she joins with +" + ScConfig.EscortBondBonus + " Bond (round FV3, D30)");
         }
 
@@ -880,9 +885,19 @@ namespace SurvivorCommunity
             }
             // round FV3: a guest comes along for her favor only - its quest gone from her leader's journal (abandoned, removed) for
             // QuestGoneSeconds ends it; a done favor's escort goes on (its quest waits on "return to <name>", or the join closed it)
-            if (p.Stage == VisitStage.Guest && !p.Done && !QuestHeld(pl, p, e, now))
+            // round FV5: a raider crew's favor has no quest - it ends once her crew no longer stands (ended some other
+            // way than destroyed, Bands off: ScFavorRaiders.CrewStands), quietly: the withdrawal was told when it
+            // happened
+            bool raid = p.Favour == FavourKind.Raiders;
+            if (p.Stage == VisitStage.Guest && !p.Done && (raid ? !ScFavorRaiders.CrewStands(p) : !QuestHeld(pl, p, e, now)))
             {
-                if (down) { HeldDown(p, e, "her favor's quest left her leader's journal"); return; }
+                if (down) { HeldDown(p, e, raid ? "her raider crew is gone" : "her favor's quest left her leader's journal"); return; }
+                if (raid)
+                {
+                    Stop(p, npc, pl, "her raider crew is gone - her favor is withdrawn (round FV5)", null);
+                    ScRegistry.SaveAtomic();
+                    return;
+                }
                 questGone++;
                 Stop(p, npc, pl, "her favor's quest has not been in " + pl.PlayerDisplayName + "'s journal for " + QuestGoneSeconds + " s", "scEscortFavorGone");
                 ScRegistry.SaveAtomic();

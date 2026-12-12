@@ -424,7 +424,8 @@ namespace SurvivorCommunity
             "favour.start", "favour.poicleared", "favour.items", "favour.given",
             "enc.threat", "enc.gift", "enc.req", "enc.reqgive", "enc.reqgun", "enc.follow", "enc.wait", "enc.seen", "enc.gohome",
             "encremains.search", "bundle.opened", "stock.refund",
-            "escort.stop"   // round FV2 (delta check NIT 1): her leader, left in a personal record by a disband
+            "escort.stop",  // round FV2 (delta check NIT 1): her leader, left in a personal record by a disband
+            "favor.raiders" // round FV5: taking on her raider crew's favor (favour.start's twin)
         };
 
         /// <summary>

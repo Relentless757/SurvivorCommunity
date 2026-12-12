@@ -287,6 +287,8 @@ namespace SurvivorCommunity
                         B = Localization.Get(p.Done ? "scUiNcFavDone" : p.Started ? "scUiNcFavTaken" : "scUiNcFavOffered"),
                         C = p.Favour == FavourKind.Poi ? string.Format(Localization.Get("scUiNcFavPoi"), p.PoiName)
                           : p.Favour == FavourKind.Supplies ? string.Format(Localization.Get("scUiNcFavSupplies"), p.ItemCount, Localization.Get(ScNames.LocKey(p.ItemCategory)))
+                          // round FV5
+                          : p.Favour == FavourKind.Raiders ? string.Format(Localization.Get("scUiNcFavRaiders"), p.PoiName)
                           : "",
                         Color = p.Done ? TextGood : p.Started ? TextGold : TextDim
                     });

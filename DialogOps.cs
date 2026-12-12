@@ -172,12 +172,14 @@ namespace SurvivorCommunity
             if (p.Favour == FavourKind.Poi) return string.Format(Localization.Get("scFavourPoiText"), p.PoiName);
             if (p.Favour == FavourKind.Skill) return string.Format(Localization.Get("scFavorSkillText"), ScFavorRoll.ItemsText(p.SkillItems));
             if (p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Debt) return ScFavorFv4.Describe(p);     // round FV4
+            // round FV5
+            if (p.Favour == FavourKind.Raiders) return string.Format(Localization.Get("scFavorRaidersText"), p.PoiName);
             return string.Format(Localization.Get("scFavourSuppliesText"), p.ItemCount, Localization.Get(ScNames.LocKey(p.ItemCategory)));
         }
 
         /// <summary>
         /// Round FV3: a row's value names this kind - "poi", "supplies", "skill", several apart by spaces or commas ("supplies
-        /// skill": either); empty: any favor at all. Round FV4: "keepsake" and "debt" too.
+        /// skill": either); empty: any favor at all. Round FV4: "keepsake" and "debt" too. Round FV5: "raiders" too.
         /// </summary>
         internal static bool KindMatches(string value, FavourKind k)
         {
@@ -186,7 +188,8 @@ namespace SurvivorCommunity
             foreach (string w in words)
             {
                 string v = w.ToLowerInvariant();
-                if ((v == "poi" && k == FavourKind.Poi) || (v == "supplies" && k == FavourKind.Supplies) || (v == "skill" && k == FavourKind.Skill)) return true;
+                if ((v == "poi" && k == FavourKind.Poi) || (v == "supplies" && k == FavourKind.Supplies) || (v == "skill" && k == FavourKind.Skill)
+                    || (v == "raiders" && k == FavourKind.Raiders)) return true;      // round FV5
                 if ((v == "keepsake" && k == FavourKind.Keepsake) || (v == "debt" && k == FavourKind.Debt)) return true;     // round FV4
             }
             return false;

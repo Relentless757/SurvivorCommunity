@@ -72,9 +72,11 @@ Most useful for testing
 - sc morale [n]: Morale breakdown; "n" overrides it for the session ("-1" clears).
 - sc spawn [hostile] [male|female] [T1|T2|T3] [weapon]: A survivor stranger, or a raider, in front of you. [CHEAT]
 - sc recruit <id|name>: Join a loaded survivor to the community without the favor. [CHEAT]
-- sc favor [pick | items | <id|name> roll [kind] [as <Specialty>] | keepsake ... | debt ...]: <!-- AWAITING APPROVAL
-  (round FV4): this row's new words --> Prospects' favors; the building each tier would be sent to; the skill asks'
-  items; roll a favor again; a keepsake's box and a debt's state. ["roll", "keepsake ... place|break|lose",
+-
+  sc favor [pick [raiders] | items | <id|name> roll [kind] [as <Specialty>] | <id|name> crew [kill|end] | keepsake ... | debt ...]:
+  <!-- AWAITING APPROVAL (rounds FV4, FV5): this row's new words --> Prospects' favors; the building each tier would be
+  sent to (or a raider crew would hold); the skill asks' items; roll a favor again; a survivor's raider crew; a
+  keepsake's box and a debt's state. ["roll", "crew kill", "crew end", "keepsake ... place|break|lose",
   "debt ... check|paid|unpaid": CHEAT]
 - sc names / sc names test: Streamer names: the list file, names given and left; the next names in line. [READ]
 - sc xnpc [id|name]: Counters for all NPC hooks, or one NPC in full detail (AI, weapons, orders). Main bug-report probe.
@@ -196,8 +198,9 @@ not yet recruited) are listed after. Each prospect's line ends with their home v
 session's visits:
 "home visits (round FV2): escorts now N, looking N, leaving N; this session: started N, seen N, yes N, no N, left N, escorts ended N, leftovers cleaned N, old prospects converted N".
 A favor rolled by round FV3's rules adds "(FV3 rules)", the building's "tier N" or a skill ask's items
-("name:count,..."), and "cleared together" once the survivor was at your side when their building was cleared. Another
-last line counts this session's favor rolls:
+("name:count,..."), and "cleared together" once the survivor was at your side when their building was cleared. <!--
+AWAITING APPROVAL (round FV5): the next sentence --> A raider crew's favor shows its building and tier, and "band N"
+once taken on. Another last line counts this session's favor rolls:
 "favors (round FV3): rolled N (clear N, supplies N, skill N), rolled again at a talk's open N, no building N, no skill items N".
 Example: "sc members"
 
@@ -251,17 +254,28 @@ sc recruit <id|name> [CHEAT]
 Makes a loaded survivor join the community without doing their favor. All other rules still apply (a home must exist,
 room on the roster, hireable, not someone else's hire). Example: "sc recruit 4521"
 
-sc favor [pick [1-3] | items | <id|name> roll [clear|supplies|skill|keepsake|debt] [as <Specialty>]] (also favors) [roll: CHEAT]
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<!-- AWAITING APPROVAL (rounds FV4, FV5): this section's new words (FV4: roll keepsake|debt; FV5: pick raiders, roll
+raiders, crew) -->
+
+sc favor [pick [raiders] [1-3] | items | <id|name> roll [clear|supplies|skill|keepsake|raiders|debt] [as <Specialty>] | <id|name> crew [kill|end]] (also favors) [roll, crew kill, crew end: CHEAT]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Runs on the server. Bare: each prospect's favor (id, name, visit stage, tier, the favor, "(FV3 rules)", taken on, done,
-"cleared together"), this session's counts and the favor settings. "pick": for each tier (or the one given), the
-building a clear favor would name now (its name, prefab, tier, sleeper volumes, position, distance from home and the
-search ring it fell in), or why there is none (the buildings near home skipped for their tier, no sleepers, another
-task, an outpost or enclave, already cleared); nothing changes. "items": each specialty's "SkillFavors" list as this
-game has it ("MISSING" for a name it does not know). "<id|name> roll": rolls a survivor's favor again by round FV3's
-rules once they have seen your home - optionally of one kind, and "as <Specialty>" for the list a skill ask reads
-("None": no list); refused for a favor taken on, done, held, of the old flow or an enclave person's. Example:
-"sc favor pick", then "sc favor Dana roll skill as Medicine"
+"cleared together"), this session's counts (raider crews made, destroyed, withdrawn and holed up now too) and the favor
+settings. "pick": for each tier (or the one given), the building a clear favor would name now (its name, prefab, tier,
+sleeper volumes, position, distance from home and the search ring it fell in), or why there is none (the buildings near
+home skipped for their tier, no sleepers, another task, an outpost or enclave, already cleared); nothing changes.
+"items": each specialty's "SkillFavors" list as this game has it ("MISSING" for a name it does not know).
+"<id|name> roll": rolls a survivor's favor again by round FV3's rules once they have seen your home - optionally of one
+kind, and "as <Specialty>" for the list a skill ask reads ("None": no list); refused for a favor taken on, done, held,
+of the old flow or an enclave person's. "sc favor keepsake" and "sc favor debt": below. "pick raiders": for each tier
+(or the one given), the building a raider crew would be holed up in now (at least "BandDespawnRange" from home; a
+building with sleepers or already cleared is fine), or why there is none (bands off, the buildings skipped for their
+tier, too near home, another task, an outpost or enclave, infested, claimed or a band's end); nothing changes.
+"<id|name> crew": her raider crew (once the favor is taken on): its band, building, people made, alive, dead and in the
+world; "crew kill" kills every living one of them (or destroys a crew nobody went near yet), which completes the favor;
+"crew end" ends the crew without destroying it, which withdraws the favor (her next talk rolls another). Example:
+"sc favor pick", then "sc favor Dana roll skill as Medicine"; "sc favor Dana roll raiders", then after "I'll handle it
+myself." "sc favor Dana crew"
 
 sc favor keepsake [<id|name> [place|break|lose]] and sc favor debt [<id|name> [check|paid|unpaid]] (round FV4) [steps: CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1274,6 +1288,8 @@ All "band" subcommands are host only.
 - "sc band spawn [drifters|raiders] [trouble]" [CHEAT]: a new band about 140 m from you, walking through you.
 - "sc band here <id>" [CHEAT]: brings the band to you.
 - "sc band advance <id> [hours]" [CHEAT]: moves them on (0-240 h, default 1).
+- <!-- AWAITING APPROVAL (round FV5): this line --> Both refuse a raider crew holed up for a survivor's favor: it
+  travels nowhere ("sc favor <id|name> crew" handles it).
 - "sc band trust <id>" [CHEAT]: drifters trust you. Refused for raiders or bands that are against you.
 - "sc band kill <id> [<person id>|all]" [DESTRUCTIVE]
 - "sc band clear <id|all>" [DESTRUCTIVE]: ends bands and removes them from the map.

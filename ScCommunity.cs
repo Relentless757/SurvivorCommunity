@@ -240,9 +240,13 @@ namespace SurvivorCommunity
                     // who says "Join us" (a save from FV3's first build has none: the joining player, as before)
                     // Round FV4: a keepsake found with her at her leader's side has its own words. AWAITING APPROVAL
                     // (round FV4): "found her keepsake in <building> together with <player> before she joined"
+                    // Round FV5: a raider crew destroyed with her at her side too. AWAITING APPROVAL (round FV5):
+                    // "destroyed the raiders at <building> together with <player> before she joined"
                     if (pr.ClearedTogether && ScConfig.EscortBondBonus != 0)
                         ScBond.Note(m.Id, ScConfig.EscortBondBonus, ScBond.SigFavor,
-                                    (pr.Favour == FavourKind.Keepsake ? "found her keepsake in " + (pr.PoiName ?? "her old place") : "cleared " + (pr.PoiName ?? "her building"))
+                                    (pr.Favour == FavourKind.Keepsake ? "found her keepsake in " + (pr.PoiName ?? "her old place")
+                                     : pr.Favour == FavourKind.Raiders ? "destroyed the raiders at " + (pr.PoiName ?? "her building")
+                                     : "cleared " + (pr.PoiName ?? "her building"))
                                     + " together with "
                                     + (!string.IsNullOrEmpty(pr.ClearedWith) ? pr.ClearedWith : player != null ? player.PlayerDisplayName : "you") + " before she joined");
                 }
