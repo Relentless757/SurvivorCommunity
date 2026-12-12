@@ -201,15 +201,17 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Round FV2 (2026-12-11): the home visit - "comes with you", the look around, the verdict, refusal and guests
 
 Built on branch `fv2`, on f233bc49 (round FV1 with RD3b, deployed), with the review's fixes (below; DLL `bd322562`
-there), then rebased onto 1e9902d1 (round W1, deployed): DLL `486c0326bfa28b17db73bead66bdf4a8` (two clean builds, the
-same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved
-each; the voice check passes). The first FV2 build, `3f295aee...` (from fv1 4f5a629f), is superseded. **Not deployed.**
-No new Harmony target (the start-up log still says 310), no new reflection. **Protocol 28**: the server and every client
-need this build (the talk facts carry the visit, four new requests; the follow-up's hired bit rides in the same flags
-byte). **Save change:** six new prospect keys (`stage=` always written); an older SC build cannot read a prospect's
-visit back. Config: `blocks.xml` (eight settings), `dialogs.xml`, `Localization.csv` - deploy the Config folder with the
-DLL. Player-facing words are AWAITING APPROVAL (the favors study's FV2_WORDING.md; the follow-up adds one tooltip,
-`scVisitAtHome`). Nothing in this round is tested in game.
+there), then rebased onto 1e9902d1 (round W1, deployed): DLL `486c0326`; then the Opus delta check (deployable) and its
+fixes (a test step the defaults could not pass, N5; `escort.stop` a personal-record op; "favor" in `sc members`; NITs 2,
+3, 5): DLL `a890d54fac960dac90293c96ca2b2200` (two clean builds, the same md5, the known 13 warnings; refcheck against
+the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). The first FV2 build,
+`3f295aee...` (from fv1 4f5a629f), is superseded. **Not deployed.** No new Harmony target (the start-up log still says
+310), no new reflection. **Protocol 28**: the server and every client need this build (the talk facts carry the visit,
+four new requests; the follow-up's hired bit rides in the same flags byte). **Save change:** six new prospect keys
+(`stage=` always written); an older SC build cannot read a prospect's visit back. Config: `blocks.xml` (eight settings),
+`dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. Player-facing words are AWAITING APPROVAL
+(the favors study's FV2_WORDING.md; the follow-up adds one tooltip, `scVisitAtHome`). Nothing in this round is tested in
+game.
 
 The review's fixes (an Opus review of the first build):
 - **S1:** an escort no longer gets SCore's hunger and thirst, 0-XNPCCore's restock of her bag from your base chests, or
@@ -316,11 +318,14 @@ Single player:
       base chests for her (0-XNPCCore's restock; walk her through the claim near a chest with food in it). A paid
       companion asked to visit keeps her own needs.
 - [ ] **Follow-up N5, downed escort:** while she follows, let her be downed (0-XNPCCore's downed state, the bleed-out
-      bar) and run more than 150 m away for over a minute: the log `<name> is down - her escort is kept while she is
-      down (more than 150 m from her leader) ...` once, and she stays your hire; come back and revive her: she follows
-      again, and after a minute far away the leash ends it as usual. Downed again, let her bleed out: `... didn't make
-      it.` (the bleed-out bar ran). Downed again, save and quit, load: she stands where she lay (no longer downed), not
-      following, `visit visiting`.
+      bar) and, with `EscortLeashSeconds` set to 10 for this step (0-XNPCCore bleeds her out in 60 s while you are
+      alive, so with the default minute she would always bleed out first), run more than 150 m away: within about 10 s
+      the log `<name> is down - her escort is kept while she is down (more than 150 m from her leader) ...` once, and
+      she stays your hire; come back and revive her before the bleed-out bar runs out: she follows again, and after 10 s
+      far away the leash ends it as usual (or die while she is down: `... (her leader is dead)`). Set
+      `EscortLeashSeconds` back to 60 afterward. Downed again, let her bleed out: `... didn't make it.` (the bleed-out
+      bar ran). Downed again, save and quit, load: she stands where she lay (no longer downed), not following, `visit
+      visiting`.
 - [ ] **Party full:** with 0-XNPCCore's party full (8 hires/followers), "Come with me.": "Looks like you've got plenty of
       people with you already. I'll wait here." and the tooltip `Your party is full - <name> will wait here.`; make room
       and use "Change of plans - come with me.".
@@ -358,7 +363,9 @@ Listen host and a client (the same community):
 - [ ] **Follow-up N3, a client's spoken dismiss:** while she follows the client, the client says Voice Control's
       dismiss/"wait": she waits (the host's log `... <client> sent her to wait (by voice or the companion window)`),
       also from 30 m or more away; the host saying it to the client's escort: SC does not send her to wait (no `sent her
-      to wait` line).
+      to wait` line); Voice Control's own dismiss runs instead: she keeps following the client, or, if it drops her
+      follow, the log has `... the follow was dropped through a side door (no Leader)` and she waits where she stands.
+      Neither is a bug.
 - [ ] **Follow-up N6, a lone leader's disconnect** (`CommunityMode` PerPlayer, the client in a community of his own, the
       host not in it): the client's escort follows him; the client quits: after 60 s the host's log says `... left the
       game 60 s ago` (it used to say nothing, and she stayed his hire); when he comes back she waits, not following.

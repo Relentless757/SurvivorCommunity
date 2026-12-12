@@ -422,7 +422,8 @@ namespace SurvivorCommunity
         {
             "favour.start", "favour.poicleared", "favour.items", "favour.given",
             "enc.threat", "enc.gift", "enc.req", "enc.reqgive", "enc.reqgun", "enc.follow", "enc.wait", "enc.seen", "enc.gohome",
-            "encremains.search", "bundle.opened", "stock.refund"
+            "encremains.search", "bundle.opened", "stock.refund",
+            "escort.stop"   // round FV2 (the delta check, NIT 1): her leader left in a personal record by a disband still sends her to wait
         };
 
         /// <summary>

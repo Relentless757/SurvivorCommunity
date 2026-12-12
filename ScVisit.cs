@@ -696,6 +696,7 @@ namespace SurvivorCommunity
                         else
                         {
                             Stop(e.Record, npc, w.GetEntity(e.LeaderId) as EntityPlayer, "her record left the community that courted her in a merge or a disband", null);
+                            escorts.Remove(e.Id);   // the delta check, NIT 5: gone even were her record and body both missing
                             ScRegistry.SaveAtomic();
                         }
                     }
