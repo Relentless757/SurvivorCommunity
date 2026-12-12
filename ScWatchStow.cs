@@ -45,7 +45,7 @@ namespace SurvivorCommunity
             public float EndedAt = -1f;
             public float StowSince = -1f;
             public int Ended, Back;
-            public bool GaveUp, LoggedEnd, LoggedWait, LoggedLasted, TalkSeen;
+            public bool GaveUp, LoggedEnd, LoggedWait, LoggedLasted, TalkSeen, OrderAtStart;
             public string WaitWhy;
         }
 
@@ -89,6 +89,8 @@ namespace SurvivorCommunity
                 {
                     s.StowSince = now;
                     s.TalkSeen = false;
+                    // delta check SF-d1: the order flag as this stow begins - one set before it is stale for this stow
+                    s.OrderAtStart = Bind() && Spike(c);
                 }
                 if (now < s.NextAt) return false;
                 s.NextAt = now + TrySeconds;
@@ -144,7 +146,7 @@ namespace SurvivorCommunity
                     // review nit: say what was seen - a talk open during this stow, or not (then Voice Control's grace
                     // after an earlier talk, or another 0-XNPCCore chat stow nothing holds any more)
                     ScLog.Out(ScRetreat.Name(e) + " is on watch: " + ScRetreat.Her(e) + " weapon was put away ("
-                              + (s.TalkSeen ? "for a talk, now over" : "0-XNPCCore's talk stow with no talk open since " + ScRetreat.She(e) + " went on watch, and no station, loot pose or clip holding it")
+                              + (s.TalkSeen ? "for a talk, now over" : "0-XNPCCore's talk stow, with no talk open on " + ScRetreat.HerObj(e) + " now or since SC first saw it, and no order, station, loot pose or clip holding it")
                               + ") - " + ScRetreat.She(e) + " takes it back out now, not when Voice Control's grace ends (round wg3)");
                 }
                 return true;
@@ -187,8 +189,14 @@ namespace SurvivorCommunity
         {
             if (s.GaveUp) return "it came back " + s.Back + " times this shift";
             if (!Bind()) return "SC cannot read 0-XNPCCore's stow state";
-            if (holsterOrder.GetValue(c) is bool && (bool)holsterOrder.GetValue(c)) return "an order to put it away";      // review SF1
-            if (!Flag(chatStowed, c)) return "not a talk's stow: 0-XNPCCore's own";
+            // review SF1, delta check SF-d1: 0-XNPCCore clears sdcsHolsterSpike only at Voice Control's "off" (and
+            // death), not when anything else undoes the order (an equip, its re-arm, a draw of ours) - so it counts for
+            // the order's own stow (no chat flag: a stow order on a hand no talk held), or when set during this stow
+            // (an order in the middle of a talk); a flag already up as a talk's stow began is stale and does not hold
+            // it
+            bool spike = Spike(c), chat = Flag(chatStowed, c);
+            if (spike && (!s.OrderAtStart || !chat)) return "an order to put it away";
+            if (!chat) return "not a talk's stow: 0-XNPCCore's own";
             if (Flag(stationHolds, c)) return "0-XNPCCore's station stow";
             if (Flag(lootHolds, c)) return "0-XNPCCore's loot pose";
             if (Flag(clipHolds, c)) return "a clip plays on " + ScRetreat.Her(e) + " hands";
@@ -258,6 +266,12 @@ namespace SurvivorCommunity
                 ScLog.Once("wg3-vc-pause", ex);
                 return null;
             }
+        }
+
+        private static bool Spike(AvatarSdcsNpcController c)
+        {
+            object v = holsterOrder.GetValue(c);
+            return v is bool && (bool)v;
         }
 
         private static bool Flag(MethodInfo getter, AvatarSdcsNpcController c)

@@ -10609,18 +10609,22 @@ and the hand stays bare).
   `ScWatchStow.Stowed`, every 2 s per guard. The stow ends through 0-XNPCCore's public `SdcsForceChatDraw("sc-watch")`
   (`SdcsChatHolster(false)` -> `SdcsHandDraw` -> `SdcsMagBareLoad`: the draw the grace's end makes; 0-XNPCCore's own
   re-arm calls it too) only when it is the chat stow (`SdcsChatHolsterStowed`) and nothing still wants it: no holster
-  order (Voice Control's, `SdcsHolsterStow`: the private `sdcsHolsterSpike` until `SdcsHolsterOff` - the order sets it
-  even when it lands on a hand a talk already stowed, and never touches the chat flag: review SF1), no station stow
-  (`SdcsStationStowHolds`), loot pose (`SdcsLootStowHolds`) or clip on the hands (`SdcsClipHoldsHand`) - the gates
-  `AnyWeaponSdcsChatHolster` applies and `SdcsForceChatDraw` skips - and no talk open with the guard: SC's member panel
-  (`XUiC_ScMemberInvGroup.HoldsNpc`, `ScPanelHold.HoldsNpc` for a remote player's), the host's dialog on the guard, or
-  Voice Control's `NPCChatComponent.ChatPauseActive` (through `ChatComponentManager.TryGet`; a remote player's chat
-  window reaches it through `SetRemoteChatActive`). The 0-XNPCCore getters and field are bound by name once; any missing
-  turns the early end off with one error line (the guard waits as in wg1). A stow back within 30 s of an end with no
-  talk open (a new talk is a stow of its own, not a return: review SF3), 3 times in one shift, is left alone for the
-  rest of the shift. Logged once per shift per guard: the first end ("for a talk, now over" when a talk was open during
-  that stow, else what was seen), the first wait and its reason, and how long a waited-out stow lasted with its last
-  reason (`NotStowed`) - so a test names the stow. Counters `wg3-watch-stow-ended`, `-wait`, `-back`, `-gave-up`.
+  order (Voice Control's, `SdcsHolsterStow` or `SdcsHolsterHands`: the private `sdcsHolsterSpike`, set even when the
+  order lands on a hand a talk already stowed, and never the chat flag: review SF1; 0-XNPCCore clears it only at
+  `SdcsHolsterOff` and death, not when an equip, its re-arm or a draw of ours undoes the order, so it holds the order's
+  own stow - no chat flag - or a talk's stow only when set after that stow began, `OrderAtStart`: a flag up before is
+  stale, delta check SF-d1; Voice Control's bare-hands weapon order, `SdcsHolsteredByOrder`, is no stow and never
+  reaches this), no station stow (`SdcsStationStowHolds`), loot pose (`SdcsLootStowHolds`) or clip on the hands
+  (`SdcsClipHoldsHand`) - the gates `AnyWeaponSdcsChatHolster` applies and `SdcsForceChatDraw` skips - and no talk open
+  with the guard: SC's member panel (`XUiC_ScMemberInvGroup.HoldsNpc`, `ScPanelHold.HoldsNpc` for a remote player's),
+  the host's dialog on the guard, or Voice Control's `NPCChatComponent.ChatPauseActive` (through
+  `ChatComponentManager.TryGet`; a remote player's chat window reaches it through `SetRemoteChatActive`). The 0-XNPCCore
+  getters and field are bound by name once; any missing turns the early end off with one error line (the guard waits as
+  in wg1). A stow back within 30 s of an end with no talk open (a new talk is a stow of its own, not a return: review
+  SF3), 3 times in one shift, is left alone for the rest of the shift. Logged once per shift per guard: the first end
+  ("for a talk, now over" when a talk was open during that stow, else what was seen), the first wait and its reason, and
+  how long a waited-out stow lasted with its last reason (`NotStowed`) - so a test names the stow. Counters
+  `wg3-watch-stow-ended`, `-wait`, `-back`, `-gave-up`.
 - `DrawGun` refuses under a stowed hand for every caller (`wg3-draw-gun-stowed`): before, it equipped under the stow,
   `EquipTook` saw `meleeHandPlayer` and backed the rule off 10 s ("the gun draw equipped the gunm870 but she holds
   meleeHandPlayer" in the test). `GymBack` waits under a stowed hand before its back-off and give-up count (review SF2):

@@ -213,27 +213,30 @@ takes it back out within about 2 s (0-XNPCCore's own draw, the one the grace's e
 as before, and the log names what it waits for, once per shift - so this test also tells what stowed the hand. And no
 member's gun is equipped under a stowed hand any more (the warning above, then a 10 s back-off; a member's way back to
 the gun after the gym now waits for the stow instead of giving up). Built on 6d01cd1f (round wg2, deployed), with the
-Opus review's fixes: DLL `504be68472c4aee9d90a081429742a74` (two clean builds, the same md5, the known 13 warnings;
+Opus review's fixes: DLL `0ec107ec115cf7b1f5b5fb2969565eda` (two clean builds, the same md5, the known 13 warnings;
 refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). No
 new Harmony target (316), no wire or save change. The CHANGELOG entry was approved by the user. **NOT deployed.**
 
 - [ ] **Start-up:** "patch verification: all 316 targets patched"; no "watch (round wg3): ... not found" error line.
 - [ ] **The case from the test (it also tells what stowed the hand):** put a member on watch as you did Mike, then watch
       them. Either they hold their weapon within about 2 s of reaching it (no talk open) and the log has "<name> (id N)
-      is on watch: his weapon was put away (for a talk, now over / 0-XNPCCore's talk stow with no talk open since he
-      went on watch, and no station, loot pose or clip holding it) - he takes it back out now, not when Voice Control's
-      grace ends (round wg3)" (`wg3-watch-stow-ended`); or they wait and the log says why: "<name> (id N) is on watch
-      with his weapon put away (<reason>) - he takes it out when that ends (round wg3)", then "his weapon is out again
-      after N s put away (the last reason: <reason>) (round wg3)". Send those lines: "0-XNPCCore's loot pose" or "a clip
-      plays on his hands" means it was not a talk, and the next round handles that stow.
+      is on watch: his weapon was put away (for a talk, now over / 0-XNPCCore's talk stow, with no talk open on him now
+      or since SC first saw it, and no order, station, loot pose or clip holding it) - he takes it back out now, not
+      when Voice Control's grace ends (round wg3)" (`wg3-watch-stow-ended`); or they wait and the log says why: "<name>
+      (id N) is on watch with his weapon put away (<reason>) - he takes it out when that ends (round wg3)", then "his
+      weapon is out again after N s put away (the last reason: <reason>) (round wg3)". Send those lines: "0-XNPCCore's
+      loot pose" or "a clip plays on his hands" means it was not a talk, and the next round handles that stow.
 - [ ] **While you talk:** with the talk (or the panel) still open on a guard, the weapon stays away: the wait line names
       "you are talking with him", "his member panel is open" or "Voice Control holds him for a talk";
       `wg3-watch-stow-wait` rises. Close it: the weapon comes out within about 2 s. If after you closed it the wait line
       keeps naming Voice Control's hold and the "out again" line shows about 20 s, Voice Control's hold covers its grace
       too: say so.
-- [ ] **An order stands:** tell a guard on watch to put the weapon away (Voice Control's holster order), both with no
-      talk open and in the middle of a talk: it stays away after the talk closes; the wait line says "an order to put it
-      away". (It comes out for a target through 0-XNPCCore's own rule, as before.)
+- [ ] **An order stands:** tell a guard on watch to put the weapon away (Voice Control's order), both with no talk open
+      and in the middle of a talk. Either it stays away after the talk closes and the wait line says "an order to put it
+      away" (an order that stows the hand), or no wg3 line appears (an order that puts bare hands in the slot - not a
+      stow, so wg3 plays no part; if the gun then comes out on watch, that is round wg1's watch draw). Then lift the
+      order with Voice Control's take-it-out order before the next step; a talk after that ends early again. (The weapon
+      comes out for a target through 0-XNPCCore's own rule, as before.)
 - [ ] **No back-and-forth:** the weapon comes out once and stays out, no flicker between the bare hand and the gun.
       Opening a guard's panel again (twice within half a minute, say) is a new talk, not a return: no "put away again"
       line for it. If "his weapon was put away again 3 times right after he took it out" appears anyway, say so
