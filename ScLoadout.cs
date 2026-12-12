@@ -473,8 +473,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round W1 (the review's S2): a Weapons of the Apocalypse roll-list weapon's tier on SC's scale, or -1 for any other
         /// item. ScEncRequests.TierOf reads it before the T tags, which WotA's items inherit from the vanilla weapon they
-        /// extend. Its T0-T2 are vanilla's T0-T2 (its T2 shares vanilla's steel loot group); its T3 sits above vanilla's
-        /// steel and rolls on the T4 rule (D7, gen_arsenal.py WOTA_T3_RULE), so it scores as T4 (WotaT3Tier). Its weapons off
+        /// extend. The score follows the tier rule each weapon rolls on: its T0-T2 roll on the T0-T2 rules; its T3 sits
+        /// above vanilla's steel and rolls on the T4 rule (D7, gen_arsenal.py WOTA_T3_RULE), so it scores as T4 (WotaT3Tier). Its weapons off
         /// the roll list (job tools, one-of-a-kind ones) keep the T tags.
         /// </summary>
         public static int PackTierOf(string token)

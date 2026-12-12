@@ -1818,10 +1818,10 @@ vanilla's.
     `ScInfluenceGear.ScoreOf`) read the T tags first, and WotA's items inherit those of the vanilla weapon they extend:
     45 of the 79 rows read another tier than WotA's (32 lower, 13 higher), so a T3 joiner's Firedevil Hammer (`bwp2hbT`,
     parent T1) could be swapped for a T1 bat for nothing and kept - the way around loot rarity D4 closes.
-    `ScLoadout.PackTierOf` (`WotaTier` of a roll-list row, else -1) now comes first. Its T0-T2 score as vanilla's T0-T2
-    (its T2 shares vanilla's steel loot group); its T3, above vanilla's steel and rolled on the T4 rule (D7), scores as
-    T4 (the delta check: as 3 a steel sledgehammer would still have replaced the Firedevil Hammer for nothing). WotA's
-    rows are melee only, so no gun's tier changes.
+    `ScLoadout.PackTierOf` (`WotaTier` of a roll-list row, else -1) now comes first. The score follows the tier rule
+    each weapon rolls on: WotA's T0-T2 roll on the T0-T2 rules and score 0-2; its T3, above vanilla's steel (rule 3) and
+    rolled on the T4 rule (D7), scores as T4 (the delta check: as 3 a steel sledgehammer would still have replaced the
+    Firedevil Hammer for nothing). WotA's rows are melee only, so no gun's tier changes.
   - **Its axes can be handed over:** `Find` looks in `Catalogue()` before `Extra` (which refuses the `tool` tag), so WotA's 17
     axes on the list, all tagged `tool`, can be handed to a member while the pack is installed, as vanilla's fire axe and
     steel axe already can. Its job tools and Double Trouble are `tool`-tagged and stay refused.
