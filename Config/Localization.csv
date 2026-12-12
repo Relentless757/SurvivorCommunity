@@ -3544,3 +3544,21 @@ scGreetRecruit_12Said,UI,Tooltip,,,,"I said no, I know. Doesn't mean I've stoppe
 scGreetRecruit_13Said,UI,Tooltip,,,,Your people look out for each other. You don't see that much anymore.
 # the FV3 review (N5) - a guest's clear rolled again at a talk's open ({0} her name, {1} the building she asked before)
 scFavorRerolled,UI,Tooltip,,,,{0} can't send you to {1} anymore - they have another favor in mind.
+# round FV5 - Raider trouble: her lines (new, not recorded yet) <!-- AWAITING APPROVAL (round FV5) -->
+scFavourRaiders_text,Dialog,Statement,,,,A raider crew has been bleeding me dry for weeks. They're holed up not far from here. Put them down and I'll sleep a lot easier.
+scRaidersDone_text,Dialog,Statement,,,,Good. Maybe now I can stop looking over my shoulder.
+# round FV5 - Raider trouble: the player's rows <!-- AWAITING APPROVAL (round FV5) -->
+scFavorCome,Dialog,Response,,,,Come with me.
+scFavorAlone,Dialog,Response,,,,I'll handle it myself.
+scRaidersReport,Dialog,Response,,,,Those raiders won't bother anyone again.
+# round FV5 - Raider trouble: tooltips ({0} the building, {1} her name), the favors list ({0} the building), the crew's tells, map marker and ledger ({0} the building; in scBandGoneHeld and scBandLedgerGoneHeld {0} is "raiders" and {1} the building) <!-- AWAITING APPROVAL (round FV5) -->
+scFavorRaidersText,UI,Tooltip,,,,"Favor: destroy the raiders at {0}."
+scRaidersMarked,UI,Tooltip,,,,"The raiders are marked on your map, holed up in {0}. They shoot on sight!"
+scRaidersFavorDone,UI,Tooltip,,,,The raiders at {0} are dead - talk to {1} and they will join your community.
+scRaidersGone,UI,Tooltip,,,,The raiders at {0} are gone - talk to {1} about another favor.
+scUiNcFavRaiders,UI,Menu,,,,Destroy the raiders at {0}
+scBandSeenRaidersHeld,UI,Tooltip,,,,Raiders holed up in {0} - they shoot on sight!
+scBandLedgerRaidersHeld,UI,Tooltip,,,,You found raiders holed up in {0}
+scBandMarkerRaidersHeld,UI,Tooltip,,,,"Raiders, holed up in {0}"
+scBandGoneHeld,UI,Tooltip,,,,The {0} holed up in {1} are all dead.
+scBandLedgerGoneHeld,UI,Tooltip,,,,The {0} holed up in {1} are dead

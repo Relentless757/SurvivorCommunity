@@ -763,6 +763,60 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 - `sc members`' home-visit count line ends `; favor escorts (round FV3) started N, cleared together N, ended with the
   quest gone N`.
 
+## Raider trouble *(round FV5)*
+
+- **`sc favor`**: a raider crew's favor reads `raiders at <building> x, y, z (tier N)[, band N]` (the band once taken
+  on); the count line adds `raiders N` to the rolls and `, no raider building N; raider crews (round FV5): made N,
+  destroyed N, withdrawn N, holed up now N`. `sc members` adds the building, its tier and `band N` to the prospect's
+  line.
+- **`sc favor pick raiders [1-3]`**: `raiders, tier T (buildings A-B, a crew of N): <building> (<prefab>, tier N) at x,
+  y, z, D m from home - the R m ring`, or `raiders: no building of tiers A-B from M to R m (K near: a other tiers, b too
+  near home, c taken, d excluded, e infested, claimed or a band's)` (also `raiders: bands are off (Bands=false)`,
+  `raiders: no home`, `raiders: no POI index`).
+- **`sc favor <id|name> roll raiders`**: as FV3's `roll`; with no building, the fallback to supplies. **`sc favor
+  <id|name> crew`**: `band N (<name>) holed up at <building> x, y, z (center x, y, z): N people, all made|N made so far,
+  N alive, N dead, N in the world[, marked for community C][ (Bands=false: no bodies)]`, or before or after it: `<name>:
+  no crew yet - it is made when her favor is taken on ("Come with me." or "I'll handle it myself."); its building: ...`,
+  `<name>: her crew was destroyed - her favor is done`, `<name>: her crew is gone (<why>) - her next talk rolls another
+  favor`, `<name>'s favor is no raider crew (<kind>) - sc favor <id> roll raiders asks one`. **`crew kill`**: `N marked
+  dead - band N is gone` (`sc band kill`'s line), or `band N destroyed (none of its people were alive or made yet)`;
+  **`crew end`**: `band N ended without being destroyed - <name>'s favor is withdrawn; her next talk rolls another`.
+- **`sc band here|advance <id>`** on a crew: `refused: band N is holed up at <building> for a favor - it travels nowhere
+  (sc favor <id|name> crew [kill|end])`. `sc band list` and `sc band info`: the crew's state `holed up at <building> for
+  a favor`.
+- The config line ends `; raider crews 3/4/5`; a bad `RaiderTroubleSize` part warns `config RaiderTroubleSize: cannot
+  parse '<part>' (tier:size, tier 1 to 3, size 1 to 8)`.
+- The log, in order of a favor:
+  - the roll: `<how>` gains `raiders: a crew of N at <building> (tier N, D m from home, the R m ring)`, or before
+    another kind `raiders: no building of tiers ...; ` (also `raiders: bands are off (Bands=false); `);
+  - taken on: `band N (raiders, N people) holed up at <building> x, y, z for <name>'s favor (community C, round FV5) -
+    known to her community, its people made when a player comes within 100 m`, then `<name>'s raider favor taken on by
+    <player>: band N, N raiders holed up at <building> (tier N) (round FV5)`; with "Come with me." also `<name> comes
+    with <player> to the raiders at <building> (tier N) for her favor (round FV5)` (or FV3's party-full and
+    hired-companion lines); refused: `<name>'s raider favor could not be taken on: bands are off (Bands=false)|her
+    building <building> x, y, z is not in the world (round FV5)`;
+  - with `Verbose`, the crew's spots: `band N (holed up at <building>): N spot(s) of M found, K of them sleeper spawn
+    points`; its people come and go with the bands' own lines;
+  - done: `<name> destroyed the raiders at <building> together with <leader> (D m apart...) - she joins with +4 Bond
+    ...` (or FV3's "not together" lines), `<name>'s favor is done: her raider crew at <building> (band N) is destroyed[,
+    the last killed by <player>] - <player> earns it|nobody of her community earns it[, done together with <leader>]
+    (round FV5)`, then the bands' `band N (...) destroyed ...`; a crew destroyed whose favor may not count (an enclave
+    person's): `<name>'s raider crew (band N) is destroyed, but her favor may not count (round FV5)`; at the join
+    `<name>'s Bond: destroyed the raiders at <building> together with <leader> before she joined +4: 0 -> +4`;
+  - withdrawn: `<name>'s raider crew (band N at <building>) ended without being destroyed (<cause>) - her favor is
+    withdrawn, her next talk rolls another (round FV5)`; her escort's end `... her raider crew is gone - her favor is
+    withdrawn (round FV5)`; at her next talk `<name>'s raider favor is withdrawn (<why>) - she asks another (round FV5)`
+    and FV3's `<name>'s favor rolled again at a talk's open (<why>, was: ...)`, the why `her raider crew ended some
+    other way than destroyed`, `bands are off (Bands=false) - her crew cannot be fought` or `her raider crew's record is
+    gone`; before it is taken on, a building that can no longer hide a crew is rolled again as FV3's clear is, the why
+    (FV3's, or) `bands are off (Bands=false)`, `her building is infested`, `a player claimed her building` or `a band
+    heads for her building`;
+  - a crew whose favor no longer holds it (she joined or left, her favor was rolled again, an older build's save) ends
+    quietly: the bands' end line with `its favor is gone (...) (round FV5)` or `its favor no longer holds it (rolled
+    again or withdrawn) (round FV5)`;
+  - `sc favor <id> crew kill` on a crew nobody went near: `band N (raiders, <name>): destroyed by the console with none
+    of its people alive (0 of N made)`.
+
 ---
 
 ## Not SC, but useful alongside it

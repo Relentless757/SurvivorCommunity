@@ -715,12 +715,14 @@
 			     farther than this from you for this many seconds in a row. -->
 			<property name="EscortLeashMeters" value="150" />
 			<property name="EscortLeashSeconds" value="60" />
+			<!-- AWAITING APPROVAL (round FV5): the comment below (raiders is in the game now) -->
 			<!-- THE FAVORS AFTER THE YES (round FV3). Once a survivor says yes she asks one favor, picked by her tier.
 			     FavorKindWeights: each tier's chance of each kind, as tier:kind=weight,kind=weight split by |. The kinds are clear
-			     (a building around your home), supplies, skill (items of her specialty, below), keepsake, raiders, partner and
-			     debt; the last four are not in the game yet and are skipped, so their weights wait here for the update that adds
-			     them. A kind she cannot ask here is skipped too (no building of her tiers in range: no clear). A tier you leave
-			     out keeps its own weights. -->
+			     (a building around your home), supplies, skill (items of her specialty, below), keepsake, raiders (a
+			     raider crew holed up in a building around your home, below), partner and debt; keepsake, partner and debt
+			     are not in the game yet and are skipped, so their weights wait here for the update that adds them. A kind
+			     she cannot ask here is skipped too (no building of her tiers in range: no clear; no such building, or Bands
+			     off: no raiders). A tier you leave out keeps its own weights. -->
 			<property name="FavorKindWeights" value="1:clear=35,supplies=25,keepsake=20,raiders=10,partner=5,debt=5|2:clear=30,skill=25,keepsake=15,raiders=15,partner=10,debt=5|3:clear=30,skill=25,keepsake=15,raiders=15,partner=10,debt=5" />
 			<!-- FavorPoiTiers: the building tiers each survivor tier sends you to clear (tier:min-max split by |).
 			     PoiFavorMaxRange: the building is the nearest one of those tiers with sleepers around your home, looked for
@@ -728,9 +730,15 @@
 			     enclave's or one already cleared is never picked. -->
 			<property name="FavorPoiTiers" value="1:1-2|2:3-4|3:4-5" />
 			<property name="PoiFavorMaxRange" value="1000" />
-			<!-- EscortBondBonus: her Bond when she joins after you cleared her building together (she came with you, and was
-			     within 60 m of you when it was done). -->
+			<!-- AWAITING APPROVAL (round FV5): the two comments below -->
+			<!-- EscortBondBonus: her Bond when she joins after you cleared her building or destroyed her raider crew together
+			     (she came with you, and was within 60 m of you when it was done). -->
 			<property name="EscortBondBonus" value="4" />
+			<!-- RaiderTroubleSize (round FV5): how many raiders a tier 1, 2 and 3 survivor's crew has (tier:size split by |, 1
+			     to 8). Her crew holes up in a building of her tiers (FavorPoiTiers) around your home, at least BandDespawnRange
+			     from it, and is made when you take the favor on; it stays there, marked on your map, until all of them are dead,
+			     then she joins. Needs Bands=true. -->
+			<property name="RaiderTroubleSize" value="1:3|2:4|3:5" />
 			<!-- SkillFavors: what a tier 2 or 3 survivor asks by her specialty - vanilla item names with a count. A tier 2
 			     survivor asks two of her row's items, a tier 3 three, picked at random among those your game has. A specialty
 			     with no row here (or too few of its items in your game, as with an overhaul that renames them) asks for supplies

@@ -239,7 +239,9 @@ namespace SurvivorCommunity
                     // The FV3 review's N3: the history names the player she cleared it with (ClearedWith), not the one
                     // who says "Join us" (a save from FV3's first build has none: the joining player, as before)
                     if (pr.ClearedTogether && ScConfig.EscortBondBonus != 0)
-                        ScBond.Note(m.Id, ScConfig.EscortBondBonus, ScBond.SigFavor, "cleared " + (pr.PoiName ?? "her building") + " together with "
+                        // round FV5
+                        ScBond.Note(m.Id, ScConfig.EscortBondBonus, ScBond.SigFavor, (pr.Favour == FavourKind.Raiders ? "destroyed the raiders at " : "cleared ")
+                                    + (pr.PoiName ?? "her building") + " together with "
                                     + (!string.IsNullOrEmpty(pr.ClearedWith) ? pr.ClearedWith : player != null ? player.PlayerDisplayName : "you") + " before she joined");
                 }
                 // round MP6 (core fix): every community's favour for them closes with the join (the user's decision 2: whoever finishes

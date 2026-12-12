@@ -175,8 +175,10 @@ whose favor you had already taken on before this update keep the old way: no vis
 In multiplayer, a survivor whose favor you did before you had a community (section 21) still comes to see your home
 first, and always says yes.
 
+<!-- AWAITING APPROVAL (round FV5): this paragraph (any of them may ask about a raider crew) -->
 The favor is rolled when they have seen your home, and depends on who they are: an ordinary survivor (tier 1) asks you
 to secure a building or bring supplies, a skilled one (tier 2 or 3) to secure a building or bring the gear they need.
+Any of them may instead ask you to deal with a raider crew.
 
 - **Secure a building.** They name a building full of zombies **around your home**: the nearest one of the right
   difficulty, tier 1 or 2 for an ordinary survivor, tier 3 or 4 for a tier 2 survivor, tier 4 or 5 for a tier 3
@@ -203,6 +205,17 @@ to secure a building or bring supplies, a skilled one (tier 2 or 3) to secure a 
   with no list asks for supplies instead.
   - The gear is taken the lowest quality first; of equal quality, the backpack before the toolbelt; the item in your
     hand only when nothing else will do. Only plain items count: no mods and no cosmetics.
+- <!-- AWAITING APPROVAL (round FV5): this item and its points --> **Deal with a raider crew.** A crew of raiders is
+  holed up in a building **around your home**: one of the same tiers as a building to secure, at least 180 m from your
+  home. The tooltip names the building.
+  - **"Come with me."** and they come with you and fight beside you, as for a building; **"I'll handle it myself."**
+    and they wait at your home. Either way the crew is there from then on: 3, 4 or 5 raiders by the survivor's tier,
+    marked on your map in red. They shoot on sight, and they stay in their building: they never come to your base.
+  - When the last of them is dead, whoever killed them, talk to the survivor: **"Those raiders won't bother anyone
+    again."** and they join. If they were with you when the last one died, they join with **+4 Bond** (section 4).
+  - Saving and loading keeps the crew; the ones you killed stay dead.
+  - If the crew is gone some other way (an admin's console command, or bands turned off with `Bands`, section 20), the
+    favor is withdrawn: you are told, and the survivor asks you for another favor the next time you talk.
 
 While they wait at your home, guests now and then say something to you (or another player of your community) as you
 pass by.
@@ -455,7 +468,7 @@ Each member has a **Bond** with you, from -15 to +15, that adds to their mood. I
 | They survive a blood moon with you: following you, or at home while you are home, both when it starts and when it ends | +4 |
 | They go down | -2 |
 | You kill an enemy that was on them | +1, for at most 3 such kills a day |
-| You cleared their favor's building together before they joined (section 3) | +4, once |
+| <!-- AWAITING APPROVAL (round FV5): this row --> You cleared their favor's building, or destroyed their favor's raider crew, together before they joined (section 3) | +4, once |
 
 - Bond fades **1 a day** toward 0.
 - It shows on the talk card under their mood ("Bond +4") and in the community window beside their mood word.
@@ -3238,10 +3251,11 @@ These are the ones you are most likely to change. The file has many more.
 | `VisitRefusedDays` | 2 | Game days a survivor who said no stays at your home before leaving for good |
 | `MaxGuests` | 3 | Most survivors visiting or waiting at your home at once (0: no cap) |
 | `EscortLeashMeters` / `EscortLeashSeconds` | 150 / 60 | A survivor coming with you stops and waits where they stand when farther than this from you for this many seconds |
-| `FavorKindWeights` | clear 35, supplies 25 / clear 30, skill 25 | How likely each kind of favor is, for tiers 1, 2 and 3 (section 3). Written `1:clear=35,supplies=25,...` with the tiers split by a vertical bar; the other kinds listed there are for later updates |
+| `FavorKindWeights` | clear 35, supplies 25, raiders 10 / clear 30, skill 25, raiders 15 | <!-- AWAITING APPROVAL (round FV5): this row, and the EscortBondBonus and RaiderTroubleSize rows --> How likely each kind of favor is, for tiers 1, 2 and 3 (section 3). Written `1:clear=35,supplies=25,...` with the tiers split by a vertical bar; the other kinds listed there are for later updates |
 | `FavorPoiTiers` | 1-2 / 3-4 / 4-5 | The building tiers a tier 1, 2 and 3 survivor sends you to clear |
 | `PoiFavorMaxRange` | 1000 | How far from your home a favor's building may be, in meters (the search starts at `PoiFavourRange`, 300, then twice that) |
-| `EscortBondBonus` | 4 | Bond a survivor joins with after you cleared their building together |
+| `EscortBondBonus` | 4 | Bond a survivor joins with after you cleared their building, or destroyed their raider crew, together |
+| `RaiderTroubleSize` | 3 / 4 / 5 | How many raiders a tier 1, 2 and 3 survivor's raider crew has (written `1:3`, `2:4` and `3:5` with the tiers split by a vertical bar; 1 to 8 each) |
 | `SkillFavors` | (a list per specialty) | The items a skilled survivor may ask for, by specialty: vanilla item names with a count. A specialty left out asks for supplies |
 | `PostRadius` | 8 | Residents' posts are within this many blocks of the land claim block |
 | `ResidentRoamZone` | true | Residents walk about the whole base by day (false: they stay near their post) |

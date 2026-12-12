@@ -74,6 +74,7 @@ namespace SurvivorCommunity
             EscortBondBonus = 4;
             SkillFavors.Clear();
             foreach (string[] row in SkillFavorsDefault) ParseSkillRow(row[0], row[1]);
+            ResetRaiders();                     // round FV5 (ScFavorRaiders.cs)
             ScFavorRoll.Reset();                // this session's counters
         }
 
@@ -84,6 +85,7 @@ namespace SurvivorCommunity
             string v;
             if (p.Values.TryGetValue("FavorKindWeights", out v) && !string.IsNullOrEmpty(v)) ParseKindWeights(v, true);
             if (p.Values.TryGetValue("FavorPoiTiers", out v) && !string.IsNullOrEmpty(v)) ParsePoiTiers(v);
+            ParseRaiders(p);                    // round FV5 (ScFavorRaiders.cs): RaiderTroubleSize
             DynamicProperties skills;
             if (p.Classes != null && p.Classes.TryGetValue("SkillFavors", out skills) && skills != null)
             {
@@ -204,6 +206,7 @@ namespace SurvivorCommunity
             }
             sb.Append("; search ").Append(ScFavorRoll.Rings()).Append(" m; together Bond ").Append(EscortBondBonus >= 0 ? "+" : "").Append(EscortBondBonus);
             sb.Append("; skill rows ").Append(SkillFavors.Count);
+            sb.Append("; ").Append(RaidersLine());      // round FV5
             return sb.ToString();
         }
     }

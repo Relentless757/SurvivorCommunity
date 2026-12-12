@@ -61,7 +61,9 @@ namespace SurvivorCommunity
     ///                FV3: favour=skill, favorRound=3, poiTier=N, skill=name:count,..., clearedTogether=1,
     ///                clearedWith=&lt;player&gt; (the favors after the yes, ScFavorRoll; clearedWith since the FV3
     ///                review's N3)
-    ///   [contact]    id=3 class=.. label=.. poi=x,y,z poiname=.. spawn=x,y,z day=12 expire=19 loadout=ranged,melee
+    ///                FV5: favour=raiders (with poi=, poiname=, poisize=, poiTier= of the crew's building), raidBand=N
+    ///                (her crew's band once taken on; ScFavorRaiders). An older build reads favour=raiders as none.
+    ///   [contact]   id=3 class=.. label=.. poi=x,y,z poiname=.. spawn=x,y,z day=12 expire=19 loadout=ranged,melee
     ///   [outpost]    id=2 flag=x,y,z poi=x,y,z size=w,h,d prefab=.. name=.. row=grocery weight=food:1.2 tier=4 day=20
     ///                carry=f,f,f,f,f pending=n,n,n,n,n state=Active lost=-1 last=f,f,f,f,f
     ///   [enclave]    id=4 name=.. poi=x,y,z size=w,h,d prefab=.. poiname=.. biome=pine_forest row=farm tier=2 hostile=0
@@ -112,6 +114,8 @@ namespace SurvivorCommunity
     ///   [band]       id=3 kind=drifters|raiders name=.. size=4 made=1 from=x,y,z fromname=.. to=x,y,z toname=.. toenc=N
     ///                toat=x,y,z at=x,y,z depart=worldtime via=x,y,z (only while ahead) day=N (request clock) known=1 knownday=N
     ///                seed=N trust=-1|0|1 trouble=0|1|3 arrived=1 (the walk is derived from at, depart, via and toat: ScBands)
+    ///                FV5 adds hold=1 favor=cid:pid (a raider crew holed up for a favor, ScFavorRaiders; keys an older
+    ///                build ignores - from=to and at=toat, it finds the crew at its end and ends it)
     ///   [bandperson] pid=7 band=3 role=leader|member state=alive|dead died=-1 health=0.9, then the person as a [member] writes
     ///                them (WriteMemberFields, id and born 0). A person whose band is missing is dropped (a degraded load).
     ///                [community] gains bandid= and bandpersonid= (keys an older build ignores). A drifter who took up "Come to
@@ -1312,6 +1316,15 @@ namespace SurvivorCommunity
                 case "trouble": b.Trouble = Clamp(I(val), 0, 3); break;
                 case "arrived": b.Arrived = val == "1"; break;
                 case "rel": ScRelations.ParseBandRow(b, val); break;
+                // round FV5 (ScFavorRaiders): a crew holed up for a favor, and the favor's community and prospect
+                // (cid:pid)
+                case "hold": b.Holed = val == "1"; break;
+                case "favor":
+                {
+                    string[] cp = val.Split(':');
+                    if (cp.Length == 2) { b.FavorCid = I(cp[0]); b.FavorPid = I(cp[1]); }
+                    break;
+                }
                 case "relbase": ScRelations.ParseBandBase(b, val); break;        // round en1 (review): EN1-M1
             }
         }
@@ -2156,8 +2169,9 @@ namespace SurvivorCommunity
                 case "id": p.Id = I(val); break;
                 case "class": p.Class = val; break;
                 case "name": p.Name = val; break;
-                // round FV3: "skill" (D32) - an older build reads it as none
-                case "favour": p.Favour = val == "poi" ? FavourKind.Poi : (val == "supplies" ? FavourKind.Supplies : (val == "skill" ? FavourKind.Skill : FavourKind.None)); break;
+                // round FV3: "skill" (D32) - an older build reads it as none. Round FV5: "raiders" (D35) too
+                case "favour": p.Favour = val == "poi" ? FavourKind.Poi : (val == "supplies" ? FavourKind.Supplies : (val == "skill" ? FavourKind.Skill
+                                         : (val == "raiders" ? FavourKind.Raiders : FavourKind.None))); break;
                 case "poi": { Vector3i v; if (TryVec(val, out v)) p.PoiPos = v; break; }
                 case "npcpos": { Vector3i v; if (TryVec(val, out v)) p.NpcPos = v; break; }
                 case "poiname": p.PoiName = val; break;
@@ -2194,6 +2208,8 @@ namespace SurvivorCommunity
                 case "clearedtogether": p.ClearedTogether = val == "1"; break;
                 case "clearedwith": p.ClearedWith = val ?? ""; break;          // the FV3 review's N3
                 case "clearedbeforetaken": p.ClearedBeforeTaken = val == "1"; break;      // the FV3 delta review's NIT3
+                // round FV5: her crew's band id
+                case "raidband": p.RaidBand = Math.Max(0, I(val)); break;
             }
         }
 
@@ -2968,6 +2984,10 @@ namespace SurvivorCommunity
             // a fight that is on (2) never outlives a load: its zombies are not saved
             if (bd.Trouble != 0) sb.AppendLine("trouble=" + (bd.Trouble == 2 ? 3 : bd.Trouble).ToString(CultureInfo.InvariantCulture));
             if (bd.Arrived) sb.AppendLine("arrived=1");
+            // round FV5 (ScFavorRaiders): keys an older build ignores - it reads the crew as a band already at its end
+            // (gone)
+            if (bd.Holed) sb.AppendLine("hold=1");
+            if (bd.FavorPid > 0) sb.AppendLine("favor=" + bd.FavorCid.ToString(CultureInfo.InvariantCulture) + ":" + bd.FavorPid.ToString(CultureInfo.InvariantCulture));
             if (!forClients) ScRelations.WriteBandRows(sb, bd);               // round MP6 (part relations): rel= for communities 1+
             if (!forClients) ScRelations.WriteBandBases(sb, bd);              // round en1 (review): EN1-M1 - relbase= (only while set)
         }
@@ -2993,8 +3013,9 @@ namespace SurvivorCommunity
             sb.AppendLine("id=" + p.Id);
             sb.AppendLine("class=" + Clean(p.Class));
             sb.AppendLine("name=" + Clean(p.Name));
-            sb.AppendLine("favour=" + (p.Favour == FavourKind.Poi ? "poi" : (p.Favour == FavourKind.Supplies ? "supplies" : (p.Favour == FavourKind.Skill ? "skill" : "none"))));
-            if (p.Favour == FavourKind.Poi)
+            sb.AppendLine("favour=" + (p.Favour == FavourKind.Poi ? "poi" : (p.Favour == FavourKind.Supplies ? "supplies" : (p.Favour == FavourKind.Skill ? "skill"
+                          : (p.Favour == FavourKind.Raiders ? "raiders" : "none")))));
+            if (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Raiders)     // round FV5: the crew's building too
             {
                 sb.AppendLine("poi=" + Vec(p.PoiPos));
                 sb.AppendLine("poiname=" + Clean(p.PoiName));
@@ -3020,11 +3041,13 @@ namespace SurvivorCommunity
             if (p.MetPos != Vector3i.zero) sb.AppendLine("metpos=" + Vec(p.MetPos));
             // round FV3: the favors after the yes (ScFavorRoll)
             if (p.FavorRound > 0) sb.AppendLine("favorRound=" + p.FavorRound.ToString(CultureInfo.InvariantCulture));
-            if (p.PoiTier > 0 && p.Favour == FavourKind.Poi) sb.AppendLine("poiTier=" + p.PoiTier.ToString(CultureInfo.InvariantCulture));
+            if (p.PoiTier > 0 && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Raiders)) sb.AppendLine("poiTier=" + p.PoiTier.ToString(CultureInfo.InvariantCulture));
             if (p.Favour == FavourKind.Skill && !string.IsNullOrEmpty(p.SkillItems)) sb.AppendLine("skill=" + Clean(p.SkillItems));
             if (p.ClearedTogether) sb.AppendLine("clearedTogether=1");
             if (p.ClearedTogether && !string.IsNullOrEmpty(p.ClearedWith)) sb.AppendLine("clearedWith=" + Clean(p.ClearedWith));   // the FV3 review's N3
             if (p.ClearedBeforeTaken) sb.AppendLine("clearedBeforeTaken=1");      // the FV3 delta review's NIT3
+            // round FV5
+            if (p.RaidBand > 0) sb.AppendLine("raidBand=" + p.RaidBand.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>World shutdown: save, then latch and forget so the next world starts clean.</summary>

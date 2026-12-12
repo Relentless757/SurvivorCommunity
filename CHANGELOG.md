@@ -1,5 +1,15 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round FV5): this entry -->
+- **A new favor: raider trouble.** After their yes, a survivor may ask you to deal with a raider crew holed up in a
+  building around your home (3, 4 or 5 raiders by the survivor's tier, at least 180 m from your home). "Come with me."
+  and they come along to fight beside you; "I'll handle it myself." and they wait at your home. Either way the crew is
+  marked on your map in red from then on. The raiders shoot on sight and stay in their building; saving and loading
+  keeps them, and the ones you killed stay dead. Once the last of them is dead, "Those raiders won't bother anyone
+  again." and the survivor joins, with +4 Bond if they were at your side. If the crew is gone some other way (an
+  admin's console command, or bands turned off), you are told and the survivor asks for another favor. New setting:
+  `RaiderTroubleSize` (3 / 4 / 5). Multiplayer: the server and every client need this version (the protocol is now
+  30).
 - **Fixed: a guard on watch takes their weapon out right after a talk.** Talking to a member, or opening their member
   panel, puts their weapon away until 20 s after it closes. A guard on watch now takes theirs back out as soon as the
   talk or panel is closed, instead of standing bare-handed through the wait. An order to put the weapon away still

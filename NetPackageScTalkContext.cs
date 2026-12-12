@@ -67,7 +67,8 @@ namespace SurvivorCommunity
     ///     byte   poiTier    the building's difficulty tier, 0 unknown
     ///     string skill      a skill ask's items, "name:count,name:count" ("" for any other favor)
     ///     (favour above may be 4, FavourKind.Skill; an older client reads it as no favor it knows - the protocol bump keeps
-    ///     one out anyway)
+    ///     one out anyway). Round FV5: or 7, FavourKind.Raiders - the crew's building in the poi fields and poiTier, no
+    ///     new field, so still version 5 (protocol 30 keeps a 29 client out)
     /// Everything is captured in Setup*; write() only copies (it runs once per recipient on a network thread).
     /// </summary>
     public class NetPackageScTalkContext : NetPackage

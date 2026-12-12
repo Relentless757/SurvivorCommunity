@@ -198,6 +198,138 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round FV5 (2026-12-12): Raider trouble - a raider crew holed up near your home
+
+Built on branch `fv5`, on 29538fca (rounds FV1-FV3, vo14, vo15 and wg1-wg3, deployed): DLL
+`a2a668e456655472d425f778acec7e32` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
+install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). **Not deployed.** Built at the
+same time as round FV4 (the keepsake and the enclave debt, another branch), so this branch is rebased onto FV4 before it
+ships. No new Harmony target (316), no new reflection. **Protocol 30**: the server and every client need this build (a
+raider crew's favor in the talk facts' favor byte, the op `favor.raiders`, the mirror's `favour=raiders` and
+`raidBand=`, the band keys `hold=` and `favor=`). **Save change:** a prospect's `favour=raiders` and `raidBand=N`; a
+band's `hold=1` and `favor=cid:pid`. An older SC build reads the favor as none (and rolls her another, FV3's N6) and the
+crew as a band that has arrived (gone at its next tick). Config: `blocks.xml` (`RaiderTroubleSize`, two comments),
+`dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. **All of this round's words await approval**
+(every passage is marked `AWAITING APPROVAL (round FV5)`). Her two lines, `scVisitFavourRaiders` and `scRaidersDone`,
+are not recorded yet: they show as captions (the voice check lists them as "not recorded yet"). Nothing in this round is
+tested in game.
+
+What changed (the favors design study, section 3 F; decisions D25, D26, D29, D35):
+- **The roll:** `raiders` is now one of the kinds a survivor may ask (`FavorKindWeights`: 10 for a T1, 15 for a T2 or
+  T3). Her crew's building is the nearest one around your home of her tiers (`FavorPoiTiers`), at least 180 m from the
+  home (`BandDespawnRange`, so nobody at home ever brings its bodies), not another task's, an outpost's, an enclave's,
+  infested, claimed by a player or a band's end; sleepers and "already cleared" do not matter. No such building, or
+  `Bands` off: another kind.
+- **The ask:** after her yes, "Go on." -> "A raider crew has been bleeding me dry for weeks. They're holed up not far
+  from here. Put them down and I'll sleep a lot easier." (the tooltip: `Favor: destroy the raiders at <building>.`) ->
+  **"Come with me."** (she comes along: FV3's escort) or **"I'll handle it myself."** (she waits at home). Either one
+  makes the crew now: 3, 4 or 5 raiders by her tier (`RaiderTroubleSize`), holed up in the building, on your community's
+  maps at once (the red band marker `Raiders, holed up in <building>`), and you are told `The raiders are marked on your
+  map, holed up in <building>. They shoot on sight!`.
+- **The crew** is a raider band that never travels: its people are made, and come back after a reload, only when a
+  player comes within 100 m (`BandSpawnRange`), at spots inside the building, and hold them; they shoot on sight and
+  taunt in the raider voices. A save and reload, or a restart, keeps the crew; the dead stay dead.
+- **Done:** the last of them dies, whoever killed them. Her community is told `The raiders at <building> are dead - talk
+  to <name> and they will join your community.`; her root row **"Those raiders won't bother anyone again."** -> "Good.
+  Maybe now I can stop looking over my shoulder." -> she joins. With her at your side (within 60 m of the player she
+  came with) when the last one died: +4 Bond, as FV3's clear done together.
+- **Withdrawn:** a crew ended any other way (the console, `Bands` turned off) withdraws the favor: her community is told
+  `The raiders at <building> are gone - talk to <name> about another favor.`, her escort ends quietly, and her next talk
+  rolls her another favor.
+
+**Setup** (FV3's setup applies): `sc spawn T1` / `T2` / `T3`, the visit ("Come with me. I'll show you.", 20 s inside the
+claim), `sc morale 85` for a yes. Before the yes, **`sc favor <id> roll raiders`** gives her a raider favor (a crew's
+favor can also come by chance). **`sc favor pick raiders [1-3]`** shows the building each tier's crew would hold,
+nothing changed. **`sc favor <id> crew`** shows her crew (`band N (...) holed up at <building> ... N people, ... alive,
+... dead, ... in the world, marked for community C`); **`crew kill`** kills every living one of them (the favor is
+done); **`crew end`** ends the crew without destroying it (the favor is withdrawn). `sc members` adds the building, its
+tier and `band N` once taken on; `sc band list` shows the crew as `holed up at <building> for a favor`; `sc favor`'s
+last line counts `raider crews (round FV5): made N, destroyed N, withdrawn N, holed up now N`.
+
+Single player:
+- [ ] **Start-up:** "patch verification: all 316 targets patched"; the config line ends `; raider crews 3/4/5`.
+- [ ] **The pick:** `sc favor pick raiders`: one building per tier, of tiers 1-2, 3-4 and 4-5, each at least 180 m from
+      home (`D m from home - the R m ring`), or `raiders: no building of tiers A-B from 180 to 1000 m (...)` with the
+      counts. With `Bands` false: `raiders: bands are off (Bands=false)`.
+- [ ] **"I'll handle it myself.":** a T1 with `sc favor <id> roll raiders` (the log `... - raiders: a crew of 3 at
+      <building> (tier N, D m from home, the R m ring)`), then the yes: "Go on." shows the tooltip and her line (a
+      caption, not recorded yet) with "Come with me." and "I'll handle it myself."; pick "I'll handle it myself.": "Suit
+      yourself. I'll be right here when you're done.", the tell and the map marker; the log `band N (raiders, 3 people)
+      holed up at <building> ... for <name>'s favor ...` and `<name>'s raider favor taken on by <you>: band N, 3 raiders
+      holed up at <building> (tier N) (round FV5)`. She stays at home. Her next talk offers no "Come with me." / "I'll
+      handle it myself." again (taken on).
+- [ ] **The crew holed up:** go there. Within about 100 m (out of their sight if you can) they come in at spots inside
+      the building, one by one; `sc favor <id> crew` shows them `in the world`. They stay inside (no walk away, no
+      camp), shoot at you on sight and taunt. Fight them (they leave their spots to fight; the survivors go back
+      afterward).
+- [ ] **Save and reload, the dead stay dead:** kill one or two, then save and quit, and load: `sc favor <id> crew` shows
+      the same `alive` and `dead` counts; back at the building only the living come back. Quit to the menu and load
+      again: the same. The marker is back on the map after the load.
+- [ ] **Done, she joins:** kill the rest: the tell `The raiders at <building> are dead - talk to <name> and they will
+      join your community.`; the log `<name>'s favor is done: her raider crew at <building> (band N) is destroyed, the
+      last killed by <you> - <you> earns it (round FV5)`; the marker is gone; `sc band list` no longer lists it. Talk to
+      her at home: "Those raiders won't bother anyone again." -> "Good. Maybe now I can stop looking over my shoulder."
+      -> she joins (Influence for the favor, as before). No Bond line (she was not with you).
+- [ ] **"Come with me.", together:** a T2 (`roll raiders`, yes, "Come with me."): "Good. Lead the way - I'll watch your
+      back."; she follows you (on foot or in your vehicle; the log `<name> comes with <you> to the raiders at <building>
+      (tier N) for her favor (round FV5)`); a crew of 4. Kill them with her within 60 m of you: the log `<name>
+      destroyed the raiders at <building> together with <you> (D m apart) ...`; her root row "Those raiders won't bother
+      anyone again." where you stand -> she joins with +4 Bond (`sc bond <name>`: `destroyed the raiders at <building>
+      together with <you> before she joined +4`). A T3: a crew of 5.
+- [ ] **"Wait here." and "Change of plans":** while she comes along, "Wait here. I'll handle it myself." -> she waits;
+      at the root "Change of plans - come with me." picks her up again (only while her crew stands).
+- [ ] **Party full:** with 0-XNPCCore's party full, "Come with me." -> "Looks like you've got plenty of people with you
+      already. I'll wait here." - the crew is still made and marked (she waits at home).
+- [ ] **Withdrawn by the console:** a crew taken on (with her along): `sc favor <id> crew end` (or `sc band clear N`):
+      the tell `The raiders at <building> are gone - talk to <name> about another favor.`; the log `<name>'s raider crew
+      (band N at <building>) ended without being destroyed (...) - her favor is withdrawn, her next talk rolls another
+      (round FV5)`; the marker goes; she stops coming along with no further message (the log `... her raider crew is
+      gone
+      - her favor is withdrawn (round FV5)`). Talk to her: the log `<name>'s raider favor is withdrawn (her raider crew
+        ended some other way than destroyed) - she asks another (round FV5)` and `<name>'s favor rolled again at a
+        talk's open (...)`, no second tell; her talk offers the new favor's rows.
+- [ ] **Withdrawn, Bands off:** a crew taken on, then set `Bands` to false and restart: no bodies; at her next talk the
+      talker is told `<name> can't send you to <building> anymore - they have another favor in mind.` and she has
+      another favor; the crew's record is gone (`sc band list`). Set `Bands` back to true.
+- [ ] **`sc favor <id> crew kill`:** on a crew nobody went near yet: `band N destroyed (none of its people were alive or
+      made yet)` and the done tell; she joins as above. `sc band here N` / `sc band advance N` on a crew: `refused: band
+      N is holed up at <building> for a favor - it travels nowhere (...)`.
+- [ ] **No side effects at home:** with a crew taken on, `sc attack now`: the attack is as before (no crew raider comes,
+      none counts toward it); the crew's people are not made while you are home (`sc favor <id> crew`: `0 in the
+      world`). On a horde night at the crew's building: none of them comes in while the blood moon is on (those already
+      there stay). Road bands still come (`sc band roll`; `BandMax` does not count the crew).
+- [ ] **Another building:** a crew's building is never picked for an outpost, a run, a scout or another favor while the
+      crew stands (`sc favor pick` and `sc favor pick raiders` skip it as `taken`).
+- [ ] **Older favors unchanged:** a guest with an FV3 clear, supplies or skill ask from before this update: the same
+      rows and flow as in round FV3; only new rolls may ask for raiders. Legacy and held (D38) favors: untouched.
+
+Listen host and a client (the same community):
+- [ ] **Client, the rows:** the client does the yes for a T1 (`sc favor <id> roll raiders` on the host first): the same
+      tooltip, line and two rows; "I'll handle it myself." from the client: the crew is made on the host, the client
+      sees the tell and the marker on the client's own map; the host (same community) has the marker too.
+- [ ] **Client, the fight:** the client goes there alone: the crew's people come in near the client (the host far away)
+      and fight the client; the client sees and hits them. The client kills the last one: both players get the done
+      tell; the host's log names the client (`the last killed by <client> - <client> earns it`); the client talks to
+      her: "Those raiders won't bother anyone again." -> she joins.
+- [ ] **Client, "Come with me." together:** the client takes a T2's crew with "Come with me.": she follows the client;
+      kill them with her beside the client: the host's log `... together with <client> ...`; +4 Bond named for the
+      client.
+- [ ] **Client, withdrawn:** `sc favor <id> crew end` on the host while she follows the client: the client is told the
+      `... are gone - talk to <name> about another favor.` line; she stops following; the client's next talk with her
+      offers the new favor's rows.
+- [ ] **Another community** (communities PerPlayer or PerParty, two communities): a crew made for one community shows on
+      that community's maps only; the other community's player who comes near is told `Raiders holed up in <building> -
+      they shoot on sight!` (their ledger: `You found raiders holed up in <building>`), can fight them, and killing the
+      last one still completes the favor for her community (the other player earns nothing for it).
+
+Dedicated server:
+- [ ] **A client of the dedicated server:** a T1 crew with "I'll handle it myself." and a T2 crew with "Come with me."
+      (by vehicle), each fought and joined; the server's log has the FV5 lines; `sc favor pick raiders` and `sc favor
+      <id> crew` typed by the client (an admin) answer from the server.
+- [ ] **Server restart mid-favor:** kill one of a crew, stop the server, start it: the crew is still there with the dead
+      one still dead, the marker is back for the client, and the favor goes on (she is at home, or waits where she stood
+      if she was along; "Change of plans - come with me." picks her up).
+
 ## Round wg3 (2026-12-12): a guard on watch takes the weapon out right after a talk
 
 From the user's test of round wg2 (2026-12-12): Mike, put on watch with a shotgun, took a while to take it out. The log

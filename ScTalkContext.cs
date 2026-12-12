@@ -347,7 +347,8 @@ namespace SurvivorCommunity
                 // round FV3: also a favor rolled again since the copy's push (ScFavorRoll.Refresh at this talk's open: another task took
                 // her building) - the facts lead the copy's until its push
                 if (f.Favour != (int)FavourKind.None && (v.Favour == FavourKind.None || (int)v.Favour != f.Favour || v.FavorRound != f.FavorRound
-                                                         || (f.Favour == (int)FavourKind.Poi && v.PoiPos != f.PoiPos)
+                                                         // round FV5: a crew's building too
+                                                         || ((f.Favour == (int)FavourKind.Poi || f.Favour == (int)FavourKind.Raiders) && v.PoiPos != f.PoiPos)
                                                          || (f.Favour == (int)FavourKind.Skill && v.SkillItems != (f.SkillItems ?? ""))))
                 {
                     // the favor rolled when she had seen the home: the facts' before the copy's push

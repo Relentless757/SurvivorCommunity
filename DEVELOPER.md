@@ -10639,6 +10639,89 @@ and whether Voice Control re-stows after an early draw (its `ChatHolsterRules.Ma
 suggest it lets go; the back count covers it). An early draw also skips whatever Voice Control's grace end would choose
 after ammo was handed over (`HoldDrawAfterChat`'s ammo flag).
 
+## Raider trouble: a raider crew holed up for a favor (round FV5)
+
+Round FV5 (2026-12-12; the favors design study, section 3 F, decisions D25, D26, D29 and D35). No new Harmony target
+(316), no new reflection. **Protocol 30** (ScNet's history line): `FavourKind.Raiders` (7) rides the talk facts' favor
+byte (`NetPackageScTalkContext` stays version 5: the crew's building rides the facts' `PoiPos`, size, name and tier, as
+a clear's does), the op `favor.raiders` (npc id, escort 0/1), the mirror's `favour=raiders` and `raidBand=`, and the
+band keys `hold=` and `favor=`. A protocol-29 client would read the favor as none (no rows for it); a 29 server knows no
+`favor.raiders`. **Save change:** prospect `favour=raiders` (with FV3's `poi=`, `poiname=`, `poisize=`, `poiTier=` for
+the crew's building) and `raidBand=N`; band `hold=1` and `favor=cid:pid`, written only when set. An older build reads
+`favour=raiders` as none and rolls her another favor (FV3's N6), and reads the crew as a band with `At == ToAt`: it
+arrives at its next tick and ends. `FavourKind` 5 and 6 are left for FV4 (the keepsake and the debt), which was built at
+the same time on another branch.
+
+New files: `ScFavorRaiders.cs` (the pick, `favor.raiders`, the favor's side of the crew, `sc favor ... crew`,
+`RaiderTroubleSize`, the dialog classes `ScFavorTaken` and `ScStartRaiders`), `ScBandsHeld.cs` (the bands' side: `Band`
+and `ScBands` are partial now). Changed: `ScModels.cs` (`FavourKind.Raiders`, `Prospect.RaidBand`), `ScRegistry.cs`
+(parse and write), `ScBands.cs` (the hooks below), `ScFavorRoll.cs` (the roll, `Refresh`, `Stale`, `Wipe`, `sc favor`),
+`ScVisit.cs` (`FavorEscortable`, `StartFavor`, `OnFavorDone`, `TickEscort`), `DialogOps.cs` (`Describe`, `ScFavour
+raiders`), `ScGates.cs` / `ScRuns.cs` (the crew's building is taken), `ScCommunity.cs` (`Admit`'s Bond note),
+`ScTalkContext.cs` (`View` takes a new building), `XUiC_ScCommunityPlayers.cs` (the favor column), `ScActions.cs`
+(`PersonalOps`), `ScConfigFavor.cs` (the hooks), `ConsoleCmdSc.cs` (help, `sc members`), `ScNet.cs`,
+`Config/dialogs.xml` (its own round FV5 block), `Config/Localization.csv` (its own round FV5 block),
+`Config/blocks.xml`.
+
+- **The kept rule.** The crew is made when the favor is taken on ("Come with me." / "I'll handle it myself." ->
+  `favor.raiders` -> `ScFavorRaiders.TakeOn`), never at the roll: the roll picks only its building. So the crew's
+  destruction is always an event after the favor was taken, and nothing at roll time or on a ticker can complete it.
+- **The pick** (`ScFavorRaiders.PickBuilding`, from `ScFavorRoll.Roll`): FV3's clear pick (her tier's `FavorPoiTiers`,
+  the rings of `RingsOf`, nearest first, not in `ScGates.AddTakenPois`, not `ScSecurity.FavorExcluded`) with three
+  differences: no sleeper rule and no "known cleared" rule (the crew is the target; a cleared building is a fine hideout
+  and no quest completes on it), at least `MinFromHome` (the larger of `BandSpawnRange` and `BandDespawnRange`, 180 m by
+  default) from the home point (a player at home never brings the crew's bodies, and the bodies never see the base), and
+  `Refused`: `Bands` off, infested (`ScInfestations.IsInfestedPoiKey`), a player's claim in it
+  (`PrefabInstance.CheckForAnyPlayerHome`), or a band's end (`ScBands.BandAt`). `Refused` is also what
+  `ScFavorRoll.Stale` asks of a raiders favor not taken on (after FV3's taken / excluded tests), so a building that can
+  no longer hide a crew is rolled again at a talk's open as a clear's is. A forced `roll raiders` with no building falls
+  back to supplies (as a forced clear does).
+- **The crew** (`ScBands.NewHeld`): a raider band (`Kind` raiders) with `From = To` the building, `At = ToAt = Via` its
+  center, `Size` from `RaiderTroubleSize` by her tier, `Seed` from the community, the prospect and the building, and
+  `Holed`, `FavorCid`, `FavorPid`. Known at once in her community's scope (`ScRegistry.Use(cid)`), its marker on the
+  host's map when the host is of her community (`AddMarker` is scoped) and on remote players' through `CollectMarkers`.
+  `BandPerson` records, the dead staying dead, health, the respawn after a reload and the spawn and despawn ranges are
+  the bands' own, unchanged.
+- **The hooks in `ScBands.cs`** (each a line or two, each marked `round FV5`): `VirtualPos` -> `HeldPos` (the center,
+  never arrived); `GoOnline` and `Replan` return at once (no walk to plan); `Daily` skips a crew in the trip clock's end
+  and `BandMax` counts the road bands only (`HeldCount`); `TickBand` ends a crew no favor holds (`Orphaned`) and waits
+  for the whole building's chunks (`HeldSettled`: `ScEnclavePeople.BoxSettled`); `SpawnNext` places people with `Place`
+  (`HeldSpot`: E2's `ScEnclavePeople.SpotsIn` over the footprint, roofed first, then rank, ties by the band's seed so a
+  reload puts them back; cached per band, retried every 10 s while none is found; a crew with no spot falls back to the
+  road file); `Steer` -> `SteerHeld` (the Guard order at each spot every `ResteerSeconds` unless one of them fights);
+  `MarkKnown`, `Destroyed`, `AddMarkerScoped` and `CollectMarkers` use the held words (`SeenKey`, `LedgerKey`,
+  `MarkerKey`, `GoneKey`, `LedgerGoneKey`); `Destroyed` skips the near tell for the favor's own community (it gets the
+  favor's tell) and calls `ScFavorRaiders.OnDestroyed` before `End`; `End` calls `ScFavorRaiders.OnBandEnded` first;
+  `StateText` says `holed up at ...`; `sc band here` / `advance` refuse a crew (`HeldRefused`).
+- **The base rules kept:** no body comes while `FightNear` (a base attack near the player, an outpost fight, an enclave
+  siege, a blood moon), none pops in within `BandNoPopRange` in a player's view, a crew never travels (so never toward a
+  home), and its building is at least `MinFromHome` from the home.
+- **Done** (`OnDestroyed`): the last one dies by anyone's hand (a player, her, zombies, another community, `sc favor ...
+  crew kill`), `ScBands.Destroyed` -> `ScFavours.MarkDone(npc, p, payee, true)`: `payee` is the killer when they are of
+  her community, else her escort leader or hirer of her community, else nobody (logged by `ScInfluenceEarn.FavorDone`).
+  `MarkDone` -> `ScVisit.OnFavorDone` judges "together" with FV3's rule (her body alive within `TogetherMeters` of her
+  leader), so FV3's `EscortBondBonus` applies at the join; `Admit`'s Bond note says "destroyed the raiders at". The tell
+  `scRaidersFavorDone` goes to her community; the root row `scRaidersReport` (`ScFavour raiders`, `ScFavourDone`) ->
+  `scRaidersDone` -> `ScJoin`, FV3's join. Chosen: anyone's kill counts, as the favor is "the crew is gone" and the crew
+  exists only since she was taken on.
+- **Withdrawn:** `End` for any other cause (`sc band clear`, `sc favor ... crew end`, an orphan) -> `OnBandEnded`:
+  `RaidBand` 0, `withdrawn`, the tell `scRaidersGone` to her community. `ScVisit.TickEscort` ends her escort quietly
+  (`CrewStands` false; the tell was given). At her next talk `ScFavorRoll.Refresh` sees `LostWhy` (no crew, `Bands` off,
+  the record gone), calls `Withdraw` (not taken on any more; a crew still on record ends quietly) and rolls another; it
+  tells `scFavorRerolled` only when nothing was told yet (`WithdrawTold`: `Bands` off). With `Bands` off the records
+  stay but nothing ticks, so the talk is where it is noticed.
+- **No journal quest** for a raiders favor (design point): the crew's marker is the target and its destruction the
+  completion; so the rows hide on `ScFavorTaken not` instead of FV3's `ScFavourQuestOpen`, and the escort ends on
+  `CrewStands` instead of `QuestHeld`.
+- **Multiplayer.** `favor.raiders` is a host-side request (`ScActionAccess.Community`, in `PersonalOps` as
+  `favour.start`'s twin) with FV3's checks: own prospect, the kind, not done, after her yes, `FavourInReach`. A client's
+  action notes the favor taken on in its view (`ScTalkContext.Note`) once the server says so. The crew's bodies are made
+  near any player (a listen host's client, a dedicated server's player), as every band's.
+- **FV3 fix on the way:** `ScFavorRoll.Stale` restored `FavourKind.Poi` after its taken test whatever the kind was; it
+  now restores the kind it found (only a clear reached it before, so FV3 was not affected).
+- `sc favor pick raiders [1-3]`, `sc favor <id|name> roll raiders`, `sc favor <id|name> crew [kill|end]`; `sc favor`'s
+  line counts the crews (made, destroyed, withdrawn, holed up now). COMMANDS.md lists the log lines.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

@@ -12,7 +12,7 @@ namespace SurvivorCommunity
     /// (ScBands.VirtualPos), never stored, and their people have bodies only near a player (ScBands). Saved as [band]
     /// (ScRegistry; forward-only: an older build skips the section's lines and drops it at its next save).
     /// </summary>
-    public sealed class Band
+    public sealed partial class Band          // round FV5: partial - a crew holed up for a favor (ScBandsHeld.cs)
     {
         public const string Drifters = "drifters", Raiders = "raiders";
 
@@ -185,7 +185,7 @@ namespace SurvivorCommunity
     /// Deaths are real. A band whose people are all dead is destroyed (a tell near it, a ledger line once met) and gone; one
     /// that arrives is gone too. Host only, main thread, single player; the save thread's veto reads a volatile snapshot.
     /// </summary>
-    public static class ScBands
+    public static partial class ScBands       // round FV5: partial - crews holed up for a favor (ScBandsHeld.cs)
     {
         /// <summary>On every band body: its band's id ('%': synced; the dialog's hides and the orphan sweep read it).</summary>
         public const string BandCvar = "%sc_band";
@@ -248,6 +248,7 @@ namespace SurvivorCommunity
         public static void Reset()
         {
             bodies.Clear();
+            heldSpots.Clear();          // round FV5: crews holed up find their spots again
             vetoIds = new Dictionary<int, KeyValuePair<int, ulong>>();
             Orphans.Clear();
             capturingId = -1;
@@ -264,6 +265,7 @@ namespace SurvivorCommunity
         public static void OnRegistryChanged()
         {
             bodies.Clear();
+            heldSpots.Clear();          // round FV5: crews holed up find their spots again
             markersRestored = false;
             passDay = -1;
             Community c = ScRegistry.Community;
@@ -485,6 +487,8 @@ namespace SurvivorCommunity
         /// <summary>Where a band with no bodies is now: derived from its stretch, never stored. arrived: they are at the end of it.</summary>
         public static Vector3 VirtualPos(Band b, ulong now, out Vector3 dir, out bool arrived)
         {
+            // round FV5: a crew holed up for a favor stays put
+            if (b.Holed) return HeldPos(b, out dir, out arrived);
             int seg;
             Vector3 p = Along(b, Walked(b, now), out dir, out arrived, out seg);
             return OnHeightmap(p);
@@ -496,6 +500,7 @@ namespace SurvivorCommunity
         /// </summary>
         private static void GoOnline(Band b, ulong now)
         {
+            if (b.Holed) return;            // round FV5: no walk to start again
             Vector3 dir;
             bool end;
             int seg;
@@ -545,6 +550,8 @@ namespace SurvivorCommunity
         /// <summary>A new stretch from 'from' at 'now' (their bodies went, the console moved them): the bend kept while still ahead.</summary>
         private static void Replan(Band b, Vector3 from, ulong now)
         {
+            // round FV5: a crew holed up for a favor stays at its building, wherever its bodies went
+            if (b.Holed) return;
             if (b.HasVia && ScRunners.XZ(from, V(b.Via)) <= ViaReached) b.HasVia = false;
             b.At = B(OnHeightmap(from));
             if (b.Depart < now) b.Depart = now;     // a band yet to set out keeps its hour
@@ -788,12 +795,15 @@ namespace SurvivorCommunity
                 }
                 foreach (Band b in ScRegistry.Bands.ToArray())
                 {
-                    if (now - b.StartDay <= MaxTripDays || LeadBody(b) != null) continue;
+                    // round FV5: a crew holed up for a favor is on no trip - it stays until the favor is done or
+                    // withdrawn
+                    if (b.Holed || now - b.StartDay <= MaxTripDays || LeadBody(b) != null) continue;
                     End(b, "on the road since day " + b.StartDay + " - gone from the area");
                 }
                 if (!Configured) return "bands are off (Bands=false)";
                 if (w == null || !ScPoiIndex.EnsureBuilt()) return "the POI index is not ready";
-                if (ScRegistry.Bands.Count >= Math.Max(0, ScConfig.BandMax)) return "BandMax " + ScConfig.BandMax + " bands are on the road already";
+                // round FV5: BandMax counts the bands on the road only (a favor's crew is not one)
+                if (ScRegistry.Bands.Count - HeldCount() >= Math.Max(0, ScConfig.BandMax)) return "BandMax " + ScConfig.BandMax + " bands are on the road already";
                 GameRandom r = GameRandomManager.Instance.CreateGameRandom(SeedFor(w, now, force ? "console:" + Time.frameCount : "trip"));
                 try
                 {
@@ -897,6 +907,14 @@ namespace SurvivorCommunity
         /// <summary>One band's second. True when a record changed and the registry wants saving.</summary>
         private static bool TickBand(World w, EntityPlayer player, Band b, float t, ulong now, ref int budget)     // round MP0: any player
         {
+            // round FV5: a crew holed up for a favor that no favor holds any more (she joined or left, the favor was
+            // rolled again, an older build's save dropped it): gone
+            string orphan = b.Holed ? ScFavorRaiders.Orphaned(b) : null;
+            if (orphan != null)
+            {
+                End(b, orphan);
+                return false;
+            }
             bool changed = false;
             var live = new List<KeyValuePair<BandPerson, EntityAlive>>();
             int pending = 0, out_ = 0;
@@ -940,7 +958,8 @@ namespace SurvivorCommunity
             if (!Configured || t < b.NoSpawnUntil || budget <= 0) return changed;
             if (NearestPlayer(w, v) > ScConfig.BandSpawnRange) { b.SettledSince = -1f; return changed; }
             if (FightNear(w, NearestCommunity(v, player))) return changed;     // round MP5 (part W): the player the bodies would come round
-            if (!ScRunners.Settled(w, v)) { b.SettledSince = -1f; return changed; }
+            // round FV5: a crew holed up for a favor waits for its whole building's chunks (its spots are inside)
+            if (!(b.Holed ? HeldSettled(w, b) : ScRunners.Settled(w, v))) { b.SettledSince = -1f; return changed; }
             if (b.SettledSince < 0f) { b.SettledSince = t; return changed; }       // settled for one full tick first
             if (SpawnNext(w, b, v, dir, Resting(b, now)))
             {
@@ -1261,8 +1280,10 @@ namespace SurvivorCommunity
                 int k = people.Count;
                 if (k >= b.Size) { b.PeopleMade = true; return false; }
                 Vector3 spot;
-                if (!GroundNear(w, Slot(k, n, at, dir, camp), out spot) || PopsInView(w, spot)) return false;
-                return Generate(w, b, k, spot, camp ? Yaw(at - spot) : Yaw(dir));
+                float yaw;
+                // round FV5: Place
+                if (!Place(w, b, k, n, at, dir, camp, out spot, out yaw) || PopsInView(w, spot)) return false;
+                return Generate(w, b, k, spot, yaw);
             }
             for (int k = 0; k < people.Count; k++)
             {
@@ -1270,11 +1291,13 @@ namespace SurvivorCommunity
                 if (!p.Alive || p.EntityId >= 0 || p.SpawnFailures >= ScEnclavePeople.MaxSpawnFailures) continue;
                 if (p.LastEntityId >= 0 && ScNpc.IsPending(w, p.LastEntityId)) continue;      // a copy of their last body still being built
                 Vector3 spot;
-                if (!GroundNear(w, Slot(k, n, at, dir, camp), out spot) || PopsInView(w, spot)) continue;
+                float yaw;
+                // round FV5: Place
+                if (!Place(w, b, k, n, at, dir, camp, out spot, out yaw) || PopsInView(w, spot)) continue;
                 EntityAlive npc = null;
                 try
                 {
-                    npc = ScSpawn.Body(w, p.Who, spot + Nudge, new Vector3(0f, camp ? Yaw(at - spot) : Yaw(dir), 0f), false,
+                    npc = ScSpawn.Body(w, p.Who, spot + Nudge, new Vector3(0f, yaw, 0f), false,
                                        ScLoadout.BandWho(p));            // round FX10 (review N1): the person's seed at PostInit
                 }
                 catch (Exception ex) { ScLog.Once("bands-spawn-" + p.Id, ex); }
@@ -1676,6 +1699,8 @@ namespace SurvivorCommunity
         /// </summary>
         private static bool Steer(World w, Band b, EntityAlive lead, List<KeyValuePair<BandPerson, EntityAlive>> live, float t, ulong now)
         {
+            // round FV5: a crew holed up for a favor holds its building's spots
+            if (b.Holed) return SteerHeld(w, b, live, t);
             Vector3 lp = lead.position;
             int n = live.Count;
             if (Resting(b, now))
@@ -1849,8 +1874,9 @@ namespace SurvivorCommunity
             // (part W): the host's own map whoever met them
             AddMarker(b, ScMarkers.HostOwner());   // round MP6 (merge): the host's map only for the host's community (part N's HostOwner)
             // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
-            ScCommunity.TellKey(player, b.IsRaiders ? "scBandSeenRaiders" : "scBandSeenDrifters", b.IsRaiders ? "ui_denied" : "", DestText(b));
-            ScOutposts.NoteLedger(string.Format(Loc(b.IsRaiders ? "scBandLedgerRaiders" : "scBandLedgerDrifters"), DestText(b)));
+            // round FV5: a crew holed up for a favor is met at its building (SeenKey, LedgerKey: the held words)
+            ScCommunity.TellKey(player, SeenKey(b), b.IsRaiders ? "ui_denied" : "", DestText(b));
+            ScOutposts.NoteLedger(string.Format(Loc(LedgerKey(b)), DestText(b)));
             ScLog.Out("band " + b.Id + " (" + b.Kind + ", " + DisplayName(b) + ") met on the road at " + World.worldToBlockPos(Where(b)) + ", heading for " + DestText(b)
                       + (ScRelations.Several ? " (" + ScRegistry.Current.Label + ")" : ""));      // round MP6 (part relations)
         }
@@ -2163,9 +2189,13 @@ namespace SurvivorCommunity
             foreach (CommunityState cs in ScCommunities.All)
                 using (ScRegistry.Use(cs.Id))
                 {
-                    bool near = TellNearKey(Where(b), ScConfig.BandDespawnRange, "scBandGone", "", ScCommunity.LocArg(KindWordKey(b)), DestText(b));   // review tells m4: the kind word as a key   // round MP0: every community player near
-                    if (b.Known || near) ScOutposts.NoteLedger(string.Format(Loc("scBandLedgerGone"), KindWord(b), DestText(b)));
+                    // round FV5: the favor's own community hears the favor's tell instead (ScFavorRaiders.OnDestroyed);
+                    // a crew holed up has the held words (GoneKey, LedgerGoneKey)
+                    bool favor = b.Holed && cs.Id == b.FavorCid;
+                    bool near = !favor && TellNearKey(Where(b), ScConfig.BandDespawnRange, GoneKey(b), "", ScCommunity.LocArg(KindWordKey(b)), DestText(b));   // review tells m4: the kind word as a key   // round MP0: every community player near
+                    if (b.Known || near || favor) ScOutposts.NoteLedger(string.Format(Loc(LedgerGoneKey(b)), KindWord(b), DestText(b)));
                 }
+            ScFavorRaiders.OnDestroyed(b, by);         // round FV5: her favor is done (a crew made for one)
             End(b, "destroyed" + (by != null ? " (the last killed by " + by.EntityName + ")" : ""), false);
         }
 
@@ -2176,6 +2206,8 @@ namespace SurvivorCommunity
         /// </summary>
         private static void End(Band b, string cause, bool despawnTrouble = true)
         {
+            // round FV5: a favor's crew ended any other way than destroyed - withdrawn
+            ScFavorRaiders.OnBandEnded(b, cause);
             World w = ScCommunity.World;
             foreach (BandPerson p in PeopleOf(b))
             {
@@ -2216,7 +2248,7 @@ namespace SurvivorCommunity
                 RemoveMarker(b);
                 Vector3 at = Where(b);
                 NavObject obj = nav.RegisterNavObject(cls, at, "", false, -1, owner);
-                if (obj != null) obj.name = string.Format(Loc(b.IsRaiders ? "scBandMarkerRaiders" : "scBandMarkerDrifters"), DestText(b));
+                if (obj != null) obj.name = string.Format(Loc(MarkerKey(b)), DestText(b));      // round FV5: MarkerKey
                 b.Marker = obj;
                 b.MarkerAt = at;
             }
@@ -2286,7 +2318,8 @@ namespace SurvivorCommunity
             {
                 if (!b.Known || b.Arrived) continue;
                 into.Add(new ScMarkers.Entry(ScMarkers.KindBand, b.Id, NavClassFor(b), Where(b),
-                                             string.Format(Loc(b.IsRaiders ? "scBandMarkerRaiders" : "scBandMarkerDrifters"), DestText(b)))
+                                             // round FV5: MarkerKey
+                                             string.Format(Loc(MarkerKey(b)), DestText(b)))
                          { MoveMin = MarkerMove, MoveEvery = MarkerSeconds });
             }
         }
@@ -2541,6 +2574,7 @@ namespace SurvivorCommunity
         /// <summary>What they are doing now, for the console.</summary>
         private static string StateText(Band b, ulong now)
         {
+            if (b.Holed) return "holed up at " + b.ToName + " for a favor";        // round FV5
             if (b.Arrived) return "arrived";
             if (now < b.Depart) return "setting out at " + Clock(b.Depart);
             return IsCamp(now) ? "camped" : "walking";
@@ -2606,13 +2640,14 @@ namespace SurvivorCommunity
                 case "here":
                 {
                     Band b = Arg(p, into);
+                    if (b != null && HeldRefused(b, into)) return;          // round FV5: a favor's crew travels nowhere
                     if (b != null) into.Add(Here(w, pl, b, "the console"));
                     return;
                 }
                 case "advance":
                 {
                     Band b = Arg(p, into);
-                    if (b == null) return;
+                    if (b == null || HeldRefused(b, into)) return;          // round FV5
                     float hours = 1f, h;
                     if (p.Count > 3 && float.TryParse(p[3], NumberStyles.Float, CultureInfo.InvariantCulture, out h)) hours = h;
                     into.Add(Advance(w, b, Mathf.Clamp(hours, 0f, 240f)));

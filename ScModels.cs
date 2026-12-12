@@ -134,7 +134,13 @@ namespace SurvivorCommunity
         Supplies = 2,
         // 3 is ScVisit.FavourMarkVisit's sc_favour value (no favor rolled yet), never a kind
         /// <summary>Round FV3 (D32): a T2 or T3 survivor's skill ask - the items of Prospect.SkillItems (ScFavorRoll).</summary>
-        Skill = 4
+        Skill = 4,
+        /// <summary>
+        /// Round FV5 (D35): Raider trouble - destroy the raider crew holed up at PoiPos (ScFavorRaiders;
+        /// Prospect.RaidBand once taken on). 5 and 6 are left for the keepsake and the debt (round FV4). An older build
+        /// reads favour=raiders as no favor and rolls her another.
+        /// </summary>
+        Raiders = 7
     }
 
     public sealed class SkillState
@@ -660,6 +666,16 @@ namespace SurvivorCommunity
         /// read on the server (a client's snapshot carries it unread). clearedBeforeTaken=1.
         /// </summary>
         public bool ClearedBeforeTaken;
+
+        // ---- round FV5: Raider trouble (ScFavorRaiders) ----
+
+        /// <summary>
+        /// Round FV5 (D35): the id of the raider crew made for her favor when it was taken on (ScBands, a band holed up
+        /// at PoiPos); 0 before that. Taken on (Started) with no crew left: the crew ended some other way than
+        /// destroyed (the console, Bands off) - the favor is withdrawn and rolled again at the next talk
+        /// (ScFavorRoll.Refresh). Server only; raidBand= (an older build ignores it).
+        /// </summary>
+        public int RaidBand;
     }
 
     /// <summary>Round FV2: a prospect's recruiting stage (Prospect.Stage; ScVisit). The numbers are the talk facts' too.</summary>

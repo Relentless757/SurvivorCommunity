@@ -194,7 +194,8 @@ namespace SurvivorCommunity
             {
                 CommunityState cs = all[i];
                 foreach (Contact ct in cs.Contacts) into.Add(ct.PoiKey);
-                foreach (Prospect p in cs.Prospects.Values) if (p.Favour == FavourKind.Poi && !p.Done) into.Add(p.PoiPos);
+                // round FV5: a raider crew's building too (FavourKind.Raiders), taken on or not
+                foreach (Prospect p in cs.Prospects.Values) if ((p.Favour == FavourKind.Poi || p.Favour == FavourKind.Raiders) && !p.Done) into.Add(p.PoiPos);
                 foreach (Member m in cs.Members.Values) if (ScRunners.IsPhysical(m)) into.Add(m.RunDest);
                 foreach (Scout s in cs.Community.Scouts) into.Add(s.Poi);
             }

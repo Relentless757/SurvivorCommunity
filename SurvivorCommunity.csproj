@@ -724,5 +724,12 @@
     <Compile Include="ScFavorRoll.cs" />
     <Compile Include="ScConfigFavor.cs" />
   </ItemGroup>
+  <!-- round FV5 (2026-12-12): Raider trouble - a raider crew holed up in a building around your base for a guest's favor
+       (ScFavorRaiders: the pick, the op favor.raiders, done and withdrawn, RaiderTroubleSize; ScBandsHeld: the band that
+       never travels) -->
+  <ItemGroup>
+    <Compile Include="ScFavorRaiders.cs" />
+    <Compile Include="ScBandsHeld.cs" />
+  </ItemGroup>
 
 </Project>
