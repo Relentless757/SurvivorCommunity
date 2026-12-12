@@ -227,10 +227,10 @@ deployed), merged into one build (3e2879a7), with the merge review's fixes: DLL 
 clean builds, the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game
 DLL: 0 unresolved each; the voice check passes; SC's dialogs, quests, items and blocks patches replayed on the vanilla
 3.5 Config after 0-SCore's and 0-XNPCCore's: every patch matches; all thirteen keepsake items resolve, with their
-icons). **Deployed** (end of this paragraph). No new Harmony target (316), no new reflection. **Protocol 30** for both rounds: the server
-and every client need this build (the three new kinds in the talk facts and the mirror, FV4's four ops and FV5's
-`favor.raiders`, the band keys `hold=` and `favor=`). **Save change:** `favour=keepsake|raiders|debt`; FV4's prospect
-keys (`keepsake=`, `keepsakeSpot=`, `keepsakeTaken=1`, `keepsakeBy=`, `debt=`, `debtPaid=1`) and `[world]
+icons). **Deployed** (end of this paragraph). No new Harmony target (316), no new reflection. **Protocol 30** for both
+rounds: the server and every client need this build (the three new kinds in the talk facts and the mirror, FV4's four
+ops and FV5's `favor.raiders`, the band keys `hold=` and `favor=`). **Save change:** `favour=keepsake|raiders|debt`;
+FV4's prospect keys (`keepsake=`, `keepsakeSpot=`, `keepsakeTaken=1`, `keepsakeBy=`, `debt=`, `debtPaid=1`) and `[world]
 keepsakebox=x,y,z;...`; FV5's prospect key `raidBand=N` and band keys `hold=1` and `favor=cid:pid`. An older SC build
 reads all three kinds as no favor (and rolls her another at a talk's open, FV3's N6), skips the keys, and reads a crew
 as a band that has arrived (gone at its next tick). Config: `blocks.xml` (FV4's two settings and the box block, FV5's
@@ -239,11 +239,11 @@ as a band that has arrived (gone at its next tick). Config: `blocks.xml` (FV4's 
 Config and UIAtlases folders with the DLL. **The words were approved by the user on 2026-12-12**, with the two changes
 they picked: the drawing is a `Crayon Drawing`, and `scKeepsakeBack` reads `Nobody is carrying <name>'s <item> - search
 the box in <building> again.`. No approval marker of these rounds is left: the count of raider crews in `sc band list`'s
-first line (the merge review's N1) was approved on 2026-12-12 too. The seven voiced lines (FV4's
-`scFavourKeepsake`, `scKeepsakeDone`, `scFavourDebt`, `scDebtDone` and the enclave leader's `scDebtLeader`, FV5's
-`scVisitFavourRaiders` and `scRaidersDone`) are recorded in all 16 voices: round vo16, above. Nothing in these rounds
-is tested in game. **Deployed to 3.5 on 2026-12-12 at 17:11** with round vo16 (bf1d83cd, the live DLL
-`73a5ffbfbe095b14d674f3549ee1f42a`; the old install backed up).
+first line (the merge review's N1) was approved on 2026-12-12 too. The seven voiced lines (FV4's `scFavourKeepsake`,
+`scKeepsakeDone`, `scFavourDebt`, `scDebtDone` and the enclave leader's `scDebtLeader`, FV5's `scVisitFavourRaiders` and
+`scRaidersDone`) are recorded in all 16 voices: round vo16, above. Nothing in these rounds is tested in game. **Deployed
+to 3.5 on 2026-12-12 at 17:11** with round vo16 (bf1d83cd, the live DLL `73a5ffbfbe095b14d674f3549ee1f42a`; the old
+install backed up).
 
 What changed:
 - **Round FV4:** a survivor may ask you to find a keepsake she left in a building near where you met her (a box of SC's
