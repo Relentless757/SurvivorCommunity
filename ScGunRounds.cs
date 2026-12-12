@@ -97,7 +97,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Gun classes whose shots the ledger has counted on some body this session (review: a gun whose shots neither
+        /// Gun classes whose shots a hook has counted this session, on any entity - the player's shots too (delta check
+        /// S1: survivors only left a guard whose gun never fired unguarded) (review: a gun whose shots neither
         /// hook sees would read "fired 0" and could trip the drain guard on a guard who fights) - WatchDrainHeld acts
         /// only for these.
         /// </summary>
@@ -112,10 +113,18 @@ namespace SurvivorCommunity
         private static void NoteShot(ItemActionData d)
         {
             EntityAlive e = d != null && d.invData != null ? d.invData.holdingEntity : null;
+            if (d != null && d.invData != null) SeenShot(d.invData.item);    // any shooter proves the hook sees this class
             if (!Tracked(e)) return;
-            SeenShot(d.invData.item);
             LedgerOf(e.entityId).Shots++;
             Patches_Xnpc.Count("wg2-shot");
+        }
+
+        /// <summary>
+        /// ScNoise's shot-effects postfix, for any shooter (the player too): this gun class's shots are seen.
+        /// </summary>
+        internal static void NoteShotClass(ItemClass ic)
+        {
+            SeenShot(ic);
         }
 
         /// <summary>ScNoise's shot-effects postfix (a firing state, one a round): NoteShot's cross-check.</summary>
@@ -173,7 +182,8 @@ namespace SurvivorCommunity
                     }
                 try
                 {
-                    ItemStack[] window = HarvestManager.GetOrCreate(e.entityId).items;
+                    // delta check nit: Has first - GetOrCreate would make (and keep) a window for a body that has none
+                    ItemStack[] window = HarvestManager.Has(e.entityId) ? HarvestManager.GetOrCreate(e.entityId).items : null;
                     if (window != null)
                         foreach (ItemStack s in window)
                             if (s != null && !s.IsEmpty() && s.itemValue != null && s.itemValue.type == type) saved = Math.Max(saved, s.itemValue.Meta);
@@ -278,7 +288,7 @@ namespace SurvivorCommunity
                 Patches_Xnpc.Count("wg2-watch-drain-unverified");
                 ScLog.OnceOut("wg2-drain-unverified-" + name, "drain guard (round wg2): " + ScRetreat.Name(e) + "'s " + name + " lost "
                               + gone + " of " + l.Given + " resupplied rounds with no shot counted, but no shot of a " + name
-                              + " has been counted on any body yet this session - not held back (the counters may miss this gun)");
+                              + " has been counted yet this session, by anyone - not held back (no shot of that gun counted to compare with)");
                 return false;
             }
             if (drained.Count >= 256) drained.Clear();

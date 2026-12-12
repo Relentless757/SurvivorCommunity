@@ -327,6 +327,7 @@ namespace SurvivorCommunity
                     ItemActionRanged.ItemActionDataRanged d = __1 as ItemActionRanged.ItemActionDataRanged;
                     if (d == null || d.invData == null) return;
                     EntityAlive holder = d.invData.holdingEntity;
+                    ScGunRounds.NoteShotClass(d.invData.item); // round wg2: any shooter's shot proves the hooks see this gun
                     if (holder == null || holder is EntityPlayer || holder is EntityEnemy || holder is EntityDrone) return;
                     ScGunRounds.NoteShotEffect(holder);        // round wg2: ConsumeAmmo's cross-check
                     if (!ScConfig.BaseNoise) return;

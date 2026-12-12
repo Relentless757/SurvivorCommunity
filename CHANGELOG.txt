@@ -7,9 +7,11 @@ Unreleased
   rounds were lost. Now that reload stops and the rounds stay in their bag.
 - Guards on watch: their ammo is accounted for. Each resupply now notes in the log what happened to the previous one
   (rounds fired, reloaded, lost). A guard whose resupplied ammo keeps vanishing without being fired gets no more of it
-  for that gun for the rest of the shift, so the shift's ammo isn't drained.
-- EFTX automatics fire bursts. Members with an EFTX gun set to full auto (an MP5, an HK416) now fire short bursts
-  instead of one round at a time. Semi-auto and burst modes, other guns, and raiders fire as before.
+  for that gun for the rest of the shift, so the shift's ammo isn't drained (once anyone, you included, has fired that
+  kind of gun this session).
+- EFTX automatics fire bursts. Survivors (members, strangers, enclave people) with an EFTX gun set to full auto (an MP5,
+  an HK416) now fire short bursts instead of one round at a time. Semi-auto and burst modes, other guns, and raiders
+  fire as before.
 - Fixed: guards on watch take their gun out. A guard who had their melee weapon in hand when their shift started (say,
   after their gun ran dry) kept it all shift, even once the stockpile refilled the gun: they didn't shoot at zombies in
   range, and on a raised post couldn't hit one below them either. Now they take the gun out as soon as it has rounds,

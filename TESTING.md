@@ -211,13 +211,13 @@ draws. (B) A reload that finishes after her gun left her hand (a swap or a stow 
 in that slot now) is stopped and the rounds stay in her bag; vanilla poured them into whatever was in the slot. Whether
 this is what took Gina's rounds is what the test's lines will show. And the drain guard: on watch, once her previous
 resupply of a gun is at least two thirds gone while she fired fewer than a third of it, she gets no more resupplies for
-that gun this shift - only for a gun whose shots the counters have seen on some body this session, so a gun the counters
-miss can't stop a guard who fights. (C) An EFTX gun in a full-auto fire mode fires short bursts on SC's bodies (an MP5
-at 800 RPM: 7 rounds, about 3 s apart); semi-auto and burst modes, vanilla guns and raiders are unchanged. Built on
-617d1f29 (round wg1, deployed): DLL `1fde652e5d2d6b52a99ed14bcade84e2` (two clean builds, the same md5, the known 13
-warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check
-passes). Six new Harmony targets (four vanilla, two 0-XNPCCore), no wire or save change. The CHANGELOG entries await the
-user's approval. **NOT deployed.**
+that gun this shift - only for a gun whose shots the counters have seen this session (anyone's, yours included), so a
+gun the counters miss can't stop a guard who fights. (C) An EFTX gun in a full-auto fire mode fires short bursts on SC's
+bodies (an MP5 at 800 RPM: 7 rounds, about 3 s apart); semi-auto and burst modes, vanilla guns and raiders are
+unchanged. Built on 617d1f29 (round wg1, deployed): DLL `7c3de14965338e41db892c8c6e79f2bd` (two clean builds, the same
+md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each;
+the voice check passes). Six new Harmony targets (four vanilla, two 0-XNPCCore), no wire or save change. The CHANGELOG
+entries await the user's approval. **NOT deployed.**
 
 - [ ] **Start-up:** "patch verification: all 316 targets patched" (310 before); no `MISSING PATCH` line and no "EFTX
       automatics (round wg2): 0-XNPCCore's burst plan ... not found" error.
@@ -239,9 +239,11 @@ user's approval. **NOT deployed.**
       this shift (round wg2's drain guard; ...)", `wg2-watch-drain-stopped` 1, then `wg2-watch-drain-held` rising every
       5 s while she stays low, and no resupply line for her for the rest of the shift. Her next shift (or another gun)
       is resupplied again. A guard who fires her rounds at zombies is never stopped. Rounds you take out of her bag
-      yourself (the member panel) count as gone unfired too. If the counters have never seen that gun fire this session:
-      "drain guard (round wg2): ... not held back (the counters may miss this gun)" once, `wg2-watch-drain-unverified`,
-      and the resupplies go on - say so, the counters then miss that gun's shots.
+      yourself (the member panel) count as gone unfired too. If no shot of that gun has been counted yet this session,
+      by anyone (fire one yourself, or let a member fire it, and the guard arms): "drain guard (round wg2): ... not held
+      back (no shot of that gun counted to compare with)" once, `wg2-watch-drain-unverified`, and the resupplies go on.
+      That by itself only means nobody had fired that gun yet; it points to a counter that misses the gun only if you or
+      she had fired it earlier in the session - say so then.
 - [ ] **EFTX MP5 or HK416:** hand a member an EFTX MP5 (or HK416) in its full-auto mode, with ammo, and spawn zombies 15
       to 20 m out: short bursts (the MP5 about 7 rounds) with about 3 s between them, the gun silent between bursts (no
       magazine emptied in one go). In the next resupply line, "S shot" rises with the bursts (if it stays 0 while she
