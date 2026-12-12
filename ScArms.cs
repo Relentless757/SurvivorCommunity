@@ -264,6 +264,8 @@ namespace SurvivorCommunity
             leads.Clear();
             near.Clear();
             apmOf.Clear();                             // round hr1
+            watchDrawLogAt.Clear();                    // round wg1
+            watchDrawFails.Clear();
             nextPrune = 0f;
             leadSwitches = leadBacks = leadRearmsHeld = 0;
             swapsKept = swapsUnknown = returnedStorage = returnedInventory = returnedGround = 0;
@@ -1900,22 +1902,32 @@ namespace SurvivorCommunity
                 // her is often out of her swing (0-XNPCCore's ray hits the post)
                 if (OrderedMelee(e) || now < st.GunBackoffUntil) return true;
                 if (!guard && (ct == null || (ct.position - e.position).sqrMagnitude <= XnpcCloseExitDist * XnpcCloseExitDist)) return true;
+                // round wg1 (review SF1): never under a stowed hand (Voice Control's chat stow during a talk and 20 s
+                // after, the member panel's hold, 0-XNPCCore's own stow): the bare hand reads as "no gun", and an equip
+                // under the stow fights it and can lose the loaded rounds (0-XNPCCore saves the held gun's magazine
+                // from the bare hand). Her weapon comes back when the stow ends, and this rule runs then
+                if (guard && e.Hand != null && e.Hand.IsHolstered) return true;
                 Loadout l = ScLoadout.Current(e);
                 if (l == null || !l.HasRanged) return true;
                 ItemClass gun = ItemClass.GetItemClass(l.Ranged, true);
                 if (ScAmmo.RangedAction(gun) == null || ScAmmo.Rounds(e, gun) <= 0) return true;
+                if (guard && WatchDrawGaveUp(e, l.Ranged)) return true;
                 if (!ScPosture.HandClockAllows(e, now)) { ScPosture.NoteHeld(e); return true; }
                 string was = HeldItemName(e);
-                if (!DrawGun(c, e, l, st, now)) return true;
+                if (!DrawGun(c, e, l, st, now))
+                {
+                    if (guard) WatchDrawFailed(e, l.Ranged);
+                    return true;
+                }
                 ScPosture.NoteSwap(e, l.Ranged, true, false);
                 if (guard) WatchDrawn(e, was, l.Ranged, ct);
                 return false;
             }
             // round nc1 (review): HOLD leaves the 3 m swap to 0-XNPCCore, which a ranged preference vetoes - R2's safety swap here
-            if (!ScWatch.Guarding(e.entityId) && PrefCorneredSwap(c, e, st, ct, now, true)) return false;
+            if (!guard && PrefCorneredSwap(c, e, st, ct, now, true)) return false;
             // a guard on watch (base defence D3) keeps the gun up close: on a tower the melee swap only leads to a walk off the
             // edge, and the gun still hits what climbs up
-            if (!ScWatch.Guarding(e.entityId) || !TargetWithin(e, XnpcCloseEnterDist)) return true;
+            if (!guard || !TargetWithin(e, XnpcCloseEnterDist)) return true;
             ItemValue held = e.inventory.holdingItemItemValue;
             ItemClass hg = held != null && !held.IsEmpty() ? held.ItemClass : null;
             if (ScAmmo.RangedAction(hg) == null || ScAmmo.Rounds(e, hg) <= 0) return true;
@@ -1931,19 +1943,54 @@ namespace SurvivorCommunity
         private const float WatchDrawLogSeconds = 60f;
 
         /// <summary>
-        /// Round wg1: HOLD's draw for a guard on watch (HoldHand) - counted, and logged (rate-limited).
+        /// Round wg1 (review nit): failed draws of one gun in a row per guard (DrawGun refused, or the equip did not
+        /// take); at WatchDrawTries she stops trying that gun until her pair's gun changes, as GymBack gives up after
+        /// 3. Main thread.
+        /// </summary>
+        private static readonly Dictionary<int, KeyValuePair<string, int>> watchDrawFails = new Dictionary<int, KeyValuePair<string, int>>();
+        private const int WatchDrawTries = 3;
+
+        /// <summary>Round wg1: her draws of this gun failed WatchDrawTries times in a row. A read.</summary>
+        private static bool WatchDrawGaveUp(EntityAlive e, string gun)
+        {
+            KeyValuePair<string, int> f;
+            return watchDrawFails.TryGetValue(e.entityId, out f) && f.Value >= WatchDrawTries
+                   && string.Equals(f.Key, gun, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Round wg1: one more failed draw of this gun (another gun starts the count again); logged at the last try.
+        /// </summary>
+        private static void WatchDrawFailed(EntityAlive e, string gun)
+        {
+            KeyValuePair<string, int> f;
+            int n = watchDrawFails.TryGetValue(e.entityId, out f) && string.Equals(f.Key, gun, StringComparison.OrdinalIgnoreCase) ? f.Value + 1 : 1;
+            if (watchDrawFails.Count > 256) watchDrawFails.Clear();
+            watchDrawFails[e.entityId] = new KeyValuePair<string, int>(gun, n);
+            Patches_Xnpc.Count("x5-watch-draw-gun-failed");
+            if (n == WatchDrawTries)
+                ScLog.Out(ScRetreat.Name(e) + " is on watch: " + ScRetreat.Her(e) + " " + gun + " would not go into " + ScRetreat.Her(e) + " hand "
+                          + WatchDrawTries + " times in a row - " + ScRetreat.She(e) + " keeps what " + ScRetreat.She(e)
+                          + " holds until " + ScRetreat.Her(e) + " gun changes (round wg1)");
+        }
+
+        /// <summary>
+        /// Round wg1: HOLD's draw for a guard on watch (HoldHand) - counted by her target (none, within 0-XNPCCore's
+        /// exit distance, beyond it: the old rule's case), and logged (rate-limited).
         /// </summary>
         private static void WatchDrawn(EntityAlive e, string was, string gun, EntityAlive ct)
         {
-            Patches_Xnpc.Count(ct == null ? "x5-watch-draw-gun-idle" : "x5-watch-draw-gun-close");
+            watchDrawFails.Remove(e.entityId);
+            float d = ct != null ? (ct.position - e.position).magnitude : -1f;
+            Patches_Xnpc.Count(ct == null ? "x5-watch-draw-gun-idle" : d <= XnpcCloseExitDist ? "x5-watch-draw-gun-close" : "x5-watch-draw-gun-far");
             float now = Time.time, at;
             if (watchDrawLogAt.TryGetValue(e.entityId, out at) && now - at < WatchDrawLogSeconds) return;
             if (watchDrawLogAt.Count > 256) watchDrawLogAt.Clear();
             watchDrawLogAt[e.entityId] = now;
-            ScLog.Out(ScRetreat.Name(e) + " is on watch: " + ScRetreat.Her(e) + " " + gun + " back in " + ScRetreat.Her(e) + " hand in place of "
+            ScLog.Out(ScRetreat.Name(e) + " is on watch: " + ScRetreat.She(e) + " takes out " + ScRetreat.Her(e) + " " + gun + " in place of "
                       + (string.IsNullOrEmpty(was) ? "nothing" : "the " + was) + (ct == null ? ", with no target yet" : ", with " + ct.EntityName + " ("
-                      + ct.entityId + ") at " + (ct.position - e.position).magnitude.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m")
-                      + " (round wg1: a guard keeps her gun up)");
+                      + ct.entityId + ") at " + d.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m")
+                      + " (round wg1: a guard keeps " + ScRetreat.Her(e) + " gun up)");
         }
 
 #if SC_V34

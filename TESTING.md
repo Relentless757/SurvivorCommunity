@@ -203,28 +203,41 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 From the user's first FV3 test (2026-12-12, an EFTX save): a member handed a gun with an empty magazine and no ammo in
 the stockpile went to her melee weapon (round wp1's dry rule, as meant); the stockpile then refilled her magazines, she
 was put on watch, and she stood on the post with the mace all shift: no shot at zombies 12 to 15 m out, and a zombie
-hitting her from below the post went unanswered (0-XNPCCore's swing ray hit the post). HOLD drew the gun only for a
-target beyond 5 m, and with a melee weapon in hand none of the pack's attacks picks a target at range (each needs a gun
-in hand), so she never had one. Now a guard on watch with a melee weapon in hand takes her gun out with no target or one
-up close too, whenever it has rounds (in it, her magazines or her bag) and the hand clock allows; not under your melee
-order, and not in 0-XNPCCore's melee bout. A Stay order (the other HOLD) is unchanged. Built on aa7103f7 (rounds FV3 and
-vo15, deployed): DLL `f535358bdeb7a8011302c6b2cfc1bee3` (two clean builds, the same md5, the known 13 warnings; refcheck
+hitting her from below the post went unanswered for several seconds (0-XNPCCore's swing ray hit the post). HOLD drew the
+gun only for a target beyond 5 m, and with a melee weapon in hand none of the pack's attacks picks a target at range
+(each needs a gun in hand), so she never had one. Now a guard on watch with a melee weapon in hand takes her gun out
+with no target or one up close too, whenever it has rounds (in it, her magazines or her bag) and the hand clock allows;
+not under your melee order, not in 0-XNPCCore's melee bout, and not while her hand is stowed for a talk or the member
+panel (the review's should-fix). A gun that will not go into her hand 3 times in a row is not tried again until her gun
+changes. A Stay order (the other HOLD) is unchanged. Built on aa7103f7 (rounds FV3 and vo15, deployed), with the Opus
+review's fixes: DLL `80a05fe63c4eacf64165394bd8a55b8b` (two clean builds, the same md5, the known 13 warnings; refcheck
 against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). No new Harmony
 target, no wire or save change. **NOT deployed.**
 
 - [ ] **The case from the test:** hand a member a gun with an empty magazine while the stockpile has no ammo and let a
       zombie come at her: she takes her melee weapon. Give the stockpile ammo (`sc give ammo 10`); once she is
-      resupplied, put her on watch. Within a few seconds of reaching the post: "<name> (id N) is on watch: her <gun>
-      back in her hand in place of the <melee weapon>, with no target yet (round wg1: a guard keeps her gun up)". Spawn
-      zombies 15 to 20 m off her post's facing: she shoots them.
+      resupplied, put her on watch. Within a few seconds of the assignment (she may still be walking to the post):
+      "<name> (id N) is on watch: she takes out her <gun> in place of the <melee weapon>, with no target yet (round wg1:
+      a guard keeps her gun up)". Spawn zombies 15 to 20 m off her post's facing: she shoots them.
 - [ ] **Handed a new gun on watch:** while she is on watch with her melee weapon in hand, hand her another gun with
-      rounds through the member panel: she takes it out within about 5 s (the hand clock).
+      rounds through the member panel. Her hand stays stowed while the panel is open and for about 20 s after (Voice
+      Control's chat stow); about 5 s after that she takes the new gun out. No "the gun draw equipped ... but she holds"
+      warning in the log.
+- [ ] **A talk with a guard:** talk to a guard on watch who holds her gun: it goes away for the talk and comes back
+      after, with no draw of SC's under the stow (no `x5-watch-draw-gun-*` count while the talk is open) and no rounds
+      lost from it.
 - [ ] **Up close:** a zombie climbs to her or hits her from below the post: she keeps the gun and shoots
-      (`x5-watch-keep-gun`, `x5-watch-draw-gun-close` when she had to draw); no walk off the post.
-- [ ] **Not drawn:** a guard told to use her melee weapon (a melee weapon order) keeps it; a guard whose gun and
-      magazines are empty with nothing in her bag keeps her melee weapon (no draw loop) until a refill, then draws.
+      (`x5-watch-keep-gun`; `x5-watch-draw-gun-close` when she had to draw it, `x5-watch-draw-gun-far` for a target
+      beyond 5 m); no walk off the post.
+- [ ] **Not drawn:** a guard told to use her melee weapon (a melee weapon order) keeps it. A guard whose gun, magazines
+      and bag hold no rounds keeps her melee weapon (no draw loop) until a refill, then draws; the shift's prepaid ammo
+      refills her within seconds, so expect only a short window.
+- [ ] **Gives up on a gun that will not go in:** if a gun's equip never takes (watch for it with EFTX guns), after 3
+      tries 10 s apart: "... would not go into her hand 3 times in a row - she keeps what she holds until her gun
+      changes (round wg1)", `x5-watch-draw-gun-failed` 3; no more tries for that gun. Handing her another gun starts
+      again.
 - [ ] **EFTX guns (E0, t195):** with the gun up, note whether an EFTX gun (the MDR, an M4) fires, reloads and runs dry
-      like a vanilla one.
+      like a vanilla one, and whether `x5-team-equip-refused` or `x5-watch-draw-gun-failed` counts for it.
 
 ## Round vo15 (2026-12-11): the favors' lines are voiced
 
