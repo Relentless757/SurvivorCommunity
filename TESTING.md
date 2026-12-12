@@ -207,7 +207,10 @@ under `Resources/Voices/<voice>/`): `scVisitAsk`, `scVisitLooking`, `scVisitGo`,
 `scGuestWaiting`. ElevenLabs eleven_v4, one take each, the approved words verbatim (the user approved recording and the
 download on 2026-12-11); leveled to -20 dBFS gated (51 through the limiter, at most 4.45 dB), 12 stray end blips cut,
 none on a stop consonant. No code and no setting changed; the DLL is still `a890d54f`. `Tools/voice_lines.py check`:
-dialog 206 of 206 in every voice (the xn, ack and vc gaps are older and not this round's).
+dialog 206 of 206 in every voice (the xn, ack and vc gaps are older and not this round's). Opus review: deployable
+(nits: Voice Control's spoken dismiss still plays its own speech, not `scEscortWait.ogg`, as before; CHANGELOG and
+README don't mention the recordings). **Deployed to 3.5 on 2026-12-11 at 21:06** (72486f29, with the user's go-ahead),
+pushed as origin/port-3.5.
 
 - [ ] **Heard in the talk.** Run round FV2's steps with any survivor: each of the 16 lines plays in their own voice as
   its caption shows (`sc voice play scVerdictYes <name>` plays one on demand), with no clipped first or last word.
