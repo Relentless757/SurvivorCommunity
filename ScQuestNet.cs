@@ -930,8 +930,10 @@ namespace SurvivorCommunity
                 changed = true;
                 // the quest stays open: its phase 2 ("return to <name>") completes when the player talks to them
                 // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
-                ScCommunity.TellKey(p, "scFavourPoiDone", "", pr.PoiName, pr.Name);
-                ScLog.Out("favour done: " + pr.PoiName + " is clear - " + p.PlayerDisplayName + " returns to " + pr.Name + " and they will join (their journal's report)");
+                // round FV3 (option H7): cleared together, she stands with her leader - her own done tell
+                ScCommunity.TellKey(p, pr.ClearedTogether ? "scFavorPoiDoneTogether" : "scFavourPoiDone", "", pr.PoiName, pr.Name);
+                ScLog.Out("favour done: " + pr.PoiName + " is clear - " + (pr.ClearedTogether ? pr.Name + " cleared it together with " + pr.ClearedWith + " and will join"
+                          : p.PlayerDisplayName + " returns to " + pr.Name + " and they will join") + " (their journal's report)");
             }
             return changed;
         }

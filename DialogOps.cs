@@ -122,14 +122,16 @@ namespace SurvivorCommunity
         /// did before (CheckDone never did: the next save takes it). Server only.
         /// Round IN2: by - the player who finished it (every caller knows them: the talker, an op's sender, a journal's owner), who earns
         /// InfluenceFavor (ScInfluenceEarn.FavorDone) - only when it is marked done here, once, past er1's FavourMayCount gate.
+        /// The FV3 review's N1: together false - "Actually, I've already cleared that." (no clear was done with her:
+        /// never ClearedTogether, whoever stands by her).
         /// </summary>
-        internal static void MarkDone(EntityAlive npc, Prospect p, EntityPlayer by)
+        internal static void MarkDone(EntityAlive npc, Prospect p, EntityPlayer by, bool together = true)
         {
             if (p == null || p.Done || !ScRegistry.Loaded) return;
             // round er1 (re-check): every path - an enclave person's favor while their group is not Allied never counts (no join can follow)
             if (!ScEnclaveDeals.FavourMayCount(p)) return;
             p.Done = true;
-            ScVisit.OnFavorDone(p, npc, by);       // round FV3 (D30): a clear done with her at her leader's side (ClearedTogether)
+            if (together) ScVisit.OnFavorDone(p, npc, by);       // round FV3 (D30): a clear done with her at her leader's side (ClearedTogether)
             if (npc != null) ScCommunity.SetSynced(npc, "sc_favourDone", 1f);
             ScLeadership.Count(ScLeadership.FavourEvent);
             ScInfluenceEarn.FavorDone(by, p);      // round IN2: the player who finished it earns Influence (their own relations too: decision 4)
@@ -333,6 +335,58 @@ public class DialogRequirementScFavorEscort : BaseDialogRequirement
             return (Value ?? "").Trim().Equals("not", StringComparison.OrdinalIgnoreCase) ? !ok : ok;
         }
         catch (Exception e) { ScLog.Once("req-favorescort", e); return false; }
+    }
+}
+
+/// <summary>
+/// Round FV3 (option H1): her clear was done together - she came along and stood by her leader when it was marked done
+/// (Prospect.ClearedTogether): "We did it. Come join my community." instead of "That place is clear now."; value="not"
+/// inverts. A client reads ScTalkContext.View (the copy's, and the facts' bit at this talk's open).
+/// </summary>
+public class DialogRequirementScClearedTogether : BaseDialogRequirement
+{
+    public override bool CheckRequirement(EntityPlayer player, EntityNPC talkingTo)
+    {
+        try
+        {
+            Prospect p = ScFavours.Lookup(ScFavours.CurrentNpc(player));
+            bool together = p != null && p.ClearedTogether;
+            return (Value ?? "").Trim().Equals("not", StringComparison.OrdinalIgnoreCase) ? !together : together;
+        }
+        catch (Exception e)
+        {
+            ScLog.Once("req-clearedtogether", e);
+            // unknown counts as not together, so the plain "That place is clear now." still shows
+            return (Value ?? "").Trim().Equals("not", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+}
+
+/// <summary>
+/// Round FV3 (option H2): her skill ask's line - value names a specialty (Medicine, Cooking, ...): the ask's own line
+/// for it (ScFavorRoll.AskSpecialty); value="none": the generic line (a survivor with no specialty, a specialty with no
+/// line of its own, or items not of her specialty's row). A client reads her profile's cvars and ScTalkContext.View.
+/// </summary>
+public class DialogRequirementScFavorSpecialty : BaseDialogRequirement
+{
+    public override bool CheckRequirement(EntityPlayer player, EntityNPC talkingTo)
+    {
+        try
+        {
+            EntityAlive npc = ScFavours.CurrentNpc(player);
+            Prospect p = ScFavours.Lookup(npc);
+            if (p == null || p.Favour != FavourKind.Skill) return false;
+            Specialty s = ScFavorRoll.AskSpecialty(npc, p);
+            string v = (Value ?? "").Trim();
+            if (v.Equals("none", StringComparison.OrdinalIgnoreCase)) return s == Specialty.None;
+            return s != Specialty.None && v.Equals(s.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception e)
+        {
+            ScLog.Once("req-favorspecialty", e);
+            // unknown: the generic line
+            return (Value ?? "").Trim().Equals("none", StringComparison.OrdinalIgnoreCase);
+        }
     }
 }
 
@@ -689,7 +743,9 @@ public class DialogActionScTakeFavourItems : BaseDialogAction
 
     /// <summary>
     /// Round FV3: a skill ask's step 1 - every item leaves this machine's bag and toolbelt by name (what left recorded on the
-    /// host too), then favour.given (res -1: the items; the count for the log). Short of any: what left goes back.
+    /// host too), then favour.given (res -1: the items; the count for the log). The FV3 review's S1: from slots
+    /// ScFavorRoll.TakeAll picks itself, all or nothing; a take that stops gives back what left and tells "not enough"
+    /// (N8).
     /// </summary>
     private static void StepSkill(EntityPlayerLocal lp, int npcId, bool any, string thanks, string items)
     {
@@ -700,12 +756,17 @@ public class DialogActionScTakeFavourItems : BaseDialogAction
             return;
         }
         var removed = new List<ItemStack>();
-        if (ScFavorRoll.TakeAll(lp, items, removed))
+        string why;
+        if (ScFavorRoll.TakeAll(lp, items, removed, out why))
         {
             ScActions.Request("favour.given", r2 => Step2(lp, npcId, removed, thanks, r2), npcId, any ? 1 : 0, -1, ScFavorRoll.Total(items));
             return;
         }
-        ScTalkContext.Refund(lp, removed);
+        // the FV3 review's S1 and N8: the take stopped (a slot changed since the count, or short after all) - what left
+        // goes back, and every machine says so as the count's refusal does (a client's was silent)
+        ScLog.Warn("skill favor: the hand-over stopped - " + why + (removed.Count > 0 ? "; what left goes back" : "; nothing left") + " (round FV3)");
+        ScTalkContext.Refund(lp, removed, "skill favor: the hand-over stopped");
+        ScCommunity.TellKey(lp, "scFavourNotEnough", "ui_denied");
         ScTalkContext.EndHandOver(npcId, false);
     }
 

@@ -56,7 +56,9 @@ namespace SurvivorCommunity
     ///     byte   tier       1-3, 0 unknown
     ///     byte   flags      bit 0 desperate, 1 held favor, 2 VisitOk (CanRecruit, roster left out), 3 in the home's claim,
     ///                       4 0-XNPCCore's party has room, 5 room for one more visitor, 6 hired (a leader or an owner:
-    ///                       ScCommunity.HiredBy; the review's N4, a bit of this same byte, so still version 4)
+    ///                       ScCommunity.HiredBy; the review's N4, a bit of this same byte, so still version 4), 7
+    ///                       cleared together (round FV3's option H1: Prospect.ClearedTogether, a bit of this same
+    ///                       byte, so still version 5)
     ///     int32  guestCount, guestCap
     ///     int32  escortBy   the player she comes with (entity id), 0 none
     ///     byte   verdict    ScVisit.Verdict* for the talker, 0 none
@@ -187,6 +189,7 @@ namespace SurvivorCommunity
             f.EscortRoom = (flags & 16) != 0;
             f.GuestRoom = (flags & 32) != 0;
             f.VisitHired = (flags & 64) != 0;
+            f.ClearedTogether = (flags & 128) != 0;      // round FV3 (option H1): a bit of this same byte, so still version 5
             f.GuestCount = r.ReadInt32();
             f.GuestCap = r.ReadInt32();
             f.EscortBy = r.ReadInt32();
@@ -222,6 +225,7 @@ namespace SurvivorCommunity
             if (f.EscortRoom) flags |= 16;
             if (f.GuestRoom) flags |= 32;
             if (f.VisitHired) flags |= 64;
+            if (f.ClearedTogether) flags |= 128;        // round FV3 (option H1)
             w.Write(flags);
             w.Write(f.GuestCount);
             w.Write(f.GuestCap);

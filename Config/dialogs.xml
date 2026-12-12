@@ -53,6 +53,7 @@
 		<response_entry id="scMp7Give" />
 		<response_entry id="scMp7Held" />
 		<response_entry id="scPoiDone" />
+		<response_entry id="scPoiDoneTogether" />
 		<response_entry id="scGiveSupplies" />
 		<response_entry id="scGiveSkill" />
 		<response_entry id="scSuppliesDone" />
@@ -259,15 +260,31 @@
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" />
 			<action type="ScJoin, SurvivorCommunity" />
 		</response>
-		<!-- shown at the root once the favour is done (the quest's clearing, or "Actually, I've already cleared that.") -->
+		<!-- shown at the root once the favor is done (the quest's clearing, or "Actually, I've already cleared that.").
+		     Round FV3 (option H1): not when she cleared it with you (scPoiDoneTogether below) -->
 		<response id="scPoiDone" text="scPoiDone">
 			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="legacy guest" />
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScClearedTogether, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<action type="ScJoin, SurvivorCommunity" />
 		</response>
+		<!-- round FV3 (option H1): her clear was done together (she came along, at her leader's side when it was marked done) -
+		     "We did it. Come join my community.", the join, and her answer -->
+		<response id="scPoiDoneTogether" text="scPoiDoneTogether" nextstatementid="scEscortTogether">
+			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScClearedTogether, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScJoin, SurvivorCommunity" />
+		</response>
+		<statement id="scEscortTogether" text="scEscortTogether_text">
+			<response_entry id="done" />
+		</statement>
 
 		<!-- supplies favour. "Sure, I'll see what I can find." takes it on (journal quest, marker on the survivor; ends
 		     the talk). The hand-over: at the root while the items are carried, once taken on (scGiveSupplies), or in the
@@ -492,6 +509,19 @@
 			<response_entry id="scVerdictGoOnPoi" />
 			<response_entry id="scVerdictGoOnSupplies" />
 			<response_entry id="scVerdictGoOnSkill" />
+			<response_entry id="scVerdictGoOnSkillMedicine" />
+			<response_entry id="scVerdictGoOnSkillCooking" />
+			<response_entry id="scVerdictGoOnSkillMechanics" />
+			<response_entry id="scVerdictGoOnSkillGardening" />
+			<response_entry id="scVerdictGoOnSkillChemistry" />
+			<response_entry id="scVerdictGoOnSkillCraftsmanship" />
+			<response_entry id="scVerdictGoOnSkillConstruction" />
+			<response_entry id="scVerdictGoOnSkillLogistics" />
+			<response_entry id="scVerdictGoOnSkillBartering" />
+			<response_entry id="scVerdictGoOnSkillRecon" />
+			<response_entry id="scVerdictGoOnSkillFitness" />
+			<response_entry id="scVerdictGoOnSkillFirearmsInstructor" />
+			<response_entry id="scVerdictGoOnSkillEntertainment" />
 			<response_entry id="scPoiDone" />
 			<response_entry id="scSuppliesDone" />
 			<response_entry id="done" />
@@ -500,6 +530,19 @@
 			<response_entry id="scVerdictGoOnPoi" />
 			<response_entry id="scVerdictGoOnSupplies" />
 			<response_entry id="scVerdictGoOnSkill" />
+			<response_entry id="scVerdictGoOnSkillMedicine" />
+			<response_entry id="scVerdictGoOnSkillCooking" />
+			<response_entry id="scVerdictGoOnSkillMechanics" />
+			<response_entry id="scVerdictGoOnSkillGardening" />
+			<response_entry id="scVerdictGoOnSkillChemistry" />
+			<response_entry id="scVerdictGoOnSkillCraftsmanship" />
+			<response_entry id="scVerdictGoOnSkillConstruction" />
+			<response_entry id="scVerdictGoOnSkillLogistics" />
+			<response_entry id="scVerdictGoOnSkillBartering" />
+			<response_entry id="scVerdictGoOnSkillRecon" />
+			<response_entry id="scVerdictGoOnSkillFitness" />
+			<response_entry id="scVerdictGoOnSkillFirearmsInstructor" />
+			<response_entry id="scVerdictGoOnSkillEntertainment" />
 			<response_entry id="scPoiDone" />
 			<response_entry id="scSuppliesDone" />
 			<response_entry id="done" />
@@ -508,6 +551,19 @@
 			<response_entry id="scVerdictGoOnPoi" />
 			<response_entry id="scVerdictGoOnSupplies" />
 			<response_entry id="scVerdictGoOnSkill" />
+			<response_entry id="scVerdictGoOnSkillMedicine" />
+			<response_entry id="scVerdictGoOnSkillCooking" />
+			<response_entry id="scVerdictGoOnSkillMechanics" />
+			<response_entry id="scVerdictGoOnSkillGardening" />
+			<response_entry id="scVerdictGoOnSkillChemistry" />
+			<response_entry id="scVerdictGoOnSkillCraftsmanship" />
+			<response_entry id="scVerdictGoOnSkillConstruction" />
+			<response_entry id="scVerdictGoOnSkillLogistics" />
+			<response_entry id="scVerdictGoOnSkillBartering" />
+			<response_entry id="scVerdictGoOnSkillRecon" />
+			<response_entry id="scVerdictGoOnSkillFitness" />
+			<response_entry id="scVerdictGoOnSkillFirearmsInstructor" />
+			<response_entry id="scVerdictGoOnSkillEntertainment" />
 			<response_entry id="scPoiDone" />
 			<response_entry id="scSuppliesDone" />
 			<response_entry id="done" />
@@ -533,9 +589,90 @@
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<action type="ScFavourBrief, SurvivorCommunity" />
 		</response>
+		<!-- round FV3 (option H2): the skill ask's line by her specialty (ScFavorSpecialty: her own line when her specialty has
+		     one and the ask is of its row); the generic line for a survivor with no specialty or no line of her own -->
 		<response id="scVerdictGoOnSkill" text="scVerdictGoOn" nextstatementid="scVisitFavourSkill">
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="none" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillMedicine" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillMedicine">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Medicine" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillCooking" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillCooking">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Cooking" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillMechanics" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillMechanics">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Mechanics" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillGardening" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillGardening">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Gardening" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillChemistry" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillChemistry">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Chemistry" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillCraftsmanship" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillCraftsmanship">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Craftsmanship" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillConstruction" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillConstruction">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Construction" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillLogistics" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillLogistics">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Logistics" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillBartering" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillBartering">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Bartering" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillRecon" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillRecon">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Recon" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillFitness" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillFitness">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Fitness" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillFirearmsInstructor" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillFirearmsInstructor">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="FirearmsInstructor" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkillEntertainment" text="scVerdictGoOn" nextstatementid="scVisitFavourSkillEntertainment">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorSpecialty, SurvivorCommunity" requirementtype="Hide" value="Entertainment" />
 			<action type="ScFavourBrief, SurvivorCommunity" />
 		</response>
 		<!-- today's favor after a yes: the old asks' words without their "Maybe." (scFavourPoi_text, scFavourSupplies_text answer the
@@ -562,10 +699,11 @@
 		                 the quest, she waits at home. Both only while nobody leads her (ScEscortLed not). "Actually, I've already
 		                 cleared that." stays (D31). Taken on, her quest in the talker's journal: "Change of plans - come with me."
 		                 at the root picks her up again; "Wait here. I'll handle it myself." sends her back to waiting.
-		       skill     (T2, T3) one ask line, the items in the tooltip and the quest: "Sure, I'll see what I can find." (the
-		                 supplies' quest) or the hand-over at once ("Here's the gear you asked for. Come join my community.").
+		       skill     (T2, T3) her specialty's ask line (option H2), the items in the tooltip and the quest: "Sure, I'll see
+		                 what I can find." (the supplies' quest) or the hand-over at once ("Here's the gear you asked for. Come
+		                 join my community.").
 		       supplies  (T1) the rows above.
-		     AWAITING APPROVAL (round FV3): the words of every row and line below are Localization.csv's pending rows.
+		     The words of these rows and lines: approved 2026-12-11 (round FV3); the options' new ones are marked where they are.
 		     ================================================================================================================ -->
 		<response id="scFavorPoiCome" text="scStartPoiEscort" nextstatementid="scEscortGo">
 			<requirement type="ScFavorRules, SurvivorCommunity" requirementtype="Hide" value="new" />
@@ -625,8 +763,75 @@
 			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
 		</response>
 
-		<!-- the skill ask (D32): one line for every specialty; the items are the tooltip's ("Go on.") and the quest's -->
+		<!-- the skill ask (D32); the items are the tooltip's ("Go on.") and the quest's. The generic line (a survivor with no
+		     specialty, a specialty with no line of its own); round FV3 (option H2): one line per specialty after it.
+		     AWAITING APPROVAL (round FV3 options): the words of the thirteen specialty lines (Localization.csv) -->
 		<statement id="scVisitFavourSkill" text="scFavourSkill_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillMedicine" text="scFavourSkillMedicine_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillCooking" text="scFavourSkillCooking_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillMechanics" text="scFavourSkillMechanics_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillGardening" text="scFavourSkillGardening_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillChemistry" text="scFavourSkillChemistry_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillCraftsmanship" text="scFavourSkillCraftsmanship_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillConstruction" text="scFavourSkillConstruction_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillLogistics" text="scFavourSkillLogistics_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillBartering" text="scFavourSkillBartering_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillRecon" text="scFavourSkillRecon_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillFitness" text="scFavourSkillFitness_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillFirearmsInstructor" text="scFavourSkillFirearmsInstructor_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scVisitFavourSkillEntertainment" text="scFavourSkillEntertainment_text">
 			<response_entry id="scGiveSkillNow" />
 			<response_entry id="scAcceptSupplies" />
 			<response_entry id="done" />

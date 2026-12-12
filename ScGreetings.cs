@@ -237,8 +237,90 @@ namespace SurvivorCommunity
             // friendly prospect lines tagged band. Server only: a client keeps no band records, so it asks as for a stranger -
             // and the server says the stranger greetings while none of the band lines is recorded in her voices (SayKeys)
             if (ScConfig.GreetMoodLines && TrustedBand(npc, player)) return BandRel;
-            if (ScRegistry.Ready && ScRegistry.GetProspect(npc.entityId) != null) return "recruit";   // round MP1: as above (round MP4: the copy too)
+            if (ScRegistry.Ready)
+            {
+                // round MP1: as above (round MP4: the copy too). Round FV3 (option H3): a guest waiting at your home
+                // greets you with a guest's lines
+                Prospect pr = ScRegistry.GetProspect(npc.entityId);
+                if (pr != null) return WaitsAtHome(pr, npc, player) ? GuestRel : "recruit";
+            }
             return "stranger";
+        }
+
+        /// <summary>Round FV3 (option H3): Relation's middle part for a guest waiting at the player's home.</summary>
+        internal const string GuestRel = "guest";
+        /// <summary>
+        /// Round FV3 (option H3): GuestKeys' stages - her favor still open, a refused guest (else GuestRel: any guest).
+        /// </summary>
+        private const string GuestFavor = "favor", GuestRefused = "refused";
+
+        /// <summary>
+        /// Round FV3 (option H3): a guest (her yes, or a refused one who stays) waits at this player's home - not one
+        /// coming along with a player or hired, standing inside the home's claim of this player's community (the
+        /// server: hers, never another community's player). A client reads its copy (its own community's prospects
+        /// only).
+        /// </summary>
+        private static bool WaitsAtHome(Prospect p, EntityAlive npc, EntityPlayer player)
+        {
+            if (p.Stage != VisitStage.Guest && p.Stage != VisitStage.Refused) return false;
+            if (ScVisit.IsEscortBody(npc) || ScCommunity.HiredBy(npc) > 0) return false;
+            try
+            {
+                if (ScRegistry.Loaded && p.CommunityId != ScPlayers.CommunityOf(player)) return false;
+                using (ScRegistry.Use(player)) return ScZone.HasHome && ScZone.Contains(npc.GetBlockPosition());
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("greet-guest-home", e);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Round FV3 (option H3): which of a guest's lines fit her now - her favor open, refused, or any guest.
+        /// </summary>
+        private static string GuestStage(EntityAlive npc)
+        {
+            Prospect p = npc != null && ScRegistry.Ready ? ScRegistry.GetProspect(npc.entityId) : null;
+            if (p == null) return GuestRel;
+            if (p.Stage == VisitStage.Refused) return GuestRefused;
+            return p.Favour != FavourKind.None && !p.Done ? GuestFavor : GuestRel;
+        }
+
+        /// <summary>
+        /// Round FV3 (option H3): a guest's own lines (greet.recruit tagged guest) for her stage - a line tagged favor
+        /// only while her favor is open, one tagged refused only from a refused guest. Cached per stage; never change
+        /// the list.
+        /// </summary>
+        private static List<string> GuestKeys(string stage)
+        {
+            PoolKey q = new PoolKey("greet.recruit", GuestOwn, false, true, MomentGreet, GuestRel, stage);
+            List<string> list;
+            if (TryCached(q, out list)) return list;
+            list = new List<string>();
+            foreach (string k in Pool("greet.recruit", MoodAll, false, true, MomentGreet, GuestRel, null))
+            {
+                if (ScBarks.HasTag(k, GuestFavor) && stage != GuestFavor) continue;
+                if (ScBarks.HasTag(k, GuestRefused) && stage != GuestRefused) continue;
+                list.Add(k);
+            }
+            pools[q] = list;
+            return list;
+        }
+
+        /// <summary>
+        /// Round FV3 (option H3): a guest's every possible greeting - her own and the prospect greetings (the checks
+        /// only).
+        /// </summary>
+        private static List<string> GuestAndRecruitGreets(string stage)
+        {
+            PoolKey q = new PoolKey(GuestRel, GuestUnion, false, true, MomentGreet, null, stage);
+            List<string> list;
+            if (TryCached(q, out list)) return list;
+            list = new List<string>(GuestKeys(stage));
+            list.AddRange(Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null));
+            pools[q] = list;
+            return list;
         }
 
         /// <summary>Round vo11: Relation's middle part for another community's member greeting an outsider (the visitor lines).</summary>
@@ -308,7 +390,7 @@ namespace SurvivorCommunity
         private static string GreetFamily(string rel)
         {
             if (rel == Visitor) return "greet.stranger";
-            if (rel == BandRel) return "greet.recruit";
+            if (rel == BandRel || rel == GuestRel) return "greet.recruit";     // round FV3 (option H3): a guest's too
             return "greet." + (rel == Away ? "member" : rel);
         }
 
@@ -393,6 +475,7 @@ namespace SurvivorCommunity
                     if (moment == MomentTalk ? !t : !(g || !t)) continue;
                 }
                 if (need != null && !ScBarks.HasTag(k, need)) continue;
+                if (need != GuestRel && ScBarks.HasTag(k, GuestRel)) continue;     // round FV3 (option H3): a guest's lines are hers alone
                 if (standing != null && (ScBarks.HasTag(k, "neutral") || ScBarks.HasTag(k, "friendly") || ScBarks.HasTag(k, "allied"))
                     && !ScBarks.HasTag(k, standing)) continue;
                 list.Add(k);
@@ -405,6 +488,8 @@ namespace SurvivorCommunity
         private const int Legacy = -1;
         /// <summary>Round vo11 (review): BandAndStrangerGreets' moods value.</summary>
         private const int BandUnion = -2;
+        /// <summary>Round FV3 (option H3): GuestKeys' and GuestAndRecruitGreets' moods values.</summary>
+        private const int GuestOwn = -3, GuestUnion = -4;
 
         /// <summary>Round vo11 (review): a pool's query, as a dictionary key (no string built per call).</summary>
         private struct PoolKey : IEquatable<PoolKey>
@@ -470,7 +555,9 @@ namespace SurvivorCommunity
         ///  - member / away: by GreetBand (Steady up + any; Uneasy, and Breaking away from home, any + low); away leaves out the
         ///    home and back lines; at home the back lines only while the player's homecoming window is open (BackOpen);
         ///  - stranger / recruit: their greetings (MomentGreet); visitor: the stranger greetings tagged visitor; band: the
-        ///    prospect greetings tagged band and the stranger greetings (said while none of hers is recorded);
+        ///    prospect greetings tagged band and the stranger greetings (said while none of hers is recorded); round
+        ///    FV3 (option H3) guest: her guest lines for her stage and the prospect greetings (said while none of hers
+        ///    is recorded);
         ///  - enclave: by the standing toward this player's community (a client: every standing - the server's to know);
         ///  - follower: all of greet.follower.
         /// band: the member's GreetBand (-1 for anyone else).
@@ -500,6 +587,7 @@ namespace SurvivorCommunity
                 case "recruit": return Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null);
                 case Visitor: return Pool("greet.stranger", MoodAll, false, true, MomentGreet, Visitor, null);
                 case BandRel: return BandAndStrangerGreets();
+                case GuestRel: return GuestAndRecruitGreets(GuestStage(npc));      // round FV3 (option H3)
                 case "enclave": return Pool("greet.enclave", MoodAll, false, true, null, null, StandingOf(npc, player));
             }
             return GreetKeys(rel);
@@ -520,6 +608,15 @@ namespace SurvivorCommunity
                 List<string> strangers = Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null);
                 if (ScBarks.HasAnyClip(npc, own) || !ScBarks.HasAnyClip(npc, strangers)) return own;
                 return strangers;
+            }
+            if (rel == GuestRel)
+            {
+                // round FV3 (option H3): a guest's own lines while one is recorded in her voices (VoiceBarkDebug:
+                // always, so the captions show before the recordings), else the prospect greetings as before
+                List<string> own = GuestKeys(GuestStage(npc));
+                List<string> prospect = Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null);
+                if (own.Count > 0 && (ScConfig.VoiceBarkDebug || ScBarks.HasAnyClip(npc, own) || !ScBarks.HasAnyClip(npc, prospect))) return own;
+                return prospect;
             }
             if ((rel == "member" || rel == Away) && band != ScMorale.BandSteady)
             {
@@ -1142,6 +1239,8 @@ namespace SurvivorCommunity
               .Append(", prospect ").Append(Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null).Count)
               .Append(", visitor ").Append(Pool("greet.stranger", MoodAll, false, true, MomentGreet, Visitor, null).Count)
               .Append(", band ").Append(Pool("greet.recruit", MoodAll, false, true, MomentGreet, BandRel, null).Count)
+              .Append(", guest/favor/refused ").Append(GuestKeys(GuestRel).Count).Append('/').Append(GuestKeys(GuestFavor).Count).Append('/')
+              .Append(GuestKeys(GuestRefused).Count)
               .Append(", enclave neutral/friendly/allied ").Append(Pool("greet.enclave", MoodAll, false, true, null, null, "neutral").Count).Append('/')
               .Append(Pool("greet.enclave", MoodAll, false, true, null, null, "friendly").Count).Append('/')
               .Append(Pool("greet.enclave", MoodAll, false, true, null, null, "allied").Count);
@@ -1156,8 +1255,10 @@ namespace SurvivorCommunity
             return sb.ToString();
         }
 
+        // AWAITING APPROVAL (round FV3 options): the console's new words - the pool "guest" below, and HelloStatus'
+        // ", guest/favor/refused N/N/N"
         /// <summary>Round vo11: sc voice hello's pools by name (ForceNow), in its usage's order.</summary>
-        public static readonly string[] HelloPools = { "steady", "uneasy", "away", "opener", "stranger", "recruit", "visitor", "band", "neutral", "friendly", "allied" };
+        public static readonly string[] HelloPools = { "steady", "uneasy", "away", "opener", "stranger", "recruit", "visitor", "band", "guest", "neutral", "friendly", "allied" };
 
         /// <summary>
         /// Round vo11: sc voice hello &lt;pool&gt; [id|name] (a test aid): a line of that pool on this survivor now, said to the
@@ -1165,6 +1266,7 @@ namespace SurvivorCommunity
         /// at home, back lines included; uneasy rolls its half; away: her band's lines away from home; opener: her band's
         /// openers; neutral, friendly, allied: an enclave standing's). A recording is still needed (VoiceBarkDebug: a silent one
         /// shows). Null for an unknown pool.
+        /// Round FV3 (option H3): guest - a guest's lines for her stage now (her favor open, refused, or any guest).
         /// </summary>
         public static string ForceNow(string what, EntityAlive npc, EntityPlayer lp)
         {
@@ -1185,6 +1287,7 @@ namespace SurvivorCommunity
                 case "recruit": keys = Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null); break;
                 case "visitor": keys = Pool("greet.stranger", MoodAll, false, true, MomentGreet, Visitor, null); break;
                 case "band": keys = Pool("greet.recruit", MoodAll, false, true, MomentGreet, BandRel, null); break;
+                case "guest": keys = GuestKeys(GuestStage(npc)); break;      // round FV3 (option H3)
                 default: keys = Pool("greet.enclave", MoodAll, false, true, null, null, what); break;
             }
             if (keys.Count == 0) return "no line in the " + what + " pool";

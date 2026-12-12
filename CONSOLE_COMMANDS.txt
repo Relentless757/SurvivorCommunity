@@ -72,8 +72,8 @@ Most useful for testing
 - sc morale [n]: Morale breakdown; "n" overrides it for the session ("-1" clears).
 - sc spawn [hostile] [male|female] [T1|T2|T3] [weapon]: A survivor stranger, or a raider, in front of you. [CHEAT]
 - sc recruit <id|name>: Join a loaded survivor to the community without the favor. [CHEAT]
-- sc favor [pick | items | <id|name> roll [kind] [as <Specialty>]]: <!-- AWAITING APPROVAL (round FV3): this row -->
-  Prospects' favors; the building each tier would be sent to; the skill asks' items; roll a favor again. ["roll": CHEAT]
+- sc favor [pick | items | <id|name> roll [kind] [as <Specialty>]]: Prospects' favors; the building each tier would be
+  sent to; the skill asks' items; roll a favor again. ["roll": CHEAT]
 - sc names / sc names test: Streamer names: the list file, names given and left; the next names in line. [READ]
 - sc xnpc [id|name]: Counters for all NPC hooks, or one NPC in full detail (AI, weapons, orders). Main bug-report probe.
   [READ]
@@ -193,9 +193,9 @@ not yet recruited) are listed after. Each prospect's line ends with their home v
 "held" (a favor done before the player had a community) and, after a no, the day they leave. A last line counts this
 session's visits:
 "home visits (round FV2): escorts now N, looking N, leaving N; this session: started N, seen N, yes N, no N, left N, escorts ended N, leftovers cleaned N, old prospects converted N".
-<!-- AWAITING APPROVAL (round FV3): the next two sentences --> A favor rolled by round FV3's rules adds "(FV3 rules)",
-the building's "tier N" or a skill ask's items ("name:count,..."), and "cleared together" once the survivor was at your
-side when their building was cleared. Another last line counts this session's favor rolls:
+A favor rolled by round FV3's rules adds "(FV3 rules)", the building's "tier N" or a skill ask's items
+("name:count,..."), and "cleared together" once the survivor was at your side when their building was cleared. Another
+last line counts this session's favor rolls:
 "favors (round FV3): rolled N (clear N, supplies N, skill N), rolled again at a talk's open N, no building N, no skill items N".
 Example: "sc members"
 
@@ -248,8 +248,6 @@ sc recruit <id|name> [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Makes a loaded survivor join the community without doing their favor. All other rules still apply (a home must exist,
 room on the roster, hireable, not someone else's hire). Example: "sc recruit 4521"
-
-<!-- AWAITING APPROVAL (round FV3): this section -->
 
 sc favor [pick [1-3] | items | <id|name> roll [clear|supplies|skill] [as <Specialty>]] (also favors) [roll: CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1558,13 +1556,15 @@ Other voice subcommands:
   line), the pacing ignored; a recording is still needed ("VoiceBarkDebug" shows a silent one).
 - "sc voice hello" [READ]: the greetings and talk openers by mood: the switches ("GreetMoodLines" and its settings),
   your homecoming window (open with the seconds left, or closed), how many lines each pool has (a member's at Steady and
-  Uneasy, at home and away, the strangers', prospects', visitors', a trusted band's and each enclave standing's), each
+  Uneasy, at home and away, the strangers', prospects', visitors', a trusted band's, <!-- AWAITING APPROVAL (round FV3
+  options): the next words --> a guest's (any guest / her favor open / refused) and each enclave standing's), each
   member's greeting band with her mood and community morale, and this machine's talk openers this session (member,
   stranger, prospect, visitor, quiet re-talks, the stock line kept by chance, no recording).
-- "sc voice hello <steady|uneasy|away|opener|stranger|recruit|visitor|band|neutral|friendly|allied> [id|name]": that
-  survivor (or the nearest with a voice within 20 m) says a line of that pool to you now, whoever they are to you and
-  whatever the pacing ("uneasy" rolls its subdued half; "away" and "opener" use her own greeting band); a recording is
-  still needed ("VoiceBarkDebug" shows a silent one).
+- "sc voice hello <steady|uneasy|away|opener|stranger|recruit|visitor|band|guest|neutral|friendly|allied> [id|name]":
+  that survivor (or the nearest with a voice within 20 m) says a line of that pool to you now, whoever they are to you
+  and whatever the pacing ("uneasy" rolls its subdued half; "away" and "opener" use her own greeting band; <!-- AWAITING
+  APPROVAL (round FV3 options): the guest pool's words --> "guest" a guest's lines for where she stands now: her favor
+  still open, refused, or any guest); a recording is still needed ("VoiceBarkDebug" shows a silent one).
 - "sc voice hello back [on|off]": your homecoming window opens now ("on", the default: the "you came back" lines may
   play for "ScGreetBackSeconds") or closes ("off"). Host only.
 - "sc voice opener [id|name]" [READ]: what that survivor's (or the nearest one's) next talk with you would open with: a

@@ -58,6 +58,9 @@ namespace SurvivorCommunity
     ///                FV2: stage=legacy|met|visiting|seen|refused|guest (always written; a record without it is from before FV2
     ///                and is converted at the read, ScVisit.ConvertOld), tier=1-3, desperate=1, held=1, refusedUntil=world time,
     ///                metpos=x,y,z (the home visit, ScVisit)
+    ///                FV3: favour=skill, favorRound=3, poiTier=N, skill=name:count,..., clearedTogether=1,
+    ///                clearedWith=&lt;player&gt; (the favors after the yes, ScFavorRoll; clearedWith since the FV3
+    ///                review's N3)
     ///   [contact]    id=3 class=.. label=.. poi=x,y,z poiname=.. spawn=x,y,z day=12 expire=19 loadout=ranged,melee
     ///   [outpost]    id=2 flag=x,y,z poi=x,y,z size=w,h,d prefab=.. name=.. row=grocery weight=food:1.2 tier=4 day=20
     ///                carry=f,f,f,f,f pending=n,n,n,n,n state=Active lost=-1 last=f,f,f,f,f
@@ -2189,6 +2192,7 @@ namespace SurvivorCommunity
                 case "poitier": p.PoiTier = Math.Max(0, I(val)); break;
                 case "skill": p.SkillItems = val ?? ""; break;
                 case "clearedtogether": p.ClearedTogether = val == "1"; break;
+                case "clearedwith": p.ClearedWith = val ?? ""; break;          // the FV3 review's N3
             }
         }
 
@@ -3018,6 +3022,7 @@ namespace SurvivorCommunity
             if (p.PoiTier > 0 && p.Favour == FavourKind.Poi) sb.AppendLine("poiTier=" + p.PoiTier.ToString(CultureInfo.InvariantCulture));
             if (p.Favour == FavourKind.Skill && !string.IsNullOrEmpty(p.SkillItems)) sb.AppendLine("skill=" + Clean(p.SkillItems));
             if (p.ClearedTogether) sb.AppendLine("clearedTogether=1");
+            if (p.ClearedTogether && !string.IsNullOrEmpty(p.ClearedWith)) sb.AppendLine("clearedWith=" + Clean(p.ClearedWith));   // the FV3 review's N3
         }
 
         /// <summary>World shutdown: save, then latch and forget so the next world starts clean.</summary>

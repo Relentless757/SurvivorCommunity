@@ -854,9 +854,16 @@ MORALE = [
 #   visitor  also another community's member greeting an outsider;
 #   band     also a drifter band that trusts the player;
 #   neutral / friendly / allied   the enclave standings a line fits (none of them: every standing).
+# Round FV3 (option H3, 2026-12-11): a guest waiting at your home (ScGreetings' "guest": a prospect who said yes, or
+# no, and stays at your home) greets a player of her community with the prospect lines tagged guest - and only she
+# says them:
+#   guest    a guest's line (any guest at your home);
+#   favor    also only while her favor is still open;
+#   refused  also only from a refused guest (she may still be won over).
 # (key, Localization row, tags, words): the words are the caption and the sidecar; the row holds the same English (check
 # says when they differ). Recorded with a tone tag in front, which never reaches the words.
-HELLO_TAGS = ("up", "any", "low", "home", "back", "greet", "talk", "visitor", "band", "neutral", "friendly", "allied")
+HELLO_TAGS = ("up", "any", "low", "home", "back", "greet", "talk", "visitor", "band", "neutral", "friendly", "allied",
+              "guest", "favor", "refused")
 HELLO_MOODS = ("up", "any", "low")
 HELLO = [
     # A. members, upbeat: Steady only
@@ -906,6 +913,13 @@ HELLO = [
     ("greet.recruit.6", "scGreetRecruit_6Said", "greet,talk,band", "Back again. I figured you'd turn up."),
     ("greet.recruit.7", "scGreetRecruit_7Said", "talk", "I remember you. What's the word?"),
     ("greet.recruit.8", "scGreetRecruit_8Said", "greet,talk,band", "Nice to see a face I recognize."),
+    # round FV3 (option H3): a guest waiting at your home
+    # AWAITING APPROVAL (round FV3 options): the words of these five
+    ("greet.recruit.9", "scGreetRecruit_9Said", "greet,guest", "Nice place you've got. I hope it stays that way."),
+    ("greet.recruit.10", "scGreetRecruit_10Said", "greet,guest,favor", "Don't mind me. I'll stay out of the way until we're settled."),
+    ("greet.recruit.11", "scGreetRecruit_11Said", "greet,guest,favor", "I haven't forgotten what I asked of you. I'll be right here when it's done."),
+    ("greet.recruit.12", "scGreetRecruit_12Said", "greet,guest,refused", "I said no, I know. Doesn't mean I've stopped watching how you run this place."),
+    ("greet.recruit.13", "scGreetRecruit_13Said", "greet,guest", "Your people look out for each other. You don't see that much anymore."),
     # F. enclave people, by standing
     ("greet.enclave.5", "scGreetEnclave_5Said", "friendly,allied", "There's our friend. Come on in."),
     ("greet.enclave.6", "scGreetEnclave_6Said", "allied", "Hey, friend. Stay as long as you like."),
@@ -1479,7 +1493,8 @@ def cs_table():
     o.append("        /// Round vo11: the greetings and talk openers by mood (ScGreetings, ScOpeners), as key, Localization row, tags,")
     o.append("        /// English, ... - more lines of the families greet.member, greet.stranger, greet.recruit and greet.enclave, and the")
     o.append("        /// family opener.member. ScBarks captions them from the row (each machine in its own language), the English when")
-    o.append("        /// the row is missing. Tags: up, any, low, home, back, greet, talk, visitor, band, neutral, friendly, allied.")
+    o.append("        /// the row is missing. Tags: up, any, low, home, back, greet, talk, visitor, band, neutral, friendly,")
+    o.append("        /// allied; round FV3 (option H3): guest, favor, refused (a guest waiting at your home).")
     o.append("        /// </summary>")
     o.append("        public static readonly string[] Hello =")
     o.append("        {")

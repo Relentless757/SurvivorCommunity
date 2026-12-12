@@ -358,7 +358,9 @@ namespace SurvivorCommunity
                     reply.Fail(Fmt("scFavourPoiNotClear", p.PoiName, why));
                     return;
                 }
-                ScFavours.MarkDone(ScCommunity.FindNpc(npcId), p, sender);       // round IN2: the sender finished it (their Influence)
+                // round IN2: the sender finished it (their Influence). The FV3 review's N1: no clear was done with her
+                // - never cleared together (a paid companion at his side would have counted through HiredBy)
+                ScFavours.MarkDone(ScCommunity.FindNpc(npcId), p, sender, false);
                 ScRegistry.SaveAtomic();
                 ScLog.Out("favour done: " + p.PoiName + " was already clear (the player said so to " + p.Name + ")");
             }
@@ -414,11 +416,29 @@ namespace SurvivorCommunity
             string why = HandOverRefusal(sender, p, args.Int(1, 0) != 0, out silent);
             if (why != null) { reply.Fail(why).SetHint(HintRefund, 1); return; }
             if (!FavourInReach(sender, npcId)) { reply.Fail("").SetHint(HintRefund, 1); return; }     // round MP2 (review members MINOR 5): the items go back
-            ScFavours.MarkDone(ScCommunity.FindNpc(npcId), p, sender);       // round IN2: the sender handed the goods over (their Influence)
-            ScRegistry.SaveAtomic();
-            CloseFavourFor(sender, p.Id, true, reply);
-            if (p.Favour == FavourKind.Skill) ScLog.Out(p.Name + " received the gear she asked for: " + p.SkillItems + " (" + args.Int(3, 0) + " item(s); round FV3)");
-            else ScLog.Out(p.Name + " received " + args.Int(3, p.ItemCount) + " " + p.ItemCategory + " item(s)");
+            // the FV3 review's S1: once marked done the answer is always a yes - a throw past here must not reach the
+            // core's refusal, which gives the items back (a done favor and the goods kept: a dupe); not marked done,
+            // the items go back
+            try
+            {
+                ScFavours.MarkDone(ScCommunity.FindNpc(npcId), p, sender);       // round IN2: the sender handed the goods over (their Influence)
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("favour-given-mark", e);
+            }
+            if (!p.Done) { reply.Fail("").SetHint(HintRefund, 1); return; }
+            try
+            {
+                ScRegistry.SaveAtomic();
+                CloseFavourFor(sender, p.Id, true, reply);
+                if (p.Favour == FavourKind.Skill) ScLog.Out(p.Name + " received the gear she asked for: " + p.SkillItems + " (" + args.Int(3, 0) + " item(s); round FV3)");
+                else ScLog.Out(p.Name + " received " + args.Int(3, p.ItemCount) + " " + p.ItemCategory + " item(s)");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("favour-given-after", e);
+            }
             reply.Done();
         }
 

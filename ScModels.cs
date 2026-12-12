@@ -647,6 +647,12 @@ namespace SurvivorCommunity
         /// was marked done - she joins with EscortBondBonus Bond. clearedTogether=1.
         /// </summary>
         public bool ClearedTogether;
+        /// <summary>
+        /// The FV3 review's N3: the player she cleared it with (her leader's display name when it was marked together)
+        /// - the Bond history names him, not whoever later says "Join us". "" unknown (a save from FV3's first build).
+        /// clearedWith=.
+        /// </summary>
+        public string ClearedWith = "";
     }
 
     /// <summary>Round FV2: a prospect's recruiting stage (Prospect.Stage; ScVisit). The numbers are the talk facts' too.</summary>

@@ -70,7 +70,8 @@ namespace SurvivorCommunity
         /// Round vo11: the greetings and talk openers by mood (ScGreetings, ScOpeners), as key, Localization row, tags,
         /// English, ... - more lines of the families greet.member, greet.stranger, greet.recruit and greet.enclave, and the
         /// family opener.member. ScBarks captions them from the row (each machine in its own language), the English when
-        /// the row is missing. Tags: up, any, low, home, back, greet, talk, visitor, band, neutral, friendly, allied.
+        /// the row is missing. Tags: up, any, low, home, back, greet, talk, visitor, band, neutral, friendly,
+        /// allied; round FV3 (option H3): guest, favor, refused (a guest waiting at your home).
         /// </summary>
         public static readonly string[] Hello =
         {
@@ -116,6 +117,11 @@ namespace SurvivorCommunity
             "greet.recruit.6", "scGreetRecruit_6Said", "greet,talk,band", "Back again. I figured you'd turn up.",
             "greet.recruit.7", "scGreetRecruit_7Said", "talk", "I remember you. What's the word?",
             "greet.recruit.8", "scGreetRecruit_8Said", "greet,talk,band", "Nice to see a face I recognize.",
+            "greet.recruit.9", "scGreetRecruit_9Said", "greet,guest", "Nice place you've got. I hope it stays that way.",
+            "greet.recruit.10", "scGreetRecruit_10Said", "greet,guest,favor", "Don't mind me. I'll stay out of the way until we're settled.",
+            "greet.recruit.11", "scGreetRecruit_11Said", "greet,guest,favor", "I haven't forgotten what I asked of you. I'll be right here when it's done.",
+            "greet.recruit.12", "scGreetRecruit_12Said", "greet,guest,refused", "I said no, I know. Doesn't mean I've stopped watching how you run this place.",
+            "greet.recruit.13", "scGreetRecruit_13Said", "greet,guest", "Your people look out for each other. You don't see that much anymore.",
             "greet.enclave.5", "scGreetEnclave_5Said", "friendly,allied", "There's our friend. Come on in.",
             "greet.enclave.6", "scGreetEnclave_6Said", "allied", "Hey, friend. Stay as long as you like.",
             "greet.enclave.7", "scGreetEnclave_7Said", "allied", "Our people still talk about what you did.",

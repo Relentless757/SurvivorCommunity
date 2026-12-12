@@ -200,17 +200,21 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round FV3 (2026-12-11): the favors after the yes - the tiered clear she comes along for, supplies, skill asks
 
-Built on branch `fv3`, on e03d9fc7 (rounds FV1, W1, FV2 and vo14, deployed): DLL `52eac8992d5691559b5f6b57ec6e75e3` (two
-clean builds, the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game
-DLL: 0 unresolved each; the voice check passes). **NOT deployed.** No new Harmony target (the start-up log still says
-310), no new reflection. **Protocol 29**: the server and every client need this build (the talk facts carry the favor's
-rules, its building's tier and a skill ask's items; `favour.start` has an escort argument; `favour.items` /
-`favour.given` carry a skill ask). **Save change:** four new prospect keys (`favorRound=`, `poiTier=`, `skill=`,
-`clearedTogether=1`) and `favour=skill`; an older SC build reads a skill ask as no favor. Config: `blocks.xml` (five
-settings), `dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. All of the round's new words await
-the user's approval (`AWAITING APPROVAL (round FV3)`). Three new survivor lines are not recorded yet
-(`scVisitFavourSkill`, `scEscortGo`, `scEscortAlone`: shown as captions, silent). Nothing in this round is tested in
-game.
+Built on branch `fv3`, on e03d9fc7 (rounds FV1, W1, FV2 and vo14, deployed), with the second pass (the FV3 review's
+fixes S1 and N1-N9, and the user's options H1-H7 of 2026-12-11): DLL `a18f0eabb43a1a186e3b8719b29d672a` (two clean
+builds, the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0
+unresolved each; the voice check passes). **NOT deployed.** No new Harmony target (the start-up log still says 310), no
+new reflection. **Protocol 29**: the server and every client need this build (the talk facts carry the favor's rules,
+its building's tier and a skill ask's items, and since the second pass the "cleared together" bit; `favour.start` has an
+escort argument; `favour.items` / `favour.given` carry a skill ask). **Save change:** five new prospect keys
+(`favorRound=`, `poiTier=`, `skill=`, `clearedTogether=1`, `clearedWith=`) and `favour=skill`; an older SC build reads
+a skill ask as no favor. Config: `blocks.xml` (five settings), `dialogs.xml`, `Localization.csv` - deploy the Config
+folder with the DLL. The first pass's words were approved on 2026-12-11; the second pass's new words await approval
+(`AWAITING APPROVAL (round FV3 options)`: the 13 specialty lines, the five guest lines, `scMp7Poi_text`, the re-roll
+tell, the docs' new sentences). 24 survivor lines are not recorded yet (shown as captions, silent):
+`scVisitFavourSkill`, `scEscortGo`, `scEscortAlone`, `scEscortTogether`, the 13 `scVisitFavourSkill<Specialty>`,
+`greet.recruit.9`-`13`, and `scVisitFavourPoi` and `scMp7PoiSt` (reworded: their old clips are removed). Nothing in
+this round is tested in game.
 
 What changed (the favors design study, sections 2.7, 3 A-C and 5; decisions D25-D37):
 - **The roll** (host only), when she has seen your home (as in FV2; at her yes if none was rolled): a T1 asks a clear
@@ -233,8 +237,26 @@ What changed (the favors design study, sections 2.7, 3 A-C and 5; decisions D25-
   of her specialty's `SkillFavors` row (vanilla names, by count); the tooltip and the quest list them; "Here's the gear
   you asked for. Come join my community." hands them over. A specialty with no row, or a row with too few items this
   game has: the supplies favor instead.
-- **Old saves (D17):** a favor rolled before this update keeps its flow and rows (an FV2 guest's building near her, its
-  one "Mark it" row - now reading "Mark it. I'll handle it myself." - no escort); only new rolls follow these rules.
+- **Old saves (D17):** a favor rolled before this update keeps its flow and rows once she has asked it (an FV2 guest's
+  building near her, its one "Mark it" row - now reading "Mark it. I'll handle it myself." - no escort). Second pass
+  (N9): an FV2 favor nobody has heard yet (she has looked, or said no) is rolled again by FV3's rules when a talk opens.
+
+The second pass (2026-12-11):
+- **S1, the skill hand-over** takes plain items only (no mods, no cosmetics), from the bag first, then the toolbelt,
+  the held item last, the lowest quality first; it plans the whole take before anything leaves (all or nothing) and
+  records exactly what left, so a refusal gives back exactly that.
+- **N1** "Actually, I've already cleared that." never counts as cleared together. **N2** "together" is her leader's own
+  distance, whoever's journal reported the clear. **N3** the Bond history names the player she cleared it with. **N4**
+  joining while she is still an escort logs the escort ending, not a hire. **N5** a guest's clear rolled again at a
+  talk's open (its building was taken) is told to you. **N6** a prospect with no favor at all (Seen, Refused, Guest) is
+  rolled one. **N7** a `SkillFavors` row naming an item twice is one item, its counts summed. **N8** a skill hand-over
+  that stops says "not enough" on a client too. **N9** as above.
+- **H1** a clear done together: "We did it. Come join my community." instead of "That place is clear now...", and she
+  answers "You didn't leave me behind in there. That's all I needed to see." **H2** each specialty's own skill-ask line
+  (the generic line stays for a survivor with no specialty). **H3** a guest waiting at your home now and then greets a
+  player of her community with a guest's line. **H4** her clear's ask offers to come along. **H5** the D38 ask (a player
+  with no community) reworded without that offer. **H6** a skill ask's quest is "Gear for <name>". **H7** the done tell
+  after a clear done together: "<building> is clear - <name> will join you now."
 
 **Setup for the tests below** (FV2's setup also applies): `sc spawn T1` / `T2` / `T3`, the visit ("Come with me. I'll
 show you.", 20 s inside the claim), `sc morale 85` for a yes. **`sc favor`** lists every prospect's favor, this
@@ -253,19 +275,31 @@ Single player:
       the counts; a T1's roll is then supplies, a T2/T3's a skill ask (supplies when her specialty has no row; `sc favor
       <id> roll`; `no building` counts up in `sc favor`'s last line). Set both back (300, 1000).
 - [ ] **T1, the clear:** a T1 who has looked: `sc favor <id> roll clear`, then the yes: "Go on." shows the tooltip
-      `Favor: secure <building> (tier N).`; her line "There's a place near here crawling with them..."; the rows "Mark
+      `Favor: secure <building> (tier N).`; her line "There's a place out there crawling with them. Clear it out and
+      I'll know you can keep people safe - I'll come along if you want the help..." (H4; a caption until recorded,
+      none of the old recording plays); the rows "Mark
       it. Come with me." and "Mark it. I'll handle it myself."; pick "Mark it. I'll handle it myself." here. The quest's
       journal text says they fight beside you if you asked them along. Exactly two "Mark it" rows show.
 - [ ] **T1, supplies:** `sc favor <id> roll supplies` before the yes: "Go on." -> the supplies line -> "Sure, I'll see
       what I can find." -> the quest; "Here are the supplies you asked for." with enough of them -> she joins (as
       before).
-- [ ] **T2, a skill ask:** a T2 who has looked: `sc favor <id> roll skill as Medicine`; the yes, "Go on.": the tooltip
-      `Favor: bring 2x <item>, 2x <item>.` (two of Medicine's items); her line "I'm good at what I do, but I can't do it
-      with my bare hands..." (a caption, not voiced yet); "Sure, I'll see what I can find." -> the quest names the
-      items. Without them: talk, "I could use someone like you..." -> "Still here..." has no hand-over row. With the
-      items in your bag or belt (exact counts or more; modded guns and tools do not count): the root row "Here's the
-      gear you asked for. Come join my community." takes exactly those counts (the log `received the gear she asked
-      for`) and she joins. Too few of one item: the row is hidden.
+- [ ] **T2, a skill ask (the generic line):** a T2 who has looked and is **not** a medic (her specialty is on the talk
+      card; best one whose row shares no item with Medicine's): `sc favor <id> roll skill as Medicine`; the yes, "Go
+      on.": the tooltip `Favor: bring 2x <item>, 2x <item>.` (two of Medicine's items); her line is the generic "I'm
+      good at what I do, but I can't do it with my bare hands..." (H2: the items are not of her own row; a caption,
+      not voiced yet); "Sure, I'll see what I can find." ->
+      the quest, titled `Gear for <name>` (H6), names the items. Without them: talk, "I could use someone like you..."
+      -> "Still here..." has no hand-over row. With the items in your bag or belt (exact counts or more; items with a
+      mod or a cosmetic fitted do not count): the root row "Here's the gear you asked for. Come join my community."
+      takes exactly those counts (the log `received the gear she asked for`) and she joins. Too few of one item: the
+      row is hidden.
+- [ ] **H2, her specialty's own line:** a T2 or T3 who has looked, `sc favor <id> roll skill` (her own specialty): after
+      the yes, "Go on." shows her specialty's line, e.g. a medic "I'm a medic with nothing to treat anyone with. Get me
+      what's on my list and I'll keep your people alive.", a cook "Give me a real kitchen and nobody here goes to bed
+      hungry again...", a mechanic "Get me the parts and I'll keep your wheels turning..."; exactly one line, never the
+      generic one; the rows after it are the same ("Sure, I'll see what I can find.", the hand-over when carried). Check
+      at least three specialties (`sc spawn T2` again for others). The same survivor with `sc favor <id> roll skill as
+      <another specialty>` (one whose row shares no item with hers; `sc favor items` lists the rows): the generic line.
 - [ ] **T2, carried already:** roll a skill ask, get the items first, then the yes and "Go on.": "Here's the gear you
       asked for..." is in her answer itself.
 - [ ] **T3, a skill ask:** the same with a T3 and `sc favor <id> roll skill`: three items of her own specialty (`sc
@@ -279,20 +313,53 @@ Single player:
 - [ ] **"Mark it. Come with me." on foot:** at home, a T1 or T2 guest with a clear: pick it: "Good. Lead the way - I'll
       watch your back." (a caption); she follows (`sc members`: `taken on`; the log `comes with <you> to clear
       <building> (tier N) for her favor`). Walk to the building, clear it with her (her kills count); when the last
-      sleeper falls, the log `cleared <building> together with <you> (N m apart) - she joins with +4 Bond`; `sc members`
-      says `cleared together`. Talk to her there: "That place is clear now. Come join my community." -> she joins and
-      follows you home, then takes a post; `sc bond <name>` shows `cleared <building> together with <you> before she
-      joined +4`.
+      sleeper falls, the log `cleared <building> together with <you> (N m apart) - she joins with +4 Bond`; the tooltip
+      `<building> is clear - <name> will join you now.` (H7); `sc members` says `cleared together`. Talk to her there:
+      the root row is "We did it. Come join my community." (H1; "That place is clear now..." is not shown) -> she
+      answers "You didn't leave me behind in there. That's all I needed to see." (a caption), joins and follows you
+      home, then takes a post; the log `<name> was coming along with <you> as an escort, not a hire - joining ends the
+      escort (round FV3)` (N4; no "hired companion" line); `sc bond <name>` shows `cleared <building> together with
+      <you> before she joined +4`.
 - [ ] **"Mark it. Come with me." by vehicle:** the same, driving there: she takes a seat and gets out with you; join at
-      home this time (drive back with her, then the join row): she takes a post at once, +4 Bond.
+      home this time (drive back with her, then "We did it. Come join my community."): her answer, she takes a post at
+      once, +4 Bond.
 - [ ] **Not together:** take her along, then "Wait here. I'll handle it myself." more than 60 m from the building and
-      clear it alone: no `cleared together` line (`sc members` has none); she joins with no Bond line.
+      clear it alone: no `cleared together` line (`sc members` has none; the log `... with her D m from <you> (more than
+      60 m) - not together`); the tell `<building> is clear - go back to <name>...`; the root row is "That place is
+      clear now. Come join my community." (not "We did it."); she joins with no Bond line.
 - [ ] **"Mark it. I'll handle it myself.":** "Suit yourself. I'll be right here when you're done." (a caption); she
-      stays at home; clear the building: the tell `<building> is clear - go back to <name>...`; back home, the join row;
-      no Bond line.
+      stays at home; clear the building: the tell `<building> is clear - go back to <name>...`; back home, the join row
+      "That place is clear now..."; no Bond line.
 - [ ] **"Actually, I've already cleared that.":** a guest with a clear not taken on (`sc favor <id> roll clear` after
       the yes if needed): clear that building yourself first, then talk: only "Mark it. I'll handle it myself." shows
       (no "Come with me."); she answers, then "Actually, I've already cleared that." -> done, no escort; the join row.
+- [ ] **N1, already cleared with her beside you:** a guest with a clear not taken on whom you have hired as your paid
+      companion (Voice Control's hire; she follows you): clear her building with her beside you, without the quest,
+      then talk to her there: "Mark it. I'll handle it myself." -> "Actually, I've already cleared that." -> done; the
+      log has **no** `cleared <building> together` line and no `clear was done` line, `sc members` has no `cleared
+      together`, the join row is "That place is clear now..." and `sc bond <name>` after the join has no `cleared ...
+      together` line.
+- [ ] **S1, plain items only, bag first:** in `blocks.xml` set `SkillFavors`' `Construction` row to
+      `meleeToolRepairT1ClawHammer:1,resourceNail:40` and restart; a T2 who has looked, `sc favor <id> roll skill as
+      Construction` (both items). Put 40 nails and a plain claw hammer in your bag, and a claw hammer with a mod fitted
+      on your toolbelt (the creative menu; the same quality). Hand-over: the bag's plain hammer and the nails go, the
+      modded hammer stays on the belt (with `Verbose`: `skill favor: took 41 item(s) from 2 slot(s):
+      meleeToolRepairT1ClawHammer x1 (bag N, quality Q), resourceNail x40 (bag M) ...`). With only the modded hammer (or
+      one with a dye fitted) the hand-over row is hidden.
+- [ ] **S1, the held item last:** the same row; two plain claw hammers on your toolbelt, one of them in your hand, the
+      in-hand one of the **lower** quality: the other one goes (`(toolbelt N, quality Q)` with no `held`), the one in
+      your hand stays. With only the held one: it goes (`..., held, ...`), and nothing else is touched.
+- [ ] **S1, the lowest quality first:** set `Mechanics` to `carBattery:1,smallEngine:1` and restart; `sc favor <id>
+      roll skill as Mechanics` on a T2; carry a small engine and two car batteries of different quality (the creative
+      menu's quality), the higher one in the bag, the lower one on the belt: the lower-quality battery goes (`carBattery
+      x1 (toolbelt N, quality <the lower>)`), the bag's stays. Put both rows back afterward.
+- [ ] **N7, an item named twice:** set `Medicine` to `drugAntibiotics:2,drugAntibiotics:1,medicalSplint:2` and restart:
+      the log warns `config SkillFavors Medicine: 'drugAntibiotics' is named twice - one item, its counts summed (3)`;
+      `sc favor items` lists Medicine with 2 items (antibiotics x3, splints x2); `sc favor <id> roll skill as Medicine`
+      on a T2: `drugAntibiotics:3,medicalSplint:2`. Put the row back.
+- [ ] **N8, a stopped hand-over:** not reachable in normal play (the count and the take run in the same frame, so a
+      slot cannot change between them); check instead that a good hand-over logs the take line (with `Verbose`) and no
+      `the hand-over stopped` warning, on the host and on a client.
 - [ ] **Escort ends: the leash:** with her along, set `EscortLeashMeters` 20 and `EscortLeashSeconds` 10 (restart) and
       run off: she waits where she stopped (`lost you`); "Change of plans - come with me." at the root picks her up
       (only while the quest is in your journal); clear it together and join on the spot. Set them back (150, 60).
@@ -313,11 +380,39 @@ Single player:
       tier): different buildings (A's counts as taken).
 - [ ] **Cleared before her yes:** a survivor who has looked with a clear (`visit seen`): clear that building, then talk
       to her: the log `<name>'s favor rolled again at a talk's open (her building reads cleared since her look, was:
-      ...)`, and after the yes "Go on." shows another building (or supplies / a skill ask).
+      ...)`, and after the yes "Go on." shows another building (or supplies / a skill ask). No tooltip (she had not
+      asked it yet).
+- [ ] **N5, a guest's clear taken from her:** a guest with an FV3 clear she has asked (after the yes), not taken on:
+      walk to her building, place a land claim inside it and `sc outpost add`; go home and talk to her: the tooltip
+      `<name> can't send you to <building> anymore - they have another favor in mind.` and the log `... rolled again at
+      a talk's open (her building is an outpost's, an enclave's or by a home now, was: Favor: secure <building>
+      (tier N).): tier T - ...`; "Go on."
+      shows the new favor. `sc outpost remove <id>` afterward.
+- [ ] **N6, no favor at all:** quit to the menu; in the save folder's `survivor_communities.txt`, change a guest's
+      `favour=poi` (or `supplies`, `skill`) to `favour=none` and save the file; load, talk to her: the log `<name>'s
+      favor rolled again at a talk's open (no favor at all - an older build dropped it (the FV3 review's N6)): tier T -
+      ...` and "Go on." offers the new favor. (A Seen or Refused survivor edited the same way: the same line.)
 - [ ] **An FV2 guest's older favor:** load a save from FV2 with a guest whose favor was rolled then (`sc members`: no
       `(FV3 rules)`): her favor is unchanged (her building near where she was met, or her supplies); one "Mark it" row,
       now reading "Mark it. I'll handle it myself.", which ends the talk as before; no "Come with me.", no escort, no
-      Bond; the join as before. A survivor who only asked in that save rolls by FV3's rules at her look.
+      Bond; the join as before.
+- [ ] **N9, an FV2 favor nobody heard:** in the same FV2 save, a survivor who has looked (`visit seen`) or refused, with
+      a favor of the older rules (`sc members`: no `(FV3 rules)`): talk to her: the log `<name>'s favor rolled again at
+      a talk's open (a favor of the older rules nobody has heard yet (the FV3 review's N9), was: ...): tier T - ...`;
+      `sc members` now says `(FV3 rules)`; after the yes, "Go on." offers FV3's favor (a building around your home with
+      both "Mark it" rows, or a skill ask for a T2/T3). A guest's older favor (above) is not touched, nor a D38 held
+      one.
+- [ ] **H3, a guest's lines:** set `VoiceBarkDebug` true in `Config/blocks.xml` and restart (the lines are captions
+      until recorded). A guest waiting at your home with her favor open: walk into view within 12 m (the first time this
+      in-game day) or up to her and look at her: she says one of "Nice place you've got. I hope it stays that way.",
+      "Don't mind me. I'll stay out of the way until we're settled.", "I haven't forgotten what I asked of you. I'll be
+      right here when it's done." or "Your people look out for each other. You don't see that much anymore." (with
+      `Verbose`: `... greeting (guest) ...: greet.recruit.9`-`13`); walk-ups repeat every 120 s
+      (`ScGreetWalkUpSeconds`). A refused guest: "I said no, I know. Doesn't mean I've stopped watching how you run this
+      place." can come, the two favor lines never. Outside your land claim, or while she comes along with you: the
+      prospect greetings as before, never these. `sc voice hello guest` near her says one now; `sc voice hello` shows
+      `guest/favor/refused 2/4/3`. With `VoiceBarkDebug` false and none of them recorded: the prospect greetings as
+      before.
 
 Listen host and a client (the same community):
 - [ ] **Client, the rows:** the client does the visit and the yes for a T1 (`sc favor <id> roll clear` on the host
@@ -325,7 +420,23 @@ Listen host and a client (the same community):
       facts; ask again if a row lags a moment).
 - [ ] **Client, "Mark it. Come with me.":** the client picks it: the quest in the client's journal, and she follows the
       client (the host's log `comes with <client> to clear ...`); clear together: the host's log `cleared ... together
-      with <client>`; the client's join row works on the spot; +4 Bond.
+      with <client>`; the client sees `<building> is clear - <name> will join you now.`; the client's root row is "We
+      did it. Come join my community." (H1, from the facts' bit: talk at once, before a second has passed, and again a
+      little later) -> her answer -> she joins on the spot; +4 Bond.
+- [ ] **N2 and N3, another player's report:** the host takes her clear first with "Mark it. I'll handle it myself."
+      (the quest in the host's journal), then the client talks to her and picks "Mark it. Come with me." (she follows
+      the client). Both players go to the building; the client stays beside her; clear it. Whichever journal reports
+      first, the host's log says `<name> cleared <building> together with <client> (D m apart[; <host>'s report marked
+      it done]) - she joins with +4 Bond`. The **host** then talks to her: "We did it. Come join my community." -> she
+      joins; `sc bond <name>` shows `cleared <building> together with <client> before she joined +4` (the client's
+      name, not the host's).
+- [ ] **Client, a specialty line and the guest lines:** the client talks to a T2 with a skill ask of her own specialty:
+      the same specialty line as on the host (H2). With `VoiceBarkDebug` true on the host, a guest at home greets the
+      client with a guest line (H3) as she does the host.
+- [ ] **Client, S1:** the client carries a plain item of the ask in the bag and the same item with a mod fitted on the
+      belt: the plain one leaves the client's bag (the client's own log with `Verbose`: `skill favor: took ...`), the
+      modded one stays, and the host's log says `received the gear she asked for`. Rejoin the client: its inventory is
+      as it was after the hand-over (the server got the change).
 - [ ] **Client, the quest abandoned:** the client removes the quest: within about 15 s she stops (the client sees the
       tooltip).
 - [ ] **Client, a skill ask:** the client carries the items: "Here's the gear you asked for..." takes them from the

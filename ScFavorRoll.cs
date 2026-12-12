@@ -184,22 +184,48 @@ namespace SurvivorCommunity
         /// rules not taken on yet whose building another task took since her look, or a favor no longer allows (an outpost,
         /// an enclave's), is rolled again. Before her yes (Seen: nobody has heard it) a building that reads cleared since is
         /// rolled again too; after it the player may say so ("Actually, I've already cleared that."). True when it rolled.
+        /// The FV3 review:
+        ///  - - N5: a guest's clear (heard: she asked it after her yes) rolled again is told to the talker
+        ///    (scFavorRerolled).
+        ///  - - N6: a guest, a refused guest or one who has looked with no favor at all is rolled one (an older build
+        ///    wrote a skill ask back as favour=none: she was stuck with no favor rows); a quest of the lost favor goes.
+        ///  - - N9: a favor of the older rules nobody has heard yet (Seen or Refused: it is asked after the yes) is
+        ///    rolled again by FV3's: the building around your home, the escort, the skill asks. A guest's (heard) keeps
+        ///    its flow (D17).
+        /// Never a held favor (D38), a legacy one (no visit), an enclave person's, one taken on or done.
         /// </summary>
-        internal static bool Refresh(Prospect p, EntityAlive npc)
+        internal static bool Refresh(Prospect p, EntityAlive npc, EntityPlayer player)
         {
-            if (p == null || !IsNew(p) || p.Favour != FavourKind.Poi || p.Started || p.Done || p.Held) return false;
+            if (p == null || p.Done || p.Held || p.EncPersonId > 0) return false;
             if (p.Stage != VisitStage.Seen && p.Stage != VisitStage.Guest && p.Stage != VisitStage.Refused) return false;
+            bool none = p.Favour == FavourKind.None;
+            bool older = !none && !IsNew(p) && p.Stage != VisitStage.Guest;
+            if (!none && !older && (!IsNew(p) || p.Favour != FavourKind.Poi)) return false;
+            if (!none && p.Started) return false;
             // the host's rows ask once per row: one look every RefreshSeconds per survivor is enough
             float now = Time.time, last;
             if (lastRefresh.TryGetValue(p.Id, out last) && now - last < RefreshSeconds && now >= last) return false;
             lastRefresh[p.Id] = now;
-            string why = Stale(p, p.Stage != VisitStage.Guest);
+            bool heard = p.Stage == VisitStage.Guest;
+            string why = none ? "no favor at all - an older build dropped it (the FV3 review's N6)"
+                       : older ? "a favor of the older rules nobody has heard yet (the FV3 review's N9)"
+                       : Stale(p, !heard);
             if (why == null) return false;
             World w = ScCommunity.World;
-            string old = ScFavours.Describe(p);
+            string old = ScFavours.Describe(p), oldBuilding = p.PoiName ?? "";
+            bool tell = heard && !none && !older;                 // N5: the guest's clear she asked after her yes
+            if (none && p.Started)
+            {
+                // N6: the lost favor's quest (a skill ask's supplies quest) goes with it - the new favor is taken on
+                // afresh
+                p.Started = false;
+                if (ScCommunity.LocalPlayer != null) ScQuests.CloseFavour(ScCommunity.LocalPlayer, p.Id, false);
+                ScTalkContext.CloseFavourForOthers(p.Id, false, ScCommunity.LocalPlayer);
+            }
             string how = Roll(p, npc, npc != null ? npc.rand ?? (w != null ? w.GetGameRandom() : null) : null);
             again++;
-            ScLog.Out(p.Name + "'s favor rolled again at a talk's open (" + why + ", was: " + old + "): " + how + " (round FV3)");
+            ScLog.Out(p.Name + "'s favor rolled again at a talk's open (" + why + (none ? "" : ", was: " + old) + "): " + how + " (round FV3)");
+            if (tell && player != null) ScCommunity.TellKey(player, "scFavorRerolled", "", p.Name ?? "", oldBuilding);
             return true;
         }
 
@@ -241,6 +267,7 @@ namespace SurvivorCommunity
             p.ItemCount = 0;
             p.SkillItems = "";
             p.ClearedTogether = false;
+            p.ClearedWith = "";
             p.FavorRound = 0;
         }
 
@@ -347,6 +374,45 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round FV3 (option H2): the specialties whose skill ask has a line of its own (Config/dialogs.xml
+        /// scVisitFavourSkill&lt;Specialty&gt;); one added later says the generic line until it gets one.
+        /// </summary>
+        private static readonly HashSet<Specialty> AskLines = new HashSet<Specialty>
+        {
+            Specialty.Medicine, Specialty.Cooking, Specialty.Mechanics, Specialty.Gardening, Specialty.Chemistry, Specialty.Craftsmanship,
+            Specialty.Construction, Specialty.Logistics, Specialty.Bartering, Specialty.Recon, Specialty.Fitness,
+            Specialty.FirearmsInstructor, Specialty.Entertainment
+        };
+
+        /// <summary>
+        /// Round FV3 (option H2), any machine: the specialty whose line asks her skill ask - hers, when it has a line
+        /// of its own and its SkillFavors row holds every item asked; else None, the generic line: a survivor with no
+        /// specialty (none can have none today; a later round may let one start without and learn it from books), a
+        /// specialty with no line, or an ask rolled from another specialty's row (sc favor ... roll skill as
+        /// &lt;Specialty&gt;).
+        /// </summary>
+        internal static Specialty AskSpecialty(EntityAlive npc, Prospect p)
+        {
+            if (p == null || p.Favour != FavourKind.Skill) return Specialty.None;
+            Specialty s = SpecialtyOf(npc);
+            if (s == Specialty.None || !AskLines.Contains(s)) return Specialty.None;
+            ScConfig.EnsureParsed();
+            List<KeyValuePair<string, int>> row;
+            if (!ScConfig.SkillFavors.TryGetValue(s, out row) || row == null || row.Count == 0) return Specialty.None;
+            foreach (var kv in Items(p.SkillItems))
+            {
+                bool inRow = false;
+                foreach (var r in row)
+                {
+                    ItemClass ic = Resolve(r.Key);
+                    if (string.Equals(ic != null ? ic.Name : r.Key, kv.Key, StringComparison.OrdinalIgnoreCase)) { inRow = true; break; }
+                }
+                if (!inRow) return Specialty.None;
+            }
+            return s;
+        }
+
+        /// <summary>
         /// D32: two (T2) or three (T3) distinct items of her specialty's SkillFavors row, random, among those the game has
         /// ("name:count,..."). Null: no row, or too few of its items exist here (how says which).
         /// </summary>
@@ -398,7 +464,10 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the items (any machine) ----
 
-        /// <summary>A skill ask's items, "name:count,name:count" read back (a count left out or bad: 1).</summary>
+        /// <summary>
+        /// A skill ask's items, "name:count,name:count" read back (a count left out or bad: 1). The FV3 review's N7: a
+        /// name given twice is one item, its counts summed (an ask rolled from a row with a duplicate before the fix).
+        /// </summary>
         internal static List<KeyValuePair<string, int>> Items(string s)
         {
             var list = new List<KeyValuePair<string, int>>();
@@ -410,7 +479,10 @@ namespace SurvivorCommunity
                 int n = 1;
                 string name = colon > 0 ? t.Substring(0, colon).Trim() : t;
                 if (colon > 0 && !int.TryParse(t.Substring(colon + 1).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) n = 1;
-                if (name.Length > 0) list.Add(new KeyValuePair<string, int>(name, Math.Max(1, n)));
+                if (name.Length == 0) continue;
+                int at = list.FindIndex(e => string.Equals(e.Key, name, StringComparison.OrdinalIgnoreCase));
+                if (at >= 0) list[at] = new KeyValuePair<string, int>(list[at].Key, list[at].Value + Math.Max(1, n));
+                else list.Add(new KeyValuePair<string, int>(name, Math.Max(1, n)));
             }
             return list;
         }
@@ -443,14 +515,26 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// This stack is the item - not one with mods fitted (vanilla's own take, XUiM_PlayerInventory.RemoveItems, skips
-        /// those).
+        /// This stack is the item, plain - no mod fitted (vanilla's own rule, ItemValue.HasMods) and, since the FV3
+        /// review's S1, no cosmetic either (a dyed tool is the player's own). Counted (HasAll) and taken (TakeAll) by
+        /// the same rule.
         /// </summary>
         private static bool Is(ItemStack s, string name)
         {
             return s != null && !s.IsEmpty() && s.itemValue != null && s.itemValue.ItemClass != null
                    && string.Equals(s.itemValue.ItemClass.Name, name, StringComparison.OrdinalIgnoreCase)
-                   && !(s.itemValue.HasModSlots && s.itemValue.HasMods());
+                   && !(s.itemValue.HasModSlots && s.itemValue.HasMods()) && !HasCosmetic(s.itemValue);
+        }
+
+        /// <summary>S1: a cosmetic is fitted (a dye, a default cosmetic from loot).</summary>
+        private static bool HasCosmetic(ItemValue v)
+        {
+            for (int i = 0; i < v.CosmeticModCount; i++)
+            {
+                ItemValue c = v.GetCosmeticMod(i);
+                if (c != null && !c.IsEmpty()) return true;
+            }
+            return false;
         }
 
         /// <summary>How many of this item the player carries (bag and toolbelt).</summary>
@@ -481,59 +565,102 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>
-        /// The ask's items leave this machine's player's bag and toolbelt (each at its count; what left is added to removed, to
-        /// give back on a refusal). True when every item left in full; false: some did not (the caller gives back what did).
-        /// </summary>
-        internal static bool TakeAll(EntityPlayerLocal player, string s, List<ItemStack> removed)
+        /// <summary>S1: one slot a skill ask's item leaves from, and how many (TakeAll's plan).</summary>
+        private sealed class TakeStep
         {
-            var items = Items(s);
-            if (player == null || items.Count == 0) return false;
-            XUiM_PlayerInventory inv = player.PlayerUI != null && player.PlayerUI.xui != null ? player.PlayerUI.xui.PlayerInventory : null;
-            if (inv == null) return false;
-            foreach (var kv in items)
-            {
-                int got = Take(player, inv, kv.Key, kv.Value, removed);
-                if (got < kv.Value)
-                {
-                    ScLog.Warn("skill favor: asked to remove " + kv.Value + " " + kv.Key + " but removed " + got + " (round FV3)");
-                    return false;
-                }
-            }
-            return true;
+            public string Name;
+            public bool Belt, Held;
+            public int Index, Quality, Count;
         }
 
-        private static int Take(EntityPlayerLocal player, XUiM_PlayerInventory inv, string name, int count, List<ItemStack> removed)
+        /// <summary>
+        /// The FV3 review's S1: the ask's items leave this machine's player's bag and toolbelt from slots chosen here,
+        /// never through XUiM_PlayerInventory.RemoveItems (0-SCore replaces it, and vanilla's DecItem takes the first
+        /// slot of a type whatever its quality). The whole take is planned before anything leaves: for each item its
+        /// plain stacks (Is: no mod, no cosmetic), the held toolbelt slot last, then the lowest quality first, then the
+        /// bag before the toolbelt, then slot order. Short of any item: nothing leaves (false, why says which). Each
+        /// step then leaves through vanilla's own slot calls (ItemStackGrid.ChangeCount for the bag,
+        /// Inventory.ChangeSlotCount for the toolbelt), its exact stack recorded in removed; a slot that no longer
+        /// holds what was planned stops the take (false: the caller gives back what left). The machine that runs this
+        /// owns the inventory (a client its own; the server reaches no remote bag).
+        /// </summary>
+        internal static bool TakeAll(EntityPlayerLocal player, string s, List<ItemStack> removed, out string why)
         {
+            why = null;
+            var items = Items(s);
+            if (player == null || player.bag == null || player.inventory == null || items.Count == 0) { why = "no player or no items"; return false; }
             try
             {
-                var take = new List<ItemStack>();
-                int n = 0;
-                ItemStack[][] sources = { player.bag != null ? (ItemStack[])player.bag.ItemGrid.items.Clone() : null,
-                                          player.inventory != null ? (ItemStack[])player.inventory.ItemGrid.items.Clone() : null };
-                for (int src = 0; src < sources.Length && n < count; src++)
+                ItemStackGrid bag = player.bag.ItemGrid, belt = player.inventory.ItemGrid;
+                int held = player.inventory.holdingItemIdx;
+                var plan = new List<TakeStep>();
+                var planned = new Dictionary<int, int>();         // slot key (belt: + 100000) -> count already planned from it
+                foreach (var kv in items)
                 {
-                    ItemStack[] slots = sources[src];
-                    if (slots == null) continue;
-                    for (int i = 0; i < slots.Length && n < count; i++)
+                    var cand = new List<TakeStep>();
+                    for (int i = 0; i < bag.Length; i++)
+                        if (Is(bag[i], kv.Key)) cand.Add(new TakeStep { Name = kv.Key, Index = i, Quality = bag[i].itemValue.Quality });
+                    for (int i = 0; i < belt.Length; i++)
+                        if (Is(belt[i], kv.Key)) cand.Add(new TakeStep { Name = kv.Key, Belt = true, Index = i, Quality = belt[i].itemValue.Quality, Held = i == held });
+                    cand.Sort(TakeOrder);
+                    int need = kv.Value;
+                    foreach (TakeStep c in cand)
                     {
-                        ItemStack st = slots[i];
-                        if (!Is(st, name)) continue;
-                        int k = Math.Min(st.count, count - n);
-                        take.Add(new ItemStack(st.itemValue.Clone(), k));
-                        n += k;
+                        if (need <= 0) break;
+                        int key = c.Index + (c.Belt ? 100000 : 0), used;
+                        planned.TryGetValue(key, out used);
+                        int k = Math.Min((c.Belt ? belt[c.Index] : bag[c.Index]).count - used, need);
+                        if (k <= 0) continue;
+                        c.Count = k;
+                        plan.Add(c);
+                        planned[key] = used + k;
+                        need -= k;
                     }
+                    if (need > 0) { why = "short of " + need + " " + kv.Key; return false; }     // nothing has left yet
                 }
-                if (take.Count == 0) return 0;
-                int before = CountInPlayer(player, name);
-                ScCraftFromBase.SuppressContainers(() => inv.RemoveItems(take, 1, removed));   // the bag and toolbelt alone (round MP4's rule)
-                return Math.Max(0, before - CountInPlayer(player, name));
+                foreach (TakeStep st in plan)
+                {
+                    ItemStack slot = st.Belt ? belt[st.Index] : bag[st.Index];
+                    if (!Is(slot, st.Name) || slot.count < st.Count) { why = "the " + (st.Belt ? "toolbelt" : "bag") + " slot " + st.Index + " changed"; return false; }
+                    var copy = new ItemStack(slot.itemValue.Clone(), st.Count);
+                    int left = -(st.Belt ? player.inventory.ChangeSlotCount(st.Index, -st.Count) : bag.ChangeCount(st.Index, -st.Count));
+                    if (left > 0) removed.Add(new ItemStack(copy.itemValue, left));
+                    if (left != st.Count) { why = "the " + (st.Belt ? "toolbelt" : "bag") + " slot " + st.Index + " gave " + left + " of " + st.Count; return false; }
+                }
+                ScLog.Verbose("skill favor: took " + Total(s) + " item(s) from " + plan.Count + " slot(s): " + PlanText(plan) + " (the FV3 review's S1)");
+                return true;
             }
             catch (Exception e)
             {
                 ScLog.Once("fv3-take-items", e);
-                return 0;
+                why = "an error (" + e.GetType().Name + ")";
+                return false;
             }
+        }
+
+        /// <summary>
+        /// S1: the take's order - the held slot last, the lowest quality first, the bag before the toolbelt, slot
+        /// order.
+        /// </summary>
+        private static int TakeOrder(TakeStep a, TakeStep b)
+        {
+            if (a.Held != b.Held) return a.Held ? 1 : -1;
+            if (a.Quality != b.Quality) return a.Quality.CompareTo(b.Quality);
+            if (a.Belt != b.Belt) return a.Belt ? 1 : -1;
+            return a.Index.CompareTo(b.Index);
+        }
+
+        /// <summary>S1: the log's "carBattery x1 (bag 3, quality 2), ..." of a take.</summary>
+        private static string PlanText(List<TakeStep> plan)
+        {
+            var sb = new StringBuilder();
+            foreach (TakeStep st in plan)
+            {
+                if (sb.Length > 0) sb.Append(", ");
+                sb.Append(st.Name).Append(" x").Append(st.Count).Append(" (").Append(st.Belt ? "toolbelt " : "bag ").Append(st.Index)
+                  .Append(st.Held ? ", held" : "").Append(st.Quality > 0 ? ", quality " + st.Quality : "").Append(')');
+            }
+            return sb.ToString();
         }
 
         // ------------------------------------------------------------------ the console ----
@@ -545,7 +672,6 @@ namespace SurvivorCommunity
                    + "), rolled again at a talk's open " + again + ", no building " + noBuilding + ", no skill items " + noSkill;
         }
 
-        // AWAITING APPROVAL (round FV3): this console command's replies (sc favor)
         /// <summary>
         /// sc favor - the community's prospects' favors and this session's rolls; sc favor pick [tier] - the building each tier
         /// (or this one) would be sent to now, nothing changed; sc favor items - each specialty's SkillFavors row as this game

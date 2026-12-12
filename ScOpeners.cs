@@ -157,6 +157,7 @@ namespace SurvivorCommunity
             // %sc_enc but its removal never reaches them, so a member recruited from an enclave still HAS the cvar there
             if (!own && !foreign && (ScBands.IsBandNpc(npc) || ScEnclavePeople.IsEnclaveNpc(npc))) return false;
             string rel = own || foreign ? null : ScGreetings.Relation(npc, lp);
+            if (rel == ScGreetings.GuestRel) rel = "recruit";     // round FV3 (option H3): a guest at your home opens a talk as any prospect
             if (!own && !foreign && rel != "stranger" && rel != "recruit") return false;     // a hire and the like: as before
             string person = PersonKey(npc, m);
             // 1. the quiet re-talk: whatever she voiced last here, again, unvoiced - except that a member who has begun to threaten
@@ -390,6 +391,7 @@ namespace SurvivorCommunity
             else
             {
                 string rel = ScGreetings.Relation(npc, lp);
+                if (rel == ScGreetings.GuestRel) rel = "recruit";     // round FV3 (option H3): as Decide
                 if (rel != "stranger" && rel != "recruit") return sb.Append(": ").Append(rel ?? "no one SC greets for").Append(" - the stock line (no opener of SC's)").ToString();
                 sb.Append(": ").Append(rel == "recruit" ? "a prospect - greet.recruit" : "a wild survivor - greet.stranger").Append(" lines tagged talk");
                 keys = TalkKeys(rel == "recruit" ? "greet.recruit" : "greet.stranger");

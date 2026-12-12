@@ -145,7 +145,11 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>One SkillFavors row: the specialty's name, then "item:count,item:count" (a count left out is 1).</summary>
+        /// <summary>
+        /// One SkillFavors row: the specialty's name, then "item:count,item:count" (a count left out is 1). The FV3
+        /// review's N7: an item named twice is one entry, its counts summed (a pick of two could otherwise ask one item
+        /// twice).
+        /// </summary>
         private static void ParseSkillRow(string spec, string items)
         {
             Specialty sp;
@@ -166,7 +170,15 @@ namespace SurvivorCommunity
                     ScLog.Warn("config SkillFavors " + sp + ": cannot parse '" + t + "' (item:count)");
                     continue;
                 }
-                row.Add(new KeyValuePair<string, int>(kv[0].Trim(), Math.Max(1, n)));
+                string name = kv[0].Trim();
+                int at = row.FindIndex(e => string.Equals(e.Key, name, StringComparison.OrdinalIgnoreCase));
+                if (at >= 0)
+                {
+                    row[at] = new KeyValuePair<string, int>(row[at].Key, row[at].Value + Math.Max(1, n));
+                    ScLog.Warn("config SkillFavors " + sp + ": '" + name + "' is named twice - one item, its counts summed (" + row[at].Value + ")");
+                    continue;
+                }
+                row.Add(new KeyValuePair<string, int>(name, Math.Max(1, n)));
             }
             SkillFavors[sp] = row;
         }

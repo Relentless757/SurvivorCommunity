@@ -235,8 +235,10 @@ namespace SurvivorCommunity
                 ScLog.Out(p.Name + " asks " + (player != null ? player.PlayerDisplayName : "a player") + " (no community yet) for a favor: " + ScFavours.Describe(p) + " - held: she still comes to see the home later and says yes (round FV2, D38)");
             }
             // round FV3: a clear of FV3's rules not taken on whose building another task took since her look - rolled again now,
-            // before this talk's rows are chosen (a client's facts are built after this)
-            if (ScFavorRoll.Refresh(p, npc)) changed = true;
+            // before this talk's rows are chosen (a client's facts are built after this). The FV3 review: N5 tells the
+            // talker when a guest's heard clear changes, N6 rolls a favor for one with none, N9 upgrades an unheard
+            // older favor
+            if (ScFavorRoll.Refresh(p, npc, player)) changed = true;
             if (!changed) return;
             ScCommunity.SetSynced(npc, "sc_favour", FavourMark(p));
             ScRegistry.SaveAtomic();
@@ -559,29 +561,36 @@ namespace SurvivorCommunity
         /// her hirer when she came as his paid companion, D9), with her body alive within TogetherMeters of him: it was done
         /// together (Prospect.ClearedTogether, saved: EscortBondBonus Bond when she joins, ScCommunity.Admit). Only a clear of
         /// FV3's rules (D17). The caller saves.
+        /// The FV3 review's N2: whoever's report marked it done (a shared favor: another player of the community may
+        /// report the clear first), it is her leader's own distance that counts, and the leader it is credited to
+        /// (Prospect.ClearedWith, N3: the Bond history names him).
         /// </summary>
         internal static void OnFavorDone(Prospect p, EntityAlive npc, EntityPlayer by)
         {
-            if (p == null || by == null || p.ClearedTogether || p.Favour != FavourKind.Poi || !ScFavorRoll.IsNew(p)) return;
+            if (p == null || p.ClearedTogether || p.Favour != FavourKind.Poi || !ScFavorRoll.IsNew(p)) return;
             Escort e;
             bool session = escorts.TryGetValue(p.Id, out e) && ReferenceEquals(e.Record, p);
             int leader = session ? e.LeaderId : EscortLeader(npc);
             if (leader <= 0) leader = ScCommunity.HiredBy(npc);         // her paid companion's contract (D9): she came along all the same
             if (leader <= 0) return;
-            if (leader != by.entityId || npc == null || npc.IsDead())
+            EntityPlayer lead = by != null && by.entityId == leader ? by : ScPlayers.ByEntity(leader);
+            string reporter = by != null ? by.PlayerDisplayName : "a report";
+            if (lead == null || lead.IsDead() || npc == null || npc.IsDead())
             {
-                ScLog.Out(p.Name + "'s clear was done by " + by.PlayerDisplayName + " - not with her at his side (" + (leader != by.entityId ? "she came with someone else" : "her body is not loaded") + "; round FV3)");
+                ScLog.Out(p.Name + "'s clear was done (" + reporter + ") - not with her at her leader's side (" + (npc == null || npc.IsDead() ? "her body is not loaded" : "her leader is not here") + "; round FV3)");
                 return;
             }
-            float d = ScRunners.XZ(npc.position, by.position);
+            float d = ScRunners.XZ(npc.position, lead.position);
             if (d > TogetherMeters)
             {
-                ScLog.Out(p.Name + "'s clear was done by " + by.PlayerDisplayName + " with her " + Mathf.RoundToInt(d) + " m away (more than " + TogetherMeters + " m) - not together (round FV3)");
+                ScLog.Out(p.Name + "'s clear was done (" + reporter + ") with her " + Mathf.RoundToInt(d) + " m from " + lead.PlayerDisplayName + " (more than " + TogetherMeters + " m) - not together (round FV3)");
                 return;
             }
             p.ClearedTogether = true;
+            p.ClearedWith = lead.PlayerDisplayName ?? "";
             together++;
-            ScLog.Out(p.Name + " cleared " + p.PoiName + " together with " + by.PlayerDisplayName + " (" + Mathf.RoundToInt(d) + " m apart) - she joins with +" + ScConfig.EscortBondBonus + " Bond (round FV3, D30)");
+            ScLog.Out(p.Name + " cleared " + p.PoiName + " together with " + lead.PlayerDisplayName + " (" + Mathf.RoundToInt(d) + " m apart"
+                      + (lead != by ? "; " + reporter + "'s report marked it done" : "") + ") - she joins with +" + ScConfig.EscortBondBonus + " Bond (round FV3, D30)");
         }
 
         /// <summary>

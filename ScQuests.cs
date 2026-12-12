@@ -316,7 +316,8 @@ namespace SurvivorCommunity
                 if (q == null) { error = "scQuestUnavailable"; return false; }
                 string name = SafeName(p.Name ?? "");
                 q.DataVariables[ObjectiveScTalkToSurvivor.NameVar] = name;
-                q.DataVariables[TitleVar] = string.Format(Localization.Get("scQuestSuppliesNameFmt"), name);
+                // round FV3 (option H6): a skill ask's quest has its own title, "Gear for {0}"
+                q.DataVariables[TitleVar] = string.Format(Localization.Get(p.Favour == FavourKind.Skill ? "scQuestSkillNameFmt" : "scQuestSuppliesNameFmt"), name);
                 q.DataVariables[SuppliesVar] = SafeName(p.Favour == FavourKind.Skill ? ScFavorRoll.ItemsText(p.SkillItems)
                     : string.Format(Localization.Get("scQuestSuppliesWhat"), p.ItemCount, Localization.Get(ScNames.LocKey(p.ItemCategory))));
                 q.QuestGiverID = p.Id;
@@ -1330,8 +1331,10 @@ namespace SurvivorCommunity
                     ScFavours.MarkDone(ScCommunity.FindNpc(p.Id), p, lp);       // round IN2: the host's own player finished it (their Influence)
                     if (!p.Done) continue;
                     // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
-                    ScCommunity.TellKey(lp, "scFavourPoiDone", "", p.PoiName, p.Name);
-                    ScLog.Out("favour done: " + p.PoiName + " is clear - return to " + p.Name + " and they will join");
+                    // round FV3 (option H7): cleared together, she stands with you - her own done tell
+                    ScCommunity.TellKey(lp, p.ClearedTogether ? "scFavorPoiDoneTogether" : "scFavourPoiDone", "", p.PoiName, p.Name);
+                    ScLog.Out("favour done: " + p.PoiName + " is clear - " + (p.ClearedTogether ? p.Name + " cleared it together with " + p.ClearedWith + " and will join"
+                              : "return to " + p.Name + " and they will join"));
                 }
                 if (doneScratch.Count > 0) ScRegistry.SaveAtomic();
                 doneScratch.Clear();

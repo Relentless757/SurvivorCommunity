@@ -180,7 +180,7 @@ favor you had already taken on before this update keep the old way: no visit, an
 multiplayer, a survivor whose favor you did before you had a community (section 21) still comes to see your home first,
 and always says yes.
 
-<!-- AWAITING APPROVAL (round FV3): from here to "Once the favor is done" (the favors after the yes) --> The favor is
+<!-- AWAITING APPROVAL (round FV3 options): the new sentences from here to "Once the favor is done" --> The favor is
 rolled when they have seen your home, and depends on who they are: an ordinary survivor (tier 1) asks you to secure a
 building or bring supplies, a skilled one (tier 2 or 3) to secure a building or bring the gear they need.
 
@@ -193,18 +193,28 @@ building or bring supplies, a skilled one (tier 2 or 3) to secure a building or 
   - "Mark it. I'll handle it myself." puts the quest in your journal, and they wait at your home.
   - If you already cleared it, pick "Actually, I've already cleared that."
   - When the building is clear, talk to them, wherever they are: "That place is clear now. Come join my community." If
-    they were with you when it was cleared, they join with +4 Bond (section 4).
+    they were with you when it was cleared, it is "We did it. Come join my community." instead, and they join with +4
+    Bond (section 4).
+  - If someone else's task takes their building before you take the favor on, they pick another favor and tell you so
+    when you next talk to them.
   - The favor only counts through its own quest. Clearing the building without the quest does nothing.
   - The quest has no rally point, so nothing you build there is ever reset.
 - Bring supplies (ordinary survivors). One of: 15 food items, 5 medical items or 60 rounds of ammo. "Sure, I'll see what
   I can find." puts a quest in your journal with a marker on the survivor. "Here are the supplies you asked for." shows
   whenever you carry enough (right away, if you already have it when they ask).
 - Bring the gear they need (skilled survivors). Two items (tier 2) or three (tier 3) that fit their specialty, such as
-  antibiotics and first aid kits for a medic or a cooking pot and honey for a cook. The tooltip and the quest list them.
-  "Sure, I'll see what I can find." puts the quest in your journal; "Here's the gear you asked for. Come join my
-  community." shows when you carry all of it. A specialty with no list asks for supplies instead.
+  antibiotics and first aid kits for a medic or a cooking pot and honey for a cook. The tooltip and the quest list them,
+  and each specialty asks for it in its own words. "Sure, I'll see what I can find." puts the quest in your journal;
+  "Here's the gear you asked for. Come join my community." shows when you carry all of it. A specialty with no list asks
+  for supplies instead.
+  - The gear is taken from your backpack first, then your toolbelt, and the item in your hand only when nothing else
+    will do. Only plain items count: no mods and no cosmetics. Of two of the same item, the lower quality goes.
 
-A favor they asked before this update stays as it was.
+While they wait at your home, guests now and then say something to you (or another player of your community) as you pass
+by.
+
+A favor they asked you before this update stays as it was. One they have not asked you yet (they have seen your home but
+not said yes) is asked again by these rules.
 
 Once the favor is done they join for free:
 
@@ -476,8 +486,7 @@ Each member has a Bond with you, from -15 to +15, that adds to their mood. It co
   ends: +4
 - They go down: -2
 - You kill an enemy that was on them: +1, for at most 3 such kills a day
-- <!-- AWAITING APPROVAL (round FV3): this row --> You cleared their favor's building together before they joined
-  (section 3): +4, once
+- You cleared their favor's building together before they joined (section 3): +4, once
 
 - Bond fades 1 a day toward 0.
 - It shows on the talk card under their mood ("Bond +4") and in the community window beside their mood word.
@@ -3378,9 +3387,9 @@ Community
 - MaxGuests = 3: Most survivors visiting or waiting at your home at once (0: no cap)
 - EscortLeashMeters / EscortLeashSeconds = 150 / 60: A survivor coming with you stops and waits where they stand when
   farther than this from you for this many seconds
-- FavorKindWeights = clear 35, supplies 25 / clear 30, skill 25: <!-- AWAITING APPROVAL (round FV3): the five favor rows
-  --> How likely each kind of favor is, for tiers 1, 2 and 3 (section 3). Written "1:clear=35,supplies=25,..." with the
-  tiers split by a vertical bar; the other kinds listed there are for later updates
+- FavorKindWeights = clear 35, supplies 25 / clear 30, skill 25: How likely each kind of favor is, for tiers 1, 2 and 3
+  (section 3). Written "1:clear=35,supplies=25,..." with the tiers split by a vertical bar; the other kinds listed there
+  are for later updates
 - FavorPoiTiers = 1-2 / 3-4 / 4-5: The building tiers a tier 1, 2 and 3 survivor sends you to clear
 - PoiFavorMaxRange = 1000: How far from your home a favor's building may be, in meters (the search starts at
   "PoiFavourRange", 300, then twice that)

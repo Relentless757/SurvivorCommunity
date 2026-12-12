@@ -68,7 +68,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round vo10: each low-morale line's tags (ScVoiceLines.Morale: chatter, talk, drop, threat), by key. Round vo11: and
         /// each greeting's and talk opener's (ScVoiceLines.Hello and GreetTags: up, any, low, home, back, greet, talk, visitor,
-        /// band, neutral, friendly, allied) - trimmed and lowercased.
+        /// band, neutral, friendly, allied; round FV3 (option H3): guest, favor, refused) - trimmed and lowercased.
         /// </summary>
         private static Dictionary<string, string[]> tagsOf;
         /// <summary>Round vo10: KeysTagged's answers, by "family|tag" (built with the lines).</summary>

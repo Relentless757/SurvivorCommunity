@@ -10321,8 +10321,11 @@ Round FV3 (2026-12-11; the favors design study, sections 2.7, 3 A-C, 5 and 6, de
 (310), no new reflection. **Protocol 29** (ScNet's history line): `NetPackageScTalkContext` version 5 (the facts' favor
 block: `FavorRound`, `PoiTier`, `SkillItems`, read only from version 5), `favour.start`'s third argument (escort),
 `favour.items`' `fitems=` hint and `favour.given`'s `res -1` for a skill ask, and `FavourKind.Skill` (4) in the facts.
-**Save change:** four new prospect keys (`favorRound=`, `poiTier=`, `skill=`, `clearedTogether=1`; written only when
-set) and `favour=skill`; an older build reads a skill ask as no favor.
+**Save change:** five new prospect keys (`favorRound=`, `poiTier=`, `skill=`, `clearedTogether=1`, `clearedWith=`;
+written only when set) and `favour=skill`; an older build reads a skill ask as no favor. The second pass (the FV3
+review's S1, N1-N9 and the user's options H1-H7, 2026-12-11) keeps protocol 29: its one wire change, the facts'
+`ClearedTogether`, is bit 7 of the visit block's flags byte (still version 5), and a client's copy carries it as
+`clearedTogether=1` already.
 
 New files: `ScFavorRoll.cs` (the roll, the building pick, the skill ask's items, `sc favor`), `ScConfigFavor.cs` (five
 keys: `FavorKindWeights`, `FavorPoiTiers`, `PoiFavorMaxRange`, `EscortBondBonus`, the `SkillFavors` class). Changed:
@@ -10334,7 +10337,8 @@ end, `Resume` for a guest), `DialogOps.cs` (`ScFavours.Describe`, `MarkDone`, th
 supplies quest carries a skill ask), `ScQuestNet.cs` (`HoldsFavour`), `ScCommunity.cs` (`Admit`: the Bond),
 `ScBond.cs` (`SigFavor`), `ScSecurity.cs` (`FavorExcluded`, shared by `NearestRealPoi` and the pick),
 `ConsoleCmdSc.cs` (`sc favor`, `sc members`), `ScConfig.cs` (the hooks), `ScNet.cs`, `Config/dialogs.xml`,
-`Config/Localization.csv`, `Config/blocks.xml`.
+`Config/Localization.csv`, `Config/blocks.xml`. The second pass adds `ScGreetings.cs` and `ScOpeners.cs` (a guest's
+lines, H3), `ScBarks.cs` (the tags' doc) and `Tools/voice_lines.py` / `ScVoiceLines.cs` (five `HELLO` rows, three tags).
 
 - **Which rules (D17).** `Prospect.FavorRound` is `ScFavorRoll.Round` (3) for a favor rolled by FV3's rules, 0 for an
   older one. Everything new is gated on it (`ScFavorRoll.IsNew`; the rows' `ScFavorRules new|old`): an FV2 guest's favor
@@ -10357,7 +10361,14 @@ supplies quest carries a skill ask), `ScQuestNet.cs` (`HoldsFavour`), `ScCommuni
   per survivor): an FV3 clear not taken on whose building another task now holds or is excluded, or (before her yes)
   reads cleared, is rolled again; Guest keeps a cleared one so "Actually, I've already cleared that." works (D31). The
   facts are built after `Touch`, so a client's rows follow the new roll; `View` prefers the facts' favor when it differs
-  from the copy's (kind, round, building or items).
+  from the copy's (kind, round, building or items). The review's fixes there: **N5** a Guest's clear rolled again was
+  heard (she asked it after her yes), so the talker is told (`scFavorRerolled`, her name and the old building); **N6** a
+  Seen, Refused or Guest prospect with no favor at all (an older build wrote a skill ask back as `favour=none`) is
+  rolled one, and a quest of the lost favor closes on every machine; **N9** an older favor nobody has heard yet (Seen or
+  Refused: the favor is asked after the yes; `FavorRound` 0, not held, not taken on) is rolled again by FV3's rules, so
+  it gets the building around the home, the escort and the skill asks. Chosen over leaving it because nothing was said
+  yet and `Touch` runs before the rows and the facts, so host and client agree. A Guest's older favor keeps its flow
+  (D17); a held (D38), Legacy, enclave, taken-on or done favor is never touched.
 - **The escort for the clear** (D29): `scFavorPoiCome` sends `favour.start` with escort 1; the server marks the favor
   taken on, then `ScVisit.StartFavor` hires her as FV2's escort (`FavorEscortable`: Guest, FV3 rules, a clear, taken on,
   not done). The rows hide while anyone leads her (`ScEscortLed not`). `scFavorResume` ("Change of plans - come with
@@ -10367,28 +10378,79 @@ supplies quest carries a skill ask), `ScQuestNet.cs` (`HoldsFavour`), `ScCommuni
   journal report; no report yet counts as held) - kept while she is down (N5). A done favor's escort goes on until she
   joins (`Admit` -> `OnJoined`).
 - **Together** (D30): `ScFavours.MarkDone` -> `ScVisit.OnFavorDone(p, npc, by)` - FV3 clear only; the leader is the
-  session escort's, else the body's `Leader`, else her paid hirer (D9); together when `by` is that player and her body
-  is alive within `TogetherMeters` (60, XZ) of him. `ClearedTogether` is saved; `Admit` queues `EscortBondBonus` as a
-  `favor` Bond event (`ScBond.Note`, written by the Bond tick). MarkDone runs when the journal shows the clearing
-  (`ScQuests` for the host's own player, `ScQuestNet.FavoursDone` for a remote one) or at the talk's open, so "together"
-  is judged as the last sleeper falls. Influence and Leadership are unchanged (MarkDone's).
+  session escort's, else the body's `Leader`, else her paid hirer (D9); together when her body is alive within
+  `TogetherMeters` (60, XZ) of **the leader** (the review's N2: whoever reported the clear - a shared favor may be
+  reported by another player of the community first - it is the leader's own distance, found by `ScPlayers.ByEntity`).
+  `ClearedTogether` and `ClearedWith` (the leader's name, N3: the Bond history names him, not whoever says "Join us")
+  are saved; `Admit` queues `EscortBondBonus` as a `favor` Bond event (`ScBond.Note`, written by the Bond tick).
+  MarkDone runs when the journal shows the clearing (`ScQuests` for the host's own player, `ScQuestNet.FavoursDone` for
+  a remote one) or at the talk's open, so "together" is judged as the last sleeper falls. **N1:** "Actually, I've
+  already cleared that." (`favour.poicleared`) calls `MarkDone(..., together: false)`: no clear was done with her.
+  Influence and Leadership are unchanged (MarkDone's). **N4:** `Admit` of a body that is still an escort
+  (`IsEscortBody`, no Voice Control contract) logs the escort ending, not "your hired companion".
+- **Done together, the words (H1, H7):** the root row `scPoiDoneTogether` ("We did it. Come join my community.") needs
+  `ScClearedTogether` (the prospect's flag: the server's registry, a client's `View` - the copy's `clearedTogether=1` or
+  the facts' bit); `scPoiDone` now needs `ScClearedTogether not`. Its answer `scEscortTogether` is a voiced statement
+  shown after `ScJoin` (the join itself is unchanged). The done tell is `scFavorPoiDoneTogether` instead of
+  `scFavourPoiDone` when together (`ScQuests.SyncCompleted`, `ScQuestNet.FavoursDone`). A skill ask's quest is titled
+  `scQuestSkillNameFmt` ("Gear for {0}", H6).
 - **The skill ask** (D32): `SkillFavors` (code default in `ScConfigFavor.cs`, replaced as a whole by the XML class) maps
   a `Specialty` to vanilla item names with counts; `PickSkill` resolves each name (`ItemClass.GetItemClass`, exact, then
   case-insensitive), warns once per specialty about missing names, and picks 2 (T2) or 3 (T3) distinct items at random,
-  kept in table order, saved as `skill=name:count,...`. The hand-over is the supplies one: `ScTakeFavourItems` asks
-  `favour.items`, whose reply carries `fitems=`; `StepSkill` checks `HasAll` (bag and belt, exact names, modded items
-  excluded - as `Bag.DecItem` skips them), takes them with `XUiM_PlayerInventory.RemoveItems` inside
-  `ScCraftFromBase.SuppressContainers`, and sends `favour.given` with `res -1`. The quest is the supplies quest
-  (`ScQuests.StartSupplies`), its variable the localized item list.
+  kept in table order, saved as `skill=name:count,...`. A name given twice in a row is one item, its counts summed, with
+  a warning (N7: `ParseSkillRow`; `Items` merges an ask saved before the fix the same way). The hand-over is the
+  supplies one: `ScTakeFavourItems` asks `favour.items`, whose reply carries `fitems=`; `StepSkill` checks `HasAll`,
+  then **`ScFavorRoll.TakeAll`** (the review's S1) and sends `favour.given` with `res -1`. The quest is the supplies
+  quest (`ScQuests.StartSupplies`), its variable the localized item list; its title `scQuestSkillNameFmt`.
+- **The take (S1).** `TakeAll` never calls `XUiM_PlayerInventory.RemoveItems` (0-SCore replaces it, the craft-from-base
+  patches reach containers through it unless `SuppressContainers` is around it, and vanilla's `DecItem` takes the first
+  slot of a type whatever its quality). It plans the whole take first: for each item the plain stacks (`Is`: the
+  exact item, no mod - vanilla's `HasModSlots && HasMods()` rule - and no cosmetic) of the bag and the toolbelt,
+  sorted held slot last, lowest `Quality` first, bag before toolbelt, slot order. Short of any item: false, and
+  nothing has left. Then each step leaves through vanilla's slot calls (`ItemStackGrid.ChangeCount` on the bag,
+  `Inventory.ChangeSlotCount` on the toolbelt); in 3.5 a slot's `ItemStack.count` setter and `ItemValue.Clear`
+  notify the grid (`OnSlotChanged`), so the backpack and toolbelt windows refresh and a client's `sendPlayerBag` /
+  `sendPlayerToolbelt` are set as for any other change. Each step's exact stack (a clone of the item value, the count
+  that left) goes into `removed`; a slot that no longer holds what was planned stops the take, and `StepSkill` gives
+  back what left (`ScTalkContext.Refund`) and says "not enough" (`scFavourNotEnough`, N8: on every machine). A Verbose
+  log line lists the slots taken from.
+- **The take in multiplayer (S1).** The take runs on the machine that owns the inventory: the host's own player there,
+  a client's own `EntityPlayerLocal` on that client (the server never reaches a remote bag). The order: `favour.items`
+  (the server's gates and the list), the planned take, `favour.given` (the server re-checks `HandOverRefusal` and
+  `FavourInReach`, then `MarkDone` once). A refusal carries `refund=1` and the client gives back exactly what left.
+  Once `MarkDone` has marked the favor done the answer is always a yes (the rest of the handler is inside a try), so no
+  throw after that point can refund a done favor; if `MarkDone` did not mark it done, the answer refuses with a refund.
+  A reply that never comes loses the items rather than duplicating them.
+- **The ask's line by specialty (H2).** 13 "Go on." rows `scVerdictGoOnSkill<Specialty>` (one per specialty with a line)
+  and the generic `scVerdictGoOnSkill` choose by `ScFavorSpecialty`: `ScFavorRoll.AskSpecialty` is her specialty
+  (`SpecialtyOf`, the profile) when it is in `AskLines` and every item asked is in that specialty's `SkillFavors` row,
+  else `Specialty.None`. Each row leads to `scVisitFavourSkill<Specialty>` (text `scFavourSkill<Specialty>_text`, voiced
+  as its own statement); `None` leads to the generic `scVisitFavourSkill` (`scFavourSkill_text`). **The None path is
+  real:** a survivor with no specialty (none can have none today; a later round may let one start without one and learn
+  it from books), a specialty added later with no line yet, or an ask rolled from another specialty's row (`sc favor
+  <id> roll skill as <Specialty>`, the way to test the generic line). A client reads her profile's specialty and its
+  copy of `SkillFavors` (a client whose config is not in yet says the generic line).
+- **A guest's lines (H3).** `ScGreetings.Relation` returns `guest` for a prospect at Guest or Refused, of the player's
+  community (the server compares; a client's copy holds only its own), not an escort body and not hired, standing
+  inside the home's claim (`ScZone.Contains` in the player's scope). `GreetFamily("guest")` is `greet.recruit`; the
+  pool's lines tagged `guest` are said only to this relation (`Pool` leaves them out of every other query), `favor`
+  ones only while her favor is open and not done, `refused` ones only from a refused guest (`GuestStage`). `SayKeys`
+  says her own lines while one is recorded in her voices or `VoiceBarkDebug` is on, else the prospect greetings as
+  before; the pacing is the greetings' (the meet greeting once per in-game day within `ScGreetMeetRange`, the walk-up
+  every `ScGreetWalkUpSeconds`). `ScOpeners` treats `guest` as `recruit` (a guest's talk openers are a prospect's).
+  `sc voice hello guest` says one now.
+- **Re-recorded lines (H4, H5).** `scVisitFavourPoi_text` now offers to come along; `scMp7Poi_text` (a player with no
+  community, D38) has the same words without it, as that path has no escort. Their clips were removed (16 voices each)
+  until they are recorded again; the captions show meanwhile.
 - **Multiplayer.** The roll, the pick and `Refresh` run on the server; a client reads the facts (`FavorRound`,
   `PoiTier`, `SkillItems`) and its own inventory and journal. `favour.start` (with its escort) and `escort.start` find
   her body within the talk's reach (`TalkNpc`; `favour.start` also `FavourInReach`) and send the facts before their
   answer (`SendFactsAfter`).
-- **Known / not done:** three new survivor lines are not recorded (`scVisitFavourSkill`, `scEscortGo`, `scEscortAlone`);
-  the done tell still says "go back to <name>" while she stands beside you; the enclave recruit row (`scEncRecruitPoi`)
-  needs a favor and Allied standing, so `scFavourPoi_text` (the old "Maybe..." clear ask) is only reached by Legacy
-  prospects; vanilla counts any killer's sleeper deaths toward the clear (hers included), but sleeper volumes still need
-  a player to wake them.
+- **Known / not done:** 24 survivor lines are not recorded (`scVisitFavourSkill`, `scEscortGo`, `scEscortAlone`,
+  `scEscortTogether`, the 13 `scVisitFavourSkill<Specialty>`, `greet.recruit.9`-`13`, and `scVisitFavourPoi`,
+  `scMp7PoiSt` again); the enclave recruit row (`scEncRecruitPoi`) needs a favor and Allied standing, so
+  `scFavourPoi_text` (the old "Maybe..." clear ask) is only reached by Legacy prospects; vanilla counts any killer's
+  sleeper deaths toward the clear (hers included), but sleeper volumes still need a player to wake them.
 
 ## How it hangs together (for modders)
 

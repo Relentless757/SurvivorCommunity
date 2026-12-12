@@ -110,6 +110,12 @@ namespace SurvivorCommunity
         /// <summary>Round FV3: Prospect.FavorRound (0: an older roll's rows), PoiTier and SkillItems ("name:count,...").</summary>
         public int FavorRound, PoiTier;
         public string SkillItems = "";
+        /// <summary>
+        /// Round FV3 (option H1): Prospect.ClearedTogether - the "We did it." row. Bit 7 of the visit block's flags
+        /// byte (the layout is unchanged: version 5, protocol 29), so a clear marked together at this talk's open shows
+        /// before the copy's push.
+        /// </summary>
+        public bool ClearedTogether;
 
         public bool Enc(int bit) { return (EncFlags & bit) != 0; }       // round MP5 (part E)
 
@@ -313,6 +319,8 @@ namespace SurvivorCommunity
                 v.FavorRound = mp.FavorRound;           // round FV3
                 v.PoiTier = mp.PoiTier;
                 v.SkillItems = mp.SkillItems ?? "";
+                v.ClearedTogether = mp.ClearedTogether;     // round FV3 (option H1)
+                v.ClearedWith = mp.ClearedWith ?? "";
             }
             else
             {
@@ -361,6 +369,7 @@ namespace SurvivorCommunity
             {
                 v.Started |= f.Started;
                 v.Done |= f.Done;
+                v.ClearedTogether |= f.ClearedTogether;      // round FV3 (option H1): marked at this talk's open, before the copy's push
             }
             return v;
         }
@@ -910,8 +919,11 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Client: the items back into the player's bag (dropped at their feet when it is full).</summary>
-        internal static void Refund(EntityPlayerLocal player, List<ItemStack> stacks)
+        /// <summary>
+        /// Client: the items back into the player's bag (dropped at their feet when it is full). what: the log's words
+        /// (the FV3 review's S1: a skill ask's take that stopped is no refusal of the server's).
+        /// </summary>
+        internal static void Refund(EntityPlayerLocal player, List<ItemStack> stacks, string what = null)
         {
             if (player == null || stacks == null) return;
             XUiM_PlayerInventory inv = player.PlayerUI != null && player.PlayerUI.xui != null ? player.PlayerUI.xui.PlayerInventory : null;
@@ -931,7 +943,7 @@ namespace SurvivorCommunity
                     ScLog.Once("talk-refund", e);
                 }
             }
-            if (back > 0) ScLog.Out("supplies favour: the server refused the hand-over - " + back + " item(s) given back");
+            if (back > 0) ScLog.Out((what ?? "supplies favour: the server refused the hand-over") + " - " + back + " item(s) given back");
         }
 
         // ------------------------------------------------------------------ the server ----
@@ -1086,6 +1098,7 @@ namespace SurvivorCommunity
                 f.FavorRound = pr.FavorRound;           // round FV3
                 f.PoiTier = pr.PoiTier;
                 f.SkillItems = pr.SkillItems ?? "";
+                f.ClearedTogether = pr.ClearedTogether;      // round FV3 (option H1): the "We did it." row
                 if (pr.Favour == FavourKind.Poi && !pr.Done)
                 {
                     string poiWhy;

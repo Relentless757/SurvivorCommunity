@@ -715,7 +715,6 @@
 			     farther than this from you for this many seconds in a row. -->
 			<property name="EscortLeashMeters" value="150" />
 			<property name="EscortLeashSeconds" value="60" />
-			<!-- AWAITING APPROVAL (round FV3): the comments of the five favor keys below -->
 			<!-- THE FAVORS AFTER THE YES (round FV3). Once a survivor says yes she asks one favor, picked by her tier.
 			     FavorKindWeights: each tier's chance of each kind, as tier:kind=weight,kind=weight split by |. The kinds are clear
 			     (a building around your home), supplies, skill (items of her specialty, below), keepsake, raiders, partner and

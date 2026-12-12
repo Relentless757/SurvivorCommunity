@@ -236,8 +236,11 @@ namespace SurvivorCommunity
                     ScTalkContext.CloseFavourForOthers(pr.Id, false, player);
                     // round FV3 (D30): her clear was done with her at her leader's side - a blood moon's worth of Bond (the queue's:
                     // ScBond's tick writes it; MemberBond off: none). Influence and the leadership count are the favor's own, as ever
+                    // The FV3 review's N3: the history names the player she cleared it with (ClearedWith), not the one
+                    // who says "Join us" (a save from FV3's first build has none: the joining player, as before)
                     if (pr.ClearedTogether && ScConfig.EscortBondBonus != 0)
-                        ScBond.Note(m.Id, ScConfig.EscortBondBonus, ScBond.SigFavor, "cleared " + (pr.PoiName ?? "her building") + " together with " + (player != null ? player.PlayerDisplayName : "you") + " before she joined");
+                        ScBond.Note(m.Id, ScConfig.EscortBondBonus, ScBond.SigFavor, "cleared " + (pr.PoiName ?? "her building") + " together with "
+                                    + (!string.IsNullOrEmpty(pr.ClearedWith) ? pr.ClearedWith : player != null ? player.PlayerDisplayName : "you") + " before she joined");
                 }
                 // round MP6 (core fix): every community's favour for them closes with the join (the user's decision 2: whoever finishes
                 // first recruits) - GetProspect above is global, the scope's table could miss it (review C-M2)
@@ -248,9 +251,15 @@ namespace SurvivorCommunity
                 // (Patches_VoiceControl); SCore's own hire state (Leader, Owner, hired_*) is what following/stationing
                 // re-stamps or removes below, and a FarmHere assignment is the community's to make from now on.
                 bool wasHired = HiredBy(npc) > 0;
+                // the FV3 review's N4: a guest coming along for her favor (or a visitor on her way home) is led as an
+                // escort, not hired - joining ends the escort (ScVisit.OnJoined below), no paid hire
+                bool escort = ScVisit.IsEscortBody(npc);
+                EntityPlayer escortLead = escort ? ScPlayers.ByEntity(ScVisit.EscortLeader(npc)) : null;
                 bool hadContract = Patches_VoiceControl.StripContract(npc);
                 if (npc.Buffs.HasCustomVar("FarmOwnerEntityId")) npc.Buffs.RemoveCustomVar("FarmOwnerEntityId");
-                if (wasHired || hadContract)
+                if (escort && !hadContract)
+                    ScLog.Out(m.Name + " was coming along with " + (escortLead != null ? escortLead.PlayerDisplayName : "a player") + " as an escort, not a hire - joining ends the escort (round FV3)");
+                else if (wasHired || hadContract)
                     ScLog.Out(m.Name + " was your hired companion - joining ends the paid hire (Voice Control contract " + (hadContract ? "removed" : "none") + ")");
 
                 npc.Buffs.SetCustomVar("Persist", 1f);

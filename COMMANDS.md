@@ -695,7 +695,6 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 
 ## The favors after the yes *(round FV3)*
 
-<!-- AWAITING APPROVAL (round FV3): the console replies quoted in this section -->
 - **`sc favor`** (server): one line per prospect, `<id> <name> - <stage> tier N: <favor> (FV3 rules|older rules)[, taken
   on][, done][, held][, cleared together]`, the favor `clear <building> at x, y, z (tier N)`, `supplies N <Resource>`,
   `skill name:count,...` or `none yet`; then `favors (round FV3): rolled N (clear N, supplies N, skill N), rolled again
@@ -722,7 +721,10 @@ activity [<gym|range|latrine> <phase> [id|name]]`
     rolled: `<name>'s favor at her yes: <how> (round FV3)`;
   - a talk's open: `<name>'s favor rolled again at a talk's open (<why>, was: <favor>): <how> (round FV3)`, the why
     `another task took her building`, `her building is an outpost's, an enclave's or by a home now` or `her building
-    reads cleared since her look`;
+    reads cleared since her look`; the FV3 review's fixes add `a favor of the older rules nobody has heard yet (the FV3
+    review's N9)` and, with no `was:`, `no favor at all - an older build dropped it (the FV3 review's N6)`. A guest's
+    heard clear rolled again also tells the talker `<name> can't send you to <building> anymore - they have another
+    favor in mind.` (N5);
   - a skill ask with names this game lacks, once per specialty: `favors: SkillFavors <Specialty> names item(s) this game
     does not have: <names> (round FV3)`;
   - "Mark it. Come with me.": `<name> comes with <player> to clear <building> (tier N) for her favor (round FV3)`, or
@@ -732,14 +734,30 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   - the escort's end adds the why `her favor's quest has not been in <player>'s journal for 15 s` (the player is told
     `<name> stopped coming with you - their favor is no longer in your journal.`), and while she is down `... is down -
     her escort is kept while she is down (her favor's quest left her leader's journal) ...`;
-  - the clear: `<name> cleared <building> together with <player> (D m apart) - she joins with +4 Bond (round FV3, D30)`,
-    or `<name>'s clear was done by <player> with her D m away (more than 60 m) - not together (round FV3)`, or `<name>'s
-    clear was done by <player> - not with her at his side (she came with someone else|her body is not loaded; round
-    FV3)`;
-  - the join: `<name>'s Bond: cleared <building> together with <player> before she joined +4: 0 -> +4`;
+  - the clear (her leader's distance, whoever reported it - the FV3 review's N2): `<name> cleared <building> together
+    with <leader> (D m apart[; <reporter>'s report marked it done]) - she joins with +4 Bond (round FV3, D30)`, or
+    `<name>'s clear was done (<reporter>) with her D m from <leader> (more than 60 m) - not together (round FV3)`, or
+    `<name>'s clear was done (<reporter>) - not with her at her leader's side (her body is not loaded|her leader is not
+    here; round FV3)`. "Actually, I've already cleared that." logs none of these (N1: never together);
+  - the done tell's log: `favour done: <building> is clear - <name> cleared it together with <leader> and will join`
+    (the player is told `<building> is clear - <name> will join you now.`), else as before;
+  - the join: `<name>'s Bond: cleared <building> together with <leader> before she joined +4: 0 -> +4` (N3: the leader
+    she cleared it with); a body still coming along as an escort: `<name> was coming along with <leader> as an escort,
+    not a hire - joining ends the escort (round FV3)` (N4; a real hire keeps `... was your hired companion - joining
+    ends the paid hire ...`);
   - a skill ask: `skill favor quest started: name:count,... for <name> (round FV3)`, `<name> received the gear she asked
-    for: name:count,... (N item(s); round FV3)`, and a warning if the inventory gave fewer than asked: `skill favor:
-    asked to remove N <item> but removed M (round FV3)`.
+    for: name:count,... (N item(s); round FV3)`; Verbose, the take (S1): `skill favor: took N item(s) from M slot(s):
+    <item> xK (bag|toolbelt I[, held][, quality Q]), ... (the FV3 review's S1)`; a take that stopped: the warning
+    `skill favor: the hand-over stopped - <why>; what left goes back|nothing left (round FV3)` (`<why>`: `short of N
+    <item>`, `the bag|toolbelt slot I changed`, `the ... slot I gave K of N`, `an error (<type>)`), then `skill favor:
+    the hand-over stopped - N item(s) given back` and the player is told `You are not carrying enough of what they asked
+    for.` (N8);
+  - a `SkillFavors` row naming an item twice (N7): `config SkillFavors <Specialty>: '<item>' is named twice - one item,
+    its counts summed (N)`.
+- A guest's lines (option H3): with `Verbose` or `VoiceBarkDebug`, a guest at your home greeting you logs `voice bark:
+  <name> meet|walk-up greeting (guest) ...: greet.recruit.N in <voice>` (`voice bark (silent, no recording): ...` until
+  recorded; N is 9 to 13); `sc voice greet [id|name]` says her greeting now; `sc voice hello guest [id|name]` says one
+  of a guest's lines now, and `sc voice hello` adds `, guest/favor/refused N/N/N` to its pools.
 - `sc members`' home-visit count line ends `; favor escorts (round FV3) started N, cleared together N, ended with the
   quest gone N`.
 
