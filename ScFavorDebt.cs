@@ -180,7 +180,10 @@ namespace SurvivorCommunity
             {
                 Enclave e;
                 EnclaveRequest r;
-                ScEncRequests.LeaderAt(leader, out e, out r);
+                // the FV4 review: the leader died, left home or turned hostile since the row showed - PayCore refuses
+                // ("Never mind that now. It's settled.", nothing kept); the line goes to the enclave the talk's
+                // statement reads (ScEncDialog.Fill: the speaker's own, whatever its state), so it is never blank
+                if (!ScEncRequests.LeaderAt(leader, out e, out r) && e == null) e = ScEnclavePeople.EnclaveOf(ScEnclavePeople.PersonOf(leader));
                 string key;
                 bool ok;
                 using (ScRegistry.Use(lp))
@@ -190,7 +193,10 @@ namespace SurvivorCommunity
                 else if (!ok) key = KeyOfLast;
                 else key = "scDebtLeader";
                 if (!ok && taken.Count > 0) ScItemTx.GiveToLocal(lp, taken);
-                ScEncRequests.SetReplyFor(e, key, "");
+                // no enclave behind the speaker at all (a body no longer one of its people): no reply line is set - the
+                // statement is not an enclave's (ScEncDialog.Fill hands it to ScBands.Fill), so it reads none of it
+                if (e != null) ScEncRequests.SetReplyFor(e, key, "");
+                else ScLog.Out(lp.PlayerDisplayName + "'s debt payment: the leader is no enclave's person now - nothing taken (round FV4)");
                 return;
             }
             string[] strs = carried ? ScItemTx.EncodeAll(taken) : null;

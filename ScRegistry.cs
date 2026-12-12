@@ -149,6 +149,8 @@ namespace SurvivorCommunity
     ///   Round IN3 (the same rules: an older build ignores and drops them; never to a client): [world] inflgranted=id,id,... (who had the
     ///                starting grant in this world, ids %-escaped, commas too: ScInfluence.WriteWorld) and [member] own=slot:score:item:quality,...
     ///                (her gear entitlement per weapon and armor slot, ScInfluenceGear; own=none: recorded, nothing).
+    ///   Round FV4 (the same rules): [world] keepsakebox=x,y,z;... (keepsake boxes SC placed that were not seen taken
+    ///                away yet, every community's: ScFavorKeepsake.WriteWorld).
     /// Main thread only.
     /// </summary>
     public static class ScRegistry
@@ -1579,6 +1581,7 @@ namespace SurvivorCommunity
                 case "retired": { int rid = I(val); if (rid > 0) ws.Retired.Add(rid); break; }
                 case "noautohome": ws.ZeroNoAutoHome = val.Trim() == "1"; break;      // round db1 (review): m5
                 case "inflgranted": ScInfluence.ParseWorld(ws, val); break;           // round IN3: who had Influence's starting grant in this world
+                case "keepsakebox": ScFavorKeepsake.ParseWorld(ws, val); break;       // the FV4 review's A1
                 case "contactid": ws.NextContactId = I(val); break;
                 case "outpostid": ws.NextOutpostId = I(val); break;
                 // enclaves (E1): the id counter, the seeding stamp ver:day:mode:seed:count
@@ -2419,6 +2422,7 @@ namespace SurvivorCommunity
             foreach (int rid in ws.Retired) sb.AppendLine("retired=" + rid.ToString(CultureInfo.InvariantCulture));
             if (ws.ZeroNoAutoHome) sb.AppendLine("noautohome=1");      // round db1 (review): m5 - written only while set (an old save's text stays)
             ScInfluence.WriteWorld(sb, ws);                             // round IN3: inflgranted= (only once someone was granted; never in a client's snapshot)
+            ScFavorKeepsake.WriteWorld(sb, ws);                         // the FV4 review's A1 (server only)
             sb.AppendLine("contactid=" + ws.NextContactId);
             sb.AppendLine("outpostid=" + ws.NextOutpostId);
             WriteEnclaveIds(sb, ws);

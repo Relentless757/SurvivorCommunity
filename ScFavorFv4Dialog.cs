@@ -69,7 +69,8 @@ public class DialogRequirementScKeepsakeHeld : BaseDialogRequirement
 }
 
 /// <summary>
-/// "I found this in your old place.": her keepsake out of this machine's own bag (given back on any refusal), then
+/// "I found this in your old place.": her keepsake out of the exact bag or toolbelt slot of this machine's own player
+/// that holds it (ScFavorKeepsake.TakeHers; given back on any refusal), then
 /// favor.keepsake (the favor done; the quest closes). The row's ScJoin waits for it on a client (the host's runs
 /// inline).
 /// </summary>
@@ -85,7 +86,8 @@ public class DialogActionScKeepsakeGive : BaseDialogAction
             if (lp == null || p == null || p.Favour != FavourKind.Keepsake || p.Done) return;
             int npcId = npc.entityId;
             var removed = new List<ItemStack>();
-            if (ScItemTx.TakeFromLocal(lp, iv => ScFavorKeepsake.IsHerItem(iv, p), 1, removed) < 1)
+            // the FV4 review's A3: the exact slot that holds hers, never the first of the item's type
+            if (!ScFavorKeepsake.TakeHers(lp, p, removed))
             {
                 if (removed.Count > 0) ScTalkContext.Refund(lp, removed);
                 ScCommunity.TellKey(lp, "scKeepsakeNotCarried", "ui_denied");
@@ -184,8 +186,8 @@ public class DialogActionScDebtPay : BaseDialogAction
 }
 
 /// <summary>
-/// A keepsake's or a debt's objective: "Find the Faded Photograph in X and bring it to &lt;name&gt;" / "Pay ... to Y,
-/// then tell &lt;name&gt;" - the line made when the quest started (ScFavorFv4.TaskVar). Display only: the hand-over in
+/// A keepsake's or a debt's objective: "Bring &lt;name&gt; the Faded Photograph from X" / "Pay ... to Y, then tell
+/// &lt;name&gt;" - the line made when the quest started (ScFavorFv4.TaskVar). Display only: the hand-over in
 /// her talk closes the quest (Completed); a withdrawn favor, her death or a skipped favor removes it.
 /// </summary>
 [Preserve]

@@ -257,6 +257,15 @@ namespace SurvivorCommunity
         /// inflgranted=id,id,... (ids %-escaped), never in a client's snapshot.
         /// </summary>
         public readonly HashSet<string> InfluenceGranted = new HashSet<string>(StringComparer.Ordinal);
+
+        // ---- round FV4 (review) ----
+        /// <summary>
+        /// The FV4 review's A1: every keepsake box SC placed (or read from a record) that has not been seen taken away
+        /// yet, every community's (ScFavorKeepsake.Sweep's list) - so a box whose survivor left the records (died,
+        /// left, joined) while its chunk was away still goes after a restart. Server only: saved as [world]
+        /// keepsakebox=x,y,z;..., never in a client's snapshot.
+        /// </summary>
+        public readonly List<Vector3i> KeepsakeBoxes = new List<Vector3i>();
     }
 
     /// <summary>

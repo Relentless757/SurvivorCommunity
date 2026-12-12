@@ -285,8 +285,16 @@
 	     box gives one: no recipe, no loot, not sold to or by traders (SellableToTrader false), no scrapping
 	     (NoScrapping), one per slot, weightless. Each found one carries her id (item metadata), so a copy left in a
 	     chest is worth nothing once she has hers. Not quest-locked on purpose (vanilla's IsQuestItem): a locked item
-	     can never leave the bag, and one whose favor ended (she died) would stay there for good. Icons: vanilla's
-	     (CustomIcon, a tint where it helps) until the art is made.
+	     can never leave the bag, and one whose favor ended (she died) would stay there for good. No CustomIcon: each
+	     item's name is its icon, UIAtlases/ItemIconAtlas/<name>.png (160 x 160, SC's own art; the user's picks of
+	     2026-12-12, variant A of all thirteen).
+	     How each is held and sounds (vanilla 3.5 has no mesh of its own for any of them): the paper ones (photograph,
+	     drawing, letters) as vanilla's maps and schematics - the book mesh, HoldType 21, Mpaper (the master's); the
+	     small metal and cloth ones as vanilla's small resources (gold and silver nuggets, coins, lockpicks, cloth) -
+	     the sack mesh, HoldType 45, with a pickup sound vanilla gives a like item. Their material is never one the
+	     forge melts (its inputs are iron, brass, lead, glass, stone and clay: Mmetal, Mbrass and the like would let a
+	     ring be smelted): metal ones MresourceSilverNugget (vanilla's nuggets' and raw diamond's: metal surface, no
+	     forge category), the rosary Mwood, the cloth ones Mcloth.
 	     AWAITING APPROVAL (round FV4): the names and the description are Localization.csv's pending rows. -->
 	<append xpath="/items">
 		<item name="scKeepsakeMaster">
@@ -309,28 +317,106 @@
 		<item name="scKeepsakePhoto">
 			<property name="Extends" value="scKeepsakeMaster"/>
 			<property name="CreativeMode" value="None"/>
-			<property name="CustomIcon" value="pictureDeskFrameBigFam"/>
-			<property name="CustomIconTint" value="e6d2aa"/>
 		</item>
 		<item name="scKeepsakeRing">
 			<property name="Extends" value="scKeepsakeMaster"/>
 			<property name="CreativeMode" value="None"/>
-			<property name="CustomIcon" value="resourceGoldNugget"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="Material" value="MresourceSilverNugget"/>
+			<property name="SoundPickup" value="nuggets_grab"/>
+			<property name="SoundPlace" value="nuggets_place"/>
 		</item>
 		<item name="scKeepsakeDogTags">
 			<property name="Extends" value="scKeepsakeMaster"/>
 			<property name="CreativeMode" value="None"/>
-			<property name="CustomIcon" value="pictureFramedMedalsSml"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="Material" value="MresourceSilverNugget"/>
+			<property name="SoundPickup" value="lockpicks_grab"/>
+			<property name="SoundPlace" value="lockpicks_place"/>
 		</item>
 		<item name="scKeepsakeDrawing">
 			<property name="Extends" value="scKeepsakeMaster"/>
 			<property name="CreativeMode" value="None"/>
-			<property name="CustomIcon" value="pictureCanvas_01a"/>
+			<property name="SoundPickup" value="map_grab"/>
+			<property name="SoundPlace" value="map_place"/>
 		</item>
 		<item name="scKeepsakeWatch">
 			<property name="Extends" value="scKeepsakeMaster"/>
 			<property name="CreativeMode" value="None"/>
-			<property name="CustomIcon" value="wallClock"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="Material" value="MresourceSilverNugget"/>
+			<property name="SoundPickup" value="coins_grab"/>
+			<property name="SoundPlace" value="coins_place"/>
+		</item>
+		<item name="scKeepsakeWristwatch">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="Material" value="MresourceSilverNugget"/>
+			<property name="SoundPickup" value="coins_grab"/>
+			<property name="SoundPlace" value="coins_place"/>
+		</item>
+		<item name="scKeepsakeLocket">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="Material" value="MresourceSilverNugget"/>
+			<property name="SoundPickup" value="nuggets_grab"/>
+			<property name="SoundPlace" value="nuggets_place"/>
+		</item>
+		<item name="scKeepsakeTeddyBear">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="Material" value="Mcloth"/>
+			<property name="SoundPickup" value="cloth_grab"/>
+			<property name="SoundPlace" value="cloth_place"/>
+		</item>
+		<item name="scKeepsakeHarmonica">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="Material" value="MresourceSilverNugget"/>
+			<property name="SoundPickup" value="doorknob_grab"/>
+			<property name="SoundPlace" value="doorknob_place"/>
+		</item>
+		<item name="scKeepsakeLetters">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+		</item>
+		<item name="scKeepsakeRosary">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="Material" value="Mwood"/>
+			<property name="SoundPickup" value="lockpicks_grab"/>
+			<property name="SoundPlace" value="lockpicks_place"/>
+		</item>
+		<item name="scKeepsakeBabyShoe">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="Material" value="Mcloth"/>
+			<property name="SoundPickup" value="cloth_grab"/>
+			<property name="SoundPlace" value="cloth_place"/>
+		</item>
+		<item name="scKeepsakeLighter">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="Material" value="MresourceSilverNugget"/>
+			<property name="SoundPickup" value="coins_grab"/>
+			<property name="SoundPlace" value="coins_place"/>
 		</item>
 	</append>
 	<!-- IZY Classic's replacement Hunting Rifle (IGP_Classic with Combat Sandbox, unless Disable_VRP) lost vanilla's

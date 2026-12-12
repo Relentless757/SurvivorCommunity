@@ -60,8 +60,8 @@
 		</quest>
 
 		<!-- Round FV4: a keepsake ("<name>'s keepsake") and a debt ("<name>'s debt"), as the supplies favor's: one
-		     display-only objective (ScFavorTask: the line made as the quest starts - "Find the Faded Photograph in X
-		     and bring it to <name>.", "Pay a medium bundle of food to Y, then tell <name>.") that never completes on
+		     display-only objective (ScFavorTask: the line made as the quest starts - "Bring <name> the Faded
+		     Photograph from X", "Pay a medium bundle of food to Y, then tell <name>") that never completes on
 		     its own. The hand-over in her talk closes the quest (Completed); her death, a skipped or withdrawn favor
 		     removes it. No location objective (no reset of the building, see above): the mod's own marker, on the
 		     building or the enclave until the item is found or the debt paid, then on her (ScFavorFv4.MarkerPlace); the

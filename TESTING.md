@@ -200,19 +200,30 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round FV4 (2026-12-12): two more favors - a keepsake and an enclave debt
 
-Built on branch `fv4`, on 29538fca (rounds FV1-FV3, vo14, vo15 and wg1-wg3, deployed): DLL
-`25913e1a88e4206029fc466b78da9a6b` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
+Built on branch `fv4`, on 29538fca (rounds FV1-FV3, vo14, vo15 and wg1-wg3, deployed), with the review fix round:
+DLL `afcb7e8e2131be8edb1e346cfb03aef5` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes; SC's dialogs, quests, items and
-blocks patches replayed on the vanilla 3.5 Config after 0-SCore's and 0-XNPCCore's dialogs: every patch matches, the new
-ones too). **Not deployed.** No new Harmony target (316), no new reflection. **Protocol 30**: the server and every
-client need this build (the two new kinds in the talk facts and the mirror, four new ops). **Save change:** new prospect
-keys (`keepsake=`, `keepsakeSpot=`, `keepsakeTaken=1`, `keepsakeBy=`, `debt=`, `debtPaid=1`) and `favour=keepsake|debt`;
-an older SC build reads both kinds as no favor (and rolls her another at a talk's open, as FV3's N6). Config:
-`blocks.xml` (two settings, the box block, the `FavorKindWeights` comment), `items.xml` (five items), `quests.xml` (two
-quests), `dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. **Every new word awaits the user's
-approval** (`AWAITING APPROVAL (round FV4)`; the round's wording list has each passage before and after). Five new
-voiced lines are not recorded yet, so their captions show: her `scFavourKeepsake`, `scKeepsakeDone`, `scFavourDebt` and
-`scDebtDone`, and the enclave leader's `scDebtLeader`. Nothing in this round is tested in game.
+blocks patches replayed on the vanilla 3.5 Config after 0-SCore's and 0-XNPCCore's: every patch matches, the new ones
+too; all thirteen keepsake items resolve, with their icons and no `CustomIcon`). **Not deployed.** No new Harmony target
+(316), no new reflection. **Protocol 30**: the server and every client need this build (the two new kinds in the talk
+facts and the mirror, four new ops). **Save change:** new prospect keys (`keepsake=`, `keepsakeSpot=`,
+`keepsakeTaken=1`, `keepsakeBy=`, `debt=`, `debtPaid=1`) and `favour=keepsake|debt`; an older SC build reads both kinds
+as no favor (and rolls her another at a talk's open, as FV3's N6); the review fixes add `[world] keepsakebox=x,y,z;...`
+(the boxes still to sweep; an older build skips it). Config: `blocks.xml` (two settings, the box block, the
+`FavorKindWeights` comment), `items.xml` (thirteen items), `quests.xml` (two quests), `dialogs.xml`, `Localization.csv`,
+and thirteen icons in `UIAtlases/ItemIconAtlas/` (`scKeepsake*.png`) - deploy the Config and UIAtlases folders with the
+DLL. **Every new word awaits the user's approval** (`AWAITING APPROVAL (round FV4)`; the round's wording list has each
+passage before and after). Five new voiced lines are not recorded yet, so their captions show: her `scFavourKeepsake`,
+`scKeepsakeDone`, `scFavourDebt` and `scDebtDone`, and the enclave leader's `scDebtLeader`. Nothing in this round is
+tested in game.
+
+The review fix round (on a1d6bb88, whose DLL was `25913e1a`; the DLL above is this build): a box left behind by a favor
+that ended while its chunk was not loaded is now swept after a restart too (the spots are saved); no favor building (the
+keepsake's, FV3's clear, the older favor's) and no box in any player's land claim; the hand-over takes her own copy,
+from the exact slot; `sc favor` prints the `round FV4:` counts line; eight more keepsake items (thirteen) with SC's own
+icons; smaller fixes (the first box search is throttled, a search checks the box is there, a keeper claim before any box
+was placed is refused, a takeover clears the old claim, a debt payment to a leader who is no enclave's person now takes
+nothing).
 
 What changed (the favors design study, sections 3D, 3E and 5; decisions D26, D28, D29, D33, D34):
 - **The roll:** `keepsake` and `debt` join FV3's roll with the weights `FavorKindWeights` already had (T1 keepsake 20,
@@ -220,9 +231,11 @@ What changed (the favors design study, sections 3D, 3E and 5; decisions D26, D28
   skipped, as FV3 does.
 - **A keepsake:** an item she left in a building of her tiers (`FavorPoiTiers`) around **where you first met her**
   (around your home for a survivor met before that was recorded), picked as the clear's building is (the same rings,
-  exclusions and "no other task holds it"; a cleared building is fine - nothing needs clearing). The item is one of
-  `KeepsakeItems`: Faded Photograph, Wedding Ring, Dog Tags, Child's Drawing, Pocket Watch (no recipe, no loot, not
-  sold, not scrapped; two open keepsakes of one community are never the same item while the list has another). "Go on."
+  exclusions and "no other task holds it"; a cleared building is fine - nothing needs clearing; never one that overlaps
+  any player's land claim). The item is one of `KeepsakeItems`: Faded Photograph, Wedding Ring, Dog Tags, Child's
+  Drawing, Pocket Watch, Wristwatch, Silver Locket, Teddy Bear, Harmonica, Bundle of Letters, Rosary, Baby Shoe, Brass
+  Lighter, each with its own icon (no recipe, no loot, not sold, not scrapped; two open keepsakes of one community are
+  never the same item while the list has another). "Go on."
   -> her line -> **"Come with me."** (the quest, and she comes along to the building and back, as the clear's escort) or
   **"I'll handle it myself."** (the quest; she waits at home). Once it is taken on, the server places a **small box** of
   SC's own in a room of the building when the building's chunks are loaded: only into air over a solid floor, beside a
@@ -257,8 +270,13 @@ enclave's leader), runs the enclave check now, or marks it paid or not. A debt n
 
 Single player:
 - [ ] **Start-up:** "patch verification: all 316 targets patched"; no "the block scKeepsakeBox is not loaded" or "quest
-      class quest_scKeepsake is not loaded" line. `sc favor`'s config line ends `; debt within 3000 m; keepsakes 5`, and
-      a line starts `round FV4: keepsakes rolled 0 ...`.
+      class quest_scKeepsake is not loaded" line. `sc favor`'s config line ends `; debt within 3000 m; keepsakes 13`,
+      and a line starts `round FV4: keepsakes rolled 0 ...`.
+- [ ] **The thirteen items and their icons:** `giveself scKeepsakePhoto` and the twelve others (`Ring`, `DogTags`,
+      `Drawing`, `Watch`, `Wristwatch`, `Locket`, `TeddyBear`, `Harmonica`, `Letters`, `Rosary`, `BabyShoe`, `Lighter`):
+      each shows its own picture (not a borrowed vanilla icon), its name, and the keepsake description. Held in the
+      hand, the photograph, the drawing and the letters show as a book, the ten others as a small sack; dropped, each
+      lies as a small sack. None can be scrapped, and a forge does not take any of them.
 - [ ] **The roll by weight:** with `FavorKindWeights` set to `1:keepsake=100|2:keepsake=100|3:keepsake=100` (then a
       restart), every new survivor who has seen your home asks a keepsake (`sc favor`); with `debt=100` instead, a debt,
       or with no enclave known, supplies (the log: `debt: no known enclave that is not hostile within 3000 m of home;
@@ -293,9 +311,10 @@ Single player:
       her keepsake in <building> together with <you> before she joined` (+4). "Wait here. I'll handle it myself." and
       "Change of plans - come with me." work as for a clear. With a full party (0-XNPCCore's limit): "Come with me." ->
       "Looks like you've got plenty of people with you already. I'll wait here." - the quest starts, she waits.
-- [ ] **Not together:** take her along, tell her to wait more than 60 m from the box, then search it: FV3's line
-      `<name>'s clear was done (<you>) with her N m from <you> (more than 60 m) - not together (round FV3)`; no Bond
-      note when she joins.
+- [ ] **Not together:** take her along, then "Wait here. I'll handle it myself." more than 60 m from the box, and search
+      it: no `cleared ... together` line (after "Wait here." she follows nobody, so nothing about together is logged);
+      no Bond note when she joins. (FV3's `... with her N m from <you> (more than 60 m) - not together` line is only for
+      a survivor who still follows you but is left more than 60 m behind, such as one stuck on the way.)
 - [ ] **The box comes back:** with the favor taken on and the item still in the box, break the box (or `sc favor
       keepsake <id> break`): within about a second it is back at the same spot (`... keepsake box put back at ...`).
       Break the floor block under the box (the box falls and is gone, no drop): a box comes at another spot (`... the
@@ -307,6 +326,25 @@ Single player:
       chunk is loaded. Take the item out of the storage box again: `<you> carries <name>'s keepsake (<item>) - its box
       goes`, and the box is taken away once its chunk is loaded (`keepsake box at ... taken away - no open favor's item
       is in it now`). Either copy can be handed over; once she has one, the other is worth nothing (no row for it).
+- [ ] **A box in a land claim (review A2):** `sc favor pick` shows the building a T1 clear would get; place a land
+      claim block inside that building and `sc favor pick` again: another building (a claim anywhere over its footprint
+      rules it out, yours or another player's). Then a keepsake taken on with its box placed: place a land claim block
+      in its building and `sc favor keepsake <id> break`: the box does not come back, and the log says once `<name>'s
+      keepsake: <building> overlaps a player's land claim now - no box is placed there while it does (round FV4)`. Pick
+      the claim block up: the box comes back within a few seconds. A keepsake not yet taken on whose building gets a
+      claim: at the next talk she has another favor (`... her building is an outpost's, an enclave's, by a home or in a
+      player's land claim now ...`).
+- [ ] **The hand-over takes her own copy (review A3):** set `KeepsakeItems` to `scKeepsakeRing` and restart; two
+      survivors A and B, each with a keepsake taken on (both a Wedding Ring). Find both rings; put B's ring in an
+      earlier backpack slot than A's (the rings are tagged: the one found in A's box is A's). Hand A's over to A: the
+      ring that leaves is A's (the other stays in its slot); B's row "I found this in your old place." still shows, and
+      B's hand-over works. Put the setting back.
+- [ ] **A box swept after a restart (review A1):** a keepsake taken on with "I'll handle it myself." (she waits at
+      home), go to its building so the box is placed (`sc favor keepsake <id>`: `box at x, y, z`), then go back home,
+      far enough that the building's chunks unload. `kill <her entity id>` (vanilla's command): her prospect and quest
+      go; the box is still there (its chunk is not loaded). Save and quit before going back, load the save, and go to
+      the building: as its chunk loads, the log says `keepsake box at x, y, z taken away - no open favor's item is in it
+      now (round FV4)` and the box is gone.
 - [ ] **Save and reload mid-favor:** taken on, box placed, not found: save, quit, load: `sc favor keepsake <id>` shows
       the same box and item, the box is still there, the quest and its marker are back. Then found (in your bag), save
       and reload: still `taken`, no box placed again, "I found this in your old place." shows.
@@ -696,9 +734,11 @@ Single player:
       home this time (drive back with her, then "We did it. Come join my community."): her answer, she takes a post at
       once, +4 Bond.
 - [ ] **Not together:** take her along, then "Wait here. I'll handle it myself." more than 60 m from the building and
-      clear it alone: no `cleared together` line (`sc members` has none; the log `... with her D m from <you> (more than
-      60 m) - not together`); the tell `<building> is clear - go back to <name>...`; the root row is "That place is
-      clear now. Come join my community." (not "We did it."); she joins with no Bond line.
+      clear it alone: no `cleared together` line (`sc members` has none; corrected in round FV4's review: after "Wait
+      here." she follows nobody, so nothing about together is logged - the log `... with her D m from <you> (more than
+      60 m) - not together` is only for a survivor who still follows you but is left behind, such as one stuck on the
+      way); the tell `<building> is clear - go back to <name>...`; the root row is "That place is clear now. Come join
+      my community." (not "We did it."); she joins with no Bond line.
 - [ ] **"Mark it. I'll handle it myself.":** "Suit yourself. I'll be right here when you're done." (a caption); she
       stays at home; clear the building: the tell `<building> is clear - go back to <name>...`; back home, the join row
       "That place is clear now..."; no Bond line.

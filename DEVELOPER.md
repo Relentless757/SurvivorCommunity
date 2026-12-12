@@ -10506,7 +10506,8 @@ members`, the help), `ScNet.cs`, `Tools/voice_lines.py` (`scDebtLeader` in `RUNT
   FV3; a kind with no target counts in `sc favor`'s FV4 line and the next kind is drawn; a forced kind with no target
   falls back to supplies. A keepsake: `PickPoiAround(center, tier, skipCleared: false, ...)` - FV3's rings, tiers and
   exclusions around `Prospect.MetPos` (set where she was first met, `ScVisit.RollPerson`), else around the home; the
-  item is one of `KeepsakeItems` the game has, one no other open keepsake of the community holds while another is free.
+  item is one of `KeepsakeItems` the game has (thirteen by default), one no other open keepsake of the community holds
+  while another is free.
   A debt: an enclave that is `Known`, not `IsHostile` (the scope's view: `Hostile` or `TurnedHostile`), not `Lost`, not
   owed by another open debt, within `DebtEnclaveRange` of the home; a resource of the five classic ones other than
   `ScEncRequests.OwnResource(kind)`; `ScEncRequests.AmountUnits(resource, tier)` (the request's bundle by tier).
@@ -10553,10 +10554,42 @@ members`, the help), `ScNet.cs`, `Tools/voice_lines.py` (`scDebtLeader` in `RUNT
 - **Console.** `sc favor <id|name> roll keepsake|debt`; `sc favor keepsake [<id|name> [place|break|lose]]`; `sc favor
   debt [<id|name> [check|paid|unpaid]]`; `sc favor`'s `round FV4:` counts line and the config line's `debt within N m;
   keepsakes N`. The replies await approval.
+- **The items** (`Config/items.xml`): thirteen, each `Extends scKeepsakeMaster` (no recipe, `SellableToTrader`
+  false, `NoScrapping`, `CreativeMode None` on the children too). No `CustomIcon`: each icon is
+  `UIAtlases/ItemIconAtlas/<item name>.png` (160 x 160, SC's own art). The master is paper (`bookPrefab`, `HoldType` 21,
+  `Mpaper`, the paper sounds); a child overrides the mesh, hold type, material and sounds where another fits better:
+  the small solid things are vanilla's `sackPrefab` (`HoldType` 45) - the metal ones `MresourceSilverNugget` (vanilla's
+  gold and silver nuggets' material: metal surface, no forge category), the cloth ones `Mcloth`, the rosary `Mwood` -
+  with vanilla sounds that exist in `sounds.xml` (`coins`, `nuggets`, `lockpicks`, `doorknob`, `cloth`, `map`). None
+  is `Mmetal`, `Msteel` or `Mbrass`: a forge would smelt those (its `InputMaterials`: iron, brass, lead, glass, stone,
+  clay), and `NoScrapping` does not stop a forge.
+- **The review fixes** (on a1d6bb88, no protocol change; the reviewer's A1-A5 and nits):
+  - A1, boxes after a restart: `ScWorldState.KeepsakeBoxes` (`[world] keepsakebox=x,y,z;...`,
+    `ScFavorKeepsake.WriteWorld` / `ParseWorld`; never in a client's snapshot) holds every box spot SC placed or read
+    from a record until `Sweep` sees it gone; it replaces the session-only set. A box whose favor ended (her death, a
+    join, a withdrawal) while its chunk was not loaded is swept after a restart too.
+  - A2, land claims: `ScSecurity.AnyClaimOverlaps` (every claim in `persistentPlayers.m_lpBlockMap`, by
+    `ScZone.ClaimRects`: LCBU's pieces or the vanilla square; cached once a frame) in `FavorExcluded`, so it covers the
+    keepsake's building, FV3's clear (`PickPoi` / `PickPoiAround`, the same one line), the older favor's
+    `NearestRealPoi` and `Refresh`'s `Stale`; supplies and skill asks have no building. `Keep` checks it again at spot
+    time: no box placed or put back while a claim overlaps (logged once per survivor).
+  - A3, the hand-over: `ScFavorKeepsake.TakeHers` takes one from the exact slot that holds hers (tagged with her id
+    before untagged, the bag before the toolbelt, slot order) through `ItemStackGrid.ChangeCount` /
+    `Inventory.ChangeSlotCount`; `TakeFromLocal` took by item type, so a copy tagged for another survivor in an earlier
+    slot could go instead.
+  - A4: the bare `sc favor` prints `ScFavorFv4.Line()` (the `round FV4:` counts). A5: protocol 30, as before.
+  - Nits: the first box search waits out the same 30 s throttle per survivor as a new spot's (`Throttled`);
+    `keepsake.take` searches only a spot where the box block stands; `keepsake.keeper 1` is refused while no box was
+    ever placed (`KeepsakeSpot` zero); a claim is sent once per pick-up (`Local.Asked`), and the host drops its own
+    claim once another player's claim took the item (`KeepsakeBy`), so two copies never claim back and forth; a debt
+    payment whose leader is no longer at home falls back to `ScEnclavePeople.EnclaveOf(PersonOf(leader))` for the
+    reply line, and with no enclave behind the speaker at all sets none and takes nothing (logged).
 - **Known gaps.** A favor un-taken by `ScMembership` while another player still holds its quest: the box and the leader
   row wait for it to be taken on again (the rows hide while the quest is open; remove the quest and take it on again).
   The search's "You found ..." reply is formatted in the server's language. The together log lines are FV3's
-  ("cleared").
+  ("cleared"). Who holds a keepsake is taken on each machine's word: the server cannot see a client's bag (its
+  inventory reaches the server only as saved blobs), so `keepsake.keeper 1` is believed once a box was placed; a
+  modified client could claim an item it never found (the box goes, and its hand-over row still needs the item).
 
 ## A guard on watch takes her gun out (round wg1)
 

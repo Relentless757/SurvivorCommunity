@@ -265,20 +265,21 @@ rules once they have seen your home - optionally of one kind, and "as <Specialty
 
 sc favor keepsake [<id|name> [place|break|lose]] and sc favor debt [<id|name> [check|paid|unpaid]] (round FV4) [steps: CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-<!-- AWAITING APPROVAL (round FV4): this section --> Runs on the server. Bare: the community's open keepsakes or debts
-(id, name, the favor, taken on or not, done), the usage and this session's round FV4 counts (keepsakes rolled, no
-building or item, boxes placed, put back, moved, taken, handed over, swept, back in the box; debts rolled, no enclave,
-paid, settled, withdrawn). With a survivor: her favor - a keepsake's item, building, box ("box at x, y, z" or
-"no box yet"), who holds the item ("held by <name>", "(offline)" when they are not online) and where she was met; a
-debt's units, resource, enclave ("(HOSTILE)", "(lost)", "(gone)"), paid or not, and the enclave's leader and building
-("not known: sc enclave reveal <id>" when you do not know it). "place": puts the box now if its building is loaded and
-the favor is taken on and the item in nobody's hands. "break": removes the box (it comes back within a second while the
-favor is open). "lose": the item is in nobody's hands now, so its box comes back (a player still carrying a copy claims
-it again). "check": runs the enclave check now (a hostile or gone enclave withdraws the debt and she rolls another
-favor). "paid" / "unpaid": marks her debt paid or not, which shows or hides "Your debt's settled.".
-"sc favor <id|name> roll keepsake" or "roll debt" gives her one of these (with no building or enclave: supplies).
-Example: "sc favor Mara roll keepsake", then "sc favor keepsake Mara"; "sc enclave reveal all", then
-"sc favor Mara roll debt" and "sc favor debt Mara check"
+<!-- AWAITING APPROVAL (round FV4): this section -->
+
+Runs on the server. Bare: the community's open keepsakes or debts (id, name, the favor, taken on or not, done), the
+usage and this session's round FV4 counts (keepsakes rolled, no building or item, boxes placed, put back, moved, taken,
+handed over, swept, back in the box; debts rolled, no enclave, paid, settled, withdrawn). With a survivor: her favor - a
+keepsake's item, building, box ("box at x, y, z" or "no box yet"), who holds the item ("held by <name>", "(offline)"
+when they are not online) and where she was met; a debt's units, resource, enclave ("(HOSTILE)", "(lost)", "(gone)"),
+paid or not, and the enclave's leader and building ("not known: sc enclave reveal <id>" when you do not know it).
+"place": puts the box now if its building is loaded and the favor is taken on and the item in nobody's hands. "break":
+removes the box (it comes back within a second while the favor is open). "lose": the item is in nobody's hands now, so
+its box comes back (a player still carrying a copy claims it again). "check": runs the enclave check now (a hostile or
+gone enclave withdraws the debt and she rolls another favor). "paid" / "unpaid": marks her debt paid or not, which shows
+or hides "Your debt's settled.". "sc favor <id|name> roll keepsake" or "roll debt" gives her one of these (with no
+building or enclave: supplies). Example: "sc favor Mara roll keepsake", then "sc favor keepsake Mara";
+"sc enclave reveal all", then "sc favor Mara roll debt" and "sc favor debt Mara check"
 
 sc trust <id|name> [forgive]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~

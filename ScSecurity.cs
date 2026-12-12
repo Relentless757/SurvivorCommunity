@@ -109,6 +109,9 @@ namespace SurvivorCommunity
         /// pick: it touches the home zone of the community in scope (the player must not be sent to clear their own base), another
         /// community's home or outposts (round MP6, part G: none with one community), our own outpost, an enclave's building (its
         /// rooms are kept clear) or where an enclave's request sends the player (E5). a: the footprint's min corner, s: its size.
+        /// The FV4 review's A2: nor one that overlaps any player's land claim (AnyClaimOverlaps: a player's base inside
+        /// a building) - for every pick that uses this: FV3's clear and the keepsake's building, and the older favor's
+        /// NearestRealPoi.
         /// </summary>
         public static bool FavorExcluded(Vector3i a, Vector3i s)
         {
@@ -116,7 +119,41 @@ namespace SurvivorCommunity
             if (ScGates.OtherCommunityIn(a, new Vector3i(a.x + s.x - 1, a.y, a.z + s.z - 1), -1) >= 0) return true;
             if (ScOutposts.IsOutpostPoiKey(a)) return true;
             if (ScEnclaves.IsEnclavePoiKey(a)) return true;
+            if (AnyClaimOverlaps(a, s)) return true;
             return ScEncRequests.IsTarget(a);
+        }
+
+        private static readonly List<int[]> claimRects = new List<int[]>();
+        private static int claimRectsFrame = -1;
+
+        /// <summary>
+        /// The FV4 review's A2: the footprint (a: its min corner, s: its size) overlaps the zone of any player's live
+        /// land claim (vanilla's m_lpBlockMap, every player's, online or not; ScZone.ClaimRects: LandClaimUpgrade's
+        /// pieces when it is loaded, else the vanilla square). The rectangles are read once per frame (a building pick
+        /// tests many).
+        /// </summary>
+        public static bool AnyClaimOverlaps(Vector3i a, Vector3i s)
+        {
+            try
+            {
+                if (claimRectsFrame != Time.frameCount)
+                {
+                    claimRectsFrame = Time.frameCount;
+                    claimRects.Clear();
+                    var pp = GameManager.Instance != null ? GameManager.Instance.persistentPlayers : null;
+                    if (pp != null && pp.m_lpBlockMap != null)
+                        foreach (Vector3i claim in pp.m_lpBlockMap.Keys) ScZone.ClaimRects(claim, claimRects);
+                }
+                int x0 = a.x, x1 = a.x + Math.Max(1, s.x) - 1, z0 = a.z, z1 = a.z + Math.Max(1, s.z) - 1;
+                foreach (int[] r in claimRects)
+                    if (x0 <= r[1] && x1 >= r[0] && z0 <= r[3] && z1 >= r[2]) return true;
+                return false;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("favor-claims", e);
+                return false;
+            }
         }
 
         public static bool OverlapsHome(PrefabInstance pi) { return ScZone.HasHome && TouchesHome(pi.boundingBoxPosition, pi.boundingBoxSize); }

@@ -260,7 +260,7 @@ namespace SurvivorCommunity
             bool held = taken.Contains(keep);
             taken.Clear();
             if (held) return "another task took her building";
-            if (ScSecurity.FavorExcluded(pi.boundingBoxPosition, pi.boundingBoxSize)) return "her building is an outpost's, an enclave's or by a home now";
+            if (ScSecurity.FavorExcluded(pi.boundingBoxPosition, pi.boundingBoxSize)) return "her building is an outpost's, an enclave's, by a home or in a player's land claim now";
             if (cleared && KnownCleared(w, pi)) return "her building reads cleared since her look";
             return null;
         }
@@ -722,6 +722,7 @@ namespace SurvivorCommunity
                     foreach (Prospect pr in ScRegistry.Prospects.Values) output("[SC] " + Describe(pr));
                     if (ScRegistry.Prospects.Count == 0) output("[SC] no prospects");
                     output("[SC] " + Line());
+                    output("[SC] " + ScFavorFv4.Line());          // the FV4 review's A4: the FV4 counts
                     output("[SC] config: " + ScConfig.FavorLine());
                     return;
                 }

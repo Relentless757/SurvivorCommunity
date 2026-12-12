@@ -16,21 +16,26 @@ namespace SurvivorCommunity
     ///              player searches, never on the spawn point itself while another cell will do), roofed first - only
     ///              ever into air over a solid floor (ScCommunity.GoodPost), never over a block. Put back (the same
     ///              spot, or a new one when it is taken by a block now) while the favor is open and nobody holds the
-    ///              item: a POI reset or a broken box. Taken away when the favor ends, or a session-known box no open
-    ///              favor owns (Sweep); one left in a chunk that was not loaded says "The box is empty." when searched
-    ///              and goes.
-    ///   the take   "Search" on the box (keepsake.take, any player of her community within reach): the item, tagged
-    ///              with her id (item metadata MetaKey), into the player's bag; found with her at her leader's side
-    ///              counts as done together (ScVisit.OnFavorDone: FV3's +EscortBondBonus Bond when she joins).
+    ///              item: a POI reset or a broken box. Taken away when the favor ends, or any box on the saved list
+    ///              (Known: the FV4 review's A1) no open favor owns (Sweep); one left in a chunk that was not loaded
+    ///              says "The box is empty." when searched and goes. Never placed or put back while the building
+    ///              overlaps a player's land claim (the FV4 review's A2; the roll skips such a building too).
+    ///   the take   "Search" on the box (keepsake.take, any player of her community within reach, the box standing
+    ///              there): the item, tagged with her id (item metadata MetaKey), into the player's bag; found with her
+    ///              at her leader's side counts as done together (ScVisit.OnFavorDone: FV3's +EscortBondBonus Bond when
+    ///              she joins).
     ///   in hands   Prospect.KeepsakeTaken: someone holds it. Each machine's own player reports (keepsake.keeper):
-    ///              carrying it (bag, toolbelt, or on the cursor) claims it; not carrying it for CarryGraceSeconds
-    ///              hands it back - honored only from the player who holds it (KeepsakeBy, the platform id). A player
-    ///              who is offline still holds it; an item put in a chest is in nobody's hands (its box comes back -
-    ///              the copy left in the chest is worth nothing once she has hers).
+    ///              carrying it (bag, toolbelt, or on the cursor) claims it - when nobody holds it, or once per pick-up
+    ///              while someone else does (never back and forth); not carrying it for CarryGraceSeconds hands it
+    ///              back - honored only from the player who holds it (KeepsakeBy, the platform id). A player who is
+    ///              offline still holds it; an item put in a chest is in nobody's hands (its box comes back - the copy
+    ///              left in the chest is worth nothing once she has hers). The server cannot see a client's bag: a
+    ///              claim is taken on the client's word (refused only before any box was placed - no copy exists yet).
     ///   the marker a fetch_container marker on the box on the machine of a player inside the building's footprint who
     ///              has her quest, while the item is in the box.
-    ///   the hand-over "I found this in your old place." (favor.keepsake): the item from the talker's own bag, the
-    ///              favor done, the join of the same row (ScJoin).
+    ///   the hand-over "I found this in your old place." (favor.keepsake): the item from the exact bag or toolbelt
+    ///              slot that holds hers (TakeHers, the FV4 review's A3), the favor done, the join of the same row
+    ///              (ScJoin).
     /// </summary>
     public static class ScFavorKeepsake
     {
@@ -45,9 +50,6 @@ namespace SurvivorCommunity
         private const float RespotSeconds = 30f;
 
         private static readonly Vector3i[] Sides = { new Vector3i(1, 0, 0), new Vector3i(-1, 0, 0), new Vector3i(0, 0, 1), new Vector3i(0, 0, -1) };
-        /// <summary>Every box position this session knows of (placed, read from the records, a favor's old spot):
-        /// Sweep's list.</summary>
-        private static readonly HashSet<Vector3i> known = new HashSet<Vector3i>();
         private static readonly List<Prospect> scratch = new List<Prospect>();
         private static readonly List<Vector3i> sweepScratch = new List<Vector3i>();
         private static readonly Dictionary<int, float> respotAt = new Dictionary<int, float>();
@@ -59,7 +61,10 @@ namespace SurvivorCommunity
         /// marker.</summary>
         private sealed class Local
         {
-            public bool Claimed, ZeroSent;
+            /// <summary>Claimed: this machine's claim was accepted and stands; Asked: a claim was sent while it has
+            /// carried the item this time (one claim per pick-up while someone else holds it - never back and forth);
+            /// ZeroSent: a hand-back was sent this session.</summary>
+            public bool Claimed, Asked, ZeroSent;
             public float NotSince = -1f, NextAsk;
             public NavObject Marker;
             public Vector3i MarkerAt;
@@ -71,7 +76,6 @@ namespace SurvivorCommunity
         /// <summary>Game start: this session's state.</summary>
         public static void Reset()
         {
-            known.Clear();
             respotAt.Clear();
             scanned = false;
             boxType = -1;
@@ -183,6 +187,51 @@ namespace SurvivorCommunity
             catch (Exception) { return false; }
         }
 
+        /// <summary>
+        /// The FV4 review's A3, the hand-over's take (this machine's own player): one of her keepsake out of the exact
+        /// slot that holds it - a copy tagged with her id before an untagged one, the bag before the toolbelt (as
+        /// Carrying reads them), slot order - through vanilla's own slot calls (ItemStackGrid.ChangeCount for the bag,
+        /// Inventory.ChangeSlotCount for the toolbelt). Never XUiM_PlayerInventory.RemoveItems: it removes by item
+        /// type, so a leftover copy tagged for another survivor in an earlier slot would go instead. removed: the exact
+        /// stack that left. False when no slot holds hers (nothing left).
+        /// </summary>
+        internal static bool TakeHers(EntityPlayerLocal lp, Prospect p, List<ItemStack> removed)
+        {
+            if (lp == null || p == null || lp.bag == null || lp.inventory == null || removed == null) return false;
+            try
+            {
+                ItemStackGrid bag = lp.bag.ItemGrid, belt = lp.inventory.ItemGrid;
+                int best = -1, bestRank = int.MaxValue;
+                bool bestBelt = false;
+                for (int src = 0; src < 2; src++)
+                {
+                    ItemStackGrid g = src == 0 ? bag : belt;
+                    for (int i = 0; i < g.Length; i++)
+                    {
+                        ItemStack s = g[i];
+                        if (s == null || s.IsEmpty() || !IsHerItem(s.itemValue, p)) continue;
+                        int id;
+                        int rank = (s.itemValue.TryGetMetadata(MetaKey, out id) ? 0 : 2) + src;
+                        if (rank < bestRank) { bestRank = rank; best = i; bestBelt = src == 1; }
+                    }
+                }
+                if (best < 0) return false;
+                ItemStack slot = bestBelt ? belt[best] : bag[best];
+                var copy = new ItemStack(slot.itemValue.Clone(), 1);
+                int left = -(bestBelt ? lp.inventory.ChangeSlotCount(best, -1) : bag.ChangeCount(best, -1));
+                if (left <= 0) return false;
+                removed.Add(copy);
+                ScLog.Verbose("keepsake: " + p.KeepsakeItem + " taken from the " + (bestBelt ? "toolbelt" : "bag") + " slot " + best
+                              + " for the hand-over (round FV4)");
+                return true;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("fv4-take-hers", e);
+                return false;
+            }
+        }
+
         // ------------------------------------------------------------------ the box (server) ----
 
         private static int BoxType()
@@ -203,11 +252,52 @@ namespace SurvivorCommunity
 
         private static Vector3 Center(Vector3i v) { return new Vector3(v.x + 0.5f, v.y, v.z + 0.5f); }
 
+        /// <summary>
+        /// The FV4 review's A1: every box spot SC placed, or read from a record, that it has not seen taken away yet,
+        /// every community's (ScWorldState.KeepsakeBoxes, saved as [world] keepsakebox=): Sweep's list. Saved, so a box
+        /// whose survivor left the records (died, left, turned hostile, joined) while its chunk was away still goes
+        /// after a restart.
+        /// </summary>
+        private static List<Vector3i> Known { get { return ScRegistry.WorldState.KeepsakeBoxes; } }
+
+        /// <summary>A spot on Sweep's list; true when it is new there (the caller saves).</summary>
+        private static bool Remember(Vector3i spot)
+        {
+            List<Vector3i> k = Known;
+            if (spot == Vector3i.zero || k.Contains(spot)) return false;
+            k.Add(spot);
+            return true;
+        }
+
         /// <summary>A box spot that no longer belongs to her favor (rolled again, ended): taken away once its chunk is
         /// settled.</summary>
         internal static void Forget(Vector3i spot)
         {
-            if (spot != Vector3i.zero) known.Add(spot);
+            Remember(spot);
+        }
+
+        /// <summary>ScRegistry's [world] keepsakebox= line (none while the list is empty).</summary>
+        internal static void WriteWorld(System.Text.StringBuilder sb, ScWorldState ws)
+        {
+            if (sb == null || ws == null || ws.KeepsakeBoxes.Count == 0) return;
+            var line = new System.Text.StringBuilder();
+            foreach (Vector3i v in ws.KeepsakeBoxes)
+            {
+                if (line.Length > 0) line.Append(';');
+                line.Append(ScFavorFv4.Vec(v));
+            }
+            sb.AppendLine("keepsakebox=" + line);
+        }
+
+        /// <summary>ScRegistry's [world] keepsakebox= line read back.</summary>
+        internal static void ParseWorld(ScWorldState ws, string val)
+        {
+            if (ws == null || string.IsNullOrEmpty(val)) return;
+            foreach (string part in val.Split(';'))
+            {
+                Vector3i v;
+                if (ScFavorFv4.TryVec(part, out v) && v != Vector3i.zero && !ws.KeepsakeBoxes.Contains(v)) ws.KeepsakeBoxes.Add(v);
+            }
         }
 
         /// <summary>
@@ -221,9 +311,11 @@ namespace SurvivorCommunity
                 // the records' boxes, every community's: Sweep knows them from the start (a favor that ended before
                 // this session)
                 scanned = true;
+                bool added = false;
                 foreach (CommunityState cs in ScCommunities.Array)
                     foreach (Prospect p in cs.Prospects.Values)
-                        if (p.KeepsakeSpot != Vector3i.zero) known.Add(p.KeepsakeSpot);
+                        if (p.KeepsakeSpot != Vector3i.zero && Remember(p.KeepsakeSpot)) added = true;
+                if (added) ScRegistry.SaveAtomic();
             }
             if (BoxType() <= 0)
             {
@@ -244,11 +336,22 @@ namespace SurvivorCommunity
         {
             PrefabInstance pi = ScSecurity.PoiByKey(p.PoiPos);
             bool first = p.KeepsakeSpot == Vector3i.zero;
+            // the FV4 review's A2, at spot time: never a box in a building that overlaps a player's land claim now (one
+            // claimed after the roll) - nothing placed or put back there while it does
+            if (ScSecurity.AnyClaimOverlaps(p.PoiPos, new Vector3i(Math.Max(1, p.PoiWidth), 1, Math.Max(1, p.PoiDepth))))
+            {
+                ScLog.Once("fv4-claimed-" + p.Id, p.Name + "'s keepsake: " + p.PoiName + " overlaps a player's land claim now - no box"
+                           + " is placed there while it does (round FV4)");
+                return;
+            }
             if (first)
             {
                 if (pi == null) return;
                 Vector3 c = new Vector3(p.PoiPos.x + p.PoiWidth * 0.5f, p.PoiPos.y, p.PoiPos.z + p.PoiDepth * 0.5f);
                 if (!ScRunners.Settled(w, c)) return;
+                // the FV4 review: the first search is throttled as a new spot's is - a loaded building with no good
+                // spot is not searched every second
+                if (Throttled(p.Id)) return;
                 Vector3i s;
                 if (!FindBoxSpot(w, pi, Vector3i.zero, out s))
                 {
@@ -261,7 +364,11 @@ namespace SurvivorCommunity
             Vector3i spot = p.KeepsakeSpot;
             if (!ScRunners.Settled(w, Center(spot))) return;
             BlockValue bv = w.GetBlock(spot);
-            if (IsBox(bv)) { known.Add(spot); return; }
+            if (IsBox(bv))
+            {
+                if (Remember(spot)) ScRegistry.SaveAtomic();
+                return;
+            }
             string why = null;
             if (!bv.isair || !ScCommunity.GoodPost(w, spot, false, out why))
             {
@@ -269,9 +376,7 @@ namespace SurvivorCommunity
                 // over a block - looked for at most every RespotSeconds (a building with no good spot left is not
                 // searched every second)
                 if (!bv.isair) why = "taken by " + (bv.Block != null ? bv.Block.GetBlockName() : "a block");
-                float now = Time.time, last;
-                if (respotAt.TryGetValue(p.Id, out last) && now - last < RespotSeconds && now >= last) return;
-                respotAt[p.Id] = now;
+                if (Throttled(p.Id)) return;
                 Vector3i s;
                 if (pi == null || !FindBoxSpot(w, pi, spot, out s) || s == spot) return;
                 ScLog.Out(p.Name + "'s keepsake box: the spot " + spot + " is " + why + " - now " + s + " (round FV4)");
@@ -287,8 +392,8 @@ namespace SurvivorCommunity
             GameRandom rnd = w.GetGameRandom();
             box.rotation = (byte)(rnd != null ? rnd.RandomRange(0, 4) : 0);
             w.SetBlockRPC(spot, box);
-            bool again = !first && known.Contains(spot);
-            known.Add(spot);
+            bool again = !first && Known.Contains(spot);
+            if (Remember(spot)) ScRegistry.SaveAtomic();       // on Sweep's saved list before her record can go
             if (first) placed++;
             else putBack++;
             ScLog.Out(p.Name + "'s keepsake box " + (first ? "placed" : "put " + (again ? "back" : "in place")) + " at " + spot + " in " + p.PoiName
@@ -366,13 +471,15 @@ namespace SurvivorCommunity
             return null;
         }
 
-        /// <summary>The boxes this session knows of that no open favor owns now (ended, rolled again, or its item in
-        /// someone's hands): taken away once settled.</summary>
+        /// <summary>The boxes on the saved list (Known) that no open favor owns now (ended, rolled again, her record
+        /// gone, or its item in someone's hands): taken away once settled, and off the list.</summary>
         private static void Sweep(World w)
         {
-            if (known.Count == 0) return;
+            List<Vector3i> k = Known;
+            if (k.Count == 0) return;
             sweepScratch.Clear();
-            sweepScratch.AddRange(known);
+            sweepScratch.AddRange(k);
+            bool changed = false;
             foreach (Vector3i pos in sweepScratch)
             {
                 if (OwnerAt(pos) != null) continue;
@@ -383,9 +490,20 @@ namespace SurvivorCommunity
                     swept++;
                     ScLog.Out("keepsake box at " + pos + " taken away - no open favor's item is in it now (round FV4)");
                 }
-                known.Remove(pos);
+                k.Remove(pos);
+                changed = true;
             }
             sweepScratch.Clear();
+            if (changed) ScRegistry.SaveAtomic();
+        }
+
+        /// <summary>At most one spot search per keepsake every RespotSeconds (the first and any new spot's).</summary>
+        private static bool Throttled(int id)
+        {
+            float now = Time.time, last;
+            if (respotAt.TryGetValue(id, out last) && now - last < RespotSeconds && now >= last) return true;
+            respotAt[id] = now;
+            return false;
         }
 
         // ------------------------------------------------------------------ the ops (server) ----
@@ -418,6 +536,9 @@ namespace SurvivorCommunity
             Vector3i pos = args.Pos(0);
             if (w == null || sender == null) { reply.Fail(""); return; }
             if (!(sender is EntityPlayerLocal) && (Center(pos) - sender.position).sqrMagnitude > TakeReach * TakeReach) { reply.Fail(""); return; }
+            // the FV4 review: only a box that stands there now is searched (never a spot whose box is gone - a late or
+            // stray request)
+            if (!IsBox(w.GetBlock(pos))) { reply.Fail(""); return; }
             Prospect p = null;
             foreach (CommunityState cs in ScCommunities.Array)
                 foreach (Prospect o in cs.Prospects.Values)
@@ -425,7 +546,7 @@ namespace SurvivorCommunity
             if (p == null)
             {
                 if (IsBox(w.GetBlock(pos))) w.SetBlockRPC(pos, BlockValue.Air);
-                known.Remove(pos);
+                Known.Remove(pos);
                 ScLog.Out("keepsake box at " + pos + " searched by " + sender.PlayerDisplayName + " - no open favor owns it: taken away (round FV4)");
                 reply.Done("scKeepsakeBoxEmpty");
                 return;
@@ -446,7 +567,7 @@ namespace SurvivorCommunity
                 p.KeepsakeTaken = true;
                 p.KeepsakeBy = KeeperKey(sender);
                 if (IsBox(w.GetBlock(pos))) w.SetBlockRPC(pos, BlockValue.Air);
-                known.Remove(pos);
+                Known.Remove(pos);
                 taken++;
                 try { ScVisit.OnFavorDone(p, ScCommunity.FindNpc(p.Id), sender); }       // found with her at her leader's side: together (D30)
                 catch (Exception e) { ScLog.Once("fv4-together", e); }
@@ -479,6 +600,10 @@ namespace SurvivorCommunity
             string key = KeeperKey(sender);
             if (args.Int(1, 0) != 0)
             {
+                // the FV4 review: the server cannot see a client's bag, so a claim is taken on its word - but none
+                // before her box was ever placed (no copy of her item can exist yet; a console-made one counts only
+                // after that)
+                if (p.KeepsakeSpot == Vector3i.zero) { reply.Fail(""); return; }
                 if (!p.KeepsakeTaken || p.KeepsakeBy != key)
                 {
                     bool was = p.KeepsakeTaken;
@@ -597,19 +722,28 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>The keeper reports: carrying it claims it (once accepted, not again); not carrying it for
-        /// CarryGraceSeconds hands it back.</summary>
+        /// <summary>
+        /// The keeper reports: carrying it claims it - whenever nobody holds it, else once per pick-up (never back and
+        /// forth between two copies); not carrying it for CarryGraceSeconds hands it back.
+        /// </summary>
         private static void Report(EntityPlayerLocal lp, Prospect p, Local l, float now)
         {
             int pid = p.Id;
             if (Carrying(lp, p))
             {
                 l.NotSince = -1f;
-                if (l.Claimed || now < l.NextAsk) return;
+                // the FV4 review: a claim stands only while this player holds the item - another player's copy took
+                // it over (the host sees who holds it; a client finds out once it is nobody's again)
+                if (l.Claimed && ScCommunity.IsHost && p.KeepsakeTaken && p.KeepsakeBy != KeeperKey(lp)) l.Claimed = false;
+                // claimed whenever nobody holds it (a claim that stood before does not stop that), else once while
+                // carried
+                if ((p.KeepsakeTaken && (l.Claimed || l.Asked)) || now < l.NextAsk) return;
                 l.NextAsk = now + AskEverySeconds;
+                l.Asked = true;
                 ScActions.Request("keepsake.keeper", r => { Local x; if (r != null && r.Ok && locals.TryGetValue(pid, out x)) x.Claimed = true; }, pid, 1);
                 return;
             }
+            l.Asked = false;
             if (!p.KeepsakeTaken) { l.NotSince = -1f; l.Claimed = false; return; }
             if (l.NotSince < 0f) { l.NotSince = now; return; }
             // once claimed here, or once this session (a keeper from an earlier session): the server honors it from the
@@ -667,6 +801,7 @@ namespace SurvivorCommunity
             if (sub == "place")
             {
                 if (!p.Started || p.Done || p.KeepsakeTaken) { output("[SC] no box while the favor is " + (p.Done ? "done" : !p.Started ? "not taken on" : "in someone's hands") + " (sc favor keepsake " + p.Id + " lose)"); return; }
+                respotAt.Remove(p.Id);                 // the console's place searches now, whatever the throttle says
                 if (w != null) Keep(w, p);
                 output("[SC] " + (p.KeepsakeSpot != Vector3i.zero && w != null && IsBox(w.GetBlock(p.KeepsakeSpot)) ? "box at " + p.KeepsakeSpot : "no box yet - its building's chunks must be loaded (go there)"));
             }

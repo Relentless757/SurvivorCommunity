@@ -3593,6 +3593,14 @@ scKeepsakeRing,Item,Item,,,,Wedding Ring
 scKeepsakeDogTags,Item,Item,,,,Dog Tags
 scKeepsakeDrawing,Item,Item,,,,Child's Drawing
 scKeepsakeWatch,Item,Item,,,,Pocket Watch
+scKeepsakeWristwatch,Item,Item,,,,Wristwatch
+scKeepsakeLocket,Item,Item,,,,Silver Locket
+scKeepsakeTeddyBear,Item,Item,,,,Teddy Bear
+scKeepsakeHarmonica,Item,Item,,,,Harmonica
+scKeepsakeLetters,Item,Item,,,,Bundle of Letters
+scKeepsakeRosary,Item,Item,,,,Rosary
+scKeepsakeBabyShoe,Item,Item,,,,Baby Shoe
+scKeepsakeLighter,Item,Item,,,,Brass Lighter
 scKeepsakeDesc,Item,Item,,,,Something a survivor left behind. It is worth nothing to anyone else - bring it back to them.
 scKeepsakeBox,Block,Block,,,,Keepsake Box
 scKeepsakeBoxDesc,Block,Block,,,,A small box a survivor left behind in their old place. Search it for what they asked you to find.

@@ -44,11 +44,14 @@ namespace SurvivorCommunity
         public static int DebtEnclaveRange = 3000;
         /// <summary>
         /// Round FV4 (3D): the keepsakes she may have left behind (item names, one rolled per keepsake favor - one no
-        /// other open keepsake of the community holds first). Config/items.xml's scKeepsake* items; a name the game
-        /// lacks is skipped.
+        /// other open keepsake of the community holds first). Config/items.xml's thirteen scKeepsake* items; a name
+        /// the game lacks is skipped.
         /// </summary>
         public static readonly List<string> KeepsakeItems = new List<string>();
-        private const string KeepsakeItemsDefault = "scKeepsakePhoto,scKeepsakeRing,scKeepsakeDogTags,scKeepsakeDrawing,scKeepsakeWatch";
+        private const string KeepsakeItemsDefault = "scKeepsakePhoto,scKeepsakeRing,scKeepsakeDogTags,scKeepsakeDrawing,"
+                                                    + "scKeepsakeWatch,scKeepsakeWristwatch,scKeepsakeLocket,scKeepsakeTeddyBear,"
+                                                    + "scKeepsakeHarmonica,scKeepsakeLetters,scKeepsakeRosary,scKeepsakeBabyShoe,"
+                                                    + "scKeepsakeLighter";
         /// <summary>
         /// Round FV3 (D32): a skill ask's possible items by her specialty, in the table's order (vanilla item names and counts). A T2
         /// survivor asks two of them, a T3 three, picked at random among those the game has (ItemClass.GetItemClass at the roll).

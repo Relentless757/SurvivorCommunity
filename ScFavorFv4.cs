@@ -193,6 +193,7 @@ namespace SurvivorCommunity
         /// <summary>The console's line for one prospect's FV4 favor.</summary>
         public static string ConsoleText(Prospect p)
         {
+            // AWAITING APPROVAL (round FV4): this console line's words (in sc favor's list and sc favor keepsake|debt)
             if (p == null) return "";
             if (p.Favour == FavourKind.Keepsake)
                 return "keepsake " + p.KeepsakeItem + " in " + p.PoiName + " at " + p.PoiPos + (p.PoiTier > 0 ? " (tier " + p.PoiTier + ")" : "")
@@ -244,6 +245,8 @@ namespace SurvivorCommunity
         /// <summary>This session's FV4 counts (sc favor).</summary>
         public static string Line()
         {
+            // AWAITING APPROVAL (round FV4): this console line's words (sc favor, sc favor keepsake, sc favor debt; its
+            // parts are ScFavorKeepsake.Line and ScFavorDebt.Line)
             return "round FV4: " + ScFavorKeepsake.Line() + "; " + ScFavorDebt.Line();
         }
 

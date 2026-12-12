@@ -171,8 +171,8 @@ RUNTIME_FIXED = ["scEncReqNothingLine", "scEncReqGone", "scEncReqNotCleared", "s
                  # plays it once recorded), and "Call to work" from the Community tab (a tell: text only, the voicing round wires
                  # its playback)
                  "scWorkEndSaid", "scWorkCallSaid",
-                 # round FV4: an enclave leader's answer as you settle a survivor's debt ("So they sent you to pay up. Fine.
-                 # Tell them we're square."), said in the request's reply statement (ScFavorDebt; scEncReqReply)
+                 # round FV4: an enclave leader's answer as you settle a survivor's debt ("So they sent you to pay up.
+                 # Fine. Tell them we're square."), said in the request's reply statement (ScFavorDebt; scEncReqReply)
                  "scDebtLeader",
                  # round m1w (2026-11-17, the v9 voice inventory): V-b's enclave radio lines - the siege call (three) and its
                  # half-time hurry, and a request heard on the air (one per kind, ScEncRequests' kinds). Registered now so

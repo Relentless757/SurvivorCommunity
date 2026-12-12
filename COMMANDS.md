@@ -776,7 +776,7 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   yet[, taken (held by <name>|<id> (offline))]`, a debt's `debt N <resource> unit(s) to enclave E '<name>'[ (HOSTILE)][
   (lost)]|(gone), paid|not paid`; then `round FV4: keepsakes rolled N (no building N, no item N), boxes placed N, put
   back N, moved N, taken N, handed over N, swept N, back in the box N; debts rolled N (no enclave N), paid N, settled N,
-  withdrawn N`; the config line ends `; debt within 3000 m; keepsakes 5`. `sc members` shows the same favor text.
+  withdrawn N`; the config line ends `; debt within 3000 m; keepsakes 13`. `sc members` shows the same favor text.
 - **`sc favor keepsake|debt`**: one line per open one (`<id> <name>: <favor> - taken on|not taken on[ - DONE]`) or `no
   keepsake|debt favor in this community - sc favor <id|name> roll keepsake|debt gives one`, the usage, the counts line.
 - **`sc favor keepsake <id|name> [place|break|lose]`**: her line, ending `| met at x, y, z` or `| no place she was met
@@ -795,7 +795,9 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   - the box (server): `<name>'s keepsake box placed|put back|put in place at x, y, z in <building> (<item>; round FV4)`;
     a new spot: `<name>'s keepsake box: the spot x, y, z is taken by <block>|<why> - now x, y, z (round FV4)`; none in
     the building, once: `<name>'s keepsake: no spot for the box in <building> (round FV4)`; the block missing, once:
-    `the block scKeepsakeBox is not loaded (Config/blocks.xml) - no keepsake box can be placed (round FV4)`;
+    `the block scKeepsakeBox is not loaded (Config/blocks.xml) - no keepsake box can be placed (round FV4)`; the
+    building in a player's land claim now (the review's A2), once: `<name>'s keepsake: <building> overlaps a player's
+    land claim now - no box is placed there while it does (round FV4)`;
   - the find: `<player> found <name>'s keepsake (<item>) at x, y, z in <building>[ - together with her] (round FV4)`,
     after FV3's together line (`<name> cleared <building> together with <leader> ...` or `<name>'s clear was done ... -
     not together`; the wording is FV3's);
@@ -806,18 +808,23 @@ activity [<gym|range|latrine> <phase> [id|name]]`
     box at x, y, z searched by <player> - no open favor owns it: taken away (round FV4)` (the player is told `The box is
     empty.`);
   - the hand-over: `<name> has her keepsake back (<item>, from <player>)[ - found together] (round FV4)`; the join's
-    Bond note: `found her keepsake in <building> together with <leader> before she joined +4`.
+    Bond note: `found her keepsake in <building> together with <leader> before she joined +4`; with SC's verbose log,
+    the slot it left (the review's A3): `keepsake: <item> taken from the bag|toolbelt slot N for the hand-over (round
+    FV4)`.
 - The log, in order of a debt:
   - taken on: `debt favor quest started for <name>: <favor> (round FV4)`;
   - the payment (server): `<player> paid <name>'s debt to <enclave>: N <resource> unit(s) for N[ (the rest a gift)] - no
     standing change (round FV4, D34)`; a refusal is the leader's line only (`You don't seem to have it on you.`, `Never
-    mind that now. It's settled.`);
+    mind that now. It's settled.`); a leader who is no enclave's person any more: `<player>'s debt payment: the leader
+    is no enclave's person now - nothing taken (round FV4)`;
   - told: `<name>'s debt to <enclave> is settled (told by <player>) - she may join (round FV4)`;
   - withdrawn: `<name>'s debt withdrawn (the enclave turned hostile|the enclave is gone[, it was taken on: the community
     is told]): <how> (round FV4)` (the community is told `<name> can't settle their debt with <enclave> anymore - they
     have another favor in mind.`).
 - A quest whose favor changed while its player was away (every machine, after 60 s): `<player>'s debt|keepsake quest for
   <name> removed - her favor is another now (it changed while this player was away; round FV4)`.
+- FV3's reroll at a talk's open names a land claim too (the review's A2; a clear's or a keepsake's building not taken
+  on yet): `... (her building is an outpost's, an enclave's, by a home or in a player's land claim now, was: ...)`.
 
 ---
 

@@ -177,8 +177,11 @@ first, and always says yes.
 
 The favor is rolled when they have seen your home, and depends on who they are: an ordinary survivor (tier 1) asks you
 to secure a building or bring supplies, a skilled one (tier 2 or 3) to secure a building or bring the gear they need.
-<!-- AWAITING APPROVAL (round FV4): the next sentence -->
-Any of them may also ask you to find a keepsake they left behind, or to settle a debt they owe an enclave.
+
+<!-- AWAITING APPROVAL (round FV4): the next two sentences -->
+
+Any of them may also ask you to find a keepsake they left behind, or to settle a debt they owe an enclave. A favor never
+sends you to a building inside anyone's land claim.
 
 - **Secure a building.** They name a building full of zombies **around your home**: the nearest one of the right
   difficulty, tier 1 or 2 for an ordinary survivor, tier 3 or 4 for a tier 2 survivor, tier 4 or 5 for a tier 3
@@ -205,9 +208,11 @@ Any of them may also ask you to find a keepsake they left behind, or to settle a
   with no list asks for supplies instead.
   - The gear is taken the lowest quality first; of equal quality, the backpack before the toolbelt; the item in your
     hand only when nothing else will do. Only plain items count: no mods and no cosmetics.
+
 <!-- AWAITING APPROVAL (round FV4): the two bullets below (the keepsake and the debt) -->
 - **Find a keepsake.** Something they left behind when their old place was overrun - a faded photograph, a wedding
-  ring, dog tags, a child's drawing or a pocket watch - in a building of their tier **near where you met them** (around
+  ring, dog tags, a child's drawing, a pocket watch, a wristwatch, a silver locket, a teddy bear, a harmonica, a bundle
+  of letters, a rosary, a baby shoe or a brass lighter - in a building of their tier **near where you met them** (around
   your home if SC does not know where you met them). The tooltip names the item and the building.
   - **"Come with me."** puts a journal quest on the building, and they come with you as for a building to secure;
     **"I'll handle it myself."** puts the quest in your journal, and they wait at your home.
@@ -3266,7 +3271,7 @@ These are the ones you are most likely to change. The file has many more.
 | `EscortBondBonus` | 4 | Bond a survivor joins with after you cleared their building together |
 | `SkillFavors` | (a list per specialty) | The items a skilled survivor may ask for, by specialty: vanilla item names with a count. A specialty left out asks for supplies |
 | `DebtEnclaveRange` | 3000 | <!-- AWAITING APPROVAL (round FV4): this row --> How far from your home, in meters, the enclave a survivor owes a debt to may be |
-| `KeepsakeItems` | the five keepsakes | <!-- AWAITING APPROVAL (round FV4): this row --> The items a keepsake may be, item names split by commas |
+| `KeepsakeItems` | the thirteen keepsakes | <!-- AWAITING APPROVAL (round FV4): this row --> The items a keepsake may be, item names split by commas |
 | `PostRadius` | 8 | Residents' posts are within this many blocks of the land claim block |
 | `ResidentRoamZone` | true | Residents walk about the whole base by day (false: they stay near their post) |
 | `ResidentMapArrows` | Both | Your residents show as a pale-blue arrow with their name while near enough to be loaded: `Both` on your map and on your compass within 150 m, `Map` on your map only, `Off` none. In multiplayer the server's value applies to every player |
