@@ -217,7 +217,8 @@ bodies (an MP5 at 800 RPM: 7 rounds, about 3 s apart); semi-auto and burst modes
 unchanged. Built on 617d1f29 (round wg1, deployed): DLL `7c3de14965338e41db892c8c6e79f2bd` (two clean builds, the same
 md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each;
 the voice check passes). Six new Harmony targets (four vanilla, two 0-XNPCCore), no wire or save change. The CHANGELOG
-entries await the user's approval. **NOT deployed.**
+entries were approved by the user. **Deployed to 3.5 on 2026-12-12 at 10:23** (08915362, the live DLL
+`7c3de14965338e41db892c8c6e79f2bd`; the old install backed up).
 
 - [ ] **Start-up:** "patch verification: all 316 targets patched" (310 before); no `MISSING PATCH` line and no "EFTX
       automatics (round wg2): 0-XNPCCore's burst plan ... not found" error.
