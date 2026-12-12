@@ -208,21 +208,22 @@ gun only for a target beyond 5 m, and with a melee weapon in hand none of the pa
 (each needs a gun in hand), so she never had one. Now a guard on watch with a melee weapon in hand takes her gun out
 with no target or one up close too, whenever it has rounds (in it, her magazines or her bag) and the hand clock allows;
 not under your melee order, not in 0-XNPCCore's melee bout, and not while her hand is stowed for a talk or the member
-panel (the review's should-fix). A gun that will not go into her hand 3 times in a row is not tried again until her gun
-changes. A Stay order (the other HOLD) is unchanged. Built on aa7103f7 (rounds FV3 and vo15, deployed), with the Opus
-review's fixes: DLL `80a05fe63c4eacf64165394bd8a55b8b` (two clean builds, the same md5, the known 13 warnings; refcheck
-against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). No new Harmony
-target, no wire or save change. **NOT deployed.**
+panel (the review's should-fix). A gun that will not go into her hand 3 times in a row is not tried again that shift,
+unless you hand her another gun. A Stay order (the other HOLD) is unchanged. Built on aa7103f7 (rounds FV3 and vo15,
+deployed), with the Opus review's and delta check's fixes: DLL `667cd0f8daec7c837fadab64a9e1e310` (two clean builds, the
+same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved
+each; the voice check passes). No new Harmony target, no wire or save change. **NOT deployed.**
 
 - [ ] **The case from the test:** hand a member a gun with an empty magazine while the stockpile has no ammo and let a
       zombie come at her: she takes her melee weapon. Give the stockpile ammo (`sc give ammo 10`); once she is
-      resupplied, put her on watch. Within a few seconds of the assignment (she may still be walking to the post):
-      "<name> (id N) is on watch: she takes out her <gun> in place of the <melee weapon>, with no target yet (round wg1:
-      a guard keeps her gun up)". Spawn zombies 15 to 20 m off her post's facing: she shoots them.
+      resupplied, put her on watch. Within a few seconds of assigning her from the Watch Post (she may still be walking
+      to it; assigned in a talk, about 25 s after the talk ends: Voice Control's stow, then the hand clock): "<name> (id
+      N) is on watch: she takes out her <gun> in place of the <melee weapon>, with no target yet (round wg1: a guard
+      keeps her gun up)". Spawn zombies 15 to 20 m off her post's facing: she shoots them.
 - [ ] **Handed a new gun on watch:** while she is on watch with her melee weapon in hand, hand her another gun with
       rounds through the member panel. Her hand stays stowed while the panel is open and for about 20 s after (Voice
-      Control's chat stow); about 5 s after that she takes the new gun out. No "the gun draw equipped ... but she holds"
-      warning in the log.
+      Control's chat stow); about 5 s after that she takes the new gun out. `x5-team-equip-refused` does not rise (its
+      "the gun draw equipped ... but she holds" warning is logged once per member per session, so it may be an old one).
 - [ ] **A talk with a guard:** talk to a guard on watch who holds her gun: it goes away for the talk and comes back
       after, with no draw of SC's under the stow (no `x5-watch-draw-gun-*` count while the talk is open) and no rounds
       lost from it.
@@ -233,9 +234,10 @@ target, no wire or save change. **NOT deployed.**
       and bag hold no rounds keeps her melee weapon (no draw loop) until a refill, then draws; the shift's prepaid ammo
       refills her within seconds, so expect only a short window.
 - [ ] **Gives up on a gun that will not go in:** if a gun's equip never takes (watch for it with EFTX guns), after 3
-      tries 10 s apart: "... would not go into her hand 3 times in a row - she keeps what she holds until her gun
-      changes (round wg1)", `x5-watch-draw-gun-failed` 3; no more tries for that gun. Handing her another gun starts
-      again.
+      tries 10 s apart: "... would not go into her hand 3 times in a row - she keeps what she holds for the rest of this
+      shift, unless you hand her another gun (round wg1)", `x5-watch-draw-gun-failed` 3; no more tries for that gun this
+      shift. Handing her another gun, or her next shift, starts again; so does a failure more than 60 s after the last
+      one.
 - [ ] **EFTX guns (E0, t195):** with the gun up, note whether an EFTX gun (the MDR, an M4) fires, reloads and runs dry
       like a vanilla one, and whether `x5-team-equip-refused` or `x5-watch-draw-gun-failed` counts for it.
 

@@ -10484,11 +10484,13 @@ within reach with a clear swing, so her attack target stayed empty and `ScAtPost
 (`ScAmmo.Rounds`: loose rounds, L&L magazines), the hand clock, no gun back-off, no melee order (`OrderedMelee`), no
 bout (`HoldHand`'s first line) and a hand that is not stowed (`Hand.IsHolstered`: Voice Control's chat stow for a talk
 or the member panel and its 20 s grace, 0-XNPCCore's own stow - the bare hand reads as no gun there, and an equip under
-the stow would fight it and could lose the held gun's rounds, since 0-XNPCCore saves the magazine from the bare hand). A
-Stay order keeps the old rule. Counted `x5-watch-draw-gun-idle` / `-close` / `-far` (no target, within 5 m, beyond);
-logged once a minute at most per guard (`WatchDrawn`). A gun whose draw fails `WatchDrawTries` (3) times in a row
-(`DrawGun` refused, or `EquipTook` saw another item) is not tried again until her pair's gun changes (`watchDrawFails`,
-`x5-watch-draw-gun-failed`, logged at the third), as `GymBack` gives up after 3.
+the stow would fight it and could lose the held gun's rounds, since 0-XNPCCore's `SdcsMagSaveHeld` reads the hand, the
+bare hand under the stow, so the gun's rounds are not saved before the swap). A Stay order keeps the old rule. Counted
+`x5-watch-draw-gun-idle` / `-close` / `-far` (no target, within 5 m, beyond); logged once a minute at most per guard
+(`WatchDrawn`). A gun whose draw fails `WatchDrawTries` (3) times in a row (`DrawGun` refused, or `EquipTook` saw
+another item) is not tried again that shift (`Member.WatchStart` tells the shifts apart) unless her pair's gun changes;
+a failure more than 60 s after the last one starts a fresh streak (`watchDrawFails`, `x5-watch-draw-gun-failed`, logged
+at the third), as `GymBack` gives up for one bag session.
 
 Why no loop: 0-XNPCCore's dry failover takes the gun only with no rounds anywhere (L&L patches its reserve counts to
 include magazines, so it and `ScAmmo.Rounds` agree), and then `Rounds` is 0 so HOLD does not draw; within 3 m HOLD

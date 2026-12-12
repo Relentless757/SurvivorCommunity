@@ -1904,8 +1904,9 @@ namespace SurvivorCommunity
                 if (!guard && (ct == null || (ct.position - e.position).sqrMagnitude <= XnpcCloseExitDist * XnpcCloseExitDist)) return true;
                 // round wg1 (review SF1): never under a stowed hand (Voice Control's chat stow during a talk and 20 s
                 // after, the member panel's hold, 0-XNPCCore's own stow): the bare hand reads as "no gun", and an equip
-                // under the stow fights it and can lose the loaded rounds (0-XNPCCore saves the held gun's magazine
-                // from the bare hand). Her weapon comes back when the stow ends, and this rule runs then
+                // under the stow fights it and can lose the loaded rounds (0-XNPCCore's SdcsMagSaveHeld reads the hand,
+                // the bare hand under the stow, so the gun's rounds are not saved before the swap). Her weapon comes
+                // back when the stow ends, and this rule runs then
                 if (guard && e.Hand != null && e.Hand.IsHolstered) return true;
                 Loadout l = ScLoadout.Current(e);
                 if (l == null || !l.HasRanged) return true;
@@ -1943,35 +1944,53 @@ namespace SurvivorCommunity
         private const float WatchDrawLogSeconds = 60f;
 
         /// <summary>
-        /// Round wg1 (review nit): failed draws of one gun in a row per guard (DrawGun refused, or the equip did not
-        /// take); at WatchDrawTries she stops trying that gun until her pair's gun changes, as GymBack gives up after
-        /// 3. Main thread.
+        /// Round wg1 (review nit; the delta check's should-fix): failed draws of one gun in a row per guard (DrawGun
+        /// refused, or the equip did not take), within one shift: at WatchDrawTries she stops trying that gun for the
+        /// rest of the shift (another gun, or her next shift, starts again), as GymBack gives up for one bag session. A
+        /// failure more than WatchDrawStreakSeconds after the last one starts a fresh streak (the gun back-off keeps tries
+        /// at least 10 seconds apart). Main thread.
         /// </summary>
-        private static readonly Dictionary<int, KeyValuePair<string, int>> watchDrawFails = new Dictionary<int, KeyValuePair<string, int>>();
+        private struct WatchFail { public string Gun; public int N; public float At; public ulong Shift; }
+        private static readonly Dictionary<int, WatchFail> watchDrawFails = new Dictionary<int, WatchFail>();
         private const int WatchDrawTries = 3;
+        private const float WatchDrawStreakSeconds = 60f;
 
-        /// <summary>Round wg1: her draws of this gun failed WatchDrawTries times in a row. A read.</summary>
+        /// <summary>
+        /// Round wg1: the shift she is on (Member.WatchStart; 0 when unknown) - a give-up lasts one shift.
+        /// </summary>
+        private static ulong ShiftOf(EntityAlive e)
+        {
+            Member m = MemberOf(e);
+            return m != null ? m.WatchStart : 0UL;
+        }
+
+        /// <summary>Round wg1: her draws of this gun failed WatchDrawTries times in a row this shift. A read.</summary>
         private static bool WatchDrawGaveUp(EntityAlive e, string gun)
         {
-            KeyValuePair<string, int> f;
-            return watchDrawFails.TryGetValue(e.entityId, out f) && f.Value >= WatchDrawTries
-                   && string.Equals(f.Key, gun, StringComparison.OrdinalIgnoreCase);
+            WatchFail f;
+            return watchDrawFails.TryGetValue(e.entityId, out f) && f.N >= WatchDrawTries && f.Shift == ShiftOf(e)
+                   && string.Equals(f.Gun, gun, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
-        /// Round wg1: one more failed draw of this gun (another gun starts the count again); logged at the last try.
+        /// Round wg1: one more failed draw of this gun (another gun, another shift or a long gap starts the count
+        /// again); logged at the last try.
         /// </summary>
         private static void WatchDrawFailed(EntityAlive e, string gun)
         {
-            KeyValuePair<string, int> f;
-            int n = watchDrawFails.TryGetValue(e.entityId, out f) && string.Equals(f.Key, gun, StringComparison.OrdinalIgnoreCase) ? f.Value + 1 : 1;
+            WatchFail f;
+            float now = Time.time;
+            ulong shift = ShiftOf(e);
+            bool streak = watchDrawFails.TryGetValue(e.entityId, out f) && string.Equals(f.Gun, gun, StringComparison.OrdinalIgnoreCase)
+                          && f.Shift == shift && now - f.At <= WatchDrawStreakSeconds;
+            int n = streak ? f.N + 1 : 1;
             if (watchDrawFails.Count > 256) watchDrawFails.Clear();
-            watchDrawFails[e.entityId] = new KeyValuePair<string, int>(gun, n);
+            watchDrawFails[e.entityId] = new WatchFail { Gun = gun, N = n, At = now, Shift = shift };
             Patches_Xnpc.Count("x5-watch-draw-gun-failed");
             if (n == WatchDrawTries)
                 ScLog.Out(ScRetreat.Name(e) + " is on watch: " + ScRetreat.Her(e) + " " + gun + " would not go into " + ScRetreat.Her(e) + " hand "
                           + WatchDrawTries + " times in a row - " + ScRetreat.She(e) + " keeps what " + ScRetreat.She(e)
-                          + " holds until " + ScRetreat.Her(e) + " gun changes (round wg1)");
+                          + " holds for the rest of this shift, unless you hand " + ScRetreat.HerObj(e) + " another gun (round wg1)");
         }
 
         /// <summary>
