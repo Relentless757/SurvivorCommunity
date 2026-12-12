@@ -208,7 +208,8 @@ its 13 specialty lines (`scVisitFavourSkillMedicine` ... `scVisitFavourSkillEnte
 approved recording and the download on 2026-12-11); leveled to -20 dBFS gated (92 through the limiter, at most 4.24 dB;
 6 redone with a per-clip ceiling or gain fix after the check), 17 stray end blips cut; the two cuts that fell right
 after a stop consonant were left uncut. No code and no setting changed by the clips. `Tools/voice_lines.py check`:
-dialog 223 of 223 and hello 51 of 51 in every voice (the xn, ack and vc gaps are older and not this round's).
+dialog 223 of 223 and hello 51 of 51 in every voice (the xn, ack and vc gaps are older and not this round's). Final
+check: deployable. **Deployed to 3.5 on 2026-12-11 at 23:59** with round FV3 (7ef8e203, with the user's go-ahead).
 
 - [ ] **Heard in the talk.** Run round FV3's steps with survivors of a few specialties: each favor line plays in their
   own voice as its caption shows (`sc voice play scVisitFavourSkillCooking <name>` plays one on demand), with no
@@ -224,21 +225,22 @@ dialog 223 of 223 and hello 51 of 51 in every voice (the xn, ack and vc gaps are
 
 Built on branch `fv3`, on e03d9fc7 (rounds FV1, W1, FV2 and vo14, deployed), with the second pass (the FV3 review's
 fixes S1 and N1-N9, and the user's options H1-H7 of 2026-12-11) and the third pass (the delta review's SF2, NIT3 and
-NIT4, the approved words and the Guide page, 2026-12-11): DLL `51fa3271fb618c17cc19fe3df34bd312` (two clean builds,
-the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0
-unresolved each; the voice check passes). **NOT deployed.** No new Harmony target (the start-up log still says 310),
-no new reflection. **Protocol 29**: the server and every client need this build (the talk facts carry the favor's
-rules, its building's tier and a skill ask's items, and since the second pass the "cleared together" bit;
-`favour.start` has an escort argument; `favour.items` / `favour.given` carry a skill ask; the third pass changes
-nothing on the wire). **Save change:** six new prospect keys (`favorRound=`, `poiTier=`, `skill=`,
-`clearedTogether=1`, `clearedWith=`, and since the third pass `clearedBeforeTaken=1`) and `favour=skill`; an older SC
-build reads a skill ask as no favor. Config: `blocks.xml` (five settings), `dialogs.xml`, `Localization.csv` - deploy
-the Config folder with the DLL. All of this round's words are approved (2026-12-11: the first pass's, then the second
-pass's and the Guide page, "New text and guide page approved."); the third pass corrects one approved docs sentence to
-what the code does (NIT4, below). Its 24 survivor lines are voiced in all 16 voices since round vo15 (above):
-`scVisitFavourSkill`, `scEscortGo`, `scEscortAlone`, `scEscortTogether`, the 13 `scVisitFavourSkill<Specialty>`,
-`greet.recruit.9`-`13`, and `scVisitFavourPoi` and `scMp7PoiSt` (reworded and recorded again). Nothing in this round
-is tested in game.
+NIT4, the approved words and the Guide page, 2026-12-11): DLL `51fa3271fb618c17cc19fe3df34bd312` (two clean builds, the
+same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved
+each; the voice check passes). Opus review, delta review and final check: deployable. **Deployed to 3.5 on 2026-12-11 at
+23:59** (7ef8e203 with round vo15, with the user's go-ahead), pushed as origin/port-3.5; the live folder was installed
+fresh, so the two old clear-ask recordings are gone. No new Harmony target (the start-up log still says 310), no new
+reflection. **Protocol 29**: the server and every client need this build (the talk facts carry the favor's rules, its
+building's tier and a skill ask's items, and since the second pass the "cleared together" bit; `favour.start` has an
+escort argument; `favour.items` / `favour.given` carry a skill ask; the third pass changes nothing on the wire). **Save
+change:** six new prospect keys (`favorRound=`, `poiTier=`, `skill=`, `clearedTogether=1`, `clearedWith=`, and since the
+third pass `clearedBeforeTaken=1`) and `favour=skill`; an older SC build reads a skill ask as no favor. Config:
+`blocks.xml` (five settings), `dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. All of this
+round's words are approved (2026-12-11: the first pass's, then the second pass's and the Guide page, "New text and guide
+page approved."); the third pass corrects one approved docs sentence to what the code does (NIT4, below). Its 24
+survivor lines are voiced in all 16 voices since round vo15 (above): `scVisitFavourSkill`, `scEscortGo`,
+`scEscortAlone`, `scEscortTogether`, the 13 `scVisitFavourSkill<Specialty>`, `greet.recruit.9`-`13`, and
+`scVisitFavourPoi` and `scMp7PoiSt` (reworded and recorded again). Nothing in this round is tested in game.
 
 What changed (the favors design study, sections 2.7, 3 A-C and 5; decisions D25-D37):
 - **The roll** (host only), when she has seen your home (as in FV2; at her yes if none was rolled): a T1 asks a clear
