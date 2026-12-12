@@ -210,16 +210,15 @@ Any of them may instead ask you to deal with a raider crew.
   home and from any other community's. The tooltip names the building.
   - **"Come with me."** and they come with you and fight beside you, as for a building; **"I'll handle it myself."**
     and they wait at your home. Either way the crew is there from then on: 3, 4 or 5 raiders by the survivor's tier,
-    marked on your map in red. They shoot on sight and hold their building: they chase you only about 100 m from it
-    (farther for a big building) and never into any community's home, then go back to their spots - they never
-    follow you home.
+    marked on your map in red. They shoot on sight and hold their building: they give up the chase about 100 m from
+    it (farther for a big building) and go back to their spots, and they don't come into any community's home.
   - When the last of them is dead, whoever killed them, talk to the survivor: **"Those raiders won't bother anyone
     again."** and they join. If they were with you when the last one died, they join with **+4 Bond** (section 4).
   - Saving and loading keeps the crew; the ones you killed stay dead.
   - If the crew is gone some other way (an admin's console command, or bands turned off with `Bands`, section 20), the
     favor is withdrawn: you are told, and the survivor asks you for another favor the next time you talk.
-  - If the survivor dies or leaves while the crew stands, the crew is nobody's favor any more: it stays until nobody
-    sees it (never in the middle of a fight), then it is gone.
+  - If the survivor dies or leaves while the crew stands, the crew is nobody's favor any more: it stays until no
+    player is looking its way, so it never vanishes in front of you, then it is gone.
 
 While they wait at your home, guests now and then say something to you (or another player of your community) as you
 pass by.

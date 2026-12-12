@@ -10686,17 +10686,17 @@ raiders`), `ScGates.cs` / `ScRuns.cs` (the crew's building is taken), `ScCommuni
   the bands' own, unchanged.
 - **The hooks in `ScBands.cs`** (each a line or two, each marked `round FV5`): `VirtualPos` -> `HeldPos` (the center,
   never arrived); `GoOnline` and `Replan` return at once (no walk to plan); `Daily` skips a crew in the trip clock's end
-  and `BandMax` counts the road bands only (`HeldCount`); `TickBand` ends a crew no favor holds (`Orphaned`, below)
-  and waits for the whole building's chunks (`HeldSettled`: `ScEnclavePeople.BoxSettled`); `SpawnNext` places people
-  with `Place`
-  (`HeldSpot`: E2's `ScEnclavePeople.SpotsIn` over the footprint, roofed first, then rank, ties by the band's seed so a
-  reload puts them back; cached per band, retried every 10 s while none is found; a crew with no spot falls back to the
-  road file); `Steer` -> `SteerHeld` (the leash, below; then the Guard order at each spot every `ResteerSeconds` unless
-  one of them fights); `Engage` keeps a crew's fight on its leash; `Refuse` keeps road bands off crews' buildings;
-  `MarkKnown`, `Destroyed`, `AddMarkerScoped` and `CollectMarkers` use the held words (`SeenKey`, `LedgerKey`,
-  `MarkerKey`, `GoneKey`, `LedgerGoneKey`); `Destroyed` skips the near tell for the favor's own community (it gets the
-  favor's tell) and calls `ScFavorRaiders.OnDestroyed` before `End`; `End` calls `ScFavorRaiders.OnBandEnded` first;
-  `StateText` says `holed up at ...`; `sc band here` / `advance` refuse a crew (`HeldRefused`).
+  and `BandMax` counts the road bands only (`RoadCount`); `TickBand` ends a crew no favor holds (`Orphaned`, below) and
+  waits for the whole building's chunks (`HeldSettled`: `ScEnclavePeople.BoxSettled`); `SpawnNext` places people with
+  `Place` (`HeldSpot`: E2's `ScEnclavePeople.SpotsIn` over the footprint, roofed first, then rank, ties by the band's
+  seed so a reload puts them back; cached per band, retried every 10 s while none is found; a crew with no spot falls
+  back to the road file); `Steer` -> `SteerHeld` (the leash, below; then the Guard order at each spot every
+  `ResteerSeconds` unless one of them fights); `Engage` keeps a crew's fight on its leash; `Refuse` keeps road bands off
+  crews' buildings; `MarkKnown`, `Destroyed`, `AddMarkerScoped` and `CollectMarkers` use the held words (`SeenKey`,
+  `LedgerKey`, `MarkerKey`, `GoneKey`, `LedgerGoneKey`); `Destroyed` skips the near tell for the favor's own community
+  (it gets the favor's tell) and calls `ScFavorRaiders.OnDestroyed` before `End`; `End` calls
+  `ScFavorRaiders.OnBandEnded` first; `StateText` says `holed up at ...`; `sc band here` / `advance` refuse a crew
+  (`HeldRefused`).
 - **The base rules kept:** no body comes while `FightNear` (a base attack near the player, an outpost fight, an enclave
   siege, a blood moon), none pops in within `BandNoPopRange` in a player's view, a crew never travels (so never toward a
   home), its building is at least `MinFromHome` from every community's home, and its fight is on a leash.
@@ -10704,19 +10704,32 @@ raiders`), `ScGates.cs` / `ScRuns.cs` (the crew's building is taken), `ScCommuni
   when it is farther from the building's center than `HeldLeash` (`BandSpawnRange`, or the building's half diagonal and
   20 m more when that is longer; cached per band) or in any community's home zone (`ScZone.CommunityAt`). `Engage` lets
   an engaged target go once it is off the leash (`Engaged` cleared, every body's attack and revenge target cleared when
-  it is that player, the log `... is off the leash of their building ...`) and never engages one off it. `SteerHeld`,
-  every second and fight or not, clears any body's attack target that is a player off the leash (one SCore's AI picked
-  up by itself too) and sends a body off the leash back to its spot (the Guard order; the building's center with no
-  spot), at most every `LeashSeconds` (5 s) each. Road bands are unchanged. SCore's AI may take a player in view as its
-  target again; the leash clears it each second and sends the body back every 5 s, so a crew can't follow a player
-  home.
-- **Orphaned** (`ScFavorRaiders.Orphaned`: her prospect gone - she joined, left or died, her community merged or gone -
-  or her favor rolled again or withdrawn): with no body out (`LeadBody`, `HasBodyIds`) `TickBand` ends the crew at
-  once; with bodies out it marks the crew `Arrived` (its marker goes; the log `band N ... : <why> - its bodies out go
-  once nobody sees them`), `TickOnline` makes no more of its people and ends it as an arrived band once nobody sees
-  them (`ArrivedWhy`), so a guest's death mid-fight never makes the crew vanish in front of a player (the review's S1).
-  No favor tell: `OnBandEnded` and `OnDestroyed` find no favor holding it; destroyed meanwhile, its own community gets
-  the plain near tell (`scBandGoneHeld`), as any community's player does.
+  it is that player, the log `... is off the leash of their building ...`), and `Sighted` passes over a player off it
+  (so one off the leash in view never keeps the crew from engaging a teammate on it; the delta review's N1).
+  `SteerHeld`, every second and fight or not, clears any body's attack target that is a player off the leash (one
+  SCore's AI picked up by itself too) and sends a body off the leash back to its spot (the Guard order; the building's
+  center with no spot), at most every `LeashSeconds` (5 s) each. Road bands are unchanged. SC can't switch SCore's own
+  pursuit of a player in view off: its AI may take that player as its target again, and the leash only clears it each
+  second and sends the body back every 5 s. So a crew gives up a chase at the leash rather than being unable to cross
+  it, and README and CHANGELOG promise only that ("they give up the chase about 100 m from it and go back").
+  **Fallback** if TESTING's "They don't follow you home" step fails: a UAI consideration on the bandits' attack and
+  approach actions (like `UAIConsiderationScNotBandWalking` in `UaiOps.cs`, on those actions in `Config/utilityai.xml`)
+  that scores 0 for a held crew's body whose target is off its leash (`OffLeash`). Not built.
+- **Orphaned** (`ScFavorRaiders.Orphaned`: her prospect gone - she joined, left or died, a merge's clash dropped her
+  favor, her community is gone - or her favor rolled again or withdrawn): with no body out (`LeadBody`, `HasBodyIds`)
+  `TickBand` ends the crew at once; with bodies out it marks the crew `Arrived` (its marker goes; the log `band N ... :
+  <why> - its bodies out go once nobody sees them`), `TickOnline` makes no more of its people and ends it as an arrived
+  band once nobody sees them (`ArrivedWhy`), so a guest's death mid-fight never makes the crew vanish in front of a
+  player (the review's S1). No favor tell: `OnBandEnded` and `OnDestroyed` find no favor holding it; destroyed
+  meanwhile, its own community gets the plain near tell (`scBandGoneHeld`), as any community's player does. While it
+  waits to go, `StateText` says `at <building>, its favor gone - they go once nobody sees them` and `HeldCount` (`sc
+  favor`'s "holed up now") leaves it out; `BandMax` counts `RoadCount` (no crew holed up, a favor's or one whose favor
+  is gone), so that is safe (the delta review's N4).
+- **A favor moved** (the delta review's N2): `ScFavorRaiders.MovedTo`, called where `ScMembership` moves a favor to
+  another community's record - a merge's `MergeFavour` (and its fallback when a merge step throws), a disband's
+  hand-over to an heir's own record, community 0's reset in place - moves her crew's `FavorCid` along and makes the
+  crew known to the new community (`KnowHeld`: its marker), so the crew is not orphaned and its kill completes the
+  moved favor. A favor a merge drops (the community's own is as far along) leaves its crew orphaned, as above.
 - **The admin switches** (the review's N2): a raiders favor has no journal quest, so the frees of a favor no journal
   holds skip it - `ReleaseFavours` (a player leaving), the community mode switch and the per-player disband - and
   `TakeOn` takes a favor whose crew of hers still stands on again with that crew (never a new one: the dead stay dead).
@@ -10733,11 +10746,11 @@ raiders`), `ScGates.cs` / `ScRuns.cs` (the crew's building is taken), `ScCommuni
   exists only since she was taken on.
 - **Withdrawn:** `End` for any other cause (`sc band clear`, `sc favor ... crew end`) while her favor holds the crew ->
   `OnBandEnded`: `RaidBand` 0, `withdrawn`, the tell `scRaidersGone` to her community (an orphan's `End` tells nothing:
-  no favor holds it). `ScVisit.TickEscort` ends her escort quietly
-  (`CrewStands` false; the tell was given). At her next talk `ScFavorRoll.Refresh` sees `LostWhy` (no crew, `Bands` off,
-  the record gone), calls `Withdraw` (not taken on any more; a crew still on record ends quietly) and rolls another; it
-  tells `scFavorRerolled` only when nothing was told yet (`WithdrawTold`: `Bands` off). With `Bands` off the records
-  stay but nothing ticks, so the talk is where it is noticed.
+  no favor holds it). `ScVisit.TickEscort` ends her escort quietly (`CrewStands` false; the tell was given). At her next
+  talk `ScFavorRoll.Refresh` sees `LostWhy` (no crew, `Bands` off, the record gone), calls `Withdraw` (not taken on any
+  more; a crew still on record ends quietly) and rolls another; it tells `scFavorRerolled` only when nothing was told
+  yet (`WithdrawTold`: `Bands` off). With `Bands` off the records stay but nothing ticks, so the talk is where it is
+  noticed.
 - **No journal quest** for a raiders favor (design point): the crew's marker is the target and its destruction the
   completion; so the rows hide on `ScFavorTaken not` instead of FV3's `ScFavourQuestOpen`, and the escort ends on
   `CrewStands` instead of `QuestHeld`.

@@ -807,8 +807,9 @@ namespace SurvivorCommunity
                 }
                 if (!Configured) return "bands are off (Bands=false)";
                 if (w == null || !ScPoiIndex.EnsureBuilt()) return "the POI index is not ready";
-                // round FV5: BandMax counts the bands on the road only (a favor's crew is not one)
-                if (ScRegistry.Bands.Count - HeldCount() >= Math.Max(0, ScConfig.BandMax)) return "BandMax " + ScConfig.BandMax + " bands are on the road already";
+                // round FV5: BandMax counts the bands on the road only (a crew holed up is not one, its favor's or
+                // gone)
+                if (RoadCount() >= Math.Max(0, ScConfig.BandMax)) return "BandMax " + ScConfig.BandMax + " bands are on the road already";
                 GameRandom r = GameRandomManager.Instance.CreateGameRandom(SeedFor(w, now, force ? "console:" + Time.frameCount : "trip"));
                 try
                 {
@@ -1169,17 +1170,20 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round MP5 (part W): the community player one of their bodies sees within AggroRange - the anchor first (living), then
-        /// the other living community players - or null. saw: the name of the one who saw them.
+        /// the other living community players - or null. saw: the name of the one who saw them. Round FV5 (the
+        /// delta review's N1): a crew holed up for a favor passes over a player off its leash (OffLeash), so one in
+        /// view there never hides a teammate on it; any other band: as before.
         /// </summary>
-        private static EntityPlayer Sighted(List<KeyValuePair<BandPerson, EntityAlive>> live, EntityPlayer anchor, out string saw)
+        private static EntityPlayer Sighted(Band b, List<KeyValuePair<BandPerson, EntityAlive>> live, EntityPlayer anchor, out string saw)
         {
             saw = null;
-            if (anchor != null && !anchor.IsDead() && Sees(live, anchor, out saw)) return anchor;
+            if (anchor != null && !anchor.IsDead() && !OffLeash(b, anchor.position) && Sees(live, anchor, out saw)) return anchor;
             List<EntityPlayer> all = ScPlayers.All;
             for (int i = 0; i < all.Count; i++)
             {
                 EntityPlayer p = all[i];
                 if (p == null || ReferenceEquals(p, anchor) || p.IsDead() || !ScPlayers.InCommunity(p)) continue;
+                if (OffLeash(b, p.position)) continue;
                 if (Sees(live, p, out saw)) return p;
             }
             return null;
@@ -1874,10 +1878,9 @@ namespace SurvivorCommunity
             if (!b.Engaged)
             {
                 string saw;
-                player = Sighted(live, anchor, out saw);
+                // round FV5: a crew holed up passes over one off its leash
+                player = Sighted(b, live, anchor, out saw);
                 if (player == null) return;
-                // round FV5: a crew holed up never takes one off its leash
-                if (OffLeash(b, player.position)) return;
                 b.Engaged = true;
                 b.EngagedId = player.entityId;
                 b.NextAssert = 0f;
@@ -2607,8 +2610,9 @@ namespace SurvivorCommunity
         /// <summary>What they are doing now, for the console.</summary>
         private static string StateText(Band b, ulong now)
         {
-            // round FV5. AWAITING APPROVAL (round FV5): console text
-            if (b.Holed) return "holed up at " + b.ToName + " for a favor";
+            // round FV5. AWAITING APPROVAL (round FV5): console text (the second: a crew whose favor is gone, waiting
+            // to go - the delta review's N4)
+            if (b.Holed) return b.Arrived ? "at " + b.ToName + ", its favor gone - they go once nobody sees them" : "holed up at " + b.ToName + " for a favor";
             if (b.Arrived) return "arrived";
             if (now < b.Depart) return "setting out at " + Clock(b.Depart);
             return IsCamp(now) ? "camped" : "walking";

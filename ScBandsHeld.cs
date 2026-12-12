@@ -29,8 +29,8 @@ namespace SurvivorCommunity
     ///     roof first, then the best rank), once the whole footprint's chunks are settled (HeldSettled), and hold them
     ///     (SteerHeld: the Guard order at each one's spot again every ResteerSeconds, unless they fight);
     ///   - their fight is on a leash (OffLeash: HeldLeash from the building's center, never a home zone): a target off
-    ///     it is let go (Engage, SteerHeld), a body off it is sent back to its spot even mid-fight (SteerHeld) - they
-    ///     never follow a player home;
+    ///     it is let go (Engage, Sighted, SteerHeld), a body off it is sent back to its spot even mid-fight
+    ///     (SteerHeld) - they give up a chase there (SCore's own pursuit can't be switched off: DEVELOPER, the leash);
     ///   - no trip clock ends it, BandMax does not count it (Daily); sc band here / advance refuse it;
     ///   - its words say holed up in a building, not heading for one (SeenKey, LedgerKey, MarkerKey, GoneKey,
     ///     LedgerGoneKey);
@@ -61,11 +61,23 @@ namespace SurvivorCommunity
         /// (ScFavorRaiders.AddCrewBuildings).</summary>
         private static readonly HashSet<Vector3i> crewBuildings = new HashSet<Vector3i>();
 
-        /// <summary>How many crews are holed up for a favor (BandMax counts the others).</summary>
+        /// <summary>
+        /// How many crews are holed up for a favor now - not one whose favor is gone and that waits to go (Arrived by
+        /// TickBand's orphan rule; the delta review's N4).
+        /// </summary>
         internal static int HeldCount()
         {
             int n = 0;
-            foreach (Band b in ScRegistry.Bands) if (b.Holed) n++;
+            foreach (Band b in ScRegistry.Bands) if (b.Holed && !b.Arrived) n++;
+            return n;
+        }
+
+        /// <summary>How many bands are on the road (BandMax counts these: no crew holed up, a favor's or one whose
+        /// favor is gone).</summary>
+        private static int RoadCount()
+        {
+            int n = 0;
+            foreach (Band b in ScRegistry.Bands) if (!b.Holed) n++;
             return n;
         }
 
@@ -245,8 +257,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round FV5 (the review's S3): a point off a crew's leash - farther from its building's center than HeldLeash,
-        /// or in any community's home zone. Their fight never follows a player home: a target there is let go
-        /// (Engage, SteerHeld), a body there is sent back to its spot (SteerHeld).
+        /// or in any community's home zone. Their chase stops there: a target there is let go (Engage, Sighted,
+        /// SteerHeld), a body there is sent back to its spot (SteerHeld).
         /// </summary>
         private static bool OffLeash(Band b, Vector3 pos)
         {
@@ -329,6 +341,20 @@ namespace SurvivorCommunity
             ScLog.Out("band " + b.Id + " (raiders, " + b.Size + " people) holed up at " + b.ToName + " " + key + " for " + p.Name + "'s favor (community " + cid
                       + ", round FV5) - known to her community, its people made when a player comes within " + ScConfig.BandSpawnRange + " m");
             return b;
+        }
+
+        /// <summary>
+        /// ScFavorRaiders.MovedTo (the delta review's N2): a crew whose favor moved to community cid's record is that
+        /// community's - known to it at once (its marker on its maps, as NewHeld's).
+        /// </summary>
+        internal static void KnowHeld(Band b, int cid)
+        {
+            using (ScRegistry.Use(cid))
+            {
+                if (b.Known) return;
+                b.Known = true;
+                b.KnownDay = ScCommunity.Today;
+            }
         }
 
         /// <summary>ScFavorRaiders: a crew whose favor is withdrawn or gone ends (End: its bodies and records

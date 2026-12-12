@@ -25,7 +25,7 @@ namespace SurvivorCommunity
     ///   the crew    a band like any (ScBandsHeld.cs): records saved (a save and reload or a restart keeps it, the
     ///               dead stay dead), bodies made only near a player (a listen host's client, a dedicated server's
     ///               player too), raiders that attack any player they see, RV1's raider voices; but it never travels,
-    ///               and its fight is on a leash (ScBandsHeld.cs: OffLeash) - it never follows a player home.
+    ///               and its fight is on a leash (ScBandsHeld.cs: OffLeash) - they give up a chase at it.
     ///   done        the last of them dies, whoever killed them (a player, her, zombies, another community, the
     ///               console's sc favor ... crew kill): ScBands.Destroyed -> OnDestroyed - her favor done
     ///               (ScFavours.MarkDone: FV3's "together" when her body was within 60 m of her escort leader or hirer,
@@ -35,7 +35,7 @@ namespace SurvivorCommunity
     ///               told (OnBandEnded: scRaidersGone; Bands off: at her next talk), her escort ends quietly, and her
     ///               next talk rolls her another favor (ScFavorRoll.Refresh: LostWhy).
     ///   orphaned    her favor gone (she joined, left or died, it was rolled again): the crew ends quietly - at once
-    ///               with no body out, else once nobody sees them (ScBands.TickBand), never mid-fight.
+    ///               with no body out, else once nobody sees them (ScBands.TickBand), never in a player's view.
     /// </summary>
     public static class ScFavorRaiders
     {
@@ -271,9 +271,27 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round FV5 (the delta review's N2): her favor moved to community cid's record (ScMembership: a merge's
+        /// MergeFavour, a disband's hand-over, community 0's reset in place) - her crew goes with it: its FavorCid
+        /// follows and the new community knows it (KnowHeld), so it is not orphaned and its kill still completes the
+        /// moved favor. how: the move, for the log. Nothing for any other favor, or a crew that is not hers.
+        /// </summary>
+        internal static void MovedTo(Prospect p, int cid, string how)
+        {
+            if (p == null || p.Favour != FavourKind.Raiders || p.Done || p.RaidBand <= 0) return;
+            Band b = ScBands.ById(p.RaidBand);
+            if (b == null || !b.Holed || b.FavorPid != p.Id || b.FavorCid == cid) return;
+            int from = b.FavorCid;
+            b.FavorCid = cid;
+            ScBands.KnowHeld(b, cid);
+            ScLog.Out(p.Name + "'s raider crew (band " + b.Id + " at " + b.ToName + ") goes with her favor from community " + from + " to community " + cid
+                      + " (" + how + ") (round FV5)");
+        }
+
+        /// <summary>
         /// ScBands.TickBand: why a crew holed up has no favor holding it any more (null: it has) - she joined, left or
         /// died, her favor was rolled again or withdrawn, an older build dropped the favor. The band then ends quietly:
-        /// at once with no body out, else once nobody sees them (never mid-fight; the review's S1).
+        /// at once with no body out, else once nobody sees them (never in a player's view; the review's S1).
         /// </summary>
         internal static string Orphaned(Band b)
         {

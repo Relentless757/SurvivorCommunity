@@ -200,19 +200,19 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round FV5 (2026-12-12): Raider trouble - a raider crew holed up near your home
 
-Built on branch `fv5`, on 29538fca (rounds FV1-FV3, vo14, vo15 and wg1-wg3, deployed), with the review's fixes: DLL
-`ca7b12a5ffccc949273d075c06309bc8` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
-install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). **Not deployed.** Built at the
-same time as round FV4 (the keepsake and the enclave debt, another branch), so this branch is rebased onto FV4 before it
-ships. No new Harmony target (316), no new reflection. **Protocol 30**: the server and every client need this build (a
-raider crew's favor in the talk facts' favor byte, the op `favor.raiders`, the mirror's `favour=raiders` and
-`raidBand=`, the band keys `hold=` and `favor=`). **Save change:** a prospect's `favour=raiders` and `raidBand=N`; a
-band's `hold=1` and `favor=cid:pid`. An older SC build reads the favor as none (and rolls her another, FV3's N6) and the
-crew as a band that has arrived (gone at its next tick). Config: `blocks.xml` (`RaiderTroubleSize`, two comments),
-`dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. **All of this round's words await approval**
-(every passage is marked `AWAITING APPROVAL (round FV5)`). Her two lines, `scVisitFavourRaiders` and `scRaidersDone`,
-are not recorded yet: they show as captions (the voice check lists them as "not recorded yet"). Nothing in this round is
-tested in game.
+Built on branch `fv5`, on 29538fca (rounds FV1-FV3, vo14, vo15 and wg1-wg3, deployed), with the review's and the delta
+check's fixes: DLL `7d43290a8d77e6fd8d2bc18c5f8003be` (two clean builds, the same md5, the known 13 warnings; refcheck
+against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). **Not
+deployed.** Built at the same time as round FV4 (the keepsake and the enclave debt, another branch), so this branch is
+rebased onto FV4 before it ships. No new Harmony target (316), no new reflection. **Protocol 30**: the server and every
+client need this build (a raider crew's favor in the talk facts' favor byte, the op `favor.raiders`, the mirror's
+`favour=raiders` and `raidBand=`, the band keys `hold=` and `favor=`). **Save change:** a prospect's `favour=raiders`
+and `raidBand=N`; a band's `hold=1` and `favor=cid:pid`. An older SC build reads the favor as none (and rolls her
+another, FV3's N6) and the crew as a band that has arrived (gone at its next tick). Config: `blocks.xml`
+(`RaiderTroubleSize`, two comments), `dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. **All of
+this round's words await approval** (every passage is marked `AWAITING APPROVAL (round FV5)`). Her two lines,
+`scVisitFavourRaiders` and `scRaidersDone`, are not recorded yet: they show as captions (the voice check lists them as
+"not recorded yet"). Nothing in this round is tested in game.
 
 What changed (the favors design study, section 3 F; decisions D25, D26, D29, D35):
 - **The roll:** `raiders` is now one of the kinds a survivor may ask (`FavorKindWeights`: 10 for a T1, 15 for a T2 or
@@ -229,9 +229,9 @@ What changed (the favors design study, section 3 F; decisions D25, D26, D29, D35
 - **The crew** is a raider band that never travels: its people are made, and come back after a reload, only when a
   player comes within 100 m (`BandSpawnRange`), at spots inside the building, and hold them; they shoot on sight and
   taunt in the raider voices. A save and reload, or a restart, keeps the crew; the dead stay dead. **The leash:** they
-  chase a player only to about 100 m from the building's center (a big building's half diagonal and 20 m more when
-  that is longer) and never into any home zone; past it they let the player go and walk back to their spots, so they
-  never follow anyone home. Road bands never set out from or head for a crew's building.
+  give up a chase about 100 m from the building's center (a big building's half diagonal and 20 m more when that is
+  longer) and walk back to their spots, and they don't come into any home zone. Road bands never set out from or head
+  for a crew's building. A favor moved to another community (a merge, a disband) takes its crew along.
 - **Done:** the last of them dies, whoever killed them. Her community is told `The raiders at <building> are dead - talk
   to <name> and they will join your community.`; her root row **"Those raiders won't bother anyone again."** -> "Good.
   Maybe now I can stop looking over my shoulder." -> she joins. With her at your side (within 60 m of the player she
@@ -240,12 +240,15 @@ What changed (the favors design study, section 3 F; decisions D25, D26, D29, D35
   `The raiders at <building> are gone - talk to <name> about another favor.`, her escort ends quietly, and her next talk
   rolls her another favor.
 - **Her favor gone mid-fight:** if she dies (or leaves) while her crew stands, the crew is nobody's favor any more: it
-  ends at once with none of them out, else (a fight may be on) once nobody sees them - never in front of you. Nobody
-  is told.
+  ends at once with none of them out, else (a fight may be on) once no player is looking their way - never in front
+  of you. Nobody is told.
 - **Review fixes** (after the first build): the guest's death no longer makes the crew vanish mid-fight; the distance
   rule counts every community's home; the leash; road bands keep off a crew's building; an admin's community switch no
   longer frees a taken raider favor (taken on again, it made a new crew with the dead back); "Go on." has the leave
-  row; the console texts are marked for approval.
+  row; the console texts are marked for approval. Then the delta check's: a player off the leash in view no longer
+  keeps the crew from engaging a teammate on it; a favor moved to another community (a merge, a disband) takes its
+  crew along; the leash and orphan promises say what the code does; a crew whose favor is gone has its own console
+  state and is not counted as holed up.
 
 **Setup** (FV3's setup applies): `sc spawn T1` / `T2` / `T3`, the visit ("Come with me. I'll show you.", 20 s inside the
 claim), `sc morale 85` for a yes. Before the yes, **`sc favor <id> roll raiders`** gives her a raider favor (a crew's
@@ -309,9 +312,10 @@ Single player:
       within a few seconds those that chased you stop and walk back inside (with `Verbose`: `... <person> is off the
       leash at x, y, z (D m from its center) - sent back to their spot`). Stand at 110-150 m in their view: none comes
       out to you (they may still shoot from where they stand). Walk back within 100 m: they attack again.
-- [ ] **They never follow you home:** fight them, then run or drive home: none of them comes past the leash, and none
-      ever comes into your home zone. Back home, `sc favor <id> crew` still counts them `alive` (once you are 180 m
-      away, `0 in the world`).
+- [ ] **They don't follow you home:** fight them, then run or drive home: one that chases you past the leash turns
+      back within about 5 s, none keeps after you, and none ever comes into your home zone. Back home, `sc favor <id>
+      crew` still counts them `alive` (once you are 180 m away, `0 in the world`). If one does keep after you, note how
+      far: the fallback is a UAI rule (DEVELOPER, the leash).
 - [ ] **Her death mid-fight:** a crew taken on with her along; start the fight at the building, then let her die (the
       raiders' fire, or your own). The crew does not vanish: the fight goes on, and none of the crew not out yet comes
       in any more. The log `band N (raiders, <name>) at <building>: its favor is gone (she joined, left or died, or her
@@ -319,7 +323,9 @@ Single player:
       (neither `... are dead - talk to ...` nor `... are gone - talk to ...`). Kill the ones out: still no favor tell
       (with the whole crew made, only `The raiders holed up in <building> are all dead.`). Or walk away out of their
       sight: `... body(ies) went (its favor is gone, out of sight) ...` and `band N (...) is gone: its favor is gone and
-      nobody sees them (round FV5)`. Either way `sc band list` no longer lists it.
+      nobody sees them (round FV5)`. Until it goes, `sc band list` shows it as `at <building>, its favor gone - they go
+      once nobody sees them` and `sc favor`'s `holed up now` no longer counts it; once it is gone `sc band list` no
+      longer lists it.
 - [ ] **Road bands keep off:** with a crew taken on and another guest's raider favor rolled (not taken on), `sc band
       roll` several times and `sc band list`: no road band sets out from or heads for either building.
 - [ ] **No side effects at home:** with a crew taken on, `sc attack now`: the attack is as before (no crew raider comes,
@@ -354,6 +360,13 @@ Listen host and a client (the same community):
       `... rolled again at a talk's open (her building is D m from community N (...)'s home (180 m at least), ...`).
       `sc favor pick raiders` (either community) never names a building within 180 m of either home. A crew already
       taken on stays, and its leash keeps it out of B's home zone.
+- [ ] **Her favor moves, her crew with it:** communities PerPlayer, two players with their own communities A and B. B
+      takes a guest's raider crew on ("I'll handle it myself.") and kills one of them; then `sc community join <A's id>
+      <B>`. The log `<name>'s raider crew (band N at <building>) goes with her favor from community B to community A (a
+      merge) (round FV5)`; `sc favor <id> crew` shows the same band, the same `alive` and `dead` counts and `marked for
+      community A`; A's players have its marker. Killing the last one completes her favor for community A (the done
+      tell, she joins A). The same with a per-player disband of B's community (`sc community disband <B's id>
+      confirm`): `(a disband's hand-over)`.
 - [ ] **The mode switch keeps the crew:** a crew taken on with one or two of them killed, then `sc community mode
       PerParty confirm` (or `PerPlayer`): `sc members` still says `taken on` for her favor, her talk offers no "Come
       with me." / "I'll handle it myself.", and `sc favor <id> crew` shows the same band with the same `alive` and

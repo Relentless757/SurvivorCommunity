@@ -783,7 +783,8 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   **`crew end`**: `band N ended without being destroyed - <name>'s favor is withdrawn; her next talk rolls another`.
 - **`sc band here|advance <id>`** on a crew: `refused: band N is holed up at <building> for a favor - it travels nowhere
   (sc favor <id|name> crew [kill|end])`. `sc band list` and `sc band info`: the crew's state `holed up at <building> for
-  a favor`.
+  a favor`, or for a crew whose favor is gone and that waits to go `at <building>, its favor gone - they go once nobody
+  sees them` (`sc favor`'s `holed up now` does not count that one).
 - The config line ends `; raider crews 3/4/5`; a bad `RaiderTroubleSize` part warns `config RaiderTroubleSize: cannot
   parse '<part>' (tier:size, tier 1 to 3, size 1 to 8)`.
 - The log, in order of a favor:
@@ -796,7 +797,9 @@ activity [<gym|range|latrine> <phase> [id|name]]`
     hired-companion lines); refused: `<name>'s raider favor could not be taken on: bands are off (Bands=false)|her
     building <building> x, y, z is not in the world (round FV5)`; taken on again with her crew still standing (an
     older admin switch freed the favor): `<name>'s raider favor taken on again by <player>: her crew (band N at
-    <building>) still stands (round FV5)`;
+    <building>) still stands (round FV5)`; her favor moved to another community's record: `<name>'s raider crew (band
+    N at <building>) goes with her favor from community A to community B (a merge|a disband's hand-over|community 0
+    reset in place) (round FV5)`;
   - with `Verbose`, the crew's spots: `band N (holed up at <building>): N spot(s) of M found, K of them sleeper spawn
     points`; its people come and go with the bands' own lines;
   - the leash: `band N (raiders, <name>): <player> is off the leash of their building <building> (D m from its center[,
