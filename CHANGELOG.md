@@ -9,8 +9,6 @@
   can no longer join with them, the favor fails and the survivor leaves; if the survivor dies, the partner leaves. Asked
   only when your community has room for two more. Multiplayer: the server and every client need this version (the
   protocol is now 31).
-
-<!-- AWAITING APPROVAL (round FV6): the next two entries -->
 - **Fixed: the quest tracker clears when a favor is done.** The quest tracker on the HUD no longer keeps showing a
   favor's objectives after the favor is done in a talk.
 - **Fixed: one community's favor no longer ends another's.** With several communities, a favor that ends in one

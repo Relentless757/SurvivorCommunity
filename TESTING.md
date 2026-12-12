@@ -234,8 +234,8 @@ another at a talk's open) and the partner as a plain guest. Config: `quests.xml`
 `Localization.csv`, `blocks.xml` (the `FavorKindWeights` comment) - deploy the Config folder with the DLL. **The words
 were approved by the user on 2026-12-12.** Its three voiced lines (her `scFavourPartner` and `scPartnerHome`, the
 partner's `scPartnerFound`) are recorded in all 16 voices: round vo17, above. The CHANGELOG's two "Fixed" lines below
-this round's entry (the HUD quest tracker, one community's favor) are new and await the user's approval (`AWAITING
-APPROVAL (round FV6)`). Nothing in this round is tested in game.
+this round's entry (the HUD quest tracker, one community's favor) were approved by the user on 2026-12-12 too. Nothing
+in this round is tested in game.
 
 What changed (the favors design study, section 3G; decisions D26, D28, D29, D36, D22):
 - **The roll:** `partner` joins FV3's roll with the weights `FavorKindWeights` already had (T1 5, T2 and T3 10). Skipped
