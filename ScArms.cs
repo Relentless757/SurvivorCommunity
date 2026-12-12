@@ -1892,8 +1892,17 @@ namespace SurvivorCommunity
             if (bout) return true;                                                   // 0-XNPCCore's own bout and exit (Stay: its reach rule)
             EntityAlive ct = CurrentTarget(e);
             bool guard = ScWatch.Guarding(e.entityId);
+            if (guard && (e.Hand == null || !e.Hand.IsHolstered)) ScWatchStow.NotStowed(e, now);     // round wg3: a waited-out stow's length
             if (!HoldsRangedWeapon(e))
             {
+                // round wg3: a guard's stowed hand first (before the melee order and the back-off): a talk's stow ends
+                // once the talk is over (ScWatchStow, through 0-XNPCCore's own chat draw); any other stow is waited
+                // out. The hand comes out over 0.2 s, and the next tick's rules run on it
+                if (guard && e.Hand != null && e.Hand.IsHolstered)
+                {
+                    ScWatchStow.Stowed(c, e, ShiftOf(e), now);
+                    return true;
+                }
                 // the gun for a target beyond 0-XNPCCore's exit distance (round n08's rule), once the clock allows.
                 // Round wg1: a guard on watch takes it out with no target, or one up close, too (the README's "weapon
                 // always up"). With her melee weapon in hand none of the pack's attacks picks a target at range (each
@@ -1905,9 +1914,8 @@ namespace SurvivorCommunity
                 // round wg1 (review SF1): never under a stowed hand (Voice Control's chat stow during a talk and 20 s
                 // after, the member panel's hold, 0-XNPCCore's own stow): the bare hand reads as "no gun", and an equip
                 // under the stow fights it and can lose the loaded rounds (0-XNPCCore's SdcsMagSaveHeld reads the hand,
-                // the bare hand under the stow, so the gun's rounds are not saved before the swap). Her weapon comes
-                // back when the stow ends, and this rule runs then
-                if (guard && e.Hand != null && e.Hand.IsHolstered) return true;
+                // the bare hand under the stow, so the gun's rounds are not saved before the swap). Round wg3: a
+                // guard's stowed hand returns above, and DrawGun refuses under any stow
                 Loadout l = ScLoadout.Current(e);
                 if (l == null || !l.HasRanged) return true;
                 ItemClass gun = ItemClass.GetItemClass(l.Ranged, true);
@@ -2280,6 +2288,15 @@ namespace SurvivorCommunity
         /// </summary>
         private static bool DrawGun(AvatarSdcsNpcController c, EntityAlive e, Loadout l, Watch st, float now)
         {
+            // round wg3: never under a stowed hand, whoever asks (round wg1's SF1 for every caller): 0-XNPCCore's equip
+            // saves the bare hand's magazine (SdcsMagSaveHeld), not the gun's, puts the gun in the slot and leaves the
+            // hand bare - the user's test showed it ("the gun draw equipped the gunm870 but he holds meleeHandPlayer"),
+            // then a 10 s back-off. The weapon comes back when the stow ends, and the caller's rule runs again then
+            if (e.Hand != null && e.Hand.IsHolstered)
+            {
+                Patches_Xnpc.Count("wg3-draw-gun-stowed");
+                return false;
+            }
             rememberedField.SetValue(c, null);
             MethodBase equip = Patches_Xnpc.EquipByNameTarget();
             if (equip != null)
@@ -2432,7 +2449,8 @@ namespace SurvivorCommunity
             backoffUntil = now + EquipBackoffSeconds;
             Patches_Xnpc.Count("x5-team-equip-refused");
             ScLog.Once("arms-equip-" + rule + "-" + e.entityId, ScCommunity.DisplayName(e) + " (id " + e.entityId + "): " + rule + " equipped the " + item
-                       + " but she holds " + (held ?? "nothing") + " - " + rule + " waits " + EquipBackoffSeconds.ToString("0") + " s for her (logged once)");
+                       + " but " + ScRetreat.She(e) + " holds " + (held ?? "nothing") + " - " + rule + " waits " + EquipBackoffSeconds.ToString("0") + " s for "
+                       + ScRetreat.HerObj(e) + " (logged once)");
             return false;
         }
 

@@ -180,6 +180,17 @@ namespace SurvivorCommunity
                           + PlayerOf(key) + " ends (" + why + ")");
         }
 
+        /// <summary>
+        /// Round wg3: the server holds this NPC for some remote player's open member panel. Main thread.
+        /// </summary>
+        internal static bool HoldsNpc(int npc)
+        {
+            if (held.Count == 0) return false;
+            foreach (long key in held.Keys)
+                if (NpcOf(key) == npc) return true;
+            return false;
+        }
+
         /// <summary>ScAmmo.RemoteClosed, the server: that player's (player &lt; 0: every player's) backup on this NPC ends now.</summary>
         public static void Release(int npc, int player, string why)
         {

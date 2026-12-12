@@ -126,6 +126,7 @@ namespace SurvivorCommunity
                 Patches_Xnpc.Reset();
                 ScAmmo.Reset();
                 ScGunRounds.Reset();                   // round wg2: gun ledgers, drain guards, promoted automatics
+                ScWatchStow.Reset();                   // round wg3: guards' stow states
                 ScMags.Reset();
                 ScArms.Reset();
                 ScMelee.Reset();

@@ -1,6 +1,10 @@
 Unreleased
 ==========
 
+<!-- AWAITING APPROVAL (round wg3): the entry below -->
+- Fixed: a guard on watch takes their weapon out right after a talk. Talking to a member, or opening their member panel,
+  puts their weapon away until 20 s after it closes. A guard on watch now takes theirs back out as soon as the talk or
+  panel is closed, instead of standing bare-handed through the wait. An order to put the weapon away still stands.
 - Fixed: a reload no longer throws rounds away. If a member's gun left their hand partway through a reload (swapped for
   their melee weapon, or put away for a talk), the reload could finish into whatever was then in that slot, and the
   rounds were lost. Now that reload stops and the rounds stay in their bag.

@@ -176,6 +176,7 @@
     <Compile Include="ScConfigGear.cs" />             <!-- round GE1: WeaponQualityByTier, OutfitTierWeights, day spawns by gamestage -->
     <Compile Include="ScAmmo.cs" />
     <Compile Include="ScGunRounds.cs" />      <!-- round wg2: shots, reloads, orphan reloads, drain guard, autos -->
+    <Compile Include="ScWatchStow.cs" />      <!-- round wg3: a guard's talk stow ends once the talk is over -->
     <Compile Include="ScMags.cs" />
     <Compile Include="ScArms.cs" />
     <Compile Include="ScMelee.cs" />
