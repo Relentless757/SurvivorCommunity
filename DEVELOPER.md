@@ -10326,8 +10326,8 @@ written only when set) and `favour=skill`; an older build reads a skill ask as n
 review's S1, N1-N9 and the user's options H1-H7, 2026-12-11) keeps protocol 29: its one wire change, the facts'
 `ClearedTogether`, is bit 7 of the visit block's flags byte (still version 5), and a client's copy carries it as
 `clearedTogether=1` already. The third pass (the delta review of 65f58852: SF2, NIT3, NIT4; the words approved and the
-Guide page, 2026-12-11) keeps protocol 29 too and changes nothing on the wire; its one save change is a sixth prospect
-key, `clearedBeforeTaken=1` (NIT3, below; written only when set, an older build ignores it).
+Guide page, 2026-12-11) keeps protocol 29 too (a client's snapshot carries the new key, unread there); its one save
+change is a sixth prospect key, `clearedBeforeTaken=1` (NIT3, below; written only when set, an older build ignores it).
 
 New files: `ScFavorRoll.cs` (the roll, the building pick, the skill ask's items, `sc favor`), `ScConfigFavor.cs` (five
 keys: `FavorKindWeights`, `FavorPoiTiers`, `PoiFavorMaxRange`, `EscortBondBonus`, the `SkillFavors` class). Changed:
@@ -10455,17 +10455,18 @@ lines, H3), `ScBarks.cs` (the tags' doc) and `Tools/voice_lines.py` / `ScVoiceLi
   `PoiTier`, `SkillItems`) and its own inventory and journal. `favour.start` (with its escort) and `escort.start` find
   her body within the talk's reach (`TalkNpc`; `favour.start` also `FavourInReach`) and send the facts before their
   answer (`SendFactsAfter`).
-- **Known / not done:** 24 survivor lines are not recorded (`scVisitFavourSkill`, `scEscortGo`, `scEscortAlone`,
-  `scEscortTogether`, the 13 `scVisitFavourSkill<Specialty>`, `greet.recruit.9`-`13`, and `scVisitFavourPoi`,
-  `scMp7PoiSt` again); the enclave recruit row (`scEncRecruitPoi`) needs a favor and Allied standing, so
-  `scFavourPoi_text` (the old "Maybe..." clear ask) is only reached by Legacy prospects; vanilla counts any killer's
-  sleeper deaths toward the clear (hers included), but sleeper volumes still need a player to wake them. Left as they
-  are from the delta review of 65f58852: **NIT5**, the skill hand-over does not check an item's durability (`Is` tests
-  the exact item, no mod, no cosmetic: a worn-out tool counts as the item); **NIT6**, a race after a refused join: "We
-  did it. Come join my community." (`scPoiDoneTogether`, shown only while `ScCanRecruit` sees room) leads to her
-  "You didn't leave me behind in there..." (`scEscortTogether`) even when the join itself is then refused (the roster
-  filled by another player's join in between): the line shows, she stays a guest with her favor done, and a later
-  "...Come join my community." joins her once there is room.
+- **Known / not done:** the round's 24 survivor lines are recorded since round vo15; the enclave recruit row
+  (`scEncRecruitPoi`) needs a favor and Allied standing, so `scFavourPoi_text` (the old "Maybe..." clear ask) is only
+  reached by Legacy prospects; vanilla counts any killer's sleeper deaths toward the clear (hers included), but sleeper
+  volumes still need a player to wake them. Left as they are from the delta review of 65f58852: **NIT5**, the skill
+  hand-over does not check an item's durability (`Is` tests the exact item, no mod, no cosmetic: a worn-out tool counts
+  as the item); **NIT6**, a race after a refused join: "We did it. Come join my community." (`scPoiDoneTogether`, shown
+  only while `ScCanRecruit` sees room) leads to her "You didn't leave me behind in there..." (`scEscortTogether`) even
+  when the join itself is then refused (the roster filled by another player's join in between): the line shows, she
+  stays a guest with her favor done, and a later "...Come join my community." joins her once there is room. From the
+  final check of f3675b7d: a "Mark it" picked again in the second between a real clear done together and its report (the
+  client's report tick) sets `ClearedBeforeTaken` and loses the together credit; reaching that row takes several talk
+  steps.
 - **The words (third pass).** Every passage of the round is approved (2026-12-11), no approval marker is left. The
   Guide's "Recruiting survivors" page (`scGuide_recruit_body`) tells the visit, the verdict and the three favors; its
   quoted rows are the talk's own texts, but "Here are the supplies you asked for." and "Here's the gear you asked for."

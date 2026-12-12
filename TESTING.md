@@ -235,10 +235,10 @@ nothing on the wire). **Save change:** six new prospect keys (`favorRound=`, `po
 build reads a skill ask as no favor. Config: `blocks.xml` (five settings), `dialogs.xml`, `Localization.csv` - deploy
 the Config folder with the DLL. All of this round's words are approved (2026-12-11: the first pass's, then the second
 pass's and the Guide page, "New text and guide page approved."); the third pass corrects one approved docs sentence to
-what the code does (NIT4, below). 24 survivor lines are not recorded yet (shown as captions, silent):
+what the code does (NIT4, below). Its 24 survivor lines are voiced in all 16 voices since round vo15 (above):
 `scVisitFavourSkill`, `scEscortGo`, `scEscortAlone`, `scEscortTogether`, the 13 `scVisitFavourSkill<Specialty>`,
-`greet.recruit.9`-`13`, and `scVisitFavourPoi` and `scMp7PoiSt` (reworded: their old clips are removed). Nothing in
-this round is tested in game.
+`greet.recruit.9`-`13`, and `scVisitFavourPoi` and `scMp7PoiSt` (reworded and recorded again). Nothing in this round
+is tested in game.
 
 What changed (the favors design study, sections 2.7, 3 A-C and 5; decisions D25-D37):
 - **The roll** (host only), when she has seen your home (as in FV2; at her yes if none was rolled): a T1 asks a clear
@@ -312,7 +312,7 @@ Single player:
       <id> roll`; `no building` counts up in `sc favor`'s last line). Set both back (300, 1000).
 - [ ] **T1, the clear:** a T1 who has looked: `sc favor <id> roll clear`, then the yes: "Go on." shows the tooltip
       `Favor: secure <building> (tier N).`; her line "There's a place out there crawling with them. Clear it out and
-      I'll know you can keep people safe - I'll come along if you want the help..." (H4; a caption until recorded,
+      I'll know you can keep people safe - I'll come along if you want the help..." (H4; its round vo15 recording,
       none of the old recording plays); the rows "Mark
       it. Come with me." and "Mark it. I'll handle it myself."; pick "Mark it. I'll handle it myself." here. The quest's
       journal text says they fight beside you if you asked them along. Exactly two "Mark it" rows show.
@@ -456,17 +456,15 @@ Single player:
       `sc members` now says `(FV3 rules)`; after the yes, "Go on." offers FV3's favor (a building around your home with
       both "Mark it" rows, or a skill ask for a T2/T3). A guest's older favor (above) is not touched, nor a D38 held
       one.
-- [ ] **H3, a guest's lines:** set `VoiceBarkDebug` true in `Config/blocks.xml` and restart (the lines are captions
-      until recorded). A guest waiting at your home with her favor open: walk into view within 12 m (the first time this
-      in-game day) or up to her and look at her: she says one of "Nice place you've got. I hope it stays that way.",
-      "Don't mind me. I'll stay out of the way until we're settled.", "I haven't forgotten what I asked of you. I'll be
-      right here when it's done." or "Your people look out for each other. You don't see that much anymore." (with
-      `Verbose`: `... greeting (guest) ...: greet.recruit.9`-`13`); walk-ups repeat every 120 s
-      (`ScGreetWalkUpSeconds`). A refused guest: "I said no, I know. Doesn't mean I've stopped watching how you run this
-      place." can come, the two favor lines never. Outside your land claim, or while she comes along with you: the
-      prospect greetings as before, never these. `sc voice hello guest` near her says one now; `sc voice hello` shows
-      `guest/favor/refused 2/4/3`. With `VoiceBarkDebug` false and none of them recorded: the prospect greetings as
-      before.
+- [ ] **H3, a guest's lines** (voiced since round vo15; `VoiceBarkDebug` is not needed). A guest waiting at your home
+      with her favor open: walk into view within 12 m (the first time this in-game day) or up to her and look at her:
+      she says one of "Nice place you've got. I hope it stays that way.", "Don't mind me. I'll stay out of the way until
+      we're settled.", "I haven't forgotten what I asked of you. I'll be right here when it's done." or "Your people
+      look out for each other. You don't see that much anymore." (with `Verbose`: `... greeting (guest) ...:
+      greet.recruit.9`-`13`); walk-ups repeat every 120 s (`ScGreetWalkUpSeconds`). A refused guest: "I said no, I know.
+      Doesn't mean I've stopped watching how you run this place." can come, the two favor lines never. Outside your land
+      claim, or while she comes along with you: the prospect greetings as before, never these. `sc voice hello guest`
+      near her says one now; `sc voice hello` shows `guest/favor/refused 2/4/3`. Each line plays in her own voice.
 - [ ] **The Guide page:** the community window's Guide, "Recruiting survivors": the first paragraph (where you meet
       survivors) as before; then "To recruit someone, talk to them and pick "I could use someone like you in my
       community." First they want to see your home: ..." (the visit, the verdict: morale 50 or more, a skilled one 80 or

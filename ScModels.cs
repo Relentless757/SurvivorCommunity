@@ -656,8 +656,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// The FV3 delta review's NIT3: her building already read cleared when her clear was taken on ("Mark it",
         /// favour.start on the server) - its quest completes at once, and that is never a clear done with her, even
-        /// with her as your paid companion beside you (ScVisit.OnFavorDone). Set again at each "Mark it". Server
-        /// only. clearedBeforeTaken=1.
+        /// with her as your paid companion beside you (ScVisit.OnFavorDone). Set again at each "Mark it". Set and
+        /// read on the server (a client's snapshot carries it unread). clearedBeforeTaken=1.
         /// </summary>
         public bool ClearedBeforeTaken;
     }
