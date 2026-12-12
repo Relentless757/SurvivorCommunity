@@ -203,14 +203,15 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 Built on branch `w1` (from 6d1240ed, the RD3 follow-up; first DLL `a3c1728f`), rebased onto f233bc49 (FV1, deployed)
 with the review's follow-up (below): DLL `53fde805ab0cb05bd62934b4b60fe222` (two clean builds, the same md5, the known
 13 warnings; refcheck 0 unresolved against the 3.5 install's game DLLs and against a copy of the vanilla ones; the voice
-check passes; `verify_arsenal.py` ERRORS 0 without optional mods, with WotA and with IZY Classic + WotA). **Not
-deployed.** The weapons themselves are data only: a second conditional block at the end of `Config/blocks.xml`, written
-by `Tools/gen_arsenal.py` (`WOTA_WEAPONS`). The DLL changes: round W1b adds a count to `sc loadout sim`, and the
-review's S2 makes the Influence score a WotA weapon by WotA's own tier. No new Harmony target, no new reflection, no net
-change (protocol stays 27), no save change. Nothing in this round is tested in game. The user approved all of the
-round's wording on 2026-12-11 (the README line, the CHANGELOG entry, the two notes in CONSOLE_COMMANDS, the comment
-above the block in `Config/blocks.xml` and the new `sc loadout sim` text); the markers are gone, the words are as
-approved.
+check passes; `verify_arsenal.py` ERRORS 0 without optional mods, with WotA and with IZY Classic + WotA). **Deployed to
+3.5 on 2026-12-11 at 19:52** (889f5a6f, DLL `53fde805ab0cb05bd62934b4b60fe222`, with the user's go-ahead; final Opus
+check: deployable), pushed as origin/port-3.5. The weapons themselves are data only: a second conditional block at the
+end of `Config/blocks.xml`, written by `Tools/gen_arsenal.py` (`WOTA_WEAPONS`). The DLL changes: round W1b adds a count
+to `sc loadout sim`, and the review's S2 makes the Influence score a WotA weapon by WotA's own tier. No new Harmony
+target, no new reflection, no net change (protocol stays 27), no save change. Nothing in this round is tested in game.
+The user approved all of the round's wording on 2026-12-11 (the README line, the CHANGELOG entry, the two notes in
+CONSOLE_COMMANDS, the comment above the block in `Config/blocks.xml` and the new `sc loadout sim` text); the markers are
+gone, the words are as approved.
 
 **The review's follow-up** (Opus review of 2de856b4: deployable, three should-fix): S2: the Influence scored a WotA
 weapon by the T tag it inherits from the vanilla weapon it extends (45 of the 79 off: a T3 joiner's Firedevil Hammer
