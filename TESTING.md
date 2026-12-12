@@ -198,6 +198,23 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round vo14 (2026-12-11): the home visit's lines are voiced
+
+Round FV2's 16 survivor lines now have voice clips in each of the 16 voices (256 new clips with their `.txt` sidecars
+under `Resources/Voices/<voice>/`): `scVisitAsk`, `scVisitLooking`, `scVisitGo`, `scEscortFull`, `scEscortWait`,
+`scEscortAgain`, the six verdicts (`scVerdictYes`, `scVerdictYesSkilled`, `scVerdictYesDesperate`, `scVerdictNoLow`,
+`scVerdictNoSkilled`, `scVerdictNoRoom`), `scVisitFavourPoi`, `scVisitFavourSupplies`, `scGuestStill` and
+`scGuestWaiting`. ElevenLabs eleven_v4, one take each, the approved words verbatim (the user approved recording and the
+download on 2026-12-11); leveled to -20 dBFS gated (51 through the limiter, at most 4.45 dB), 12 stray end blips cut,
+none on a stop consonant. No code and no setting changed; the DLL is still `a890d54f`. `Tools/voice_lines.py check`:
+dialog 206 of 206 in every voice (the xn, ack and vc gaps are older and not this round's).
+
+- [ ] **Heard in the talk.** Run round FV2's steps with any survivor: each of the 16 lines plays in their own voice as
+  its caption shows (`sc voice play scVerdictYes <name>` plays one on demand), with no clipped first or last word.
+- [ ] **Ear check across voices.** `sc voice play <line> <name>` for a few lines with a man and a woman of each of the
+  four voice groups: the levels match the older lines (`sc voice play scPoiMarked <name>` for comparison), and no line
+  ends in a stray sound.
+
 ## Round FV2 (2026-12-11): the home visit - "comes with you", the look around, the verdict, refusal and guests
 
 Built on branch `fv2`, on f233bc49 (round FV1 with RD3b, deployed), with the review's fixes (below; DLL `bd322562`

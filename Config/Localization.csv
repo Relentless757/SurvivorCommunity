@@ -3461,7 +3461,7 @@ scRunCarDied,UI,Tooltip,,,,{0} did not make it. Your {1} is about {2} m {3} of h
 scRunCarBack,UI,Tooltip,,,,"{0} did not make it home, but your {1} is back at home."
 scUiLentCarRun,UI,Menu,,,,"{0} (on {2}'s supply run), {1}"
 scLendInUse,UI,Tooltip,,,,Not while someone is in the driver's seat.
-# round FV2 - the home visit: her lines (voiced once recorded; the captions meanwhile)
+# round FV2 - the home visit: her lines (voiced in all 16 voices since round vo14)
 scVisitAsk_text,Dialog,Statement,,,,"Maybe. But I don't join anything I haven't seen with my own eyes. Show me your place first."
 scVisitGo_text,Dialog,Statement,,,,Lead the way. I'll keep up.
 scVisitLooking_text,Dialog,Statement,,,,So this is your place. Give me a minute to look around.
