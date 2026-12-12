@@ -204,7 +204,8 @@ Built on branch `fv1`, rebased onto 6d1240ed (RD3's follow-up) with the review's
 `831dc0de8e5a525cc63b53246aa7b89a` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes; the approved wording with
 its markers gone and one log warning reworded since the delta reviews, both deployable). The first FV1 build,
-`e0ee8564...` on b3e4b049, and `fe04ce95...` (the follow-up before the approvals) are superseded. **Not deployed.** No new Harmony target (the start-up log still says 310),
+`e0ee8564...` on b3e4b049, and `fe04ce95...` (the follow-up before the approvals) are superseded. **Deployed to 3.5 on 2026-12-11 at 16:55** (aab65993, DLL `831dc0de8e5a525cc63b53246aa7b89a`,
+with the user's go-ahead; final Opus check: deployable), pushed as origin/port-3.5. No new Harmony target (the start-up log still says 310),
 no new reflection, no net change (protocol stays 27), no save change. Config: a new setting `ResidentMapArrows`
 (blocks.xml) and two nav classes (nav_objects.xml), so deploy the Config folder with the DLL. Nothing in this round is
 tested in game.
@@ -317,8 +318,8 @@ Built on branch `rd3` (from 4c1b02b5, the RV1 build deployed on 3.5 as `9179f68c
 (dc38053a, DLL `947ea371`), then the review's follow-up (below), DLL `6483ba760c8b6fcafbbc37b5741bf629` (two clean
 builds, the same md5, the known 13 warnings; refcheck 0 unresolved against the 3.5 install's game DLLs and against a copy
 of the vanilla ones). **Deployed to 3.5 on 2026-12-11 at 16:22** (6d1240ed, DLL `6483ba760c8b6fcafbbc37b5741bf629`, with
-the user's go-ahead; Opus delta review: deployable), pushed as origin/port-3.5. The delta review's nits (RD3b, on branch
-`fv1` with round FV1's follow-up, see Round FV1 above) and RD3b's README sentence are not deployed yet. No new Harmony
+the user's go-ahead; Opus delta review: deployable), pushed as origin/port-3.5. The delta review's nits (RD3b) and RD3b's README
+sentence went out with round FV1 (aab65993, see Round FV1 above). No new Harmony
 target (the start-up log still says 310), no new reflection, no net change (protocol stays 27), no save change. Nothing
 in this round is tested in game. The user approved the README wording ("Far from you") on 2026-12-11; its `AWAITING
 APPROVAL` marker is gone, the words are as approved.
