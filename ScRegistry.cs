@@ -63,7 +63,7 @@ namespace SurvivorCommunity
     ///                review's N3)
     ///                FV5: favour=raiders (with poi=, poiname=, poisize=, poiTier= of the crew's building), raidBand=N
     ///                (her crew's band once taken on; ScFavorRaiders). An older build reads favour=raiders as none.
-    ///   [contact]   id=3 class=.. label=.. poi=x,y,z poiname=.. spawn=x,y,z day=12 expire=19 loadout=ranged,melee
+    ///   [contact]    id=3 class=.. label=.. poi=x,y,z poiname=.. spawn=x,y,z day=12 expire=19 loadout=ranged,melee
     ///   [outpost]    id=2 flag=x,y,z poi=x,y,z size=w,h,d prefab=.. name=.. row=grocery weight=food:1.2 tier=4 day=20
     ///                carry=f,f,f,f,f pending=n,n,n,n,n state=Active lost=-1 last=f,f,f,f,f
     ///   [enclave]    id=4 name=.. poi=x,y,z size=w,h,d prefab=.. poiname=.. biome=pine_forest row=farm tier=2 hostile=0

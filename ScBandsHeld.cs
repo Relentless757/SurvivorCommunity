@@ -28,15 +28,20 @@ namespace SurvivorCommunity
     ///   - its bodies come at the building's indoor spots (Place: E2's spot finder, ScEnclavePeople.SpotsIn - under a
     ///     roof first, then the best rank), once the whole footprint's chunks are settled (HeldSettled), and hold them
     ///     (SteerHeld: the Guard order at each one's spot again every ResteerSeconds, unless they fight);
+    ///   - their fight is on a leash (OffLeash: HeldLeash from the building's center, never a home zone): a target off
+    ///     it is let go (Engage, SteerHeld), a body off it is sent back to its spot even mid-fight (SteerHeld) - they
+    ///     never follow a player home;
     ///   - no trip clock ends it, BandMax does not count it (Daily); sc band here / advance refuse it;
     ///   - its words say holed up in a building, not heading for one (SeenKey, LedgerKey, MarkerKey, GoneKey,
     ///     LedgerGoneKey);
     ///   - destroyed, it completes the favor (ScFavorRaiders.OnDestroyed); ended any other way it withdraws it
-    ///     (OnBandEnded); a crew no favor holds any more ends (ScFavorRaiders.Orphaned, at its tick).
+    ///     (OnBandEnded); a crew no favor holds any more ends (ScFavorRaiders.Orphaned, at its tick) - at once with no
+    ///     body out, else as an arrived band once nobody sees them (ArrivedWhy);
+    ///   - a road band never sets out from or heads for a crew's building (Refuse: crewBuildings).
     /// The bands' rules that keep a base safe hold as for any band: no body comes during a base attack near the player,
     /// an outpost fight, an enclave's siege or a blood moon (FightNear), none pops in within BandNoPopRange in a
     /// player's view, and a band never sets out for a home (this one never sets out at all; its building is at least
-    /// BandDespawnRange from the home: ScFavorRaiders.PickBuilding).
+    /// BandDespawnRange from every community's home: ScFavorRaiders.PickBuilding).
     /// </summary>
     public static partial class ScBands
     {
@@ -52,6 +57,9 @@ namespace SurvivorCommunity
 
         private static readonly Dictionary<int, HeldSpots> heldSpots = new Dictionary<int, HeldSpots>();
         private const float HeldSpotRetrySeconds = 10f;
+        /// <summary>PickTrip's scratch: the raider crews' buildings a road band never sets out from or heads for
+        /// (ScFavorRaiders.AddCrewBuildings).</summary>
+        private static readonly HashSet<Vector3i> crewBuildings = new HashSet<Vector3i>();
 
         /// <summary>How many crews are holed up for a favor (BandMax counts the others).</summary>
         internal static int HeldCount()
@@ -160,14 +168,34 @@ namespace SurvivorCommunity
         /// <summary>
         /// Steer for a crew holed up for a favor (TickOnline): each body holds its spot - the Guard order there again
         /// every ResteerSeconds, unless one of them fights (the fight takes them where it goes; their spots again once
-        /// it is over).
+        /// it is over). The leash first, every second and fight or not: a body off it (OffLeash) lets its target go
+        /// and is sent back to its spot, at most every LeashSeconds each.
         /// </summary>
         private static bool SteerHeld(World w, Band b, List<KeyValuePair<BandPerson, EntityAlive>> live, float t)
         {
+            List<BandPerson> people = PeopleOf(b);
+            foreach (var kv in live)
+            {
+                EntityAlive npc = kv.Value;
+                // a target off the leash (one they picked up by themselves too): let go
+                EntityAlive cur = npc.GetAttackTarget();
+                if (cur is EntityPlayer && !cur.IsDead() && OffLeash(b, cur.position)) LetGo(npc, cur);
+                if (!OffLeash(b, npc.position)) continue;
+                float last;
+                if (leashAt.TryGetValue(npc.entityId, out last) && t >= last && t - last < LeashSeconds) continue;
+                leashAt[npc.entityId] = t;
+                if (cur != null) LetGo(npc, cur);
+                int k = people.IndexOf(kv.Key);
+                Vector3 spot;
+                float yaw;
+                if (k < 0 || !HeldSpot(w, b, k, out spot, out yaw)) { spot = OnHeightmap(V(b.At)); yaw = Yaw(spot - npc.position); }
+                ScEnclavePeople.GuardAt(npc, spot, spot + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 4f);
+                ScLog.Verbose("band " + b.Id + " (holed up at " + b.ToName + "): " + kv.Key.Name + " is off the leash at " + World.worldToBlockPos(npc.position)
+                              + " (" + Mathf.RoundToInt(ScRunners.XZ(npc.position, V(b.At))) + " m from its center) - sent back to their spot");
+            }
             if (b.SteeredAt >= 0f && t - b.SteeredAt < ResteerSeconds) return false;
             b.SteeredAt = t;
             if (Fighting(live)) return false;
-            List<BandPerson> people = PeopleOf(b);
             foreach (var kv in live)
             {
                 int k = people.IndexOf(kv.Key);
@@ -177,6 +205,69 @@ namespace SurvivorCommunity
                 ScEnclavePeople.GuardAt(kv.Value, spot, spot + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 4f);
             }
             return false;
+        }
+
+        // ------------------------------------------------------------------ the leash ----
+
+        /// <summary>A body off the leash is sent back to its spot at most this often (real seconds).</summary>
+        private const float LeashSeconds = 5f;
+        /// <summary>The leash reaches this far past the building's footprint at least (meters from its
+        /// corner).</summary>
+        private const float LeashPastFootprint = 20f;
+        private static readonly Dictionary<int, float> heldLeash = new Dictionary<int, float>();
+        private static readonly Dictionary<int, float> leashAt = new Dictionary<int, float>();
+
+        /// <summary>
+        /// Game start, a registry switch: this session's caches of the crews holed up - their spots, their leashes,
+        /// when each body was last sent back.
+        /// </summary>
+        private static void ResetHeld()
+        {
+            heldSpots.Clear();
+            heldLeash.Clear();
+            leashAt.Clear();
+        }
+
+        /// <summary>
+        /// How far from its building's center a crew holed up goes (meters, flat): BandSpawnRange, or the building's
+        /// half diagonal and LeashPastFootprint more when that is longer (a big building's far spots).
+        /// </summary>
+        private static float HeldLeash(Band b)
+        {
+            float r;
+            if (heldLeash.TryGetValue(b.Id, out r)) return r;
+            PrefabInstance pi = ScSecurity.PoiByKey(b.To);
+            float half = pi != null ? Mathf.Sqrt(pi.boundingBoxSize.x * pi.boundingBoxSize.x + pi.boundingBoxSize.z * pi.boundingBoxSize.z) * 0.5f : 0f;
+            r = Mathf.Max(ScConfig.BandSpawnRange, half + LeashPastFootprint);
+            if (pi != null) heldLeash[b.Id] = r;        // the building not read yet: looked at again next time
+            return r;
+        }
+
+        /// <summary>
+        /// Round FV5 (the review's S3): a point off a crew's leash - farther from its building's center than HeldLeash,
+        /// or in any community's home zone. Their fight never follows a player home: a target there is let go
+        /// (Engage, SteerHeld), a body there is sent back to its spot (SteerHeld).
+        /// </summary>
+        private static bool OffLeash(Band b, Vector3 pos)
+        {
+            if (!b.Holed) return false;
+            return ScRunners.XZ(pos, V(b.At)) > HeldLeash(b) || ScZone.CommunityAt(pos) >= 0;
+        }
+
+        /// <summary>One body lets this target go (its attack target and its revenge target, when they are
+        /// it).</summary>
+        private static void LetGo(EntityAlive npc, EntityAlive target)
+        {
+            if (npc == null || target == null) return;
+            if (npc.GetAttackTarget() == target) npc.SetAttackTarget(null, 0);
+            if (npc.GetRevengeTarget() == target) npc.SetRevengeTarget(null);
+        }
+
+        /// <summary>The end's cause for an arrived band (TickBand, TickOnline): a crew holed up is only ever 'arrived'
+        /// once its favor is gone.</summary>
+        private static string ArrivedWhy(Band b)
+        {
+            return b.Holed ? "its favor is gone and nobody sees them (round FV5)" : "arrived at " + b.ToName;
         }
 
         // the words: a crew holed up is met at its building, not on the road
@@ -228,6 +319,7 @@ namespace SurvivorCommunity
             };
             ScRegistry.Bands.Add(b);
             heldSpots.Remove(b.Id);
+            heldLeash.Remove(b.Id);
             using (ScRegistry.Use(cid))
             {
                 b.Known = true;
@@ -245,6 +337,7 @@ namespace SurvivorCommunity
         {
             if (b == null || !ScRegistry.Bands.Contains(b)) return;
             heldSpots.Remove(b.Id);
+            heldLeash.Remove(b.Id);
             End(b, cause);
         }
 
@@ -265,6 +358,7 @@ namespace SurvivorCommunity
         /// <summary>The console's line for a crew holed up (sc favor ... crew).</summary>
         internal static string HeldLine(Band b)
         {
+            // AWAITING APPROVAL (round FV5): console text (sc favor ... crew)
             int alive = 0, dead = 0, out_ = 0;
             foreach (BandPerson q in PeopleOf(b))
             {

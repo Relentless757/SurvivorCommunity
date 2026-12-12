@@ -248,7 +248,7 @@ namespace SurvivorCommunity
         public static void Reset()
         {
             bodies.Clear();
-            heldSpots.Clear();          // round FV5: crews holed up find their spots again
+            ResetHeld();                // round FV5: crews holed up find their spots and leashes again
             vetoIds = new Dictionary<int, KeyValuePair<int, ulong>>();
             Orphans.Clear();
             capturingId = -1;
@@ -265,7 +265,7 @@ namespace SurvivorCommunity
         public static void OnRegistryChanged()
         {
             bodies.Clear();
-            heldSpots.Clear();          // round FV5: crews holed up find their spots again
+            ResetHeld();                // round FV5: crews holed up find their spots and leashes again
             markersRestored = false;
             passDay = -1;
             Community c = ScRegistry.Community;
@@ -657,6 +657,9 @@ namespace SurvivorCommunity
         {
             enc = null;
             if (ScInfestations.IsInfestedPoiKey(pe.Key)) return "infested";
+            // round FV5 (the review's N3): never a raider crew's building - one holed up there, or a favor's not taken
+            // on yet (PickTrip fills the set)
+            if (crewBuildings.Contains(pe.Key)) return "a raider crew's";
             if (ScOutposts.IsOutpostPoiKey(pe.Key)) return "outpost";
             if (ScSecurity.OverlapsHome(pe.Pi)) return "home";
             enc = ScEnclaves.Holding(pe.Pi);
@@ -702,6 +705,8 @@ namespace SurvivorCommunity
             var starts = new List<PoiEntry>();
             var ends = new List<PoiEntry>();
             var encs = new Dictionary<PoiEntry, Enclave>();
+            crewBuildings.Clear();
+            ScFavorRaiders.AddCrewBuildings(crewBuildings);     // round FV5 (the review's N3): Refuse's
             foreach (PoiEntry pe in near)
             {
                 Enclave e;
@@ -907,15 +912,24 @@ namespace SurvivorCommunity
         /// <summary>One band's second. True when a record changed and the registry wants saving.</summary>
         private static bool TickBand(World w, EntityPlayer player, Band b, float t, ulong now, ref int budget)     // round MP0: any player
         {
-            // round FV5: a crew holed up for a favor that no favor holds any more (she joined or left, the favor was
-            // rolled again, an older build's save dropped it): gone
+            // round FV5: a crew holed up for a favor that no favor holds any more (she joined, left or died, the favor
+            // was rolled again, an older build's save dropped it): gone at once with no body out; with bodies out (a
+            // fight may be on) it is done as an arrived band is - they go once nobody sees them (TickOnline), never
+            // in a player's sight. Its favor is gone, so nobody is told (OnBandEnded: no favor holds it)
             string orphan = b.Holed ? ScFavorRaiders.Orphaned(b) : null;
-            if (orphan != null)
+            if (orphan != null && LeadBody(b) == null && !HasBodyIds(b))
             {
                 End(b, orphan);
                 return false;
             }
             bool changed = false;
+            if (orphan != null && !b.Arrived)
+            {
+                b.Arrived = true;
+                RemoveMarker(b);
+                changed = true;
+                ScLog.Out("band " + b.Id + " (" + b.Kind + ", " + DisplayName(b) + ") at " + b.ToName + ": " + orphan + " - its bodies out go once nobody sees them");
+            }
             var live = new List<KeyValuePair<BandPerson, EntityAlive>>();
             int pending = 0, out_ = 0;
             foreach (BandPerson p in PeopleOf(b))
@@ -951,7 +965,7 @@ namespace SurvivorCommunity
             Vector3 v = VirtualPos(b, now, out dir, out arrived);
             if (b.Arrived || arrived)
             {
-                End(b, "arrived at " + b.ToName);
+                End(b, ArrivedWhy(b));
                 return false;
             }
             if (b.Trouble == 2) EndTrouble(b, player, "they went off the map");
@@ -999,8 +1013,8 @@ namespace SurvivorCommunity
             // they go: arrived and out of sight; nobody within the despawn range and out of sight (Bands switched off: the tick's)
             if (!seen && (b.Arrived || !near))
             {
-                Despawn(b, lead.position, now, b.Arrived ? "arrived, out of sight" : "no player within " + ScConfig.BandDespawnRange + " m");
-                if (b.Arrived) End(b, "arrived at " + b.ToName);
+                Despawn(b, lead.position, now, b.Arrived ? (b.Holed ? "its favor is gone, out of sight" : "arrived, out of sight") : "no player within " + ScConfig.BandDespawnRange + " m");
+                if (b.Arrived) End(b, ArrivedWhy(b));
                 return true;
             }
             // round MP5 (part W): the community player nearest their leader (the anchor with nobody else alive near: single player's
@@ -1031,6 +1045,9 @@ namespace SurvivorCommunity
             int missing = 0;
             foreach (BandPerson p in Living(b)) if (p.EntityId < 0 && p.SpawnFailures < ScEnclavePeople.MaxSpawnFailures) missing++;
             bool whole = b.PeopleMade && missing == 0;
+            // round FV5: a crew whose favor is gone (Arrived by TickBand's orphan rule) makes no more people - those
+            // out go
+            if (b.Holed && b.Arrived) whole = true;
             if (!whole && budget > 0 && near && !FightNear(w, close) && SpawnNext(w, b, lead.position, TravelDir(b, lead.position), Resting(b, now)))
             {
                 budget--;
@@ -1842,11 +1859,25 @@ namespace SurvivorCommunity
             // within BandDespawnRange of one of them; then the next one they see
             EntityPlayer player = b.Engaged ? ScPlayers.ByEntity(b.EngagedId) : null;
             if (b.Engaged && (player == null || player.IsDead() || !WithinOf(live, player, ScConfig.BandDespawnRange))) { b.Engaged = false; b.EngagedId = -1; return; }
+            // round FV5 (the review's S3): a crew holed up for a favor is on a leash (OffLeash: HeldLeash from its
+            // building, never a home zone) - a target off it is let go, and they go back to their spots (SteerHeld)
+            if (b.Engaged && OffLeash(b, player.position))
+            {
+                b.Engaged = false;
+                b.EngagedId = -1;
+                foreach (var kv in live) LetGo(kv.Value, player);
+                ScLog.Out("band " + b.Id + " (" + b.Kind + ", " + DisplayName(b) + "): " + player.EntityName + " is off the leash of their building " + b.ToName
+                          + " (" + Mathf.RoundToInt(ScRunners.XZ(player.position, V(b.At))) + " m from its center" + (ScZone.CommunityAt(player.position) >= 0 ? ", in a home zone" : "")
+                          + ") - they let them go");
+                return;
+            }
             if (!b.Engaged)
             {
                 string saw;
                 player = Sighted(live, anchor, out saw);
                 if (player == null) return;
+                // round FV5: a crew holed up never takes one off its leash
+                if (OffLeash(b, player.position)) return;
                 b.Engaged = true;
                 b.EngagedId = player.entityId;
                 b.NextAssert = 0f;
@@ -2186,12 +2217,14 @@ namespace SurvivorCommunity
         {
             // round MP6 (part relations): each community's players near are told, and each community that met them (or whose player
             // is near) writes it in its ledger - with one community: once, exactly as before
+            // round FV5: a crew whose favor is gone (Orphaned: its guest died mid-fight) is any crew's to its community
+            bool held = b.Holed && ScFavorRaiders.Orphaned(b) == null;
             foreach (CommunityState cs in ScCommunities.All)
                 using (ScRegistry.Use(cs.Id))
                 {
                     // round FV5: the favor's own community hears the favor's tell instead (ScFavorRaiders.OnDestroyed);
                     // a crew holed up has the held words (GoneKey, LedgerGoneKey)
-                    bool favor = b.Holed && cs.Id == b.FavorCid;
+                    bool favor = held && cs.Id == b.FavorCid;
                     bool near = !favor && TellNearKey(Where(b), ScConfig.BandDespawnRange, GoneKey(b), "", ScCommunity.LocArg(KindWordKey(b)), DestText(b));   // review tells m4: the kind word as a key   // round MP0: every community player near
                     if (b.Known || near || favor) ScOutposts.NoteLedger(string.Format(Loc(LedgerGoneKey(b)), KindWord(b), DestText(b)));
                 }
@@ -2574,7 +2607,8 @@ namespace SurvivorCommunity
         /// <summary>What they are doing now, for the console.</summary>
         private static string StateText(Band b, ulong now)
         {
-            if (b.Holed) return "holed up at " + b.ToName + " for a favor";        // round FV5
+            // round FV5. AWAITING APPROVAL (round FV5): console text
+            if (b.Holed) return "holed up at " + b.ToName + " for a favor";
             if (b.Arrived) return "arrived";
             if (now < b.Depart) return "setting out at " + Clock(b.Depart);
             return IsCamp(now) ? "camped" : "walking";

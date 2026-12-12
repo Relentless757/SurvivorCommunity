@@ -14,9 +14,9 @@ namespace SurvivorCommunity
     ///   the roll    ScFavorRoll.Roll: PickBuilding - FV3's clear pick (her tiers, FavorPoiTiers; the same rings,
     ///               nearest first; never a building another task holds or a favor never sends anyone to), but no
     ///               sleeper rule and no "known cleared" rule: the crew is the target, and a cleared building is a fine
-    ///               hideout (no quest completes on it). At least BandDespawnRange from the home point (a player at
-    ///               home never brings their bodies, they never see the base), never infested, claimed by a player or a
-    ///               band's end. Bands off or no such building: another kind.
+    ///               hideout (no quest completes on it). At least BandDespawnRange from every community's home point
+    ///               (a player at home never brings their bodies, they never see a base), never infested, claimed by a
+    ///               player or a band's end. Bands off or no such building: another kind.
     ///   taken on    favor.raiders ("Come with me." / "I'll handle it myself."): the crew is made now - a raider band
     ///               holed up at the building (ScBands.NewHeld; RaiderTroubleSize: 3 / 4 / 5 people by her tier), known
     ///               at once to her community (its red map marker). Taken on before the crew exists, so the death that
@@ -24,7 +24,8 @@ namespace SurvivorCommunity
     ///               FV3's escort (ScVisit).
     ///   the crew    a band like any (ScBandsHeld.cs): records saved (a save and reload or a restart keeps it, the
     ///               dead stay dead), bodies made only near a player (a listen host's client, a dedicated server's
-    ///               player too), raiders that attack any player they see, RV1's raider voices; but it never travels.
+    ///               player too), raiders that attack any player they see, RV1's raider voices; but it never travels,
+    ///               and its fight is on a leash (ScBandsHeld.cs: OffLeash) - it never follows a player home.
     ///   done        the last of them dies, whoever killed them (a player, her, zombies, another community, the
     ///               console's sc favor ... crew kill): ScBands.Destroyed -> OnDestroyed - her favor done
     ///               (ScFavours.MarkDone: FV3's "together" when her body was within 60 m of her escort leader or hirer,
@@ -33,6 +34,8 @@ namespace SurvivorCommunity
     ///   withdrawn   the crew ended any other way (sc band clear, sc favor ... crew end, Bands off): her community is
     ///               told (OnBandEnded: scRaidersGone; Bands off: at her next talk), her escort ends quietly, and her
     ///               next talk rolls her another favor (ScFavorRoll.Refresh: LostWhy).
+    ///   orphaned    her favor gone (she joined, left or died, it was rolled again): the crew ends quietly - at once
+    ///               with no body out, else once nobody sees them (ScBands.TickBand), never mid-fight.
     /// </summary>
     public static class ScFavorRaiders
     {
@@ -59,8 +62,9 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ScFavorRoll.Roll's raiders: the nearest building around the home of her tier's building tiers, at least
-        /// MinFromHome from it, free (not another task's, not one a favor never sends anyone to, not infested, claimed
-        /// or a band's end). how: what was skipped. Null: none (Bands off, no home, no POI index, nothing fits).
+        /// MinFromHome from it and from every other community's home (NearAHome), free (not another task's, not one a
+        /// favor never sends anyone to, not infested, claimed or a band's end). how: what was skipped. Null: none
+        /// (Bands off, no home, no POI index, nothing fits).
         /// </summary>
         internal static PoiEntry PickBuilding(int tier, StringBuilder how, out int ring, out float dist)
         {
@@ -87,7 +91,7 @@ namespace SurvivorCommunity
                 if (e == null || e.Pi == null) continue;
                 if (e.Tier < min || e.Tier > max) { wrongTier++; continue; }
                 float d = Mathf.Sqrt((e.X - hx) * (e.X - hx) + (e.Z - hz) * (e.Z - hz));
-                if (d < from) { tooNear++; continue; }
+                if (d < from || NearAHome(e.X, e.Z) != null) { tooNear++; continue; }
                 if (taken.Contains(e.Key)) { held++; continue; }
                 if (ScSecurity.FavorExcluded(e.Key, e.Size)) { excluded++; continue; }
                 if (Refused(w, e.Pi) != null) { refused++; continue; }
@@ -100,7 +104,7 @@ namespace SurvivorCommunity
             if (hit == null)
             {
                 how.Append("raiders: no building of tiers ").Append(min).Append("-").Append(max).Append(" from ").Append(Mathf.RoundToInt(from)).Append(" to ").Append(r3)
-                   .Append(" m (").Append(seen).Append(" near: ").Append(wrongTier).Append(" other tiers, ").Append(tooNear).Append(" too near home, ")
+                   .Append(" m (").Append(seen).Append(" near: ").Append(wrongTier).Append(" other tiers, ").Append(tooNear).Append(" too near a home, ")
                    .Append(held).Append(" taken, ").Append(excluded).Append(" excluded, ").Append(refused).Append(" infested, claimed or a band's); ");
                 return null;
             }
@@ -110,8 +114,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Why this building can no longer hide her crew (null: it can) - the pick's own rules beyond FV3's taken and
-        /// excluded: Bands off, infested, a player's claim in it, a band's end. ScFavorRoll.Stale asks it of a crew's
-        /// favor not taken on.
+        /// excluded: Bands off, infested, a player's claim in it, a band's end, nearer than MinFromHome to any
+        /// community's home (NearAHome). ScFavorRoll.Stale asks it of a crew's favor not taken on.
         /// </summary>
         internal static string Refused(World w, PrefabInstance pi)
         {
@@ -121,13 +125,49 @@ namespace SurvivorCommunity
             if (ScInfestations.IsInfestedPoiKey(key)) return "her building is infested";
             if (w != null && pi.CheckForAnyPlayerHome(w) != GameUtils.EPlayerHomeType.None) return "a player claimed her building";
             if (ScBands.BandAt(key) != null) return "a band heads for her building";
+            // round FV5 (the review's S2): every community's home, not only hers (one settled near since her look)
+            string home = NearAHome(key.x + pi.boundingBoxSize.x * 0.5f, key.z + pi.boundingBoxSize.z * 0.5f);
+            if (home != null) return "her building is " + home;
             return null;
+        }
+
+        /// <summary>
+        /// Round FV5 (the review's S2): a building's center (x, z) nearer than MinFromHome to any community's home
+        /// point - why (null: none is): PickBuilding measures its rings from her community's home, and the rule holds
+        /// for every home.
+        /// </summary>
+        private static string NearAHome(float x, float z)
+        {
+            float from = MinFromHome;
+            foreach (CommunityState cs in ScCommunities.All)
+            {
+                if (cs == null || cs.Community == null || !cs.Community.HasHome) continue;
+                Vector3i h = cs.Community.Home;
+                float dx = x - (h.x + 0.5f), dz = z - (h.z + 0.5f);
+                if (dx * dx + dz * dz < from * from)
+                    return Mathf.RoundToInt(Mathf.Sqrt(dx * dx + dz * dz)) + " m from " + cs.Label + "'s home (" + Mathf.RoundToInt(from) + " m at least)";
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Round FV5 (the review's N3): every raider crew's building - a crew holed up there, or a raider favor's not
+        /// done (taken on or not) in any community - for ScBands.PickTrip: a road band never sets out from one or heads
+        /// for one.
+        /// </summary>
+        internal static void AddCrewBuildings(HashSet<Vector3i> into)
+        {
+            foreach (Band b in ScRegistry.Bands) if (b != null && b.Holed) into.Add(b.To);
+            foreach (CommunityState cs in ScCommunities.All)
+                foreach (Prospect p in cs.Prospects.Values)
+                    if (p != null && p.Favour == FavourKind.Raiders && !p.Done) into.Add(p.PoiPos);
         }
 
         /// <summary>sc favor pick raiders [tier]: the building this tier's crew would hold now, nothing
         /// changed.</summary>
         internal static string PickText(int tier)
         {
+            // AWAITING APPROVAL (round FV5): console text (sc favor pick raiders)
             var how = new StringBuilder();
             int ring;
             float dist;
@@ -182,6 +222,16 @@ namespace SurvivorCommunity
         {
             if (p == null || p.Favour != FavourKind.Raiders || p.Done) return "scFavourGone";
             if (p.Started && CrewStands(p)) return null;
+            // round FV5 (the review's N2): her crew still stands while the favor reads not taken on (an older switch
+            // freed it): taken on again with the same crew - never a new one, so the dead stay dead
+            Band cur = p.RaidBand > 0 ? ScBands.ById(p.RaidBand) : null;
+            if (!p.Started && cur != null && cur.Holed && cur.FavorPid == p.Id && cur.FavorCid == ScRegistry.CurrentId && ScConfig.Bands)
+            {
+                ScFavourStart.Mark(p);
+                ScLog.Out(p.Name + "'s raider favor taken on again by " + (by != null ? by.PlayerDisplayName : "a player") + ": her crew (band " + cur.Id + " at " + cur.ToName
+                          + ") still stands (round FV5)");
+                return null;
+            }
             World w = ScCommunity.World;
             PrefabInstance pi = ScSecurity.PoiByKey(p.PoiPos);
             if (!ScConfig.Bands || w == null || pi == null)
@@ -222,7 +272,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ScBands.TickBand: why a crew holed up has no favor holding it any more (null: it has) - she joined, left or
-        /// died, her favor was rolled again or withdrawn, an older build dropped the favor. The band then ends quietly.
+        /// died, her favor was rolled again or withdrawn, an older build dropped the favor. The band then ends quietly:
+        /// at once with no body out, else once nobody sees them (never mid-fight; the review's S1).
         /// </summary>
         internal static string Orphaned(Band b)
         {
@@ -337,6 +388,7 @@ namespace SurvivorCommunity
         /// <summary>sc favor's line: this session's crews.</summary>
         internal static string Line()
         {
+            // AWAITING APPROVAL (round FV5): console text (sc favor)
             return "raider crews (round FV5): made " + made + ", destroyed " + destroyed + ", withdrawn " + withdrawn + ", holed up now " + ScBands.HeldCount();
         }
 
@@ -404,6 +456,7 @@ namespace SurvivorCommunity
         /// <summary>The config line's FV5 part.</summary>
         internal static string RaidersLine()
         {
+            // AWAITING APPROVAL (round FV5): console text (the config line)
             return "raider crews " + RaiderTroubleSize[0] + "/" + RaiderTroubleSize[1] + "/" + RaiderTroubleSize[2];
         }
     }

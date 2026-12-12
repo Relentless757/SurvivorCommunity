@@ -812,7 +812,8 @@ namespace SurvivorCommunity
             {
                 // round FV3: the building's tier, the skill ask's items, "FV3 rules", "cleared together"
                 Output("[SC] prospect " + p.Id + " " + p.Name + " (" + p.Class + ") favor " + p.Favour
-                       // round FV5: a raider crew's building, and its band once taken on
+                       // round FV5: a raider crew's building, and its band once taken on.
+                       // AWAITING APPROVAL (round FV5): console text (" band N")
                        + (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Raiders ? " " + p.PoiName + " at " + p.PoiPos + (p.PoiTier > 0 ? " tier " + p.PoiTier : "")
                           + (p.RaidBand > 0 ? " band " + p.RaidBand : "")
                           : p.Favour == FavourKind.Supplies ? " " + p.ItemCount + " " + p.ItemCategory : p.Favour == FavourKind.Skill ? " " + p.SkillItems : "")

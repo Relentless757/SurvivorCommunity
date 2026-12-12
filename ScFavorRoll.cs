@@ -854,7 +854,7 @@ namespace SurvivorCommunity
             string what = p.Favour == FavourKind.Poi ? "clear " + p.PoiName + " at " + p.PoiPos + (p.PoiTier > 0 ? " (tier " + p.PoiTier + ")" : "")
                         : p.Favour == FavourKind.Supplies ? "supplies " + p.ItemCount + " " + p.ItemCategory
                         : p.Favour == FavourKind.Skill ? "skill " + p.SkillItems
-                        // round FV5
+                        // round FV5. AWAITING APPROVAL (round FV5): console text
                         : p.Favour == FavourKind.Raiders ? "raiders at " + p.PoiName + " " + p.PoiPos + " (tier " + p.PoiTier + ")"
                                                            + (p.RaidBand > 0 ? ", band " + p.RaidBand : "")
                         : "none yet";

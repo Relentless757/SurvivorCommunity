@@ -863,7 +863,8 @@ namespace SurvivorCommunity
             bool host = mover is EntityPlayerLocal;
             foreach (Prospect pr in new List<Prospect>(old.Prospects.Values))
             {
-                if (pr == null || pr.Favour == FavourKind.None) continue;
+                // round FV5: a raider crew's favor has no quest in anyone's journal - its crew keeps it taken on
+                if (pr == null || pr.Favour == FavourKind.None || pr.Favour == FavourKind.Raiders) continue;
                 // round MP7 (core review): m4, m8 - an offline mover: their last report this session says (1 held, 0 not), or nobody knows (-1)
                 int holds = mover == null ? ScQuestNet.ReportedFavour(pid, pr.Id)
                           : (host ? ScQuests.FindFavour(mover, pr.Id) != null : ScQuestNet.ReportHoldsFavour(mover, pr.Id)) ? 1 : 0;
@@ -1378,8 +1379,10 @@ namespace SurvivorCommunity
             {
                 CommunityState cs = ScCommunities.ById(cid);
                 if (cs == null) continue;
+                // round FV5 (the review's N2): never a raider crew's - no journal holds it; its crew keeps it taken on
                 foreach (Prospect pr in cs.Prospects.Values)
-                    if (pr != null && !pr.Done && pr.Started && pr.Favour != FavourKind.None && !ScQuestNet.AnyOtherHoldsFavour(cid, pr.Id, null)) { pr.Started = false; freed++; }
+                    if (pr != null && !pr.Done && pr.Started && pr.Favour != FavourKind.None && pr.Favour != FavourKind.Raiders
+                        && !ScQuestNet.AnyOtherHoldsFavour(cid, pr.Id, null)) { pr.Started = false; freed++; }
             }
             // round IN1: every Influence entry stays with its community (a player moved out gets theirs back if they rejoin; their own
             // relations start at 0); the owners listed now and the other listed players get the starting grant once
@@ -2005,7 +2008,9 @@ namespace SurvivorCommunity
                     if (rec == null) { res.FavoursDropped++; res.Warning = "scDb1Partial"; continue; }
                     Prospect pr = kv.Key;
                     bool held = holdersOf[pr].Contains(kv.Value);
-                    if (!held && pr.Started && !pr.Done) pr.Started = false;        // no player of it holds its quest: free to take on again
+                    // no player of it holds its quest: free to take on again. Round FV5 (the review's N2): never a
+                    // raider crew's - no journal holds it (taken on again it would make a new crew, the dead back)
+                    if (!held && pr.Started && !pr.Done && pr.Favour != FavourKind.Raiders) pr.Started = false;
                     rec.Prospects[pr.Id] = pr;
                     res.FavoursMoved++;
                     EntityPlayer to = ScPlayers.ById(kv.Value);

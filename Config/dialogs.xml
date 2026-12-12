@@ -1073,6 +1073,7 @@
 			<response_entry id="scFavorRaidersCome" />
 			<response_entry id="scFavorRaidersComeFull" />
 			<response_entry id="scFavorRaidersAlone" />
+			<response_entry id="done" />
 		</statement>
 		<response id="scFavorRaidersCome" text="scFavorCome" nextstatementid="scEscortGo">
 			<requirement type="ScFavorRules, SurvivorCommunity" requirementtype="Hide" value="new" />
