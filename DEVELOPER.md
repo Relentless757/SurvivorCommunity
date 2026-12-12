@@ -10507,25 +10507,28 @@ rounds its gun fired (a postfix on `ItemActionRanged.ConsumeAmmo`, which `TryExe
 override that skips the base - a launcher - is not seen), the shot effects as a cross-check (`ScNoise`'s
 `ItemActionEffects` postfix, a non-zero firing state: once a round on the host), the reloads into the gun in its hand
 and their rounds (`CompleteReload`, below), the reloads stopped (B) and the watch draws (`ScArms.WatchDrawn`). `ScAmmo`
-reads its rounds everywhere before a resupply (`RoundsAll`: `ScAmmo.Rounds` plus `OffHand` - 0-XNPCCore's stored copy
-in `itemsOnEnterGame` while the gun is not held, its magazine table cvar `SdcsMagRounds_<type>`, a copy in another
-toolbelt slot or the bag) and appends the window since that body's previous resupply to the resupply line
-(`Resupplied`, both the loose-round and the L&L magazine path), then starts a new window. "Gone" is what really left
-the body, so set against the shots it says whether the rounds were fired.
+reads its rounds everywhere before a resupply (`RoundsAll`: `ScAmmo.Rounds` plus `OffHand` - while the gun is not in her
+hand, the largest of its magazine's records, counted once: SCore's kit copy in `itemsOnEnterGame`, 0-XNPCCore's magazine
+table cvar `SdcsMagRounds_<type>`, its toolbelt slot (a stowed hand keeps the slot's `Meta` while the table is written
+too, so a sum counted it twice), a copy in her inventory window (0-XNPCCore saves into it when its `Meta` is 0); plus
+spare copies in the bag) and appends the window since that body's previous resupply to the resupply line (`Resupplied`,
+both the loose-round and the L&L magazine path), then starts a new window. "Gone" is what really left the body, so set
+against the shots it says whether the rounds were fired.
 
 **B. Reloads into a gun no longer in her hand.** `AnimatorRangedReloadState.OnStateEnter` captures
 `holdingItemData.actionData[0]`, and `OnStateExit` (the only vanilla caller of `CompleteReload`) completes it unless
 `isReloadCancelled`. `CompleteReload` writes `adr.invData.itemValue.Meta`, and `ItemInventoryData.itemValue` reads
 `stack.itemValue` - the toolbelt slot's own `ItemStack`, bound once (`Hand.BindToolbelt`), into which
 `ItemStackGrid.SetItem` puts a new cloned `ItemValue` (an empty slot clears it in place). So the target is whatever the
-slot holds at completion: after 0-XNPCCore's dry failover writes the melee weapon into slot 0 mid-reload, vanilla takes
-up to a magazine of the gun's ammo from the bag and adds it to the melee weapon's `Meta` (`MagazineSize` is read from
-the target with the gun's `BulletsPerMagazine`), and an emptied slot swallows it the same way. The rule (`InHand`): the
-target is the hand's own `ItemValue` (`ReferenceEquals` with `Inventory.holdingItemItemValue`, which is `Hand.Held`'s
-`stack.itemValue`, the same object for the selected slot) and of the reloading action's class (`ItemAction.item`, or
-that class's `Actions` holds the action, any index for KFLib's multi-actions). Anything else is an orphan: the melee
-weapon or another gun in that slot, an emptied slot, a slot she is not holding, a stowed (bare) hand. A gun of the same
-class drawn back into the slot before the reload ends is in hand, and the rounds go into it, as they should.
+slot holds at completion: after a swap writes the melee weapon into slot 0 mid-reload (0-XNPCCore's close-range melee,
+SC's own swaps, another gun) or a stow, vanilla takes up to a magazine of the gun's ammo from the bag and adds it to the
+melee weapon's `Meta` (`MagazineSize` is read from the target with the gun's `BulletsPerMagazine`), and an emptied slot
+swallows it the same way. The rule (`InHand`): the target is the hand's own `ItemValue` (`ReferenceEquals` with
+`Inventory.holdingItemItemValue`, which is `Hand.Held`'s `stack.itemValue`, the same object for the selected slot) and
+of the reloading action's class (`ItemAction.item`, or that class's `Actions` holds the action, any index for KFLib's
+multi-actions). Anything else is an orphan: the melee weapon or another gun in that slot, an emptied slot, a slot she is
+not holding, a stowed (bare) hand. A gun of the same class drawn back into the slot before the reload ends is in hand,
+and the rounds go into it, as they should.
 
 - `Patch_ReloadExit` (prefix on `OnStateExit`): an orphan on an SC body (raiders too) gets `isReloadCancelled = true`
   before vanilla reads it - its own cancel branch (a launcher's projectiles deleted), then every reset as usual
@@ -10538,12 +10541,18 @@ class drawn back into the slot before the reload ends is in hand, and the rounds
   whose target is an orphan (`wg2-reload-orphan-skipped`). No known caller does that: 0-XNPCCore's dedicated-server
   force-complete passes the held gun's data. L&L's prefix does not read `__runOriginal`, so its magazine swap may
   still run on such a call; only vanilla's loose rounds are kept there.
-- The drain guard (`WatchDrainHeld`, from `ScAmmo.Resupply` before both paths): for a member on watch, when the
-  previous resupply was given on watch in the same shift (`Member.WatchStart`; a pause moves it, which starts a fresh
-  check, as for wg1's give-up) for the same gun, at least two thirds of it is gone (`RoundsAll` then and now) and she
-  fired fewer than a third of it (the larger of the two shot counts, so one hook missing a gun's shots cannot stop a
-  guard who fires), no more resupplies of that gun this shift (`wg2-watch-drain-stopped`, logged once;
-  `wg2-watch-drain-held` per tick after). Another gun or the next shift starts again.
+- The drain guard (`WatchDrainHeld`, from `ScAmmo.Resupply` before both paths): for a member on watch, when the previous
+  resupply was given on watch in the same shift (`Member.WatchStart`; a pause moves it, which starts a fresh check, as
+  for wg1's give-up) for the same gun, at least two thirds of it is gone (`RoundsAll` then and now) and she fired fewer
+  than a third of it (the larger of the two shot counts, so one hook missing a gun's shots cannot stop a guard who
+  fires), no more resupplies of that gun this shift (`wg2-watch-drain-stopped`, logged once; `wg2-watch-drain-held` per
+  tick after). Another gun or the next shift starts again. Only for a gun in `shotSeen` - a class whose shots either
+  hook has counted on some body this session - else `wg2-watch-drain-unverified` and a once-per-gun log line, and the
+  resupply goes on: a gun that neither hook sees (a KFLib class that skips the base `ConsumeAmmo` and the effects path)
+  would read "fired 0" for a guard who fights. Rounds the player takes out of her bag count as gone unfired. Not the dry
+  failover: its gate (`Meta <= 0`, no reserve of the selected type, and not `sdcsReloadCVarLast`, which is set while a
+  reload is running or requested) means it never swaps mid-reload, and with no reserve a pending `CompleteReload` would
+  have nothing to pour; the mace in her hand at each resupply was the drain's symptom.
 
 Not done: counting "drawn, then dry with no shot" as a failed draw for wg1's give-up. A redraw on watch follows any
 loss of the gun from her hand, including Voice Control's stow for a talk, so a no-shot draw is not a failure by
@@ -10551,22 +10560,24 @@ itself; and the drain guard stops the drain at the second resupply, before a thi
 
 **C. EFTX automatics.** 0-XNPCCore's `GunBurstPlanFor` (private, run when the held item changes from its press gate
 `GunBurstShouldSkipPress` and its release count `GunBurstRecordRelease`, both called from `SdcsGunBurstPatch` on
-`EntityAlive.Attack`) sets `gunBurstAutomatic = GetBurstCount == 0`. EFTX encodes full auto as Action0's
-`FireMode{i}` block with `IsFullAuto` true and `BurstRoundCount` 1000 (KFLib's FireModeSelector), so it planned them
-as semi-auto: one round, then 1 / `GunBurstTargetRpsSemi` (0.67 s). `Patch_AutoPlan` (postfix) re-plans an SC body's
-gun as automatic when 0-XNPCCore did not and the selected mode is full auto: the mode is the item's int metadata
-whose key names `FireMode` (EFTX's key is `FireMode`; logged once per gun with all its keys), 0 when absent; the rate
-is `RoundsPerMinute` as `OnHoldingUpdate` reads it (else 1 / `OriginalDelay`); `GunBurstRules.Plan(rps, true,
-GunBurstTargetRpsAuto, GunBurstTargetRpsSemi, GunBurstWindow)` fills the four private fields (`gunBurstAutomatic`,
-`gunBurstPlannedRounds`, `gunBurstPlannedPause`, `gunBurstRoundsPerSecond`), bound by name at start-up with an error
-line naming any that is missing (`BindBurst`). An MP5 (800 RPM): 7 rounds, 3.05 s pauses. `Patch_AutoPress`
-(postfix on the public gate, after 0-XNPCCore's own bookkeeping): for a promoted gun still in hand, a press inside its
-`Delay` since `m_LastShotTime` is skipped (`wg2-auto-press-early`): vanilla's `TryExecuteAction` marks the burst
-started before its own `Delay` refusal, so that press fired nothing and the release ended it. `Patch_AutoRelease`
-(postfix on `ItemActionRanged.ExecuteAction` with `_bReleased`): vanilla resets a burst on release only once it has
-finished, and `curBurstCount` is a byte, so a count above 255 never finishes; an SC body's running burst of such a gun
-is reset (`wg2-auto-release-reset`), and `OnHoldingUpdate` releases the trigger state after 2 x `Delay`. Vanilla guns
-(0-XNPCCore's own automatic, or finite counts) and EFTX semi or burst modes are left alone.
+`EntityAlive.Attack`) sets `gunBurstAutomatic = GetBurstCount == 0`. EFTX encodes full auto as Action0's `FireMode{i}`
+block with `IsFullAuto` true and `BurstRoundCount` 1000 (KFLib's FireModeSelector), so it planned them as semi-auto: one
+round, then 1 / `GunBurstTargetRpsSemi` (0.67 s). `Patch_AutoPlan` (postfix) re-plans an SC body's gun as automatic when
+0-XNPCCore did not and the selected mode is full auto: the mode is the item's int metadata whose key names `FireMode`
+(EFTX's key is `FireMode`; logged once per gun with all its keys), 0 when absent; the rate is `RoundsPerMinute` as
+`OnHoldingUpdate` reads it (else 1 / `OriginalDelay`); `GunBurstRules.Plan(rps, true, GunBurstTargetRpsAuto,
+GunBurstTargetRpsSemi, GunBurstWindow)` fills the four private fields (`gunBurstAutomatic`, `gunBurstPlannedRounds`,
+`gunBurstPlannedPause`, `gunBurstRoundsPerSecond`), bound by name at start-up with an error line naming any that is
+missing (`BindBurst`). An MP5 (800 RPM): 7 rounds, 3.05 s pauses. `Patch_AutoPress` (postfix on the public gate, after
+0-XNPCCore's own bookkeeping): for a promoted gun still in hand, a press inside its `Delay` since `m_LastShotTime` is
+skipped (`wg2-auto-press-early`): vanilla's `TryExecuteAction` marks the burst started before its own `Delay` refusal,
+so that press fired nothing and the release ended it. `Patch_AutoRelease` (postfix on `ItemActionRanged.ExecuteAction`
+with `_bReleased`): vanilla resets a burst on release only once it has finished, and `curBurstCount` is a byte, so a
+count above 255 never finishes; an SC body's running burst of such a gun is reset (`wg2-auto-release-reset`), and
+`OnHoldingUpdate` releases the trigger state after 2 x `Delay`. Vanilla guns (0-XNPCCore's own automatic, or finite
+counts), EFTX semi or burst modes, and raider classes (`ScXnpc.IsRaiderClass`: no difficulty change without a decision;
+their reloads are still guarded by B) are left alone. A `FireMode` key whose value is no int leaves the gun to
+0-XNPCCore's plan (not taken for mode 0).
 
 Not verified without the game: whether KFLib's generated action classes call the base `ConsumeAmmo` (the shot effects
 cross-check covers it), whether an EFTX gun on an NPC reloads through KFLib's own animation events instead of vanilla's

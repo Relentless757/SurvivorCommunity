@@ -25,9 +25,10 @@ namespace SurvivorCommunity
     /// B. Protection. A reload ends in AnimatorRangedReloadState.OnStateExit, which hands the action data it captured
     /// at the reload's start to CompleteReload. Its target is adr.invData.itemValue read at completion, which is
     /// whatever the slot holds NOW: ItemInventoryData.itemValue reads its ItemStack, the toolbelt slot's own
-    /// (Hand.BindToolbelt), and ItemStackGrid.SetItem puts a new ItemValue into that same stack. So when 0-XNPCCore
-    /// swaps the gun out mid-reload (its dry failover writes the melee weapon into slot 0), vanilla pours the gun's
-    /// rounds from the bag into the melee weapon's Meta, or into an emptied slot - gone for good. The rule (InHand):
+    /// (Hand.BindToolbelt), and ItemStackGrid.SetItem puts a new ItemValue into that same stack. So when the gun
+    /// leaves her hand mid-reload (a swap - 0-XNPCCore's close-range melee, SC's own, another gun - or a stow; not
+    /// 0-XNPCCore's dry failover, which waits out a reload and an empty bag), vanilla pours the gun's rounds from the
+    /// bag into the melee weapon's Meta, or into an emptied slot - gone for good. The rule (InHand):
     /// the target is in her hand when it is the hand's own ItemValue (Inventory.holdingItemItemValue, the same object)
     /// and of the class the reloading action belongs to (ItemAction.item, or that class's Actions holds it). Anything
     /// else is an orphan, and the reload is cancelled (isReloadCancelled: vanilla's own cancel branch, so the flags,
@@ -52,6 +53,7 @@ namespace SurvivorCommunity
             drained.Clear();
             stopLogAt.Clear();
             promoted.Clear();
+            shotSeen.Clear();
         }
 
         // ------------------------------------------------------------------ A: the ledger ----
@@ -94,11 +96,24 @@ namespace SurvivorCommunity
             return l;
         }
 
+        /// <summary>
+        /// Gun classes whose shots the ledger has counted on some body this session (review: a gun whose shots neither
+        /// hook sees would read "fired 0" and could trip the drain guard on a guard who fights) - WatchDrainHeld acts
+        /// only for these.
+        /// </summary>
+        private static readonly HashSet<int> shotSeen = new HashSet<int>();
+
+        private static void SeenShot(ItemClass ic)
+        {
+            if (ic != null && shotSeen.Count < 4096) shotSeen.Add(ic.Id);
+        }
+
         /// <summary>ConsumeAmmo's postfix: one round fired.</summary>
         private static void NoteShot(ItemActionData d)
         {
             EntityAlive e = d != null && d.invData != null ? d.invData.holdingEntity : null;
             if (!Tracked(e)) return;
+            SeenShot(d.invData.item);
             LedgerOf(e.entityId).Shots++;
             Patches_Xnpc.Count("wg2-shot");
         }
@@ -107,6 +122,7 @@ namespace SurvivorCommunity
         internal static void NoteShotEffect(EntityAlive e)
         {
             if (!Tracked(e)) return;
+            if (e.inventory != null) SeenShot(e.inventory.holdingItem);
             LedgerOf(e.entityId).Effects++;
             Patches_Xnpc.Count("wg2-shot-effect");
         }
@@ -128,32 +144,43 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The gun's rounds that ScAmmo.Rounds does not see: 0-XNPCCore's stored copy of it (itemsOnEnterGame, which
-        /// holds them while another weapon is out; zeroed when the gun is loaded into the hand, so read only then), its
-        /// magazine table (the SdcsMagRounds_ cvar), and a copy in another toolbelt slot or in the bag.
+        /// The gun's rounds that ScAmmo.Rounds does not see. While the gun is not in her hand (another weapon out, or
+        /// her hand stowed), its magazine is kept in one of several records: SCore's kit copy (itemsOnEnterGame),
+        /// 0-XNPCCore's magazine table (the SdcsMagRounds_ cvar), its toolbelt slot (a stowed hand keeps the slot's
+        /// Meta), a copy in her inventory window (0-XNPCCore saves into it when its Meta is 0) - the largest of them
+        /// counts once (review SF3: summed, a stowed gun counted twice). Plus spare copies in the bag. In her hand, the
+        /// magazine is ScAmmo.Rounds' and only the bag adds.
         /// </summary>
         private static int OffHand(EntityAlive e, ItemClass gun)
         {
             if (e == null || gun == null) return 0;
-            int n = 0, type = gun.Id;
+            int type = gun.Id, saved = 0;
             ItemValue held = e.inventory != null ? e.inventory.holdingItemItemValue : null;
             bool holding = held != null && !held.IsEmpty() && held.type == type;
-            if (!holding && e.itemsOnEnterGame != null)
+            if (!holding)
             {
-                int best = 0;
-                foreach (ItemStack s in e.itemsOnEnterGame)
-                    if (s != null && !s.IsEmpty() && s.itemValue != null && s.itemValue.type == type) best = Math.Max(best, s.itemValue.Meta);
-                n += best;
-            }
-            if (e.Buffs != null)
-                n += Math.Max(0, Mathf.RoundToInt(e.Buffs.GetCustomVar(NPCSdcsCharacters.Pure.GivenWeaponRules.TableRoundsCVar(type))));
-            if (e.inventory != null)
-                for (int i = 0; i < e.inventory.Length; i++)
+                if (e.itemsOnEnterGame != null)
+                    foreach (ItemStack s in e.itemsOnEnterGame)
+                        if (s != null && !s.IsEmpty() && s.itemValue != null && s.itemValue.type == type) saved = Math.Max(saved, s.itemValue.Meta);
+                if (e.Buffs != null)
+                    saved = Math.Max(saved, Mathf.RoundToInt(e.Buffs.GetCustomVar(NPCSdcsCharacters.Pure.GivenWeaponRules.TableRoundsCVar(type))));
+                if (e.inventory != null)
+                    for (int i = 0; i < e.inventory.Length; i++)
+                    {
+                        ItemStack s = e.inventory.GetItem(i);
+                        if (s != null && !s.IsEmpty() && s.itemValue != null && s.itemValue.type == type && !ReferenceEquals(s.itemValue, held))
+                            saved = Math.Max(saved, s.itemValue.Meta);
+                    }
+                try
                 {
-                    ItemStack s = e.inventory.GetItem(i);
-                    if (s == null || s.IsEmpty() || s.itemValue == null || s.itemValue.type != type || ReferenceEquals(s.itemValue, held)) continue;
-                    n += Math.Max(0, s.itemValue.Meta);
+                    ItemStack[] window = HarvestManager.GetOrCreate(e.entityId).items;
+                    if (window != null)
+                        foreach (ItemStack s in window)
+                            if (s != null && !s.IsEmpty() && s.itemValue != null && s.itemValue.type == type) saved = Math.Max(saved, s.itemValue.Meta);
                 }
+                catch (Exception ex) { ScLog.Once("wg2-offhand-window", ex); }
+            }
+            int n = Math.Max(0, saved);
             if (e.bag != null)
             {
                 int inBag = 0;
@@ -222,7 +249,7 @@ namespace SurvivorCommunity
         /// and now) and she fired fewer than a third of it (the larger of the shots and the shot effects counted), she
         /// gets no more resupplies for that gun for the rest of the shift - counted wg2-watch-drain-stopped and logged
         /// once; every resupply held back after that counts wg2-watch-drain-held. Another gun or her next shift starts
-        /// again.
+        /// again. Only for a gun whose shots the counters have seen this session (shotSeen).
         /// </summary>
         internal static bool WatchDrainHeld(Member m, EntityAlive e, ItemClass gun)
         {
@@ -245,6 +272,15 @@ namespace SurvivorCommunity
             int now = RoundsAll(e, gun, out off);
             int gone = l.After - now, fired = Math.Max(l.Shots, l.Effects);
             if (gone * 3 < l.Given * 2 || fired * 3 >= l.Given) return false;
+            if (!shotSeen.Contains(gun.Id))
+            {
+                // the counters have never seen this gun fire: "fired 0" may be a hook that misses it, not a drain
+                Patches_Xnpc.Count("wg2-watch-drain-unverified");
+                ScLog.OnceOut("wg2-drain-unverified-" + name, "drain guard (round wg2): " + ScRetreat.Name(e) + "'s " + name + " lost "
+                              + gone + " of " + l.Given + " resupplied rounds with no shot counted, but no shot of a " + name
+                              + " has been counted on any body yet this session - not held back (the counters may miss this gun)");
+                return false;
+            }
             if (drained.Count >= 256) drained.Clear();
             drained[e.entityId] = new Drain { Shift = m.WatchStart, Gun = name };
             Patches_Xnpc.Count("wg2-watch-drain-stopped");
@@ -547,11 +583,13 @@ namespace SurvivorCommunity
             DynamicProperties p = ranged != null ? ranged.Properties : null;
             if (p == null || p.Classes == null || p.Classes.Count == 0 || !p.Classes.ContainsKey("FireMode0")) return false;
             string key = null;
+            bool unread = false;
             if (iv != null && iv.Metadata != null)
                 foreach (string k in iv.Metadata.Keys)
                 {
                     int v;
-                    if (k == null || k.IndexOf("FireMode", StringComparison.OrdinalIgnoreCase) < 0 || !iv.TryGetMetadata(k, out v)) continue;
+                    if (k == null || k.IndexOf("FireMode", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (!iv.TryGetMetadata(k, out v)) { unread = true; continue; }
                     key = k;
                     mode = v;
                     break;
@@ -559,7 +597,8 @@ namespace SurvivorCommunity
             if (iv != null && iv.ItemClass != null)
                 ScLog.OnceOut("wg2-firemode-" + iv.ItemClass.GetItemName(), "EFTX fire modes (round wg2): " + iv.ItemClass.GetItemName()
                               + " in an SC body's hand has metadata [" + (iv.Metadata != null ? string.Join(", ", new List<string>(iv.Metadata.Keys).ToArray()) : "")
-                              + "]; fire mode " + mode + (key != null ? " read from '" + key + "'" : " (no fire-mode key yet)"));
+                              + "]; fire mode " + mode + (key != null ? " read from '" + key + "'" : unread ? " (a fire-mode key that is no int: left as 0-XNPCCore plans it)" : " (no fire-mode key yet)"));
+            if (key == null && unread) return false;    // review nit: a mode we cannot read is not taken for full auto
             DynamicProperties fm;
             string full;
             return p.Classes.TryGetValue("FireMode" + mode, out fm) && fm != null && fm.Values != null
@@ -587,6 +626,7 @@ namespace SurvivorCommunity
         {
             if (ctl == null || e == null || ranged == null || e.isEntityRemote || !ScXnpc.IsBody(e) || !burstBound) return;
             promoted.Remove(e.entityId);
+            if (ScXnpc.IsRaiderClass(e.entityClass)) return;    // review SF2: raiders keep 0-XNPCCore's plan (no difficulty change)
             if ((bool)fAutomatic.GetValue(ctl)) return;          // 0-XNPCCore's own automatic: a burst count of 0
             ItemValue iv = e.inventory != null ? e.inventory.holdingItemItemValue : null;
             if (iv == null || iv.IsEmpty() || iv.ItemClass == null) return;
