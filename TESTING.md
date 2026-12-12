@@ -204,8 +204,9 @@ Round FV6's 3 voiced lines now have voice clips in each of the 16 voices (48 new
 `Resources/Voices/<voice>/`): her ask `scFavourPartner`, the partner's `scPartnerFound` and her answer after the join
 `scPartnerHome`. ElevenLabs eleven_v4, one take each, the approved words verbatim (the user approved the words and the
 recording on 2026-12-12); leveled to -20 dBFS gated (9 through the limiter, at most 4.98 dB; 1 redone with a per-clip
-gain fix after the check), no end cut needed. No code and no setting changed by the clips. `Tools/voice_lines.py
-check`: dialog 233 of 233 in every voice (the xn, ack and vc gaps are older and not this round's). **Not deployed.**
+gain fix after the check), no end cut needed. No code and no setting changed by the clips. `Tools/voice_lines.py check`:
+dialog 233 of 233 in every voice (the xn, ack and vc gaps are older and not this round's). **Deployed to 3.5 on
+2026-12-12 at 18:21** with round FV6 (b6389644, with the user's go-ahead).
 
 - [ ] **Heard in the talk.** Run round FV6's steps: her ask after "Go on.", the partner's answer to "Your partner sent
   me. Let's get you out of here." and her answer to "You're both home. Come join my community." play in the speaker's
@@ -225,7 +226,8 @@ FV2's, FV3's and FV4's favor closes too ("Delta review fixes" below), and the HU
 done in a talk ("HUD quest tracker" below): DLL `8862d697d9445cf4729018349a2a8675` (two clean builds, the same md5, the
 known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice
 check passes; SC's dialogs, quests, items and blocks patches replayed on the vanilla 3.5 Config after 0-SCore's and
-0-XNPCCore's: every patch matches, the new ones too). **Not deployed.** One new Harmony target (317:
+0-XNPCCore's: every patch matches, the new ones too). **Deployed to 3.5 on 2026-12-12 at 18:21** (b6389644, the live DLL
+`8862d697d9445cf4729018349a2a8675`, with the user's go-ahead). One new Harmony target (317:
 `XUiC_QuestTrackerWindow::OnOpen`, the HUD quest tracker fix), no new reflection. **Protocol 31** (FV4 and FV5's is 30;
 this round ships after them): the server and every client need this build (the new kind in the talk facts and the
 mirror, one new op). **Save change:** new prospect keys (`partnerClass=`, `partnerName=`, `partnerId=`,
