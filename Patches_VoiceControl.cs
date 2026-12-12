@@ -419,13 +419,13 @@ namespace SurvivorCommunity
                     }
                     // round FV2: a survivor coming with you to see the home waits where she stands ("Wait here. I'll handle it myself.",
                     // escort.stop: her leader only) - never SCore's Dismiss, which would leave her nobody's prospect waiting nowhere.
-                    // Anyone else's dismiss goes on as before (a Leader cleared by a side door ends the escort too: ScVisit's tick)
+                    // Anyone else's dismiss goes on as before (a Leader cleared by a side door ends the escort too: ScVisit's tick).
+                    // The review's N3: as the speaker (on the server for a remote one too), at any distance (ScActionsVisit.RequestStop)
                     EntityPlayer by = __args.Length > 1 ? __args[1] as EntityPlayer : null;
                     if (by != null && ScVisit.IsEscortBody(npc) && ScVisit.EscortLeader(npc) == by.entityId)
                     {
                         Count("dismiss-escort-wait");
-                        int npcId = npc.entityId;
-                        ScActions.Request("escort.stop", r => ScTalkContext.Tell(by, r, false), npcId);
+                        ScActionsVisit.RequestStop(by, npc);
                         __result = Localization.Get("scEscortWait_text");
                         SetActionSubtitle(__instance, __result);   // round m1p: SC's answer is the subtitle too
                         return false;
@@ -491,8 +491,9 @@ namespace SurvivorCommunity
         /// Owner zeroed), which ScTicker reads as a member leaving the community. For a member it is SC's Go Home instead,
         /// the same as the spoken "dismiss" (Patch_VoiceDismiss) and the dialog's and community window's: ScCommunity
         /// .ReturnHome, which walks or sends them to their post, or says why not (on a run, no home yet, too far - bring them
-        /// home first; the host's alone on a client). An outpost stand-in is refused. Every other companion keeps SCore's
-        /// Dismiss; an enlisted enclave person's already sends them home (ScEnclaveDeals reads the side door).
+        /// home first; the host's alone on a client). An outpost stand-in is refused. A survivor coming with you to see the home
+        /// (round FV2, sc_escort) waits where she stands, as after the spoken dismiss (ScActionsVisit.RequestStop). Every other
+        /// companion keeps SCore's Dismiss; an enlisted enclave person's already sends them home (ScEnclaveDeals reads the side door).
         /// </summary>
         [HarmonyPatch]
         public static class Patch_CompanionDismiss
@@ -519,6 +520,17 @@ namespace SurvivorCommunity
                 try
                 {
                     EntityAlive npc = __instance != null ? CompanionOf(__instance) : null;
+                    // round FV2 (the review's N10): a survivor coming with you to see the home waits where she stands, as the spoken
+                    // dismiss has her do (escort.stop from afar, her leader only) - never SCore's Dismiss
+                    if (ScVisit.IsEscortBody(npc))
+                    {
+                        EntityPlayerLocal by = __instance.xui != null && __instance.xui.playerUI != null ? __instance.xui.playerUI.entityPlayer : null;
+                        if (by == null || ScVisit.EscortLeader(npc) != by.entityId) return true;
+                        Count("companion-dismiss-escort-wait");
+                        ScActionsVisit.RequestStop(by, npc);
+                        if (__instance.ViewComponent != null) __instance.ViewComponent.IsVisible = false;    // as SCore's own button hides the row
+                        return false;
+                    }
                     if (!IsCommunityNpc(npc)) return true;
                     ours = true;
                     EntityPlayerLocal lp = __instance.xui != null && __instance.xui.playerUI != null ? __instance.xui.playerUI.entityPlayer : null;

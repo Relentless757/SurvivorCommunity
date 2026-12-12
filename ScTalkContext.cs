@@ -100,6 +100,8 @@ namespace SurvivorCommunity
         public int GuestCount, GuestCap;
         /// <summary>Round FV2: the player she comes with (entity id), 0 none.</summary>
         public int EscortBy;
+        /// <summary>Round FV2 (the review's N4): she has a leader or an owner (ScCommunity.HiredBy: a paid companion, an escort).</summary>
+        public bool VisitHired;
         /// <summary>Round FV2: her verdict for the talker now (Seen or Refused: ScVisit.Verdict*), 0 none.</summary>
         public int Verdict;
 
@@ -450,7 +452,7 @@ namespace SurvivorCommunity
                                   + (f.Band > 0 ? ", band " + f.Band + " come " + f.BandCome : "") + (f.Linked ? ", linked to you for the talk" : "")
                                   + (f.VisitStage != ScTalkFacts.NoStage ? ", visit " + (VisitStage)f.VisitStage + " tier " + f.VisitTier + (f.VisitDesperate ? " desperate" : "") + (f.VisitHeld ? " held" : "")
                                      + (f.VisitInZone ? " in zone" : "") + (f.EscortBy > 0 ? " escort " + f.EscortBy : "") + (f.Verdict > 0 ? " verdict " + ScVisit.VerdictWord(f.Verdict) : "")
-                                     + (f.GuestRoom ? "" : " guests full") + (f.EscortRoom ? "" : " party full") : "")      // round FV2
+                                     + (f.GuestRoom ? "" : " guests full") + (f.EscortRoom ? "" : " party full") + (f.VisitHired ? " hired" : "") : "")      // round FV2
                                   + (f.EncFlags != 0 ? ", enclave " + f.EncId + " (flags " + f.EncFlags + ", " + f.EncStanding + (f.EncReqState.Length > 0 ? ", request " + f.EncReqState : "")
                                      + (f.EncSearch > 0 ? ", missing survivor " + f.EncSearch : "") + ")" : ""));      // round MP5 (part E)
                 NoteLink(f);            // round mt1 (part H): before the rows are evaluated (it drops this machine's leader cache for her)

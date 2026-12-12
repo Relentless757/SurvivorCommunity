@@ -200,13 +200,39 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round FV2 (2026-12-11): the home visit - "comes with you", the look around, the verdict, refusal and guests
 
-Built on branch `fv2` (from fv1 4f5a629f, on round RD3): DLL `3f295aee25a00a779c9ec4d1135b8696` (two clean builds, the
-same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved
-each). **Not deployed.** No new Harmony target (the start-up log still says 310), no new reflection. **Protocol 28**: the
-server and every client need this build (the talk facts carry the visit, four new requests). **Save change:** six new
-prospect keys (`stage=` always written); an older SC build cannot read a prospect's visit back. Config: `blocks.xml`
-(eight settings), `dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. Player-facing words are
-AWAITING APPROVAL (the favors study's FV2_WORDING.md). Nothing in this round is tested in game.
+Built on branch `fv2`, on f233bc49 (round FV1 with RD3b, deployed), with the review's fixes (below): DLL
+`bd3225623c7de2a51a6f09984f718f97` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
+install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). The first FV2 build,
+`3f295aee...` (from fv1 4f5a629f), is superseded. **Not deployed.** No new Harmony target (the start-up log still says
+310), no new reflection. **Protocol 28**: the server and every client need this build (the talk facts carry the visit,
+four new requests; the follow-up's hired bit rides in the same flags byte). **Save change:** six new prospect keys
+(`stage=` always written); an older SC build cannot read a prospect's visit back. Config: `blocks.xml` (eight settings),
+`dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. Player-facing words are AWAITING APPROVAL
+(the favors study's FV2_WORDING.md; the follow-up adds one tooltip, `scVisitAtHome`). Nothing in this round is tested in
+game.
+
+The review's fixes (an Opus review of the first build):
+- **S1:** an escort no longer gets SCore's hunger and thirst, 0-XNPCCore's restock of her bag from your base chests, or
+  Voice Control's hunger warnings and quit over neglect (`ScNpcNeeds` counts `sc_escort` as SC's).
+- **S2:** "Wait here. I'll handle it myself." and "Change of plans - come with me." work after the look too (`seen`):
+  she stays her leader's hire until the verdict, so she can be parked and picked up again.
+- **N1:** "So, what do you think?" gives her verdict inside the land claim only; outside it the row is grayed and reads
+  `<name> will tell you what they think at your home.` (new words, awaiting approval).
+- **N2:** this header (the first build was made from fv1 4f5a629f).
+- **N3:** Voice Control's spoken dismiss of an escort runs as the speaker on the server: a remote client's used to run
+  as the host's own player and fail silently, and it works beyond the talk's 20 m now.
+- **N4:** "Change of plans - come with me." is hidden for your own paid companion (it was offered, then refused with
+  "They already have a leader.").
+- **N5:** a downed escort is not let go by the leash or her leader's disconnect while she is down (0-XNPCCore pauses a
+  downed survivor's bleed-out while she has no player leader, so she would lie there for good).
+- **N6:** the escorts tick whoever is online: in PerPlayer or PerParty a leader who was his community's only player
+  online stopped its tick with his disconnect, so she never stopped after the 60 s.
+- **N7:** an escort follows her record through a merge or a disband (it ends if the merge kept the other community's
+  record of her).
+- **N8:** a known gap, documented (DEVELOPER): a client's verdict picked more than 120 s after its rows came, with the
+  morale changed meanwhile, shows her line but is refused silently.
+- **N9:** two log lines say "favor" (COMMANDS too). **N10:** SCore's own order rows (Dismiss, Follow, Stay ...) are
+  hidden on an escort, and the companion window's Dismiss has her wait where she stands.
 
 What changed (the favors design study, sections 2.1-2.6 and 2.8; the user's rule: every survivor first asks to see your
 home; tier 1 joins at morale 50 or more, tier 2/3 at 80 or more, a desperate one at any morale):
@@ -268,10 +294,33 @@ Single player:
       one's "Come with me. I'll show you." is grayed and reads `You already have 3 guests waiting at your home.`; once one
       joins or leaves, the row is back. `MaxGuests` 0: no cap.
 - [ ] **Wait here / Change of plans:** while she follows, talk: "Wait here. I'll handle it myself." -> "All right. I'll
-      wait right here. Don't make me come looking for you." - she stops and stands there (`visit visiting`, the log
-      `no longer comes with ... asked her to wait`); talk again: "Change of plans - come with me." -> "About time. Let's
+      wait right here. Don't make me come looking for you." - she stops and stands there (`visit visiting`, the log `no
+      longer comes with ... asked her to wait`); talk again: "Change of plans - come with me." -> "About time. Let's
       go." - she follows again. Voice Control's spoken "wait"/dismiss on her does the same (`sc xnpc`:
-      `dismiss-escort-wait`), never a paid-hire dismiss line.
+      `dismiss-escort-wait`; the log `... sent her to wait (by voice or the companion window)`), never a paid-hire
+      dismiss line; from 30 m or more away too (beyond the talk's 20 m: the review's N3).
+- [ ] **Follow-up S2, wait after the look:** after she has looked (`visit seen`), outside the claim or inside, while she
+      still follows: "Wait here. I'll handle it myself." is offered and she stops (`visit seen` still); talk again
+      outside the claim: "Change of plans - come with me." picks her up, still `visit seen` (the log has no new look);
+      bring her in and ask "So, what do you think?": her verdict.
+- [ ] **Follow-up N1, verdict at home only:** after the look, walk her out of the claim (she follows) and talk: "So,
+      what do you think?" is grayed and reads `<name> will tell you what they think at your home.`; nothing happens if
+      picked. Back inside the claim: the row works.
+- [ ] **Follow-up N10, SCore's rows and the window:** while she follows, SCore's own order rows (Dismiss, Follow me,
+      Stay here, Guard, Wander, Patrol, Loot, Pick up) are not in her talk ("Show me your inventory" stays, as for any
+      hire); open SCore's companion window (her portrait) and press Dismiss: she waits where she stands, as after "Wait
+      here" (`sc xnpc`: `companion-dismiss-escort-wait`; the log `... sent her to wait (by voice or the companion
+      window)`), still `visit visiting`, never SCore's dismiss.
+- [ ] **Follow-up S1, no needs:** while she follows (an hour of game time or more), she never shows hunger or thirst
+      buffs, Voice Control never warns that she is hungry and never has her quit over it, and nothing is taken from your
+      base chests for her (0-XNPCCore's restock; walk her through the claim near a chest with food in it). A paid
+      companion asked to visit keeps her own needs.
+- [ ] **Follow-up N5, downed escort:** while she follows, let her be downed (0-XNPCCore's downed state, the bleed-out
+      bar) and run more than 150 m away for over a minute: the log `<name> is down - her escort is kept while she is
+      down (more than 150 m from her leader) ...` once, and she stays your hire; come back and revive her: she follows
+      again, and after a minute far away the leash ends it as usual. Downed again, let her bleed out: `... didn't make
+      it.` (the bleed-out bar ran). Downed again, save and quit, load: she stands where she lay (no longer downed), not
+      following, `visit visiting`.
 - [ ] **Party full:** with 0-XNPCCore's party full (8 hires/followers), "Come with me.": "Looks like you've got plenty of
       people with you already. I'll wait here." and the tooltip `Your party is full - <name> will wait here.`; make room
       and use "Change of plans - come with me.".
@@ -290,9 +339,10 @@ Single player:
 - [ ] **An old save, favor not taken on:** a prospect who only asked: the log at load `<name>'s favor was never taken on
       (a save from before the home visit) - she asks to see the home first now`; talking to her gives the visit ask; her
       old favor is gone.
-- [ ] **A hired companion:** a paid companion of yours, "I could use someone like you...": the visit ask; "Come with me.":
-      no escort (she follows under her contract), she looks once both of you are inside the claim; the verdict does not
-      change her orders; a yes ends the contract only when she joins.
+- [ ] **A hired companion:** a paid companion of yours, "I could use someone like you...": the visit ask; "Come with
+      me.": no escort (she follows under her contract), she looks once both of you are inside the claim; the verdict
+      does not change her orders; a yes ends the contract only when she joins. Follow-up N4: talking to her outside the
+      claim while she is `visiting`, no "Change of plans - come with me." row (and no "They already have a leader.").
 - [ ] **Joining:** a yes guest's favor done -> the old join rows -> she joins and gets a post; she is a normal member
       afterward (billing, orders, the talk card).
 
@@ -305,6 +355,19 @@ Listen host and a client (the same community):
       you." reading `<name> is already with <client>.`, no other visit rows (no "Wait here", no verdict).
 - [ ] **Disconnect:** the client leaves the game while she follows: after 60 s she stops and stands (`... left the game 60
       s ago`); a reconnect within 60 s keeps the escort.
+- [ ] **Follow-up N3, a client's spoken dismiss:** while she follows the client, the client says Voice Control's
+      dismiss/"wait": she waits (the host's log `... <client> sent her to wait (by voice or the companion window)`),
+      also from 30 m or more away; the host saying it to the client's escort: SC does not send her to wait (no `sent her
+      to wait` line).
+- [ ] **Follow-up N6, a lone leader's disconnect** (`CommunityMode` PerPlayer, the client in a community of his own, the
+      host not in it): the client's escort follows him; the client quits: after 60 s the host's log says `... left the
+      game 60 s ago` (it used to say nothing, and she stayed his hire); when he comes back she waits, not following.
+- [ ] **Follow-up N7, a merge mid-escort** (`CommunityMode` PerParty): the client, not yet in the host's party and with
+      a home of his own, courts her and she follows him; he then joins the host's party, so his record merges into the
+      host's community: the log `<name>'s home visit follows her record from community N to <community>`, she keeps
+      following, and the look and the verdict work in the host's community. If the host's community was courting her too
+      and the merge kept its record: `... (her record left the community that courted her in a merge or a disband)` and
+      she waits where she stands.
 - [ ] **Two communities** (`CommunityMode` PerPlayer): each player asks the same survivor; her escort belongs to whoever
       took her; the other's verdict and leave do not touch it.
 - [ ] **No community yet** (PerPlayer, a player without one): "Is there anything I can do for you?" and her favor as

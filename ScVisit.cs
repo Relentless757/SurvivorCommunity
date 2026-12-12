@@ -26,9 +26,12 @@ namespace SurvivorCommunity
     /// and the synced sc_escort (her prospect id), which keeps Voice Control's contract and billing off (Patches_VoiceControl)
     /// and 0-XNPCCore's relationship writes (Patches_Relationship). Not SC's MaxFollowers; 0-XNPCCore's party cap holds
     /// (ScPartyCap.Room). It ends - she waits where she stands, a Guard order there - on "Wait here. I'll handle it myself.",
-    /// Voice Control's spoken dismiss, a leash (EscortLeashMeters for EscortLeashSeconds), her leader gone for 60 s (a
-    /// disconnect), a side door (her Leader cvar no longer names him) and the shutdown (stripped before the save; a crash's
-    /// leftover is cleaned on the first tick). The escorts are this session's only (host).
+    /// Voice Control's spoken dismiss and SCore's companion window's Dismiss (her leader's), a leash (EscortLeashMeters for
+    /// EscortLeashSeconds), her leader gone for 60 s (a disconnect), a side door (her Leader cvar no longer names him) and the
+    /// shutdown (stripped before the save; a crash's leftover is cleaned on the first tick). The leash and the leader gone wait
+    /// while she is down (the review's N5: with no player leader 0-XNPCCore pauses her bleed-out). The escorts are this
+    /// session's only (host), ticked every second whoever is online (TickEscorts, the review's N6), each in the community that
+    /// holds her record now (Held, the review's N7).
     /// </summary>
     public static class ScVisit
     {
@@ -54,10 +57,15 @@ namespace SurvivorCommunity
         private sealed class Escort
         {
             public int Id;
+            /// <summary>The community that holds her record (Held keeps it in step after a merge or a disband).</summary>
             public int Cid;
+            /// <summary>Her prospect record itself: a merge or a disband moves the object, stamped with its new CommunityId (N7).</summary>
+            public Prospect Record;
             public int LeaderId;
             public float FarSince = -1f;
             public float GoneSince = -1f;
+            /// <summary>The review's N5: "kept while she is down" logged for this escort (once per down).</summary>
+            public bool DownLogged;
         }
 
         private sealed class Leaver
@@ -81,6 +89,7 @@ namespace SurvivorCommunity
         private static readonly List<Leaver> leavers = new List<Leaver>();
         private static readonly Dictionary<long, Shown> shown = new Dictionary<long, Shown>();
         private static readonly List<Prospect> scratch = new List<Prospect>();
+        private static readonly List<Escort> escortScratch = new List<Escort>();
         private static int converted, started, seen, accepted, refused, left, ended, cleaned;
 
         /// <summary>Game start (ScConfig.Reset) and the world's end: this session's escorts, look clocks, leavers and shown verdicts go.</summary>
@@ -203,7 +212,7 @@ namespace SurvivorCommunity
                 ScFavours.Roll(p, npc.position, rnd);
                 p.Held = true;
                 changed = true;
-                ScLog.Out(p.Name + " asks " + (player != null ? player.PlayerDisplayName : "a player") + " (no community yet) for a favour: " + ScFavours.Describe(p) + " - held: she still comes to see the home later and says yes (round FV2, D38)");
+                ScLog.Out(p.Name + " asks " + (player != null ? player.PlayerDisplayName : "a player") + " (no community yet) for a favor: " + ScFavours.Describe(p) + " - held: she still comes to see the home later and says yes (round FV2, D38)");
             }
             if (!changed) return;
             ScCommunity.SetSynced(npc, "sc_favour", FavourMark(p));
@@ -412,6 +421,7 @@ namespace SurvivorCommunity
             f.GuestCount = GuestCount(npc.entityId);
             f.GuestRoom = ScConfig.MaxGuests <= 0 || f.GuestCount < ScConfig.MaxGuests;
             f.EscortBy = EscortLeader(npc);
+            f.VisitHired = ScCommunity.HiredBy(npc) > 0;          // the review's N4: Resume's own refusal (ScHired)
             if (pr.Stage == VisitStage.Seen || pr.Stage == VisitStage.Refused)
             {
                 f.Verdict = Verdict(pr);
@@ -460,12 +470,15 @@ namespace SurvivorCommunity
             return null;
         }
 
-        /// <summary>"Change of plans - come with me." (escort.start): a visitor nobody leads, outside the claim, comes along again.</summary>
+        /// <summary>
+        /// "Change of plans - come with me." (escort.start): a visitor nobody leads, outside the claim, comes along again - Visiting,
+        /// or Seen (the review's S2: sent to wait after the look; she keeps her stage, the verdict is at the home).
+        /// </summary>
         internal static string Resume(Prospect p, EntityAlive npc, EntityPlayer player, out bool partyFull)
         {
             partyFull = false;
             if (p == null || npc == null || player == null || npc.IsDead()) return "";
-            if (p.Stage != VisitStage.Visiting || escorts.ContainsKey(p.Id) || IsEscortBody(npc)) return "";
+            if ((p.Stage != VisitStage.Visiting && p.Stage != VisitStage.Seen) || escorts.ContainsKey(p.Id) || IsEscortBody(npc)) return "";
             if (ScCommunity.HiredBy(npc) > 0) return "scAlreadyHired";
             if (!PartyRoom(npc, player)) { partyFull = true; return null; }
             Hire(p, npc, player);
@@ -474,7 +487,10 @@ namespace SurvivorCommunity
             return null;
         }
 
-        /// <summary>"Wait here. I'll handle it myself." (escort.stop) and Voice Control's spoken dismiss: only her leader (D24).</summary>
+        /// <summary>
+        /// "Wait here. I'll handle it myself." (escort.stop; Visiting or Seen - no stage test), Voice Control's spoken dismiss and
+        /// SCore's companion window's Dismiss: only her leader (D24).
+        /// </summary>
         internal static bool StopBy(Prospect p, EntityAlive npc, EntityPlayer player, string why)
         {
             if (p == null || npc == null || player == null) return false;
@@ -554,7 +570,7 @@ namespace SurvivorCommunity
             if (npc.Buffs.HasCustomVar("Leader")) npc.Buffs.SetCustomVar("Leader", npc.Buffs.GetCustomVar("Leader"), true, CVarOperation.set, true);
             if (npc.Buffs.HasCustomVar("Owner")) npc.Buffs.SetCustomVar("Owner", npc.Buffs.GetCustomVar("Owner"), true, CVarOperation.set, true);
             npc.Buffs.SetCustomVar("Persist", 1f);
-            escorts[p.Id] = new Escort { Id = p.Id, Cid = ScRegistry.CurrentId, LeaderId = player.entityId };
+            escorts[p.Id] = new Escort { Id = p.Id, Cid = ScRegistry.CurrentId, Record = p, LeaderId = player.entityId };
         }
 
         /// <summary>
@@ -617,9 +633,12 @@ namespace SurvivorCommunity
             ScEnclavePeople.GuardAt(npc, at, look);
         }
 
-        // ------------------------------------------------------------------ the tick (server, each community's pass) ----
+        // ------------------------------------------------------------------ the tick (server) ----
 
-        /// <summary>ScTicker.TickCommunity, every second, in the community's scope: escorts, the look around, refusals, leavers.</summary>
+        /// <summary>
+        /// ScTicker.TickCommunity, every second, in the community's scope: a leftover escort cleaned, the look around, refusals,
+        /// leavers. The escorts themselves tick in TickEscorts (every community's, whoever is online).
+        /// </summary>
         public static void Tick(World w)
         {
             try
@@ -633,11 +652,11 @@ namespace SurvivorCommunity
                 {
                     Prospect p = scratch[i];
                     EntityAlive npc = ScNpc.As(ScNpc.Loaded(w, p.Id));
-                    Escort e;
-                    // the escorts are keyed by her body: another community courting her (MP6) leaves this one's alone
-                    if (escorts.TryGetValue(p.Id, out e)) { if (e.Cid == cid) TickEscort(w, p, npc, e, now); }
-                    else if (npc != null && !npc.IsDead() && IsEscortBody(npc)) Clean(w, p, npc);
                     if (npc == null || npc.IsDead()) continue;
+                    // a body still marked with no escort this session (keyed by her body: another community's escort of her - MP6 -
+                    // is not a leftover) - never while she is down (the review's N5: with no player leader 0-XNPCCore pauses her
+                    // bleed-out for good; cleaned once she is up, or OnDied)
+                    if (!escorts.ContainsKey(p.Id) && IsEscortBody(npc) && !ScDowned.IsDown(npc)) Clean(w, p, npc);
                     if (p.Stage == VisitStage.Visiting) TickLook(p, npc, cid, now);
                     else if (p.Stage == VisitStage.Refused && p.RefusedUntil > 0UL && w.worldTime >= p.RefusedUntil) Leave(w, p, npc);
                 }
@@ -650,15 +669,80 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// ScTicker.OnGameUpdate, every second on the server, before its "anyone online" test (the review's N6): every escort, each
+        /// in the scope of the community that holds her record now (Held), whoever is online. In PerPlayer or PerParty a leader
+        /// who was his community's only player online used to stop that community's tick with him, so the 60 s grace never ran.
+        /// </summary>
+        public static void TickEscorts(World w)
+        {
+            if (escorts.Count == 0 || w == null || !ScRegistry.Loaded || !ScCommunity.IsHost) return;
+            ScConfig.EnsureParsed();                  // the leash's settings (ScTicker parses only after its online check)
+            float now = Time.realtimeSinceStartup;
+            escortScratch.Clear();
+            escortScratch.AddRange(escorts.Values);
+            for (int i = 0; i < escortScratch.Count; i++)
+            {
+                Escort e = escortScratch[i];
+                Escort cur;
+                if (!escorts.TryGetValue(e.Id, out cur) || !ReferenceEquals(cur, e)) continue;       // ended earlier in this pass
+                try
+                {
+                    Prospect p = Held(e);
+                    using (ScRegistry.Use(e.Cid))
+                    {
+                        EntityAlive npc = ScNpc.As(ScNpc.Loaded(w, e.Id));
+                        if (p != null) TickEscort(w, p, npc, e, now);
+                        else
+                        {
+                            Stop(e.Record, npc, w.GetEntity(e.LeaderId) as EntityPlayer, "her record left the community that courted her in a merge or a disband", null);
+                            ScRegistry.SaveAtomic();
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("fv2-escort-tick", ex);
+                }
+            }
+            escortScratch.Clear();
+        }
+
+        /// <summary>
+        /// The review's N7: the escort's record where it is now. A merge or a disband moves the record itself to another community
+        /// (ScRecordTable stamps its CommunityId), so the escort follows it (Cid; one log line a move). Null once no community
+        /// holds that record (a merge kept the other community's record of her, or nobody took it): the escort ends.
+        /// </summary>
+        private static Prospect Held(Escort e)
+        {
+            Prospect p = e.Record, t;
+            if (p == null) return null;
+            CommunityState cs = ScCommunities.ById(p.CommunityId);
+            if (cs == null || !cs.Prospects.TryGetValue(p.Id, out t) || !ReferenceEquals(t, p)) return null;
+            if (cs.Id != e.Cid)
+            {
+                ScLog.Out(p.Name + "'s home visit follows her record from community " + e.Cid + " to " + cs.Label + " (a merge or a disband; round FV2)");
+                e.Cid = cs.Id;
+            }
+            return p;
+        }
+
         private static void TickEscort(World w, Prospect p, EntityAlive npc, Escort e, float now)
         {
             EntityPlayer pl = w.GetEntity(e.LeaderId) as EntityPlayer;
+            // the review's N5: a downed escort keeps her player leader - without one 0-XNPCCore pauses her bleed-out (DownedRules
+            // .BleedStep) and she would lie there for good; her leader back (a reconnect, a respawn) can still revive her, or she
+            // bleeds out (OnDied). The leash and the leader gone wait until she is up; the side door, the verdict and the
+            // shutdown do not (a fresh load clears a downed state from an earlier session, so she stands up and waits)
+            bool down = npc != null && !npc.IsDead() && ScDowned.IsDown(npc);
+            if (!down) e.DownLogged = false;
             if (pl == null)
             {
                 // her leader gone from the world (a disconnect): 60 s grace - a reconnect keeps his entity id (D24). The host's own
                 // player leaves the world only at the shutdown (OnWorldShuttingDown); his death and a respawn far away are the leash's
                 if (e.GoneSince < 0f) e.GoneSince = now;
                 if (now - e.GoneSince < LeaderGoneSeconds) return;
+                if (down) { HeldDown(p, e, "the player who led her left the game"); return; }
                 Stop(p, npc, null, "the player who led her left the game " + LeaderGoneSeconds + " s ago", null);
                 ScRegistry.SaveAtomic();
                 return;
@@ -675,8 +759,17 @@ namespace SurvivorCommunity
             if (!far) { e.FarSince = -1f; return; }
             if (e.FarSince < 0f) { e.FarSince = now; return; }
             if (now - e.FarSince < ScConfig.EscortLeashSeconds) return;
+            if (down) { HeldDown(p, e, pl.IsDead() ? "her leader is dead" : "more than " + ScConfig.EscortLeashMeters + " m from her leader"); return; }
             Stop(p, npc, pl, npc == null ? "her body was not loaded for " + ScConfig.EscortLeashSeconds + " s" : "more than " + ScConfig.EscortLeashMeters + " m from her leader for " + ScConfig.EscortLeashSeconds + " s", "scEscortLost");
             ScRegistry.SaveAtomic();
+        }
+
+        /// <summary>The review's N5: an escort that would end now is kept while she is down (logged once per down).</summary>
+        private static void HeldDown(Prospect p, Escort e, string why)
+        {
+            if (e.DownLogged) return;
+            e.DownLogged = true;
+            ScLog.Out(p.Name + " is down - her escort is kept while she is down (" + why + "): with no player leader 0-XNPCCore would pause her bleed-out for good (round FV2)");
         }
 
         /// <summary>A body still marked as coming with a player but with no escort this session (a crash, or ended while unloaded): cleaned.</summary>
@@ -733,7 +826,7 @@ namespace SurvivorCommunity
         private static void Leave(World w, Prospect p, EntityAlive npc)
         {
             Escort e;
-            if (escorts.TryGetValue(p.Id, out e) && e.Cid == ScRegistry.CurrentId)
+            if (escorts.TryGetValue(p.Id, out e) && ReferenceEquals(e.Record, p))       // this community's escort of her (N7: the record)
             {
                 Stop(p, npc, w.GetEntity(e.LeaderId) as EntityPlayer, "she leaves", null);
             }
@@ -840,7 +933,9 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ModApi's WorldShuttingDown, before the save: every escort ends - she waits where she stands, as after "Wait here" (D23) -
-        /// and every leaver goes. Then this session's state is dropped.
+        /// and every leaver goes. Then this session's state is dropped. A downed escort ends too (the review's N5): the next load
+        /// is a new world session, and 0-XNPCCore clears a downed state saved in an earlier one (KeepDownOnBoot), so she stands up
+        /// where she waits instead of lying unled with her bleed-out paused.
         /// </summary>
         public static void OnWorldShuttingDown()
         {
@@ -852,9 +947,9 @@ namespace SurvivorCommunity
                 {
                     try
                     {
+                        Prospect p = Held(e) ?? e.Record;          // N7: the community that holds her record now
                         using (ScRegistry.Use(e.Cid))
                         {
-                            Prospect p = ScRegistry.OwnProspect(e.Id);
                             EntityAlive npc = ScNpc.As(ScNpc.Loaded(w, e.Id));
                             Stop(p, npc, w.GetEntity(e.LeaderId) as EntityPlayer, "the world is saved and shut down", null);
                         }

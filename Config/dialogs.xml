@@ -81,6 +81,10 @@
 		<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="%sc_enc" operator="not" />
 		<!-- nor one of a band on the road (E13a): drifters start at their own statements too (the band phases at the end) -->
 		<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="%sc_band" operator="not" />
+		<!-- nor a survivor coming with you to see your home (round FV2's review, N10; sc_escort, synced): SCore's Dismiss would leave
+		     her nobody's prospect waiting nowhere - "Wait here." (below), the spoken dismiss and the companion window's Dismiss
+		     have her wait where she stands -->
+		<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="sc_escort" operator="not" />
 	</append>
 	<append xpath="/dialogs/dialog/response[@id='ShowMe']">
 		<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="%sc_enc" operator="not" />
@@ -302,11 +306,13 @@
 		       met       "I could use someone like you in my community." -> scVisitAsk: "Come with me. I'll show you." (inside the
 		                 claim: she looks around at once; outside: she comes with you, or waits when 0-XNPCCore's party is full) /
 		                 "Not right now." A fourth visitor's row is grayed (MaxGuests).
-		       visiting  her leader: "Wait here. I'll handle it myself."; nobody leads her, outside the claim: "Change of plans -
-		                 come with me."; inside the claim: "So, what do you think?" (she is still looking). Someone else's escort:
-		                 a grayed row says whose.
+		       visiting  her leader: "Wait here. I'll handle it myself."; nobody leads her (nor hires her), outside the claim:
+		                 "Change of plans - come with me."; inside the claim: "So, what do you think?" (she is still looking).
+		                 Someone else's escort: a grayed row says whose.
 		       seen      "So, what do you think?" - one row per verdict (ScVerdict), each to her line: a yes ends "One thing first,
 		                 though." -> "Go on." -> today's favor (the old favor rows); a no makes her a guest for VisitRefusedDays.
+		                 Inside the claim only: outside it the row is grayed with scVisitAtHome's words (the review's N1). She is
+		                 still her leader's hire until then: "Wait here." and "Change of plans" work as while visiting (S2).
 		       refused   "I could use someone like you..." -> "Nothing's changed yet." -> "Things are better now. Take another look."
 		       guest     the favor open: "Still here. Still waiting on that favor." with its rows; done: the old join rows.
 		     A client's rows read the talk facts (each op sends them again before its answer: ScActionsVisit), so they settle a
@@ -367,11 +373,12 @@
 			<response_entry id="done" />
 		</statement>
 
-		<!-- visiting: her leader sends her to wait (escort.stop); a player of the community picks a waiting visitor up again (escort.start)
-		     or, inside the claim, hears she is still looking -->
+		<!-- visiting (and seen, the review's S2: she stays her leader's hire until the verdict): her leader sends her to wait
+		     (escort.stop); a player of the community picks a waiting visitor up again (escort.start) - never one she follows
+		     already, a paid companion of his (ScHired, the review's N4) - or, inside the claim, hears she is still looking -->
 		<response id="scEscortSendBack" text="scEscortSendBack" nextstatementid="scEscortWait">
 			<requirement type="ScEscorting, SurvivorCommunity" requirementtype="Hide" />
-			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting seen" />
 			<action type="ScEscortStop, SurvivorCommunity" />
 		</response>
 		<statement id="scEscortWait" text="scEscortWait_text">
@@ -380,8 +387,9 @@
 		<response id="scEscortResume" text="scEscortResume" nextstatementid="scEscortAgain">
 			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
-			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting seen" />
 			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScHired, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" />
 			<action type="ScEscortStart, SurvivorCommunity" />
@@ -389,8 +397,9 @@
 		<response id="scEscortResumeFull" text="scEscortResume" nextstatementid="scEscortFull">
 			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
-			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting seen" />
 			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScHired, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
 		</response>
@@ -413,47 +422,61 @@
 			<requirement type="ScVisitGray, SurvivorCommunity" />
 		</response>
 
-		<!-- seen: "So, what do you think?" - one row per verdict (one shows), each to her line; visit.verdict applies the verdict shown -->
+		<!-- seen: "So, what do you think?" - one row per verdict (one shows), each to her line; visit.verdict applies the verdict shown.
+		     Inside the claim only (the review's N1: she answers at your home): outside it the row is grayed with
+		     scVisitAtHome's words (ScVisitInZone: the label first, the test last) -->
 		<response id="scVerdictAsk1" text="scVisitVerdict" nextstatementid="scVerdictYes">
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="label" />
 			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
 			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="yes" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" />
 			<action type="ScVisitVerdict, SurvivorCommunity" value="yes" />
 		</response>
 		<response id="scVerdictAsk2" text="scVisitVerdict" nextstatementid="scVerdictYesSkilled">
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="label" />
 			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
 			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="yesskilled" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" />
 			<action type="ScVisitVerdict, SurvivorCommunity" value="yesskilled" />
 		</response>
 		<response id="scVerdictAsk3" text="scVisitVerdict" nextstatementid="scVerdictYesDesperate">
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="label" />
 			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
 			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="yesdesperate" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" />
 			<action type="ScVisitVerdict, SurvivorCommunity" value="yesdesperate" />
 		</response>
 		<response id="scVerdictAsk4" text="scVisitVerdict" nextstatementid="scVerdictNoLow">
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="label" />
 			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
 			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="nolow" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" />
 			<action type="ScVisitVerdict, SurvivorCommunity" value="nolow" />
 		</response>
 		<response id="scVerdictAsk5" text="scVisitVerdict" nextstatementid="scVerdictNoSkilled">
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="label" />
 			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
 			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="noskilled" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" />
 			<action type="ScVisitVerdict, SurvivorCommunity" value="noskilled" />
 		</response>
 		<response id="scVerdictAsk6" text="scVisitVerdict" nextstatementid="scVerdictNoRoom">
+			<requirement type="ScVisitInZone, SurvivorCommunity" requirementtype="Hide" value="label" />
 			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="seen" />
 			<requirement type="ScVerdict, SurvivorCommunity" requirementtype="Hide" value="noroom" />
+			<requirement type="ScVisitInZone, SurvivorCommunity" />
 			<action type="ScVisitVerdict, SurvivorCommunity" value="noroom" />
 		</response>
 		<!-- her lines. A yes asks today's favor in the same talk ("Go on." -> the old rows; a favor already done - D38's held one -

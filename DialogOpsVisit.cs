@@ -75,17 +75,41 @@ public class DialogRequirementScVisitOk : BaseDialogRequirement
     }
 }
 
-/// <summary>Round FV2: she stands inside the home's land claim (value="not": outside). A client reads the talk facts.</summary>
+/// <summary>
+/// Round FV2: she stands inside the home's land claim (value="not": outside). A client reads the talk facts. The review's N1:
+/// value="label" - always true, the grayed row's words (scVisitAtHome: "{0} will tell you what they think at your home.") - put
+/// it first in a row that ends with this requirement and no value: the verdict rows gray outside the claim.
+/// </summary>
 public class DialogRequirementScVisitInZone : BaseDialogRequirement
 {
     public override bool CheckRequirement(EntityPlayer player, EntityNPC talkingTo)
     {
         try
         {
+            string v = (Value ?? "").Trim().ToLowerInvariant();
+            if (v == "label") return true;
             bool inZone = ScVisit.InZone(ScFavours.CurrentNpc(player));
-            return (Value ?? "").Trim().Equals("not", StringComparison.OrdinalIgnoreCase) ? !inZone : inZone;
+            return v == "not" ? !inZone : inZone;
         }
         catch (Exception e) { ScLog.Once("req-visitinzone", e); return false; }
+    }
+
+    private string text = "";
+    private float at = -10f;
+
+    public override string GetRequiredDescription(EntityPlayer player)
+    {
+        try
+        {
+            // the response binding asks every frame while the row shows grayed: the words are worked out at most twice a second
+            float t = UnityEngine.Time.unscaledTime;
+            if (t - at < 0.5f) return text;
+            at = t;
+            EntityAlive npc = ScFavours.CurrentNpc(player);
+            text = npc == null ? "" : string.Format(Localization.Get("scVisitAtHome"), ScCommunity.DisplayName(npc));
+            return text;
+        }
+        catch (Exception e) { ScLog.Once("req-visitinzone-why", e); return ""; }
     }
 }
 
@@ -115,6 +139,32 @@ public class DialogRequirementScEscortLed : BaseDialogRequirement
             return (Value ?? "").Trim().Equals("not", StringComparison.OrdinalIgnoreCase) ? !led : led;
         }
         catch (Exception e) { ScLog.Once("req-escortled", e); return false; }
+    }
+}
+
+/// <summary>
+/// Round FV2 (the review's N4): she has a leader or an owner - a paid companion (the talker's own: anyone else's hire never gets
+/// the visit rows, ScVisitOk) or an escort (ScCommunity.HiredBy, the cvars; value="not": nobody's). escort.start's own refusal
+/// (scAlreadyHired), so "Change of plans - come with me." hides where it would be refused. A client reads the talk facts.
+/// </summary>
+public class DialogRequirementScHired : BaseDialogRequirement
+{
+    public override bool CheckRequirement(EntityPlayer player, EntityNPC talkingTo)
+    {
+        try
+        {
+            EntityAlive npc = ScFavours.CurrentNpc(player);
+            bool hired;
+            if (npc == null) hired = false;
+            else if (ScCommunity.IsHost) hired = ScCommunity.HiredBy(npc) > 0;
+            else
+            {
+                ScTalkFacts f = ScTalkContext.Facts(npc.entityId);
+                hired = (f != null && f.VisitHired) || ScVisit.IsEscortBody(npc);
+            }
+            return (Value ?? "").Trim().Equals("not", StringComparison.OrdinalIgnoreCase) ? !hired : hired;
+        }
+        catch (Exception e) { ScLog.Once("req-hired", e); return false; }
     }
 }
 

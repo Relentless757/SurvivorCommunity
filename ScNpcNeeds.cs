@@ -11,7 +11,8 @@ namespace SurvivorCommunity
     /// gives a hired survivor hunger and thirst (its buffNPCNeeds), 0-XNPCCore 3.5.00 feeds that from her bag and tops the bag
     /// up from her leader's chests in the base (SdcsNeedsRestockTick), and Voice Control 3.5.00 warns about an unfed hire
     /// (CheckNeedsNeglect) and lets her quit over it (QuitOverNeglect). SC's members, outpost stand-ins, enclave people (an
-    /// enlisted one too) and band people have none of it; a stranger hired the paid way keeps all of it.
+    /// enlisted one too), band people and (round FV2's review, S1) a survivor coming with a player to see the home (sc_escort:
+    /// the visit is free, and a guest eats nothing of yours) have none of it; a stranger hired the paid way keeps all of it.
     ///   - N1 NPCNeeds.ShouldHaveNeeds (SCore)                     postfix  false for SC's people: SCore pauses (or never
     ///        starts) their needs and takes buffNPCNeeds off them, which is what every later step reads.
     ///   - N2 AvatarSdcsNpcController.SdcsNeedsRestockTick (0-XNPCCore)  prefix   skipped for them (a backstop: it needs that
@@ -32,10 +33,15 @@ namespace SurvivorCommunity
 
         private static string[] vcContract, vcNeglect;
 
-        /// <summary>SC's people (Q1): a member or a stand-in (sc_member, sc_standin), an enclave's person (enlisted too) or a band's.</summary>
+        /// <summary>
+        /// SC's people (Q1): a member or a stand-in (sc_member, sc_standin), an enclave's person (enlisted too), a band's, or a home
+        /// visit's escort (round FV2's review, S1: the synced sc_escort, set before her leader - the free hire never eats from the
+        /// leader's base chests). A paid companion asked to visit keeps her contract's needs.
+        /// </summary>
         public static bool Ours(EntityAlive e)
         {
-            return e != null && (Patches_VoiceControl.IsCommunityNpc(e) || ScEnclavePeople.IsEnclaveNpc(e) || ScBands.IsBandNpc(e));
+            return e != null && (Patches_VoiceControl.IsCommunityNpc(e) || ScEnclavePeople.IsEnclaveNpc(e) || ScBands.IsBandNpc(e)
+                                 || ScVisit.IsEscortBody(e));
         }
 
         // ------------------------------------------------------------------ targets ----

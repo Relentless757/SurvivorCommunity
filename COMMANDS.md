@@ -654,9 +654,9 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   (tier:chance, tier 1 to 3)`.
 - The log, in order of a visit:
   - first talk: `<name> wants to see the home before joining (round FV2: tier N[, desperate], met at x, y, z)`; for a
-    player with no community yet (multiplayer) `<name> asks for a favour: <favor> (round FV2: held for a player with no
-    community yet, tier N)`, or on a prospect met before: `<name> asks <player> (no community yet) for a favour: <favor> -
-    held: she still comes to see the home later and says yes (round FV2, D38)`;
+    player with no community yet (multiplayer) `<name> asks for a favor: <favor> (round FV2: held for a player with no
+    community yet, tier N)`, or on a prospect met before: `<name> asks <player> (no community yet) for a favor:
+    <favor> - held: she still comes to see the home later and says yes (round FV2, D38)`;
   - a save from before this round, at its load: `<name>'s favor was never taken on (a save from before the home visit) -
     she asks to see the home first now (round FV2, D17)` (a favor already taken on keeps the old way, no line);
   - "Come with me.": `<name> comes with <player> to see the home (round FV2: tier N...)`, `<name> is shown <community>'s
@@ -665,12 +665,18 @@ activity [<gym|range|latrine> <phase> [id|name]]`
     companion `<name> comes along to see the home as <player>'s hired companion already (no escort; round FV2)`;
     "Change of plans": `<name> comes with <player> again (round FV2)`;
   - the escort's end: `<name> no longer comes with <player> (<why>) - she waits at x, y, z (round FV2)`, the why one of
-    `<player> asked her to wait` (the row or Voice Control's dismiss), `her verdict`, `more than 150 m from her leader for
-    60 s` (the player is told `<name> lost you and is waiting where they stopped.`), `her body was not loaded for 60 s`,
-    `the player who led her left the game 60 s ago`, `the follow was dropped through a side door (no Leader)`, `she
-    leaves`, `the world is saved and shut down`; a body still marked after a crash: `<name> still carried a home visit's
-    escort with no escort this session (a crash, or it ended while she was not loaded) - cleaned, she waits at x, y, z
-    (round FV2)`;
+    `<player> asked her to wait` (the row), `<player> sent her to wait (by voice or the companion window)` (Voice
+    Control's dismiss, SCore's companion window's Dismiss), `her verdict`, `more than 150 m from her leader for 60 s`
+    (the player is told `<name> lost you and is waiting where they stopped.`), `her body was not loaded for 60 s`, `the
+    player who led her left the game 60 s ago`, `the follow was dropped through a side door (no Leader)`, `she leaves`,
+    `her record left the community that courted her in a merge or a disband`, `the world is saved and shut down`; a body
+    still marked after a crash: `<name> still carried a home visit's escort with no escort this session (a crash, or it
+    ended while she was not loaded) - cleaned, she waits at x, y, z (round FV2)`;
+  - while she is down the leash and her leader's disconnect wait, once per down: `<name> is down - her escort is kept
+    while she is down (<why>): with no player leader 0-XNPCCore would pause her bleed-out for good (round FV2)`, the why
+    `more than 150 m from her leader`, `her leader is dead` or `the player who led her left the game`;
+  - a merge or a disband that moves her record to another community: `<name>'s home visit follows her record from
+    community N to <community> (a merge or a disband; round FV2)`;
   - the look: `<name> has had a look around <community>'s home (20 s with <player>) - her verdict is next; today's favor:
     <favor> (round FV2)`;
   - the verdict: `<name> says yes to <community> (<yes|yesskilled|yesdesperate>: morale M, tier T...) - a guest at your
@@ -681,10 +687,11 @@ activity [<gym|range|latrine> <phase> [id|name]]`
     community still courts her, `... is no longer its prospect - another community still courts her, so her body stays
     (round FV2)`;
   - a death on the way: `<name> died while she came with <player> to see the home (round FV2)`.
-- `sc xnpc`'s counters: `dismiss-escort-wait` (Voice Control's dismiss sent a survivor coming with you to wait), and the
-  existing `contract-refused` and billing counters also count escorts (they are never billed).
-- With `DebugLogging`, a client's talk facts line adds `, visit <Stage> tier N [desperate] [held] [in zone] [escort <id>]
-  [verdict <word>] [guests full] [party full]`.
+- `sc xnpc`'s counters: `dismiss-escort-wait` (Voice Control's dismiss sent a survivor coming with you to wait),
+  `companion-dismiss-escort-wait` (SCore's companion window's Dismiss did), and the existing `contract-refused` and
+  billing counters also count escorts (they are never billed).
+- With `DebugLogging`, a client's talk facts line adds `, visit <Stage> tier N [desperate] [held] [in zone] [escort
+  <id>] [verdict <word>] [guests full] [party full] [hired]`.
 
 ---
 

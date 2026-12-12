@@ -134,6 +134,11 @@ namespace SurvivorCommunity
                 // the online check, so a test keeps its log lines and ends cleanly whoever is online)
                 try { ScDriveTest.Tick(w); }
                 catch (Exception e) { ScLog.Once("rd1-drivetest-tick", e); }
+                // round FV2 (the review's N6): the home visit's escorts, every community's, before the online check (its own try, and
+                // one per escort) - in PerPlayer or PerParty a leader who was his community's only player online would stop that
+                // community's tick with him, and the 60 s grace after his disconnect never ran
+                try { ScVisit.TickEscorts(w); }
+                catch (Exception e) { ScLog.Once("fv2-escorts-tick", e); }
                 // round MP0: no longer the local player - a dedicated server has none. With nobody online there is nothing
                 // to tick (a dedicated server's world time stands still with no players). Round MP6 (core): each community with a
                 // player online ticks, inside its own scope, with its own anchor; the world steps run in the first one's pass
@@ -283,7 +288,7 @@ namespace SurvivorCommunity
 #endif
                 ScRunners.Tick(w, player);            // physical supply runs: walk, capture out of range, re-create near the player
                 TrackProspects(w);
-                ScVisit.Tick(w);                      // round FV2: the home visit - escorts, the look around, refusals running out, leavers
+                ScVisit.Tick(w);                      // round FV2: the home visit - leftover escorts, the look around, refusals running out, leavers (the escorts: TickEscorts)
                 ScQuests.SyncCompleted(player);
                 ScQuests.TickMarkers(player);
                 ScScan.RunIfDue(15f);                  // beds / facilities / crops from the loaded chunks, so the HUD morale follows what you build

@@ -70,7 +70,7 @@ namespace SurvivorCommunity
             if (ScCommunity.HiredBy(npc) <= 0
                 && EntityUtilities.GetCurrentOrder(npc.entityId) != EntityUtilities.Orders.Guard && !npc.Buffs.HasBuff("buffOrderGuard")) npc.Buffs.AddBuff("buffOrderGuard");
             ScRegistry.SaveAtomic();
-            if (p.Favour != FavourKind.None) ScLog.Out(p.Name + " asks for a favour: " + Describe(p) + " (round FV2: held for a player with no community yet, tier " + p.Tier + ")");
+            if (p.Favour != FavourKind.None) ScLog.Out(p.Name + " asks for a favor: " + Describe(p) + " (round FV2: held for a player with no community yet, tier " + p.Tier + ")");
             else ScLog.Out(p.Name + " wants to see the home before joining (round FV2: tier " + p.Tier + (p.Desperate ? ", desperate" : "") + ", met at " + p.MetPos + ")");
             return p;
         }

@@ -3499,3 +3499,5 @@ scEscortPartyFull,UI,Tooltip,,,,Your party is full - {0} will wait here.
 scEscortTaken,UI,Tooltip,,,,{0} is already with {1}.
 scSnapBarMorale,UI,Menu,,,,Morale {0}+
 scSnapBarDesperate,UI,Menu,,,,Desperate
+# round FV2 - the review's follow-up (N1): the verdict row grayed outside the land claim ({0} her name) <!-- AWAITING APPROVAL (round FV2) -->
+scVisitAtHome,UI,Tooltip,,,,{0} will tell you what they think at your home.
