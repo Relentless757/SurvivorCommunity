@@ -206,7 +206,8 @@ enclave leader's `scDebtLeader`, `scVisitFavourRaiders` and `scRaidersDone`. Ele
 approved words verbatim (the user approved the words and the recording on 2026-12-12); leveled to -20 dBFS gated (23
 through the limiter, at most 4.53 dB; 1 redone with a per-clip gain fix after the check), 4 stray end blips cut, none
 right after a stop consonant. No code and no setting changed by the clips. `Tools/voice_lines.py check`: dialog 230 of
-230 in every voice (the xn, ack and vc gaps are older and not this round's). **Not deployed.**
+230 in every voice (the xn, ack and vc gaps are older and not this round's). **Deployed to 3.5 on 2026-12-12 at
+17:11** with rounds FV4 and FV5 (bf1d83cd, with the user's go-ahead).
 
 - [ ] **Heard in the talk.** Run rounds FV4's and FV5's steps: her keepsake, debt and raider asks and her answers after
   the hand-over, the settled debt and the dead crew play in her own voice as the caption shows, with no clipped first
@@ -226,7 +227,7 @@ deployed), merged into one build (3e2879a7), with the merge review's fixes: DLL 
 clean builds, the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game
 DLL: 0 unresolved each; the voice check passes; SC's dialogs, quests, items and blocks patches replayed on the vanilla
 3.5 Config after 0-SCore's and 0-XNPCCore's: every patch matches; all thirteen keepsake items resolve, with their
-icons). **Not deployed.** No new Harmony target (316), no new reflection. **Protocol 30** for both rounds: the server
+icons). **Deployed** (end of this paragraph). No new Harmony target (316), no new reflection. **Protocol 30** for both rounds: the server
 and every client need this build (the three new kinds in the talk facts and the mirror, FV4's four ops and FV5's
 `favor.raiders`, the band keys `hold=` and `favor=`). **Save change:** `favour=keepsake|raiders|debt`; FV4's prospect
 keys (`keepsake=`, `keepsakeSpot=`, `keepsakeTaken=1`, `keepsakeBy=`, `debt=`, `debtPaid=1`) and `[world]
@@ -241,7 +242,8 @@ the box in <building> again.`. No approval marker of these rounds is left: the c
 first line (the merge review's N1) was approved on 2026-12-12 too. The seven voiced lines (FV4's
 `scFavourKeepsake`, `scKeepsakeDone`, `scFavourDebt`, `scDebtDone` and the enclave leader's `scDebtLeader`, FV5's
 `scVisitFavourRaiders` and `scRaidersDone`) are recorded in all 16 voices: round vo16, above. Nothing in these rounds
-is tested in game.
+is tested in game. **Deployed to 3.5 on 2026-12-12 at 17:11** with round vo16 (bf1d83cd, the live DLL
+`73a5ffbfbe095b14d674f3549ee1f42a`; the old install backed up).
 
 What changed:
 - **Round FV4:** a survivor may ask you to find a keepsake she left in a building near where you met her (a box of SC's
