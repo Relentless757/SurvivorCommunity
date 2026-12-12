@@ -968,7 +968,6 @@ namespace SurvivorCommunity
         }
 
         /// <summary>The console's prospect list ends with this line: this session's visits.</summary>
-        // AWAITING APPROVAL (round FV2): this console reply's words
         public static string Line()
         {
             return "home visits (round FV2): escorts now " + escorts.Count + ", looking " + lookSince.Count + ", leaving " + leavers.Count

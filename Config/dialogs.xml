@@ -317,7 +317,6 @@
 		       guest     the favor open: "Still here. Still waiting on that favor." with its rows; done: the old join rows.
 		     A client's rows read the talk facts (each op sends them again before its answer: ScActionsVisit), so they settle a
 		     moment after a row is chosen there.
-		     AWAITING APPROVAL (round FV2): the words of every row and line below are Localization.csv's pending rows.
 		     ================================================================================================================ -->
 		<response id="scVisitJoinAsk" text="scJoinPoi" nextstatementid="scVisitAsk">
 			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />

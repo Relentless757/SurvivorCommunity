@@ -148,7 +148,6 @@ player menu's tab bar (Crafting, Character, Map and so on). See section 17.
 
 ### Asking someone to join
 
-<!-- AWAITING APPROVAL (round FV2): from here to the favors' list (the home visit), and "who waits at your home" in it -->
 Talk to a survivor and pick **"I could use someone like you in my community."** Nobody joins a place they haven't seen:
 every survivor first wants to **see your home** (you need one: section 2). A tooltip and the talk card show what they
 will need: morale 50 or more, morale 80 or more (a skilled survivor), or nothing (a desperate one).
@@ -217,7 +216,7 @@ A survivor who is not in your community is **Neutral** toward you, and **Friendl
 While you talk to a survivor, a card on the left of the screen shows who they are: name and role, portrait, health,
 stamina, mood (a face and a word), their traits, the four skills and their specialty as stars. A stranger's profile is
 rolled the first time you talk to them and they bring exactly that profile when they join. Their traits read **????**
-until their favor is done. <!-- AWAITING APPROVAL (round FV2): the next sentence --> Until they have given their verdict,
+until their favor is done. Until they have given their verdict,
 the card also shows the morale they need (**Morale 50+**, **Morale 80+**) or **Desperate**.
 
 If a UI mod lays out the talk window so that the card covers your responses, drag the card by its name bar: it stays
@@ -3209,7 +3208,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MaxMembers` | 12 | Most members the community can hold |
 | `MaxFollowers` | 2 | Most members following you at once |
 | `SharePartyCap` | true | "Come with me." also respects 0-XNPCCore's party cap (8, paid companions included); false: only `MaxFollowers` |
-| `VisitMoraleT1` / `VisitMoraleSkilled` | 50 / 80 | <!-- AWAITING APPROVAL (round FV2): the eight home-visit rows --> The morale an ordinary (tier 1) survivor and a skilled (tier 2 or 3) survivor need to say yes after seeing your home (section 3) |
+| `VisitMoraleT1` / `VisitMoraleSkilled` | 50 / 80 | The morale an ordinary (tier 1) survivor and a skilled (tier 2 or 3) survivor need to say yes after seeing your home (section 3) |
 | `DesperateChance` | 70% / 15% / 10% | The chance a survivor is desperate and says yes at any morale, for tiers 1, 2 and 3 (rolled once, when you first ask; written `1:0.70` and so on, the tiers split by a vertical bar) |
 | `VisitLookSeconds` | 20 | Seconds a survivor spends inside your land claim, with you there, before they have seen your home |
 | `VisitRefusedDays` | 2 | Game days a survivor who said no stays at your home before leaving for good |
@@ -3672,7 +3671,7 @@ when its first community starts. A save from an older SC build stays Shared unle
 In PerPlayer and PerParty you keep your **own relations** until you start or join one: talking, trading, survivors'
 favors (ask a survivor "Is there anything I can do for you?"), enclave requests and standing, and map markers. The
 community window shows its no-community page, and your Influence is held (section 5). All of it carries over when you
-start or join a community. <!-- AWAITING APPROVAL (round FV2): the next sentence --> A survivor whose favor you did then
+start or join a community. A survivor whose favor you did then
 still wants to see your community's home before joining, and always says yes (section 3).
 
 ### In a community

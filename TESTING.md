@@ -209,9 +209,9 @@ the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voi
 310), no new reflection. **Protocol 28**: the server and every client need this build (the talk facts carry the visit,
 four new requests; the follow-up's hired bit rides in the same flags byte). **Save change:** six new prospect keys
 (`stage=` always written); an older SC build cannot read a prospect's visit back. Config: `blocks.xml` (eight settings),
-`dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. Player-facing words are AWAITING APPROVAL
-(the favors study's FV2_WORDING.md; the follow-up adds one tooltip, `scVisitAtHome`). Nothing in this round is tested in
-game.
+`dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. The user approved all of the round's wording
+on 2026-12-11 (the follow-up's tooltip `scVisitAtHome` too); the markers are gone, the words are as approved. Nothing in
+this round is tested in game.
 
 The review's fixes (an Opus review of the first build):
 - **S1:** an escort no longer gets SCore's hunger and thirst, 0-XNPCCore's restock of her bag from your base chests, or

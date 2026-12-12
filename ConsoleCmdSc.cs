@@ -807,8 +807,6 @@ namespace SurvivorCommunity
             }
             foreach (var p in ScRegistry.Prospects.Values)
             {
-                // AWAITING APPROVAL (round FV2): the visit part of this console reply (stage, tier, desperate, held, refused until) and the
-                // home visits line after the list (ScVisit.Line)
                 Output("[SC] prospect " + p.Id + " " + p.Name + " (" + p.Class + ") favor " + p.Favour
                        + (p.Favour == FavourKind.Poi ? " " + p.PoiName + " at " + p.PoiPos : p.Favour == FavourKind.Supplies ? " " + p.ItemCount + " " + p.ItemCategory : "")
                        + (p.Started ? " taken on" : " not taken on") + (p.Done ? " DONE" : "")

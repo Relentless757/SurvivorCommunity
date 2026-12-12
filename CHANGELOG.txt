@@ -1,7 +1,6 @@
 Unreleased
 ==========
 
-<!-- AWAITING APPROVAL (round FV2): the item below -->
 - Recruiting starts with a home visit: every survivor you ask first wants to see your home. "Come with me. I'll show
   you." and they come with you (on foot or in your vehicle, free, toward the party size of 8 and not toward your
   followers); "Wait here. I'll handle it myself." and "Change of plans - come with me." send them to wait and pick them

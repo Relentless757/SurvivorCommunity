@@ -695,7 +695,6 @@
 			     "secure the POI" favour may send you -->
 			<property name="SuppliesFavours" value="food:15|meds:5|ammo:60" />
 			<property name="PoiFavourRange" value="300" />
-			<!-- AWAITING APPROVAL (round FV2): the comments of the eight home-visit keys below -->
 			<!-- THE HOME VISIT (round FV2). Every survivor you ask first wants to see your home: she comes with you (she follows
 			     you like a hired companion, free, and counts toward 0-XNPCCore's party cap, not toward MaxFollowers), looks around
 			     inside your land claim, then judges your community's morale. VisitMoraleT1: a tier 1 survivor joins at this morale
