@@ -738,7 +738,9 @@ activity [<gym|range|latrine> <phase> [id|name]]`
     with <leader> (D m apart[; <reporter>'s report marked it done]) - she joins with +4 Bond (round FV3, D30)`, or
     `<name>'s clear was done (<reporter>) with her D m from <leader> (more than 60 m) - not together (round FV3)`, or
     `<name>'s clear was done (<reporter>) - not with her at her leader's side (her body is not loaded|her leader is not
-    here; round FV3)`. "Actually, I've already cleared that." logs none of these (N1: never together);
+    here; round FV3)`. "Actually, I've already cleared that." logs none of these (N1: never together); a clear taken
+    on while its building already read cleared logs `<name>'s clear was done (<reporter>) - <building> already read
+    clear when her favor was taken on, so it was not done together (the FV3 delta review's NIT3)` instead;
   - the done tell's log: `favour done: <building> is clear - <name> cleared it together with <leader> and will join`
     (the player is told `<building> is clear - <name> will join you now.`), else as before;
   - the join: `<name>'s Bond: cleared <building> together with <leader> before she joined +4: 0 -> +4` (N3: the leader

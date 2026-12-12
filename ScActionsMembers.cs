@@ -323,7 +323,18 @@ namespace SurvivorCommunity
             if (p.Favour == FavourKind.Poi)
             {
                 string why;
-                ScLog.Out(p.PoiName + " for " + p.Name + (ScFavours.PoiReadsCleared(p, out why) ? " already reads clear" : " is not clear yet: " + why));
+                bool clear = ScFavours.PoiReadsCleared(p, out why);
+                ScLog.Out(p.PoiName + " for " + p.Name
+                          + (clear ? " already reads clear" : " is not clear yet: " + why));
+                // the FV3 delta review's NIT3: taken on with her building already clear, its quest completes at
+                // once - never a clear done with her (ScVisit.OnFavorDone), even with her as the sender's paid
+                // companion beside him. Saved: the journal's report of it may come after a save (a client's, a
+                // reconnect)
+                if (p.ClearedBeforeTaken != clear)
+                {
+                    p.ClearedBeforeTaken = clear;
+                    ScRegistry.SaveAtomic();
+                }
             }
             // round FV3 (D29): "Mark it. Come with me." - she comes along (the escort, from the home); the favor stays taken on
             // whatever her answer (refused: the escort's tooltip, as escort.start's)

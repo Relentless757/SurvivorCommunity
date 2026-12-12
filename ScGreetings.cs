@@ -1255,8 +1255,6 @@ namespace SurvivorCommunity
             return sb.ToString();
         }
 
-        // AWAITING APPROVAL (round FV3 options): the console's new words - the pool "guest" below, and HelloStatus'
-        // ", guest/favor/refused N/N/N"
         /// <summary>Round vo11: sc voice hello's pools by name (ForceNow), in its usage's order.</summary>
         public static readonly string[] HelloPools = { "steady", "uneasy", "away", "opener", "stranger", "recruit", "visitor", "band", "guest", "neutral", "friendly", "allied" };
 

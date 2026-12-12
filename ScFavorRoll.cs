@@ -268,6 +268,7 @@ namespace SurvivorCommunity
             p.SkillItems = "";
             p.ClearedTogether = false;
             p.ClearedWith = "";
+            p.ClearedBeforeTaken = false;      // the FV3 delta review's NIT3
             p.FavorRound = 0;
         }
 

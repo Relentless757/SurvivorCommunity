@@ -653,6 +653,13 @@ namespace SurvivorCommunity
         /// clearedWith=.
         /// </summary>
         public string ClearedWith = "";
+        /// <summary>
+        /// The FV3 delta review's NIT3: her building already read cleared when her clear was taken on ("Mark it",
+        /// favour.start on the server) - its quest completes at once, and that is never a clear done with her, even
+        /// with her as your paid companion beside you (ScVisit.OnFavorDone). Set again at each "Mark it". Server
+        /// only. clearedBeforeTaken=1.
+        /// </summary>
+        public bool ClearedBeforeTaken;
     }
 
     /// <summary>Round FV2: a prospect's recruiting stage (Prospect.Stage; ScVisit). The numbers are the talk facts' too.</summary>

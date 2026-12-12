@@ -123,7 +123,8 @@ namespace SurvivorCommunity
         /// Round IN2: by - the player who finished it (every caller knows them: the talker, an op's sender, a journal's owner), who earns
         /// InfluenceFavor (ScInfluenceEarn.FavorDone) - only when it is marked done here, once, past er1's FavourMayCount gate.
         /// The FV3 review's N1: together false - "Actually, I've already cleared that." (no clear was done with her:
-        /// never ClearedTogether, whoever stands by her).
+        /// never ClearedTogether, whoever stands by her). The delta review's NIT3: a clear taken on when its building
+        /// already read cleared (Prospect.ClearedBeforeTaken) counts as together false too (ScVisit.OnFavorDone).
         /// </summary>
         internal static void MarkDone(EntityAlive npc, Prospect p, EntityPlayer by, bool together = true)
         {

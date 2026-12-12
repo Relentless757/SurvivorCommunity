@@ -1556,15 +1556,15 @@ Other voice subcommands:
   line), the pacing ignored; a recording is still needed ("VoiceBarkDebug" shows a silent one).
 - "sc voice hello" [READ]: the greetings and talk openers by mood: the switches ("GreetMoodLines" and its settings),
   your homecoming window (open with the seconds left, or closed), how many lines each pool has (a member's at Steady and
-  Uneasy, at home and away, the strangers', prospects', visitors', a trusted band's, <!-- AWAITING APPROVAL (round FV3
-  options): the next words --> a guest's (any guest / her favor open / refused) and each enclave standing's), each
-  member's greeting band with her mood and community morale, and this machine's talk openers this session (member,
-  stranger, prospect, visitor, quiet re-talks, the stock line kept by chance, no recording).
+  Uneasy, at home and away, the strangers', prospects', visitors', a trusted band's, a guest's (any guest / her favor
+  open / refused) and each enclave standing's), each member's greeting band with her mood and community morale, and this
+  machine's talk openers this session (member, stranger, prospect, visitor, quiet re-talks, the stock line kept by
+  chance, no recording).
 - "sc voice hello <steady|uneasy|away|opener|stranger|recruit|visitor|band|guest|neutral|friendly|allied> [id|name]":
   that survivor (or the nearest with a voice within 20 m) says a line of that pool to you now, whoever they are to you
-  and whatever the pacing ("uneasy" rolls its subdued half; "away" and "opener" use her own greeting band; <!-- AWAITING
-  APPROVAL (round FV3 options): the guest pool's words --> "guest" a guest's lines for where she stands now: her favor
-  still open, refused, or any guest); a recording is still needed ("VoiceBarkDebug" shows a silent one).
+  and whatever the pacing ("uneasy" rolls its subdued half; "away" and "opener" use her own greeting band; "guest" a
+  guest's lines for where she stands now: her favor still open, refused, or any guest); a recording is still needed
+  ("VoiceBarkDebug" shows a silent one).
 - "sc voice hello back [on|off]": your homecoming window opens now ("on", the default: the "you came back" lines may
   play for "ScGreetBackSeconds") or closes ("off"). Host only.
 - "sc voice opener [id|name]" [READ]: what that survivor's (or the nearest one's) next talk with you would open with: a

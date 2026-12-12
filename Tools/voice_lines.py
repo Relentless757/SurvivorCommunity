@@ -914,7 +914,6 @@ HELLO = [
     ("greet.recruit.7", "scGreetRecruit_7Said", "talk", "I remember you. What's the word?"),
     ("greet.recruit.8", "scGreetRecruit_8Said", "greet,talk,band", "Nice to see a face I recognize."),
     # round FV3 (option H3): a guest waiting at your home
-    # AWAITING APPROVAL (round FV3 options): the words of these five
     ("greet.recruit.9", "scGreetRecruit_9Said", "greet,guest", "Nice place you've got. I hope it stays that way."),
     ("greet.recruit.10", "scGreetRecruit_10Said", "greet,guest,favor", "Don't mind me. I'll stay out of the way until we're settled."),
     ("greet.recruit.11", "scGreetRecruit_11Said", "greet,guest,favor", "I haven't forgotten what I asked of you. I'll be right here when it's done."),

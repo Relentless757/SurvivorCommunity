@@ -564,17 +564,29 @@ namespace SurvivorCommunity
         /// The FV3 review's N2: whoever's report marked it done (a shared favor: another player of the community may
         /// report the clear first), it is her leader's own distance that counts, and the leader it is credited to
         /// (Prospect.ClearedWith, N3: the Bond history names him).
+        /// The delta review's NIT3: never when her building already read cleared as her favor was taken on
+        /// (Prospect.ClearedBeforeTaken, set by favour.start).
         /// </summary>
         internal static void OnFavorDone(Prospect p, EntityAlive npc, EntityPlayer by)
         {
             if (p == null || p.ClearedTogether || p.Favour != FavourKind.Poi || !ScFavorRoll.IsNew(p)) return;
+            string reporter = by != null ? by.PlayerDisplayName : "a report";
+            // the FV3 delta review's NIT3: the building already read cleared when the favor was taken on ("Mark
+            // it." on a building cleared before) - its quest completed at once, no clear was done with her (as
+            // N1's "Actually, I've already cleared that."), whoever leads or hired her
+            if (p.ClearedBeforeTaken)
+            {
+                ScLog.Out(p.Name + "'s clear was done (" + reporter + ") - " + p.PoiName
+                          + " already read clear when her favor was taken on, so it was not done together"
+                          + " (the FV3 delta review's NIT3)");
+                return;
+            }
             Escort e;
             bool session = escorts.TryGetValue(p.Id, out e) && ReferenceEquals(e.Record, p);
             int leader = session ? e.LeaderId : EscortLeader(npc);
             if (leader <= 0) leader = ScCommunity.HiredBy(npc);         // her paid companion's contract (D9): she came along all the same
             if (leader <= 0) return;
             EntityPlayer lead = by != null && by.entityId == leader ? by : ScPlayers.ByEntity(leader);
-            string reporter = by != null ? by.PlayerDisplayName : "a report";
             if (lead == null || lead.IsDead() || npc == null || npc.IsDead())
             {
                 ScLog.Out(p.Name + "'s clear was done (" + reporter + ") - not with her at her leader's side (" + (npc == null || npc.IsDead() ? "her body is not loaded" : "her leader is not here") + "; round FV3)");

@@ -10325,7 +10325,9 @@ block: `FavorRound`, `PoiTier`, `SkillItems`, read only from version 5), `favour
 written only when set) and `favour=skill`; an older build reads a skill ask as no favor. The second pass (the FV3
 review's S1, N1-N9 and the user's options H1-H7, 2026-12-11) keeps protocol 29: its one wire change, the facts'
 `ClearedTogether`, is bit 7 of the visit block's flags byte (still version 5), and a client's copy carries it as
-`clearedTogether=1` already.
+`clearedTogether=1` already. The third pass (the delta review of 65f58852: SF2, NIT3, NIT4; the words approved and the
+Guide page, 2026-12-11) keeps protocol 29 too and changes nothing on the wire; its one save change is a sixth prospect
+key, `clearedBeforeTaken=1` (NIT3, below; written only when set, an older build ignores it).
 
 New files: `ScFavorRoll.cs` (the roll, the building pick, the skill ask's items, `sc favor`), `ScConfigFavor.cs` (five
 keys: `FavorKindWeights`, `FavorPoiTiers`, `PoiFavorMaxRange`, `EscortBondBonus`, the `SkillFavors` class). Changed:
@@ -10388,6 +10390,13 @@ lines, H3), `ScBarks.cs` (the tags' doc) and `Tools/voice_lines.py` / `ScVoiceLi
   already cleared that." (`favour.poicleared`) calls `MarkDone(..., together: false)`: no clear was done with her.
   Influence and Leadership are unchanged (MarkDone's). **N4:** `Admit` of a body that is still an escort
   (`IsEscortBody`, no Voice Control contract) logs the escort ending, not "your hired companion".
+  **NIT3 (the delta review):** "Mark it." on a building that already reads cleared (`scStartPoiCleared`, then "I'm on
+  it." instead of "Actually, I've already cleared that.") starts a quest vanilla completes the next frame, and
+  `SyncCompleted` / `FavoursDone` call `MarkDone` with together true; with her as the player's paid companion beside
+  him, `HiredBy` made her leader and it counted as together with no clear done with her. Now `favour.start` (the
+  server's half of `ScStartPoiQuest`) sets `Prospect.ClearedBeforeTaken` to `PoiReadsCleared` at every "Mark it" of a
+  clear (saved, as a client's journal report of the completion can come after a save or a reconnect; cleared by a new
+  roll, `ScFavorRoll.Wipe`), and `OnFavorDone` returns on it with a log line: the same answer as N1's.
 - **Done together, the words (H1, H7):** the root row `scPoiDoneTogether` ("We did it. Come join my community.") needs
   `ScClearedTogether` (the prospect's flag: the server's registry, a client's `View` - the copy's `clearedTogether=1` or
   the facts' bit); `scPoiDone` now needs `ScClearedTogether not`. Its answer `scEscortTogether` is a voiced statement
@@ -10450,7 +10459,17 @@ lines, H3), `ScBarks.cs` (the tags' doc) and `Tools/voice_lines.py` / `ScVoiceLi
   `scEscortTogether`, the 13 `scVisitFavourSkill<Specialty>`, `greet.recruit.9`-`13`, and `scVisitFavourPoi`,
   `scMp7PoiSt` again); the enclave recruit row (`scEncRecruitPoi`) needs a favor and Allied standing, so
   `scFavourPoi_text` (the old "Maybe..." clear ask) is only reached by Legacy prospects; vanilla counts any killer's
-  sleeper deaths toward the clear (hers included), but sleeper volumes still need a player to wake them.
+  sleeper deaths toward the clear (hers included), but sleeper volumes still need a player to wake them. Left as they
+  are from the delta review of 65f58852: **NIT5**, the skill hand-over does not check an item's durability (`Is` tests
+  the exact item, no mod, no cosmetic: a worn-out tool counts as the item); **NIT6**, a race after a refused join: the
+  hand-over (`favour.given`, which re-checks the home and the roster) and the join (`member.join`) are two requests, so
+  a join that fills the roster between them refuses hers after the goods left - the favor stays done, she stays a
+  guest, and "You've got what you needed. Come join my community." joins her once there is room.
+- **The words (third pass).** Every passage of the round is approved (2026-12-11), no approval marker is left. The
+  Guide's "Recruiting survivors" page (`scGuide_recruit_body`) tells the visit, the verdict and the three favors; its
+  quoted rows are the talk's own texts, but "Here are the supplies you asked for." and "Here's the gear you asked for."
+  stop before the rows' "Come join my community." (as the old page did). The README and CHANGELOG sentence on the
+  skill hand-over's order was corrected to `TakeOrder`'s (NIT4).
 
 ## How it hangs together (for modders)
 

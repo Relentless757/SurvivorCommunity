@@ -201,17 +201,19 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Round FV3 (2026-12-11): the favors after the yes - the tiered clear she comes along for, supplies, skill asks
 
 Built on branch `fv3`, on e03d9fc7 (rounds FV1, W1, FV2 and vo14, deployed), with the second pass (the FV3 review's
-fixes S1 and N1-N9, and the user's options H1-H7 of 2026-12-11): DLL `a18f0eabb43a1a186e3b8719b29d672a` (two clean
-builds, the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0
-unresolved each; the voice check passes). **NOT deployed.** No new Harmony target (the start-up log still says 310), no
-new reflection. **Protocol 29**: the server and every client need this build (the talk facts carry the favor's rules,
-its building's tier and a skill ask's items, and since the second pass the "cleared together" bit; `favour.start` has an
-escort argument; `favour.items` / `favour.given` carry a skill ask). **Save change:** five new prospect keys
-(`favorRound=`, `poiTier=`, `skill=`, `clearedTogether=1`, `clearedWith=`) and `favour=skill`; an older SC build reads
-a skill ask as no favor. Config: `blocks.xml` (five settings), `dialogs.xml`, `Localization.csv` - deploy the Config
-folder with the DLL. The first pass's words were approved on 2026-12-11; the second pass's new words await approval
-(`AWAITING APPROVAL (round FV3 options)`: the 13 specialty lines, the five guest lines, `scMp7Poi_text`, the re-roll
-tell, the docs' new sentences). 24 survivor lines are not recorded yet (shown as captions, silent):
+fixes S1 and N1-N9, and the user's options H1-H7 of 2026-12-11) and the third pass (the delta review's SF2, NIT3 and
+NIT4, the approved words and the Guide page, 2026-12-11): DLL `51fa3271fb618c17cc19fe3df34bd312` (two clean builds,
+the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0
+unresolved each; the voice check passes). **NOT deployed.** No new Harmony target (the start-up log still says 310),
+no new reflection. **Protocol 29**: the server and every client need this build (the talk facts carry the favor's
+rules, its building's tier and a skill ask's items, and since the second pass the "cleared together" bit;
+`favour.start` has an escort argument; `favour.items` / `favour.given` carry a skill ask; the third pass changes
+nothing on the wire). **Save change:** six new prospect keys (`favorRound=`, `poiTier=`, `skill=`,
+`clearedTogether=1`, `clearedWith=`, and since the third pass `clearedBeforeTaken=1`) and `favour=skill`; an older SC
+build reads a skill ask as no favor. Config: `blocks.xml` (five settings), `dialogs.xml`, `Localization.csv` - deploy
+the Config folder with the DLL. All of this round's words are approved (2026-12-11: the first pass's, then the second
+pass's and the Guide page, "New text and guide page approved."); the third pass corrects one approved docs sentence to
+what the code does (NIT4, below). 24 survivor lines are not recorded yet (shown as captions, silent):
 `scVisitFavourSkill`, `scEscortGo`, `scEscortAlone`, `scEscortTogether`, the 13 `scVisitFavourSkill<Specialty>`,
 `greet.recruit.9`-`13`, and `scVisitFavourPoi` and `scMp7PoiSt` (reworded: their old clips are removed). Nothing in
 this round is tested in game.
@@ -242,9 +244,10 @@ What changed (the favors design study, sections 2.7, 3 A-C and 5; decisions D25-
   (N9): an FV2 favor nobody has heard yet (she has looked, or said no) is rolled again by FV3's rules when a talk opens.
 
 The second pass (2026-12-11):
-- **S1, the skill hand-over** takes plain items only (no mods, no cosmetics), from the bag first, then the toolbelt,
-  the held item last, the lowest quality first; it plans the whole take before anything leaves (all or nothing) and
-  records exactly what left, so a refusal gives back exactly that.
+- **S1, the skill hand-over** takes plain items only (no mods, no cosmetics), the lowest quality first; of equal
+  quality, the bag before the toolbelt; the held item only when nothing else will do (the third pass's NIT4 wording);
+  it plans the whole take before anything leaves (all or nothing) and records exactly what left, so a refusal gives
+  back exactly that.
 - **N1** "Actually, I've already cleared that." never counts as cleared together. **N2** "together" is her leader's own
   distance, whoever's journal reported the clear. **N3** the Bond history names the player she cleared it with. **N4**
   joining while she is still an escort logs the escort ending, not a hire. **N5** a guest's clear rolled again at a
@@ -257,6 +260,17 @@ The second pass (2026-12-11):
   player of her community with a guest's line. **H4** her clear's ask offers to come along. **H5** the D38 ask (a player
   with no community) reworded without that offer. **H6** a skill ask's quest is "Gear for <name>". **H7** the done tell
   after a clear done together: "<building> is clear - <name> will join you now."
+
+The third pass (2026-12-11, the delta review of 65f58852):
+- **The words approved:** no approval marker is left. **The Guide page** (the community window's Guide,
+  "Recruiting survivors", `scGuide_recruit_body`) now tells the visit, the verdict and the three favors.
+- **NIT3** a clear taken on ("Mark it") while its building already reads cleared is never cleared together, even with
+  her as your paid companion beside you: its quest completes at once, and no clear was done with her (as N1). The
+  favor remembers it (`clearedBeforeTaken=1`, saved) until it is done or rolled again.
+- **NIT4** README and CHANGELOG now give the skill hand-over's order as the code has it (the S1 line above). **SF2**
+  the N5 and N6 steps below say what a guest sees (her talk has no "Go on.": that row is the verdict's).
+- Known and left as they are (DEVELOPER.md): NIT5 (an item's durability is not checked), NIT6 (a race after a refused
+  join).
 
 **Setup for the tests below** (FV2's setup also applies): `sc spawn T1` / `T2` / `T3`, the visit ("Come with me. I'll
 show you.", 20 s inside the claim), `sc morale 85` for a yes. **`sc favor`** lists every prospect's favor, this
@@ -339,6 +353,19 @@ Single player:
       log has **no** `cleared <building> together` line and no `clear was done` line, `sc members` has no `cleared
       together`, the join row is "That place is clear now..." and `sc bond <name>` after the join has no `cleared ...
       together` line.
+- [ ] **NIT3, taken on when already cleared, with her beside you:** the same setup as N1 (a guest with a clear not taken
+      on, hired as your paid companion; clear her building with her beside you, without the quest), then talk to her
+      there: "I could use someone like you in my community." -> "Still here. Still waiting on that favor." -> "Mark it.
+      I'll handle it myself." -> "I'm on it." (**not** "Actually, I've already cleared that."). The log: `<building>
+      for <name> already reads clear`, then within a few seconds `<name>'s clear was done (<you>) - <building> already
+      read clear when her favor was taken on, so it was not done together (the FV3 delta review's NIT3)` and `favour
+      done: <building> is clear - return to <name> and they will join`; **no** `cleared <building> together` line. The
+      tooltip is `<building> is clear - go back to <name> and they will join your community.` (not "will join you
+      now"); `sc members` has no `cleared together`; the root row is "That place is clear now. Come join my community."
+      (not "We did it."), with no "You didn't leave me behind..."; `sc bond <name>` after the join has no `cleared ...
+      together` line. Saved: quit to the menu before the join: her record in `survivor_communities.txt` has
+      `clearedBeforeTaken=1`; load: the join row is still "That place is clear now...". A normal clear (the building
+      not clear when you pick "Mark it. Come with me.", cleared with her) still gives the Bond (the steps above).
 - [ ] **S1, plain items only, bag first:** in `blocks.xml` set `SkillFavors`' `Construction` row to
       `meleeToolRepairT1ClawHammer:1,resourceNail:40` and restart; a T2 who has looked, `sc favor <id> roll skill as
       Construction` (both items). Put 40 nails and a plain claw hammer in your bag, and a claw hammer with a mod fitted
@@ -386,12 +413,17 @@ Single player:
       walk to her building, place a land claim inside it and `sc outpost add`; go home and talk to her: the tooltip
       `<name> can't send you to <building> anymore - they have another favor in mind.` and the log `... rolled again at
       a talk's open (her building is an outpost's, an enclave's or by a home now, was: Favor: secure <building>
-      (tier N).): tier T - ...`; "Go on."
-      shows the new favor. `sc outpost remove <id>` afterward.
+      (tier N).): tier T - ...`. A guest's talk has no "Go on." (that row is the verdict's): her root row "I could use
+      someone like you in my community." shows the new favor's tooltip (`Favor: secure <another building> (tier N).`,
+      `Favor: bring ...`), and "Still here. Still waiting on that favor." offers the new favor's rows (both "Mark it"
+      rows for a clear, "Sure, I'll see what I can find." for supplies or a skill ask). `sc outpost remove <id>`
+      afterward.
 - [ ] **N6, no favor at all:** quit to the menu; in the save folder's `survivor_communities.txt`, change a guest's
       `favour=poi` (or `supplies`, `skill`) to `favour=none` and save the file; load, talk to her: the log `<name>'s
       favor rolled again at a talk's open (no favor at all - an older build dropped it (the FV3 review's N6)): tier T -
-      ...` and "Go on." offers the new favor. (A Seen or Refused survivor edited the same way: the same line.)
+      ...`; her root row "I could use someone like you in my community." shows the new favor's tooltip, and "Still
+      here. Still waiting on that favor." offers its rows (no "Go on.": a guest is past her verdict). (A Seen or Refused
+      survivor edited the same way: the same line.)
 - [ ] **An FV2 guest's older favor:** load a save from FV2 with a guest whose favor was rolled then (`sc members`: no
       `(FV3 rules)`): her favor is unchanged (her building near where she was met, or her supplies); one "Mark it" row,
       now reading "Mark it. I'll handle it myself.", which ends the talk as before; no "Come with me.", no escort, no
@@ -413,6 +445,13 @@ Single player:
       prospect greetings as before, never these. `sc voice hello guest` near her says one now; `sc voice hello` shows
       `guest/favor/refused 2/4/3`. With `VoiceBarkDebug` false and none of them recorded: the prospect greetings as
       before.
+- [ ] **The Guide page:** the community window's Guide, "Recruiting survivors": the first paragraph (where you meet
+      survivors) as before; then "To recruit someone, talk to them and pick "I could use someone like you in my
+      community." First they want to see your home: ..." (the visit, the verdict: morale 50 or more, a skilled one 80 or
+      more, 2 days after a no); "After a yes they ask one favor:" with three bullets with the orange dash (Secure a
+      building, Bring supplies (ordinary survivors), Bring gear (skilled survivors)); "Once the favor is done ... A
+      community holds up to 12 members by default."; then the talk card and "Be careful: ..." paragraphs as before. The
+      line breaks fall between the paragraphs and the bullets, and no `\n` or `""` shows as text.
 
 Listen host and a client (the same community):
 - [ ] **Client, the rows:** the client does the visit and the yes for a T1 (`sc favor <id> roll clear` on the host
@@ -430,9 +469,17 @@ Listen host and a client (the same community):
       it done]) - she joins with +4 Bond`. The **host** then talks to her: "We did it. Come join my community." -> she
       joins; `sc bond <name>` shows `cleared <building> together with <client> before she joined +4` (the client's
       name, not the host's).
-- [ ] **Client, a specialty line and the guest lines:** the client talks to a T2 with a skill ask of her own specialty:
-      the same specialty line as on the host (H2). With `VoiceBarkDebug` true on the host, a guest at home greets the
-      client with a guest line (H3) as she does the host.
+- [ ] **Client, NIT3:** the single player NIT3 step with the client as her hirer: the client clears her building with
+      her beside him, without the quest, then talks to her there: "Mark it. I'll handle it myself." -> "I'm on it.".
+      Once the client's journal reports the clear, the host's log has `<name>'s clear was done (<client>) - <building>
+      already read clear when her favor was taken on, so it was not done together (the FV3 delta review's NIT3)` and
+      `favour done: <building> is clear - <client> returns to <name> and they will join (their journal's report)`; the
+      client sees `... go back to <name> ...` and the root row "That place is clear now. Come join my community."; no
+      Bond line after the join.
+- [ ] **Client, a specialty line and the guest lines:** the client does the yes for a T2 with a skill ask of her own
+      specialty (`sc favor <id> roll skill` on the host before the yes): "Go on." shows the same specialty line as on
+      the host (H2); once she is a guest, a talk shows "Still here. Still waiting on that favor." instead. With
+      `VoiceBarkDebug` true on the host, a guest at home greets the client with a guest line (H3) as she does the host.
 - [ ] **Client, S1:** the client carries a plain item of the ask in the bag and the same item with a mod fitted on the
       belt: the plain one leaves the client's bag (the client's own log with `Verbose`: `skill favor: took ...`), the
       modded one stays, and the host's log says `received the gear she asked for`. Rejoin the client: its inventory is

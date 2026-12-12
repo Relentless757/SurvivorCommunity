@@ -175,7 +175,6 @@ whose favor you had already taken on before this update keep the old way: no vis
 In multiplayer, a survivor whose favor you did before you had a community (section 21) still comes to see your home
 first, and always says yes.
 
-<!-- AWAITING APPROVAL (round FV3 options): the new sentences from here to "Once the favor is done" -->
 The favor is rolled when they have seen your home, and depends on who they are: an ordinary survivor (tier 1) asks you
 to secure a building or bring supplies, a skilled one (tier 2 or 3) to secure a building or bring the gear they need.
 
@@ -202,8 +201,8 @@ to secure a building or bring supplies, a skilled one (tier 2 or 3) to secure a 
   them, and each specialty asks for it in its own words. **"Sure, I'll see what I can find."** puts the quest in your
   journal; **"Here's the gear you asked for. Come join my community."** shows when you carry all of it. A specialty
   with no list asks for supplies instead.
-  - The gear is taken from your backpack first, then your toolbelt, and the item in your hand only when nothing else
-    will do. Only plain items count: no mods and no cosmetics. Of two of the same item, the lower quality goes.
+  - The gear is taken the lowest quality first; of equal quality, the backpack before the toolbelt; the item in your
+    hand only when nothing else will do. Only plain items count: no mods and no cosmetics.
 
 While they wait at your home, guests now and then say something to you (or another player of your community) as you
 pass by.

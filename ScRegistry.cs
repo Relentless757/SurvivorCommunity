@@ -2193,6 +2193,7 @@ namespace SurvivorCommunity
                 case "skill": p.SkillItems = val ?? ""; break;
                 case "clearedtogether": p.ClearedTogether = val == "1"; break;
                 case "clearedwith": p.ClearedWith = val ?? ""; break;          // the FV3 review's N3
+                case "clearedbeforetaken": p.ClearedBeforeTaken = val == "1"; break;      // the FV3 delta review's NIT3
             }
         }
 
@@ -3023,6 +3024,7 @@ namespace SurvivorCommunity
             if (p.Favour == FavourKind.Skill && !string.IsNullOrEmpty(p.SkillItems)) sb.AppendLine("skill=" + Clean(p.SkillItems));
             if (p.ClearedTogether) sb.AppendLine("clearedTogether=1");
             if (p.ClearedTogether && !string.IsNullOrEmpty(p.ClearedWith)) sb.AppendLine("clearedWith=" + Clean(p.ClearedWith));   // the FV3 review's N3
+            if (p.ClearedBeforeTaken) sb.AppendLine("clearedBeforeTaken=1");      // the FV3 delta review's NIT3
         }
 
         /// <summary>World shutdown: save, then latch and forget so the next world starts clean.</summary>

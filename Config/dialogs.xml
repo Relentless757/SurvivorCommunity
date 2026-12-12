@@ -703,7 +703,7 @@
 		                 what I can find." (the supplies' quest) or the hand-over at once ("Here's the gear you asked for. Come
 		                 join my community.").
 		       supplies  (T1) the rows above.
-		     The words of these rows and lines: approved 2026-12-11 (round FV3); the options' new ones are marked where they are.
+		     The words of these rows and lines: approved 2026-12-11 (round FV3, and its options the same day).
 		     ================================================================================================================ -->
 		<response id="scFavorPoiCome" text="scStartPoiEscort" nextstatementid="scEscortGo">
 			<requirement type="ScFavorRules, SurvivorCommunity" requirementtype="Hide" value="new" />
@@ -764,8 +764,7 @@
 		</response>
 
 		<!-- the skill ask (D32); the items are the tooltip's ("Go on.") and the quest's. The generic line (a survivor with no
-		     specialty, a specialty with no line of its own); round FV3 (option H2): one line per specialty after it.
-		     AWAITING APPROVAL (round FV3 options): the words of the thirteen specialty lines (Localization.csv) -->
+		     specialty, a specialty with no line of its own); round FV3 (option H2): one line per specialty after it. -->
 		<statement id="scVisitFavourSkill" text="scFavourSkill_text">
 			<response_entry id="scGiveSkillNow" />
 			<response_entry id="scAcceptSupplies" />
