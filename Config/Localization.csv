@@ -2790,7 +2790,7 @@ scUiNcRequests,UI,Menu,,,,Requests
 scUiNcReqNone,UI,Menu,,,,No request from an enclave.
 scUiNcFavNote,UI,Menu,,,,A survivor whose favor is done joins once you have a home: ask them again then.
 scMp7Ask,Dialog,Response,,,,Is there anything I can do for you?
-# round FV3 (option H5) - the row below changed (was: There is, actually. A place near here is crawling with them - clear it out and I'll owe you one. Say the word and I'll mark it on your map.): the clear's ask in the same words as scVisitFavourPoi_text, without its coming along (no escort on this path); its recordings go until it is recorded again
+# round FV3 (option H5) - the row below changed (was: There is, actually. A place near here is crawling with them - clear it out and I'll owe you one. Say the word and I'll mark it on your map.): the clear's ask in the same words as scVisitFavourPoi_text, without its coming along (no escort on this path); recorded again in all 16 voices in round vo15
 scMp7Poi_text,Dialog,Statement,,,,"There is, actually. There's a place near here crawling with them. Clear it out and I'll owe you one. Say the word and I'll mark it on your map."
 scMp7Supplies_text,Dialog,Statement,,,,I could use some supplies. Bring me what I need and I won't forget it.
 scMp7Give,Dialog,Response,,,,Here are the supplies you asked for.
@@ -3479,7 +3479,7 @@ scGuestWaiting_text,Dialog,Statement,,,,Still here. Still waiting on that favor.
 scEscortFull_text,Dialog,Statement,,,,Looks like you've got plenty of people with you already. I'll wait here.
 scEscortWait_text,Dialog,Statement,,,,All right. I'll wait right here. Don't make me come looking for you.
 scEscortAgain_text,Dialog,Statement,,,,About time. Let's go.
-# round FV3 (option H4, approved 2026-12-11) - the row below changed (was: There's a place near here crawling with them - clear it out and I'll know you can keep people safe. Say the word and I'll mark it on your map.): she may come along; its recordings go until it is recorded again
+# round FV3 (option H4, approved 2026-12-11) - the row below changed (was: There's a place near here crawling with them - clear it out and I'll know you can keep people safe. Say the word and I'll mark it on your map.): she may come along; recorded again in all 16 voices in round vo15
 scVisitFavourPoi_text,Dialog,Statement,,,,There's a place out there crawling with them. Clear it out and I'll know you can keep people safe - I'll come along if you want the help. Say the word and I'll mark it on your map.
 scVisitFavourSupplies_text,Dialog,Statement,,,,I want to know there's enough to go around. Bring me some supplies first and I'm in.
 # round FV2 - the home visit: the player's rows
@@ -3505,7 +3505,7 @@ scSnapBarMorale,UI,Menu,,,,Morale {0}+
 scSnapBarDesperate,UI,Menu,,,,Desperate
 # round FV2 - the review's follow-up (N1): the verdict row grayed outside the land claim ({0} her name)
 scVisitAtHome,UI,Tooltip,,,,{0} will tell you what they think at your home.
-# round FV3 - the favors after the yes: her lines (not recorded yet: the captions meanwhile)
+# round FV3 - the favors after the yes: her lines (voiced in all 16 voices since round vo15)
 scFavourSkill_text,Dialog,Statement,,,,"I'm good at what I do, but I can't do it with my bare hands. Find me the right gear and you'll see what I'm worth."
 scEscortGo_text,Dialog,Statement,,,,Good. Lead the way - I'll watch your back.
 scEscortAlone_text,Dialog,Statement,,,,Suit yourself. I'll be right here when you're done.
@@ -3517,12 +3517,12 @@ scFavorPoiTierText,UI,Tooltip,,,,"Favor: secure {0} (tier {1})."
 scFavorSkillText,UI,Tooltip,,,,"Favor: bring {0}."
 scFavorSkillItem,UI,Tooltip,,,,{0}x {1}
 scEscortFavorGone,UI,Tooltip,,,,{0} stopped coming with you - their favor is no longer in your journal.
-# round FV3 (options H1, H6, H7, approved 2026-12-11) - a clear done together: the player's row and her answer (not recorded yet: the caption meanwhile), its done tell ({0} the building, {1} her name); a skill ask's quest title ({0} her name)
+# round FV3 (options H1, H6, H7, approved 2026-12-11) - a clear done together: the player's row and her answer (voiced in all 16 voices since round vo15), its done tell ({0} the building, {1} her name); a skill ask's quest title ({0} her name)
 scPoiDoneTogether,Dialog,Response,,,,We did it. Come join my community.
 scEscortTogether_text,Dialog,Statement,,,,You didn't leave me behind in there. That's all I needed to see.
 scFavorPoiDoneTogether,UI,Tooltip,,,,{0} is clear - {1} will join you now.
 scQuestSkillNameFmt,UI,Quest,,,,Gear for {0}
-# round FV3 (option H2) - the skill ask's line by her specialty (not recorded yet: the captions meanwhile; scFavourSkill_text stays for a survivor with no specialty or no line of her own)
+# round FV3 (option H2) - the skill ask's line by her specialty (voiced in all 16 voices since round vo15; scFavourSkill_text stays for a survivor with no specialty or no line of her own)
 scFavourSkillMedicine_text,Dialog,Statement,,,,I'm a medic with nothing to treat anyone with. Get me what's on my list and I'll keep your people alive.
 scFavourSkillCooking_text,Dialog,Statement,,,,Give me a real kitchen and nobody here goes to bed hungry again. I just need a few things first.
 scFavourSkillMechanics_text,Dialog,Statement,,,,"Get me the parts and I'll keep your wheels turning. Without them, all I've got is know-how."
@@ -3536,7 +3536,7 @@ scFavourSkillRecon_text,Dialog,Statement,,,,I can spot trouble long before it fi
 scFavourSkillFitness_text,Dialog,Statement,,,,"I can get your people in fighting shape, but I can't run on empty. Bring me what I need."
 scFavourSkillFirearmsInstructor_text,Dialog,Statement,,,,"I can teach anyone here to shoot straight, but I need something to teach with. Get me what's on my list."
 scFavourSkillEntertainment_text,Dialog,Statement,,,,People out here need something to smile about. Bring me a few things and I'll give them a night to remember.
-# round FV3 (option H3) - a guest's lines at your home, said as greetings (not recorded yet: the captions with VoiceBarkDebug; 10 and 11 while her favor is open, 12 a refused guest)
+# round FV3 (option H3) - a guest's lines at your home, said as greetings (voiced in all 16 voices since round vo15; 10 and 11 while her favor is open, 12 a refused guest)
 scGreetRecruit_9Said,UI,Tooltip,,,,Nice place you've got. I hope it stays that way.
 scGreetRecruit_10Said,UI,Tooltip,,,,Don't mind me. I'll stay out of the way until we're settled.
 scGreetRecruit_11Said,UI,Tooltip,,,,I haven't forgotten what I asked of you. I'll be right here when it's done.

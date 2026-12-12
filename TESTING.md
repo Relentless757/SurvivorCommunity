@@ -198,6 +198,28 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round vo15 (2026-12-11): the favors' lines are voiced
+
+Round FV3's 24 survivor lines now have voice clips in each of the 16 voices (384 new clips with their `.txt` sidecars
+under `Resources/Voices/<voice>/`): the two reworded clear asks (`scVisitFavourPoi`, `scMp7PoiSt`, whose old recordings
+round FV3 removed), `scEscortGo`, `scEscortAlone`, `scEscortTogether`, the generic skill ask `scVisitFavourSkill` and
+its 13 specialty lines (`scVisitFavourSkillMedicine` ... `scVisitFavourSkillEntertainment`), and the guest greetings
+`greet.recruit.9` to `greet.recruit.13`. ElevenLabs eleven_v4, one take each, the approved words verbatim (the user
+approved recording and the download on 2026-12-11); leveled to -20 dBFS gated (92 through the limiter, at most 4.24 dB;
+6 redone with a per-clip ceiling or gain fix after the check), 17 stray end blips cut; the two cuts that fell right
+after a stop consonant were left uncut. No code and no setting changed by the clips. `Tools/voice_lines.py check`:
+dialog 223 of 223 and hello 51 of 51 in every voice (the xn, ack and vc gaps are older and not this round's).
+
+- [ ] **Heard in the talk.** Run round FV3's steps with survivors of a few specialties: each favor line plays in their
+  own voice as its caption shows (`sc voice play scVisitFavourSkillCooking <name>` plays one on demand), with no
+  clipped first or last word. The clear's ask (`scVisitFavourPoi`) says the new words, not the old recording.
+- [ ] **Guest greetings.** A guest at your home greets you with `greet.recruit.9` to `13` in their own voice
+  (`sc voice hello guest <name>` forces one).
+- [ ] **Ear check across voices.** `sc voice play <line> <name>` for a few lines with a man and a woman of each of the
+  four voice groups: the levels match the older lines, and no line ends in a stray sound. Listen to Beth's
+  `scVisitFavourSkillCooking` and Nate's `scMp7PoiSt` endings (left uncut on purpose) and Rene's `scVisitFavourPoi`
+  (a late sound after its end).
+
 ## Round FV3 (2026-12-11): the favors after the yes - the tiered clear she comes along for, supplies, skill asks
 
 Built on branch `fv3`, on e03d9fc7 (rounds FV1, W1, FV2 and vo14, deployed), with the second pass (the FV3 review's

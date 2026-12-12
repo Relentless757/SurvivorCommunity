@@ -10461,10 +10461,11 @@ lines, H3), `ScBarks.cs` (the tags' doc) and `Tools/voice_lines.py` / `ScVoiceLi
   `scFavourPoi_text` (the old "Maybe..." clear ask) is only reached by Legacy prospects; vanilla counts any killer's
   sleeper deaths toward the clear (hers included), but sleeper volumes still need a player to wake them. Left as they
   are from the delta review of 65f58852: **NIT5**, the skill hand-over does not check an item's durability (`Is` tests
-  the exact item, no mod, no cosmetic: a worn-out tool counts as the item); **NIT6**, a race after a refused join: the
-  hand-over (`favour.given`, which re-checks the home and the roster) and the join (`member.join`) are two requests, so
-  a join that fills the roster between them refuses hers after the goods left - the favor stays done, she stays a
-  guest, and "You've got what you needed. Come join my community." joins her once there is room.
+  the exact item, no mod, no cosmetic: a worn-out tool counts as the item); **NIT6**, a race after a refused join: "We
+  did it. Come join my community." (`scPoiDoneTogether`, shown only while `ScCanRecruit` sees room) leads to her
+  "You didn't leave me behind in there..." (`scEscortTogether`) even when the join itself is then refused (the roster
+  filled by another player's join in between): the line shows, she stays a guest with her favor done, and a later
+  "...Come join my community." joins her once there is room.
 - **The words (third pass).** Every passage of the round is approved (2026-12-11), no approval marker is left. The
   Guide's "Recruiting survivors" page (`scGuide_recruit_body`) tells the visit, the verdict and the three favors; its
   quoted rows are the talk's own texts, but "Here are the supplies you asked for." and "Here's the gear you asked for."
