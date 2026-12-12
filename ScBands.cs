@@ -2652,7 +2652,6 @@ namespace SurvivorCommunity
                 case "list":
                 {
                     // the merge review's N1: the road's count is RoadCount (what BandMax counts), the crews apart.
-                    // AWAITING APPROVAL (round FV5): ", N raider crew(s) holed up for a favor"
                     int road = RoadCount();
                     into.Add(road + " band(s) on the road (BandMax " + ScConfig.BandMax + "; " + (Configured ? Pct(ScConfig.BandDailyChance) + " a day, raiders "
                              + Pct(ScConfig.BandRaiderShare) : "Bands=false") + "), " + (ScRegistry.Bands.Count - road) + " raider crew(s) holed up for a favor");

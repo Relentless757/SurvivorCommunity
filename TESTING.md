@@ -237,8 +237,8 @@ as a band that has arrived (gone at its next tick). Config: `blocks.xml` (FV4's 
 `dialogs.xml`, `Localization.csv`, and thirteen icons in `UIAtlases/ItemIconAtlas/` (`scKeepsake*.png`) - deploy the
 Config and UIAtlases folders with the DLL. **The words were approved by the user on 2026-12-12**, with the two changes
 they picked: the drawing is a `Crayon Drawing`, and `scKeepsakeBack` reads `Nobody is carrying <name>'s <item> - search
-the box in <building> again.`. No approval marker of these rounds is left but one: the count of raider crews in `sc band
-list`'s first line (still marked for approval in `ScBands.cs`, the merge review's N1). The seven voiced lines (FV4's
+the box in <building> again.`. No approval marker of these rounds is left: the count of raider crews in `sc band list`'s
+first line (the merge review's N1) was approved on 2026-12-12 too. The seven voiced lines (FV4's
 `scFavourKeepsake`, `scKeepsakeDone`, `scFavourDebt`, `scDebtDone` and the enclave leader's `scDebtLeader`, FV5's
 `scVisitFavourRaiders` and `scRaidersDone`) are recorded in all 16 voices: round vo16, above. Nothing in these rounds
 is tested in game.
@@ -299,12 +299,13 @@ Steps for the build as a whole (the two rounds' own steps below apply too; their
       searches its box (the log `<client> carries <name>'s keepsake (<item>) - its box goes (round FV4)`). Then `sc
       community leave <client>`: the log `<name>'s keepsake (<item>) is in nobody's hands now: <client> left <community>
       - its box comes back while her favor is taken on (rounds FV4, FV5)`. If the host took the favor on (the host's
-      quest stays): the host is told to search the box again (`scKeepsakeBack`), and the box stands in the
-      building again (`sc favor keepsake <id>`: `box at x, y, z`, no `taken`). If the client took it on: the favor is
-      free again (`sc favor` says `not taken on`); the host takes it on at her ("Come with me." or "I'll handle it
-      myself.") and the box is back in the building. The client, still carrying the item, never claims it again (no
-      `carries` line for them). `sc band list` meanwhile counts `0 band(s) on the road (...), N raider crew(s) holed up
-      for a favor` with any crew apart (the merge review's N1).
+      quest stays): the host is told to search the box again (`scKeepsakeBack`; the leaving client sees the same tooltip
+      as they leave, a known quirk of this build), and the box stands in the building again (`sc favor keepsake <id>`:
+      `box at x, y, z`, no `taken`). If the client took it on: the favor is free again (`sc favor` says `not taken on`);
+      the host takes it on at her ("Come with me." or "I'll handle it myself.") and the box is back in the building. The
+      client, still carrying the item, never claims it again (no `carries` line for them). `sc band list` meanwhile
+      counts `0 band(s) on the road (...), N raider crew(s) holed up for a favor` with any crew apart (the merge
+      review's N1).
 
 
 ### Round FV4: two more favors - a keepsake and an enclave debt
@@ -324,7 +325,7 @@ What changed (the favors design study, sections 3D, 3E and 5; decisions D26, D28
 - **A keepsake:** an item she left in a building of her tiers (`FavorPoiTiers`) around **where you first met her**
   (around your home for a survivor met before that was recorded), picked as the clear's building is (the same rings,
   exclusions and "no other task holds it"; a cleared building is fine - nothing needs clearing; never one that overlaps
-  any player's land claim). The item is one of `KeepsakeItems`: Faded Photograph, Wedding Ring, Dog Tags, Child's
+  any player's land claim). The item is one of `KeepsakeItems`: Faded Photograph, Wedding Ring, Dog Tags, Crayon
   Drawing, Pocket Watch, Wristwatch, Silver Locket, Teddy Bear, Harmonica, Bundle of Letters, Rosary, Baby Shoe, Brass
   Lighter, each with its own icon (no recipe, no loot, not sold, not scrapped; two open keepsakes of one community are
   never the same item while the list has another). "Go on."
@@ -17269,15 +17270,16 @@ messages are text only. Lines marked `DebugLogging` need it on.
      out from <From> for <Dest>` (the log line says `(the console's roll)`). With 3 bands on the road it prints `[SC] BandMax
      3 bands are on the road already`. With no route it prints `[SC] no trip: no pair of buildings 1000-3000 m apart passes
      within 600 m (S to set out from, E to head for)`.
-263. **The list.** `sc band list`: `[SC] B band(s) on the road (BandMax 3; 50% a day, raiders 35%)` and a line each, `[SC]
-     #<id> drifters - N people not met yet; <From> -> <Dest>; D m <direction> from you, walking; not met` (`setting out at day
-     D, HH:MM` before they set out, `camped` from 22:00 to 06:00). `sc band info <id>`: `[SC] #<id> drifters - drifters (on
-     the road since day R on the request clock)`, `[SC]   route: <From> x, y, z -> <Dest> x, y, z; now at x, y, z (D m
-     <direction> from you), L m to go (the walk counted from x, y, z); walking (camp 22-6h) at 250 m/h, there by day D,
-     HH:MM` (` by the bend round your home at x, y, z` before `; now` with a bend), `[SC]   met: not yet; 0 in the world`,
-     `[SC]   trust: wary; trouble: none; come to our place: ...` and `[SC]   N people, not met yet (made the first time you
-     come within 100 m)`. A real minute later `now at` has moved about 100 m along the route and `L` is about 100 less (250
-     m a game hour on a 60-minute day).
+263. **The list.** `sc band list`: `[SC] B band(s) on the road (BandMax 3; 50% a day, raiders 35%), C raider crew(s)
+     holed up for a favor` (round FV5) and a line each, `[SC] #<id> drifters - N people not met yet; <From> -> <Dest>; D
+     m <direction> from you, walking; not met` (`setting out at day D, HH:MM` before they set out, `camped` from 22:00
+     to 06:00). `sc band info <id>`: `[SC] #<id> drifters - drifters (on the road since day R on the request clock)`,
+     `[SC]   route: <From> x, y, z -> <Dest> x, y, z; now at x, y, z (D m <direction> from you), L m to go (the walk
+     counted from x, y, z); walking (camp 22-6h) at 250 m/h, there by day D, HH:MM` (` by the bend round your home at x,
+     y, z` before `; now` with a bend), `[SC]   met: not yet; 0 in the world`, `[SC]   trust: wary; trouble: none; come
+     to our place: ...` and `[SC]   N people, not met yet (made the first time you come within 100 m)`. A real minute
+     later `now at` has moved about 100 m along the route and `L` is about 100 less (250 m a game hour on a 60-minute
+     day).
 264. **Set on the road past you.** `sc band spawn drifters`: `[SC] band <id> (drifters, N people), from <From> for <Dest>:
      on the road at x, y, z, 140 m <direction> of you, walking through you to <Dest>`. They come toward you; within about
      half a minute they are within 100 m and their bodies come one a second, never popping in in front of you within 50 m,
