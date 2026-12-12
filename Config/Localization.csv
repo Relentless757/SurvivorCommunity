@@ -3544,3 +3544,56 @@ scGreetRecruit_12Said,UI,Tooltip,,,,"I said no, I know. Doesn't mean I've stoppe
 scGreetRecruit_13Said,UI,Tooltip,,,,Your people look out for each other. You don't see that much anymore.
 # the FV3 review (N5) - a guest's clear rolled again at a talk's open ({0} her name, {1} the building she asked before)
 scFavorRerolled,UI,Tooltip,,,,{0} can't send you to {1} anymore - they have another favor in mind.
+# round FV4 - the keepsake and the debt: her lines and the enclave leader's <!-- AWAITING APPROVAL (round FV4) -->
+#   (not recorded yet: the captions meanwhile)
+scFavourKeepsake_text,Dialog,Statement,,,,"When they overran my old place, I left something behind. It's worth nothing to anyone but me. Bring it back and I'm in."
+scKeepsakeDone_text,Dialog,Statement,,,,You actually found it... Thank you. I mean that.
+scFavourDebt_text,Dialog,Statement,,,,"I owe some people, and I don't like owing people. Settle it with them for me, and I can start fresh here."
+scDebtDone_text,Dialog,Statement,,,,Then there's nothing holding me back.
+scDebtLeader,Dialog,Statement,,,,So they sent you to pay up. Fine. Tell them we're square.
+# round FV4 - the player's rows <!-- AWAITING APPROVAL (round FV4) -->
+#   (scDebtPay's words come through the row's binding: scDebtPayRow, {0} her name)
+scFavorCome,Dialog,Response,,,,Come with me.
+scFavorAlone,Dialog,Response,,,,I'll handle it myself.
+scKeepsakeGive,Dialog,Response,,,,I found this in your old place.
+scDebtSettled,Dialog,Response,,,,Your debt's settled.
+scDebtPay,Dialog,Response,,,,{debtpay}
+scDebtPayRow,UI,Tooltip,,,,I'm here to settle {0}'s debt.
+# round FV4 - tooltips <!-- AWAITING APPROVAL (round FV4) -->
+#   ({0} the item, {1} the building; {0} the bundle, {1} the enclave; scKeepsakeFound {0} the item, {1} her name
+#   ("You found Mara's Dog Tags."); scKeepsakeBack {0} her name, {1} the item, {2} the building; scFavorDebtGone
+#   {0} her name, {1} the enclave)
+scFavorKeepsakeText,UI,Tooltip,,,,Favor: find the {0} in {1}.
+scFavorDebtText,UI,Tooltip,,,,Favor: pay {0} to {1}.
+scKeepsakeFound,UI,Tooltip,,,,You found {1}'s {0}.
+scKeepsakeBoxEmpty,UI,Tooltip,,,,The box is empty.
+scKeepsakeBack,UI,Tooltip,,,,Nobody is carrying {0}'s {1} - it is back in its box in {2}.
+scKeepsakeNotCarried,UI,Tooltip,,,,You don't have it with you.
+scDebtNotPaid,UI,Tooltip,,,,The debt isn't paid yet.
+scFavorDebtGone,UI,Tooltip,,,,{0} can't settle their debt with {1} anymore - they have another favor in mind.
+scFavorDebtEnclaveGone,UI,Tooltip,,,,that enclave
+# round FV4 - the quests <!-- AWAITING APPROVAL (round FV4) -->
+#   ({0} her name; scObjectiveKeepsake {0} the item, {1} the building, {2} her name; scObjectiveDebt {0} the bundle, {1}
+#   the enclave, {2} her name)
+scQuestKeepsakeName,UI,Quest,,,,A survivor's keepsake
+scQuestKeepsakeNameFmt,UI,Quest,,,,{0}'s keepsake
+scQuestKeepsakeDesc,UI,Quest,,,,"Find what the survivor left behind - a box in the marked building holds it, with its own marker once you are inside - and bring it to them. They wait at your home, or come along if you asked them, and will join your community once they have it."
+scQuestKeepsakeOffer,UI,Quest,,,,Bring back what they left behind and they will join you.
+scObjectiveKeepsake,UI,Quest,,,,Bring {2} the {0} from {1}
+scQuestDebtName,UI,Quest,,,,A survivor's debt
+scQuestDebtNameFmt,UI,Quest,,,,{0}'s debt
+scQuestDebtDesc,UI,Quest,,,,"Bring what the survivor owes to the leader of the marked enclave - resource bundles, made at your community's packing station - then tell the survivor it is settled. They wait at your home and will join your community."
+scQuestDebtOffer,UI,Quest,,,,Settle their debt and they will join you.
+scObjectiveDebt,UI,Quest,,,,"Pay {0} to {1}, then tell {2}"
+scQuestFavorCompletion,UI,Quest,,,,The favor is done. The survivor will join your community.
+# round FV4 - the keepsakes (items) and their box (a block) <!-- AWAITING APPROVAL (round FV4) -->
+#   (scKeepsakeBoxText is what you see as you look at it)
+scKeepsakePhoto,Item,Item,,,,Faded Photograph
+scKeepsakeRing,Item,Item,,,,Wedding Ring
+scKeepsakeDogTags,Item,Item,,,,Dog Tags
+scKeepsakeDrawing,Item,Item,,,,Child's Drawing
+scKeepsakeWatch,Item,Item,,,,Pocket Watch
+scKeepsakeDesc,Item,Item,,,,Something a survivor left behind. It is worth nothing to anyone else - bring it back to them.
+scKeepsakeBox,Block,Block,,,,Keepsake Box
+scKeepsakeBoxDesc,Block,Block,,,,A small box a survivor left behind in their old place. Search it for what they asked you to find.
+scKeepsakeBoxText,UI,Tooltip,,,,A box someone left behind

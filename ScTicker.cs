@@ -97,6 +97,7 @@ namespace SurvivorCommunity
                 nextTick = now + Interval;
 
                 ScMarkers.ClientTick();               // round MP4 (part K): a client's map squared with the server's markers (nothing elsewhere)
+                ScFavorKeepsake.LocalTick();          // round FV4: this machine's player - who holds a keepsake, the box's marker (own try)
 #if SC_V34
                 // round FV1: the runners' and residents' arrows swept on every machine (each its own try), not only from a loaded
                 // SC body's Update - an arrow must not outlive its body when no SC body is loaded here any more
@@ -289,6 +290,7 @@ namespace SurvivorCommunity
                 ScRunners.Tick(w, player);            // physical supply runs: walk, capture out of range, re-create near the player
                 TrackProspects(w);
                 ScVisit.Tick(w);                      // round FV2: the home visit - leftover escorts, the look around, refusals running out, leavers (the escorts: TickEscorts)
+                ScFavorFv4.Tick(w);                   // round FV4: the keepsakes' boxes, a debt whose enclave is gone (own try)
                 ScQuests.SyncCompleted(player);
                 ScQuests.TickMarkers(player);
                 ScScan.RunIfDue(15f);                  // beds / facilities / crops from the loaded chunks, so the HUD morale follows what you build

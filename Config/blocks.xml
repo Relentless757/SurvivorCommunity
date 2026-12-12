@@ -717,10 +717,16 @@
 			<property name="EscortLeashSeconds" value="60" />
 			<!-- THE FAVORS AFTER THE YES (round FV3). Once a survivor says yes she asks one favor, picked by her tier.
 			     FavorKindWeights: each tier's chance of each kind, as tier:kind=weight,kind=weight split by |. The kinds are clear
-			     (a building around your home), supplies, skill (items of her specialty, below), keepsake, raiders, partner and
-			     debt; the last four are not in the game yet and are skipped, so their weights wait here for the update that adds
-			     them. A kind she cannot ask here is skipped too (no building of her tiers in range: no clear). A tier you leave
-			     out keeps its own weights. -->
+			     (a building around your home), supplies, skill (items of her specialty, below), keepsake (round FV4: an
+			     item she left in a building near where you met her), raiders, partner and debt (round FV4: bundles she
+			     owes a known enclave near your home); raiders and partner are not in the game yet and are skipped, so
+			     their weights wait here for the update that adds them. A kind she cannot ask here is skipped too (no
+			     building of her tiers in range: no clear or keepsake; no enclave for a debt). A tier you leave out
+			     keeps its own weights. -->
+			<!-- AWAITING APPROVAL (round FV4): the FavorKindWeights comment's changed words above (was: "...skill
+			     (items of her specialty, below), keepsake, raiders, partner and debt; the last four are not in the game
+			     yet... (no building of her tiers in range: no clear)."), and the comment of the two keys after
+			     SkillFavors below -->
 			<property name="FavorKindWeights" value="1:clear=35,supplies=25,keepsake=20,raiders=10,partner=5,debt=5|2:clear=30,skill=25,keepsake=15,raiders=15,partner=10,debt=5|3:clear=30,skill=25,keepsake=15,raiders=15,partner=10,debt=5" />
 			<!-- FavorPoiTiers: the building tiers each survivor tier sends you to clear (tier:min-max split by |).
 			     PoiFavorMaxRange: the building is the nearest one of those tiers with sleepers around your home, looked for
@@ -750,6 +756,12 @@
 				<property name="FirearmsInstructor" value="resourceGunPowder:30,resourceBulletCasing:30,resourceBulletTip:30,gunHandgunT1PistolParts:3" />
 				<property name="Entertainment" value="drinkJarBeer:3,drinkJarGrandpasMoonshine:2,candle:3,drinkCanMegaCrush:2" />
 			</property>
+			<!-- Round FV4. DebtEnclaveRange: a debt's enclave is a known one that is not hostile to your community
+			     within this many meters of your home (100 to 20000). KeepsakeItems: the items a keepsake may be (item
+			     names split by commas), one picked at random among those your game has (two open keepsakes of one
+			     community are never the same item while the list has another). -->
+			<property name="DebtEnclaveRange" value="3000" />
+			<property name="KeepsakeItems" value="scKeepsakePhoto,scKeepsakeRing,scKeepsakeDogTags,scKeepsakeDrawing,scKeepsakeWatch" />
 			<!-- Round fx1: a cleared POI stays clear when zombies or animals wander in (outposts, favors, sc poi). Its own
 			     sleepers, raiders and hostile survivors still count. false = anything hostile inside counts. -->
 			<property name="PoiClearIgnoresWanderers" value="true" />
@@ -3673,6 +3685,29 @@
 			<property name="IsTerrainDecoration" value="true" />
 			<property name="CanPickup" value="false" />
 			<property name="MaxDamage" value="5000" />
+			<drop event="Destroy" count="0" />
+			<drop event="Fall" count="0" prob="0" />
+			<property name="FilterTags" value="MC_building,SC_decor" />
+		</block>
+	</append>
+	<!-- Round FV4 (2026-12-12), a keepsake's box (ScFavorKeepsake, BlockScKeepsakeBox): placed by the server in a room
+	     of her old building once her keepsake favor is taken on, put back while the item is in nobody's hands, taken
+	     away when the favor ends. "Search" gives the item; no loot and no inventory of its own (no
+	     CompositeTileEntity), nothing to pick up, harvest or craft. Vanilla's cardboard box model, single cell,
+	     standalone - no Extends: cntCardboardBox's loot and drops would come with it. AWAITING APPROVAL (round FV4):
+	     its name and description are Localization.csv's pending rows. -->
+	<append xpath="/blocks">
+		<block name="scKeepsakeBox">
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="ScKeepsakeBox, SurvivorCommunity" />
+			<property name="DescriptionKey" value="scKeepsakeBoxDesc" />
+			<property name="CustomIcon" value="cntCardboardBox" />
+			<property name="Material" value="MCardboardLoot" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/Industrial/boxCardboardPrefab.prefab" />
+			<property name="WaterFlow" value="permitted" />
+			<property name="Path" value="solid" />
+			<property name="CanPickup" value="false" />
 			<drop event="Destroy" count="0" />
 			<drop event="Fall" count="0" prob="0" />
 			<property name="FilterTags" value="MC_building,SC_decor" />

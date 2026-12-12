@@ -28,6 +28,9 @@ namespace SurvivorCommunity
     ///                                 (kind: FavourKind, 1 POI, 2 supplies, 4 skill). Round FV3: escort 1 ("Mark it. Come with
     ///                                 me."): she comes along to the building, a clear of FV3's rules (ScVisit.StartFavor);
     ///                                 0-XNPCCore's party full: done with the tooltip scEscortPartyFull, she waits at home.
+    ///                                 Round FV4: kind 5 keepsake (escort as a clear's: "Come with me."), 8 debt (no
+    ///                                 escort). The FV4 ops (keepsake.take, keepsake.keeper, favor.keepsake,
+    ///                                 favor.debt) are in ScFavorFv4's file.
     ///   favour.poicleared npc, journal "Actually, I've already cleared that.": the POI reads clear on the server, or the
     ///                                 player's quest is past the clearing - done. Hint: the quest to close (completed).
     ///   favour.items   npc, any       the supplies hand-over, step 1: may they take it now? Hint fres (Resource) and fcount;
@@ -315,7 +318,8 @@ namespace SurvivorCommunity
         {
             Prospect p = ScRegistry.OwnProspect(args.Int(0, -1));      // round MP6 (part relations): the sender's community's own
             int kind = args.Int(1, 0);
-            if (p == null || (int)p.Favour != kind || (ScFavours.HandedOver(p) && p.Done)) { reply.Fail("scFavourGone"); return; }   // round FV3: a skill ask too
+            // round FV3: a skill ask too; round FV4: a keepsake or a debt done is no favor to take on
+            if (p == null || (int)p.Favour != kind || ((ScFavours.HandedOver(p) || ScFavorFv4.IsFv4(p)) && p.Done)) { reply.Fail("scFavourGone"); return; }
             // round FV2: a community's favor is asked after her yes (a player with no community yet keeps D38's held favor)
             if (!ScRegistry.Current.Personal && ScVisit.BeforeYes(p)) { reply.Fail(""); return; }
             if (!FavourInReach(sender, args.Int(0, -1))) { reply.Fail(""); return; }       // round MP2 (review members MINOR 5)
@@ -338,7 +342,7 @@ namespace SurvivorCommunity
             }
             // round FV3 (D29): "Mark it. Come with me." - she comes along (the escort, from the home); the favor stays taken on
             // whatever her answer (refused: the escort's tooltip, as escort.start's)
-            if (args.Int(2, 0) != 0 && p.Favour == FavourKind.Poi)
+            if (args.Int(2, 0) != 0 && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake))      // round FV4: a keepsake too
             {
                 EntityAlive npc = TalkNpc(sender, args.Int(0, -1));
                 bool full = false;

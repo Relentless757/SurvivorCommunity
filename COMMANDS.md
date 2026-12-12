@@ -763,6 +763,62 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 - `sc members`' home-visit count line ends `; favor escorts (round FV3) started N, cleared together N, ended with the
   quest gone N`.
 
+## The keepsake and the enclave debt *(round FV4)*
+
+<!-- AWAITING APPROVAL (round FV4): this section (the console replies and log lines it quotes) -->
+- **`sc favor <id|name> roll keepsake|debt`**: `<name>: tier T - keepsake: <item> in <building> (tier N, D m from where
+  she was met|your home (no place she was met on record), the R m ring)` or `debt: N <resource> unit(s) to <enclave>
+  (enclave E, D m from home; K candidate(s))`; when the kind has no target here, its reason and then `supplies: ...`:
+  `keepsake: no place she was met and no home; `, `keepsake: none of KeepsakeItems is in this game; `, the clear's
+  `keepsake: no building of tiers ...`, `debt: no home; `, `debt: no known enclave that is not hostile within M m of
+  home; `.
+- **`sc favor`**: a keepsake's favor reads `keepsake <item> in <building> at x, y, z (tier N), box at x, y, z|no box
+  yet[, taken (held by <name>|<id> (offline))]`, a debt's `debt N <resource> unit(s) to enclave E '<name>'[ (HOSTILE)][
+  (lost)]|(gone), paid|not paid`; then `round FV4: keepsakes rolled N (no building N, no item N), boxes placed N, put
+  back N, moved N, taken N, handed over N, swept N, back in the box N; debts rolled N (no enclave N), paid N, settled N,
+  withdrawn N`; the config line ends `; debt within 3000 m; keepsakes 5`. `sc members` shows the same favor text.
+- **`sc favor keepsake|debt`**: one line per open one (`<id> <name>: <favor> - taken on|not taken on[ - DONE]`) or `no
+  keepsake|debt favor in this community - sc favor <id|name> roll keepsake|debt gives one`, the usage, the counts line.
+- **`sc favor keepsake <id|name> [place|break|lose]`**: her line, ending `| met at x, y, z` or `| no place she was met
+  on record`; `place`: `box at x, y, z`, `no box yet - its building's chunks must be loaded (go there)` or `no box while
+  the favor is done|not taken on|in someone's hands (sc favor keepsake <id> lose)`; `break`: `the box at x, y, z is gone
+  - it comes back within a second while the favor is open and nobody holds the item` or `no box to break here (not
+  placed, or its chunk is not loaded)`; `lose`: `<name>'s keepsake is in nobody's hands now - its box comes back (a copy
+  a player still carries claims it again)`. Not a keepsake: `<name>'s favor is no keepsake (<kind>) - sc favor <id> roll
+  keepsake`.
+- **`sc favor debt <id|name> [check|paid|unpaid]`**: her line, ending `| its leader: <name>|none at x, y, z[ (not known:
+  sc enclave reveal <id>)]`; `paid|unpaid`: `<name>'s debt marked paid|unpaid (her row "Your debt's settled." shows once
+  it is taken on|is gone)`; `check`: `the enclave check ran: the debt stands` or `the enclave check ran: the debt was
+  withdrawn - she now has: <favor>`.
+- The log, in order of a keepsake:
+  - taken on (on the machine of the player who took it): `keepsake favor quest started for <name>: <favor> (round FV4)`;
+  - the box (server): `<name>'s keepsake box placed|put back|put in place at x, y, z in <building> (<item>; round FV4)`;
+    a new spot: `<name>'s keepsake box: the spot x, y, z is taken by <block>|<why> - now x, y, z (round FV4)`; none in
+    the building, once: `<name>'s keepsake: no spot for the box in <building> (round FV4)`; the block missing, once:
+    `the block scKeepsakeBox is not loaded (Config/blocks.xml) - no keepsake box can be placed (round FV4)`;
+  - the find: `<player> found <name>'s keepsake (<item>) at x, y, z in <building>[ - together with her] (round FV4)`,
+    after FV3's together line (`<name> cleared <building> together with <leader> ...` or `<name>'s clear was done ... -
+    not together`; the wording is FV3's);
+  - who holds it: `<player> carries <name>'s keepsake (<item>) - its box goes|passed on (round FV4)`, `<player> has not
+    carried <name>'s keepsake for 30 s - in nobody's hands now, its box comes back (round FV4)` (the community is told
+    `Nobody is carrying <name>'s <item> - it is back in its box in <building>.`);
+  - boxes no favor owns: `keepsake box at x, y, z taken away - no open favor's item is in it now (round FV4)`, `keepsake
+    box at x, y, z searched by <player> - no open favor owns it: taken away (round FV4)` (the player is told `The box is
+    empty.`);
+  - the hand-over: `<name> has her keepsake back (<item>, from <player>)[ - found together] (round FV4)`; the join's
+    Bond note: `found her keepsake in <building> together with <leader> before she joined +4`.
+- The log, in order of a debt:
+  - taken on: `debt favor quest started for <name>: <favor> (round FV4)`;
+  - the payment (server): `<player> paid <name>'s debt to <enclave>: N <resource> unit(s) for N[ (the rest a gift)] - no
+    standing change (round FV4, D34)`; a refusal is the leader's line only (`You don't seem to have it on you.`, `Never
+    mind that now. It's settled.`);
+  - told: `<name>'s debt to <enclave> is settled (told by <player>) - she may join (round FV4)`;
+  - withdrawn: `<name>'s debt withdrawn (the enclave turned hostile|the enclave is gone[, it was taken on: the community
+    is told]): <how> (round FV4)` (the community is told `<name> can't settle their debt with <enclave> anymore - they
+    have another favor in mind.`).
+- A quest whose favor changed while its player was away (every machine, after 60 s): `<player>'s debt|keepsake quest for
+  <name> removed - her favor is another now (it changed while this player was away; round FV4)`.
+
 ---
 
 ## Not SC, but useful alongside it

@@ -38,6 +38,18 @@ namespace SurvivorCommunity
         /// <summary>Round FV3 (D30): her Bond when she joins after a clear done with her at your side.</summary>
         public static int EscortBondBonus = 4;
         /// <summary>
+        /// Round FV4 (3E, D26): a debt is owed to a known enclave that is not hostile within this many meters of your
+        /// home (ScFavorDebt).
+        /// </summary>
+        public static int DebtEnclaveRange = 3000;
+        /// <summary>
+        /// Round FV4 (3D): the keepsakes she may have left behind (item names, one rolled per keepsake favor - one no
+        /// other open keepsake of the community holds first). Config/items.xml's scKeepsake* items; a name the game
+        /// lacks is skipped.
+        /// </summary>
+        public static readonly List<string> KeepsakeItems = new List<string>();
+        private const string KeepsakeItemsDefault = "scKeepsakePhoto,scKeepsakeRing,scKeepsakeDogTags,scKeepsakeDrawing,scKeepsakeWatch";
+        /// <summary>
         /// Round FV3 (D32): a skill ask's possible items by her specialty, in the table's order (vanilla item names and counts). A T2
         /// survivor asks two of them, a T3 three, picked at random among those the game has (ItemClass.GetItemClass at the roll).
         /// </summary>
@@ -72,16 +84,27 @@ namespace SurvivorCommunity
             FavorPoiTierMin[2] = 4; FavorPoiTierMax[2] = 5;
             PoiFavorMaxRange = 1000;
             EscortBondBonus = 4;
+            DebtEnclaveRange = 3000;                                     // round FV4
+            KeepsakeItems.Clear();
+            ParseKeepsakeItems(KeepsakeItemsDefault);
             SkillFavors.Clear();
             foreach (string[] row in SkillFavorsDefault) ParseSkillRow(row[0], row[1]);
             ScFavorRoll.Reset();                // this session's counters
+            ScFavorKeepsake.Reset();            // round FV4: this session's boxes, markers and counters
+            ScFavorDebt.Reset();
         }
 
         private static void ParseFavor(DynamicProperties p)
         {
             ParseInt(p, "PoiFavorMaxRange", ref PoiFavorMaxRange, 20, 4000);
             ParseInt(p, "EscortBondBonus", ref EscortBondBonus, -100, 100);
+            ParseInt(p, "DebtEnclaveRange", ref DebtEnclaveRange, 100, 20000);      // round FV4
             string v;
+            if (p.Values.TryGetValue("KeepsakeItems", out v) && !string.IsNullOrEmpty(v))
+            {
+                KeepsakeItems.Clear();
+                ParseKeepsakeItems(v);
+            }
             if (p.Values.TryGetValue("FavorKindWeights", out v) && !string.IsNullOrEmpty(v)) ParseKindWeights(v, true);
             if (p.Values.TryGetValue("FavorPoiTiers", out v) && !string.IsNullOrEmpty(v)) ParsePoiTiers(v);
             DynamicProperties skills;
@@ -183,6 +206,17 @@ namespace SurvivorCommunity
             SkillFavors[sp] = row;
         }
 
+        /// <summary>Round FV4: KeepsakeItems - item names split by commas (checked against the game's items at each
+        /// roll).</summary>
+        private static void ParseKeepsakeItems(string s)
+        {
+            foreach (string part in s.Split(','))
+            {
+                string n = part.Trim();
+                if (n.Length > 0 && !KeepsakeItems.Contains(n)) KeepsakeItems.Add(n);
+            }
+        }
+
         /// <summary>The config line's FV3 part.</summary>
         internal static string FavorLine()
         {
@@ -204,6 +238,7 @@ namespace SurvivorCommunity
             }
             sb.Append("; search ").Append(ScFavorRoll.Rings()).Append(" m; together Bond ").Append(EscortBondBonus >= 0 ? "+" : "").Append(EscortBondBonus);
             sb.Append("; skill rows ").Append(SkillFavors.Count);
+            sb.Append("; debt within ").Append(DebtEnclaveRange).Append(" m; keepsakes ").Append(KeepsakeItems.Count);     // round FV4
             return sb.ToString();
         }
     }

@@ -182,6 +182,8 @@ and always says yes.
 
 The favor is rolled when they have seen your home, and depends on who they are: an ordinary survivor (tier 1) asks you
 to secure a building or bring supplies, a skilled one (tier 2 or 3) to secure a building or bring the gear they need.
+<!-- AWAITING APPROVAL (round FV4): the next sentence --> Any of them may also ask you to find a keepsake they left
+behind, or to settle a debt they owe an enclave.
 
 - Secure a building. They name a building full of zombies around your home: the nearest one of the right difficulty,
   tier 1 or 2 for an ordinary survivor, tier 3 or 4 for a tier 2 survivor, tier 4 or 5 for a tier 3 survivor. They look
@@ -207,7 +209,27 @@ to secure a building or bring supplies, a skilled one (tier 2 or 3) to secure a 
   "Here's the gear you asked for. Come join my community." shows when you carry all of it. A specialty with no list asks
   for supplies instead.
   - The gear is taken the lowest quality first; of equal quality, the backpack before the toolbelt; the item in your
-    hand only when nothing else will do. Only plain items count: no mods and no cosmetics.
+    hand only when nothing else will do. Only plain items count: no mods and no cosmetics. <!-- AWAITING APPROVAL (round
+    FV4): the two bullets below (the keepsake and the debt) -->
+- Find a keepsake. Something they left behind when their old place was overrun - a faded photograph, a wedding ring, dog
+  tags, a child's drawing or a pocket watch - in a building of their tier near where you met them (around your home if
+  SC does not know where you met them). The tooltip names the item and the building.
+  - "Come with me." puts a journal quest on the building, and they come with you as for a building to secure; "I'll
+    handle it myself." puts the quest in your journal, and they wait at your home.
+  - Once you have taken it on, a small box waits in a room of the building, and a marker shows it once you are inside.
+    Search it for the item. If the item leaves everyone's hands (in a chest, dropped, lost) for half a minute, it goes
+    back in its box, and your community is told.
+  - Back with them, "I found this in your old place." hands it over and they join. If they were with you when you found
+    it, they join with +4 Bond, as for a building cleared together.
+  - The item is worth nothing to anyone else: no trader buys it and it cannot be scrapped.
+- Settle a debt. They owe a known enclave that is not hostile to you, within 3,000 m of your home, bundles of food,
+  medicine, ammo, building materials or fuel worth a small, medium or large bundle (by their tier). "I'll handle it
+  myself." puts the quest in your journal, with a marker on the enclave; they wait at your home.
+  - Pack the bundles at your packing station and talk to the enclave's leader: "I'm here to settle <name>'s debt." hands
+    them over. The enclave's standing toward you does not change.
+  - Back with them, "Your debt's settled." and they join.
+  - If the enclave turns hostile to you or is gone before the debt is settled, they tell you they have another favor in
+    mind, and the quest leaves your journal.
 
 While they wait at your home, guests now and then say something to you (or another player of your community) as you pass
 by.
@@ -485,7 +507,8 @@ Each member has a Bond with you, from -15 to +15, that adds to their mood. It co
   ends: +4
 - They go down: -2
 - You kill an enemy that was on them: +1, for at most 3 such kills a day
-- You cleared their favor's building together before they joined (section 3): +4, once
+- <!-- AWAITING APPROVAL (round FV4): this row's new words --> You cleared their favor's building, or found their
+  keepsake, together before they joined (section 3): +4, once
 
 - Bond fades 1 a day toward 0.
 - It shows on the talk card under their mood ("Bond +4") and in the community window beside their mood word.
@@ -3386,15 +3409,20 @@ Community
 - MaxGuests = 3: Most survivors visiting or waiting at your home at once (0: no cap)
 - EscortLeashMeters / EscortLeashSeconds = 150 / 60: A survivor coming with you stops and waits where they stand when
   farther than this from you for this many seconds
-- FavorKindWeights = clear 35, supplies 25 / clear 30, skill 25: How likely each kind of favor is, for tiers 1, 2 and 3
-  (section 3). Written "1:clear=35,supplies=25,..." with the tiers split by a vertical bar; the other kinds listed there
-  are for later updates
+- FavorKindWeights = clear 35, supplies 25, keepsake 20, debt 5 / clear 30, skill 25, keepsake 15, debt 5 (tiers 2 and
+  3): <!-- AWAITING APPROVAL (round FV4): this row's new words --> How likely each kind of favor is, for tiers 1, 2 and
+  3 (section 3). Written "1:clear=35,supplies=25,..." with the tiers split by a vertical bar; the raiders and partner
+  kinds listed there are for later updates
 - FavorPoiTiers = 1-2 / 3-4 / 4-5: The building tiers a tier 1, 2 and 3 survivor sends you to clear
 - PoiFavorMaxRange = 1000: How far from your home a favor's building may be, in meters (the search starts at
   "PoiFavourRange", 300, then twice that)
 - EscortBondBonus = 4: Bond a survivor joins with after you cleared their building together
 - SkillFavors = (a list per specialty): The items a skilled survivor may ask for, by specialty: vanilla item names with
   a count. A specialty left out asks for supplies
+- DebtEnclaveRange = 3000: <!-- AWAITING APPROVAL (round FV4): this row --> How far from your home, in meters, the
+  enclave a survivor owes a debt to may be
+- KeepsakeItems = the five keepsakes: <!-- AWAITING APPROVAL (round FV4): this row --> The items a keepsake may be, item
+  names split by commas
 - PostRadius = 8: Residents' posts are within this many blocks of the land claim block
 - ResidentRoamZone = true: Residents walk about the whole base by day (false: they stay near their post)
 - ResidentMapArrows = Both: Your residents show as a pale-blue arrow with their name while near enough to be loaded:

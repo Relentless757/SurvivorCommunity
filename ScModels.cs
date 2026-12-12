@@ -134,7 +134,13 @@ namespace SurvivorCommunity
         Supplies = 2,
         // 3 is ScVisit.FavourMarkVisit's sc_favour value (no favor rolled yet), never a kind
         /// <summary>Round FV3 (D32): a T2 or T3 survivor's skill ask - the items of Prospect.SkillItems (ScFavorRoll).</summary>
-        Skill = 4
+        Skill = 4,
+        /// <summary>Round FV4 (3D): her keepsake in a building near where you met her (ScFavorKeepsake). 5 = KindNames'
+        /// order.</summary>
+        Keepsake = 5,
+        // 6 and 7 are left for the raiders and partner kinds (KindNames' order: FV5, FV6)
+        /// <summary>Round FV4 (3E): her debt to an enclave, paid at its leader (ScFavorDebt).</summary>
+        Debt = 8
     }
 
     public sealed class SkillState
@@ -660,6 +666,38 @@ namespace SurvivorCommunity
         /// read on the server (a client's snapshot carries it unread). clearedBeforeTaken=1.
         /// </summary>
         public bool ClearedBeforeTaken;
+
+        // ---- round FV4: the keepsake and the enclave debt (ScFavorKeepsake, ScFavorDebt) ----
+
+        /// <summary>
+        /// Round FV4 (3D): the keepsake's item name (an scKeepsake* item); its building is
+        /// PoiPos/PoiName/PoiWidth/PoiDepth/PoiTier as a clear's. "" for any other favor. keepsake=.
+        /// </summary>
+        public string KeepsakeItem = "";
+        /// <summary>
+        /// Round FV4: where SC placed her box (block position); zero = not placed yet (its chunk has not loaded since
+        /// the favor was taken). The box is put back here, or at a new spot, while the favor is open and nobody holds
+        /// the item. keepsakeSpot=.
+        /// </summary>
+        public Vector3i KeepsakeSpot;
+        /// <summary>
+        /// Round FV4: the item is in someone's hands - taken from the box and not reported lost since
+        /// (ScFavorKeepsake's keeper rule). keepsakeTaken=1.
+        /// </summary>
+        public bool KeepsakeTaken;
+        /// <summary>Round FV4: the platform id of the player who holds it (the last machine that reported carrying it).
+        /// keepsakeBy=.</summary>
+        public string KeepsakeBy = "";
+        /// <summary>Round FV4 (3E): the enclave she owes (Enclave.Id); 0 for any other favor.
+        /// debt=id:resource:units.</summary>
+        public int DebtEnclave;
+        /// <summary>Round FV4: the resource she owes (one of the five classic ones).</summary>
+        public Resource DebtRes = Resource.Food;
+        /// <summary>Round FV4: how many units she owes (ScEncRequests.AmountUnits by her tier).</summary>
+        public int DebtUnits;
+        /// <summary>Round FV4: the leader took the payment - "Your debt's settled." opens on her talk.
+        /// debtPaid=1.</summary>
+        public bool DebtPaid;
     }
 
     /// <summary>Round FV2: a prospect's recruiting stage (Prospect.Stage; ScVisit). The numbers are the talk facts' too.</summary>

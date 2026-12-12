@@ -1,5 +1,16 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round FV4): this entry -->
+- **Two more favors: a keepsake and a debt.** A survivor may now ask you to find a keepsake they left behind (a faded
+  photograph, a wedding ring, dog tags, a child's drawing or a pocket watch) in a building near where you met them:
+  "Come with me." and they come along, or "I'll handle it myself." and they wait at your home. Once you have taken it
+  on, a small box waits in a room of the building, with a marker once you are inside; search it, bring the item back
+  ("I found this in your old place.") and they join, with +4 Bond if they were at your side when you found it. If the
+  item leaves everyone's hands for half a minute, it goes back in its box. Or they owe a known enclave near your home a
+  bundle of one resource: pay it to the enclave's leader ("I'm here to settle <name>'s debt."; the enclave's standing
+  does not change), tell them "Your debt's settled." and they join. If that enclave turns hostile to you or is gone
+  first, they ask another favor instead. New settings: `DebtEnclaveRange` (3000) and `KeepsakeItems`. Multiplayer: the
+  server and every client need this version (the protocol is now 30).
 - **Fixed: a guard on watch takes their weapon out right after a talk.** Talking to a member, or opening their member
   panel, puts their weapon away until 20 s after it closes. A guard on watch now takes theirs back out as soon as the
   talk or panel is closed, instead of standing bare-handed through the wait. An order to put the weapon away still

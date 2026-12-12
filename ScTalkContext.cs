@@ -347,7 +347,7 @@ namespace SurvivorCommunity
                 // round FV3: also a favor rolled again since the copy's push (ScFavorRoll.Refresh at this talk's open: another task took
                 // her building) - the facts lead the copy's until its push
                 if (f.Favour != (int)FavourKind.None && (v.Favour == FavourKind.None || (int)v.Favour != f.Favour || v.FavorRound != f.FavorRound
-                                                         || (f.Favour == (int)FavourKind.Poi && v.PoiPos != f.PoiPos)
+                                                         || ((f.Favour == (int)FavourKind.Poi || f.Favour == (int)FavourKind.Keepsake) && v.PoiPos != f.PoiPos)
                                                          || (f.Favour == (int)FavourKind.Skill && v.SkillItems != (f.SkillItems ?? ""))))
                 {
                     // the favor rolled when she had seen the home: the facts' before the copy's push
@@ -371,6 +371,7 @@ namespace SurvivorCommunity
                 v.Done |= f.Done;
                 v.ClearedTogether |= f.ClearedTogether;      // round FV3 (option H1): marked at this talk's open, before the copy's push
             }
+            ScFavorFv4.ViewFill(v, mp, f);                   // round FV4: the keepsake's and the debt's fields (the copy's, the facts' lead)
             return v;
         }
 
@@ -1097,7 +1098,7 @@ namespace SurvivorCommunity
                 f.EncPerson = pr.EncPersonId;
                 f.FavorRound = pr.FavorRound;           // round FV3
                 f.PoiTier = pr.PoiTier;
-                f.SkillItems = pr.SkillItems ?? "";
+                f.SkillItems = ScFavorFv4.FactsText(pr) ?? pr.SkillItems ?? "";     // round FV4: a keepsake's or a debt's state rides here
                 f.ClearedTogether = pr.ClearedTogether;      // round FV3 (option H1): the "We did it." row
                 if (pr.Favour == FavourKind.Poi && !pr.Done)
                 {

@@ -59,6 +59,48 @@
 			</objective>
 		</quest>
 
+		<!-- Round FV4: a keepsake ("<name>'s keepsake") and a debt ("<name>'s debt"), as the supplies favor's: one
+		     display-only objective (ScFavorTask: the line made as the quest starts - "Find the Faded Photograph in X
+		     and bring it to <name>.", "Pay a medium bundle of food to Y, then tell <name>.") that never completes on
+		     its own. The hand-over in her talk closes the quest (Completed); her death, a skipped or withdrawn favor
+		     removes it. No location objective (no reset of the building, see above): the mod's own marker, on the
+		     building or the enclave until the item is found or the debt paid, then on her (ScFavorFv4.MarkerPlace); the
+		     box's own marker once the player is inside the building. -->
+		<quest id="quest_scKeepsake">
+			<property name="name_key" value="scQuestKeepsakeName"/>
+			<property name="subtitle_key" value="scQuestSecureSubtitle"/>
+			<property name="description_key" value="scQuestKeepsakeDesc"/>
+			<property name="icon" value="ui_game_symbol_treasure"/>
+			<property name="category_key" value="quest"/>
+			<property name="offer_key" value="scQuestKeepsakeOffer"/>
+			<property name="repeatable" value="true"/>
+			<property name="shareable" value="false"/>
+			<property name="completiontype" value="AutoComplete"/>
+			<property name="completion_key" value="scQuestFavorCompletion"/>
+			<property name="add_to_tier_complete" value="false"/>
+			<property name="allow_remove" value="true"/>
+			<objective type="ScFavorTask, SurvivorCommunity">
+				<property name="phase" value="1"/>
+			</objective>
+		</quest>
+		<quest id="quest_scDebt">
+			<property name="name_key" value="scQuestDebtName"/>
+			<property name="subtitle_key" value="scQuestSecureSubtitle"/>
+			<property name="description_key" value="scQuestDebtDesc"/>
+			<property name="icon" value="ui_game_symbol_loot_sack"/>
+			<property name="category_key" value="quest"/>
+			<property name="offer_key" value="scQuestDebtOffer"/>
+			<property name="repeatable" value="true"/>
+			<property name="shareable" value="false"/>
+			<property name="completiontype" value="AutoComplete"/>
+			<property name="completion_key" value="scQuestFavorCompletion"/>
+			<property name="add_to_tier_complete" value="false"/>
+			<property name="allow_remove" value="true"/>
+			<objective type="ScFavorTask, SurvivorCommunity">
+				<property name="phase" value="1"/>
+			</objective>
+		</quest>
+
 		<!-- The radio rescue: a survivor on a supply run is pinned at a POI. The objective never completes on its
 		     own - the mod closes the quest when the zombies it spawned around the survivor are all down (Completed)
 		     or when the run ends unanswered / the survivor falls (removed). No location objective on purpose (see

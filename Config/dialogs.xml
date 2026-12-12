@@ -1032,6 +1032,128 @@
 		</response>
 	</append>
 
+	<!-- ===============================================================================================================
+	     Round FV4 (2026-12-12): two more favors after the yes, a keepsake and an enclave debt (ScFavorKeepsake,
+	     ScFavorDebt, ScFavorFv4Dialog.cs; research favors_v2 DESIGN.md 3D, 3E). Rolled by FV3's roll
+	     (FavorKindWeights), so every FV3 rule holds: a favor completes only through itself, after it was taken on.
+	       keepsake  "Come with me." (her quest, and she comes along to the building and back: favour.start's escort, as
+	                 the clear's "Mark it. Come with me."; 0-XNPCCore's party full: the same row, she waits) or "I'll
+	                 handle it myself." (the quest, she waits at home). Both only while nobody leads her. Taken on,
+	                 "Change of plans - come with me." (FV3's scFavorResume) picks her up again. The box SC places in
+	                 the building holds the item; "I found this in your old place." at the root hands it over
+	                 (ScKeepsakeHeld: carried) and she joins.
+	       debt      "I'll handle it myself." (the quest; no escort, D29). The pay is at the enclave's leader (the
+	                 SdcsNPC rows below); then "Your debt's settled." at the root (ScDebtPaid) and she joins.
+	     AWAITING APPROVAL (round FV4): the words of every row and line below are Localization.csv's pending rows.
+	     =========================================================================================================== -->
+	<insertAfter xpath="/dialogs/dialog[response[@id='Hire']]/statement/response_entry[@id='scGiveSkill']">
+		<response_entry id="scKeepsakeGive" />
+		<response_entry id="scDebtSettled" />
+		<response_entry id="scFavorFv4Done" />
+	</insertAfter>
+	<insertAfter xpath="/dialogs/dialog[response[@id='Hire']]/statement[@id='scVerdictYes' or @id='scVerdictYesSkilled' or @id='scVerdictYesDesperate']/response_entry[@id='scVerdictGoOnSkillEntertainment']">
+		<response_entry id="scVerdictGoOnKeepsake" />
+		<response_entry id="scVerdictGoOnDebt" />
+	</insertAfter>
+	<insertBefore xpath="/dialogs/dialog[response[@id='Hire']]/statement[@id='scGuestWaiting']/response_entry[@id='done']">
+		<response_entry id="scKeepsakeCome" />
+		<response_entry id="scKeepsakeComeFull" />
+		<response_entry id="scKeepsakeAlone" />
+		<response_entry id="scDebtAlone" />
+	</insertBefore>
+	<append xpath="/dialogs/dialog[response[@id='Hire']]">
+		<!-- "Go on." after her yes: her ask, and the favor in a tooltip (ScFavourBrief: the item and the building; the
+		     bundle and the enclave) -->
+		<response id="scVerdictGoOnKeepsake" text="scVerdictGoOn" nextstatementid="scFavourKeepsake">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="keepsake" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnDebt" text="scVerdictGoOn" nextstatementid="scFavourDebt">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="debt" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<statement id="scFavourKeepsake" text="scFavourKeepsake_text">
+			<response_entry id="scKeepsakeCome" />
+			<response_entry id="scKeepsakeComeFull" />
+			<response_entry id="scKeepsakeAlone" />
+			<response_entry id="done" />
+		</statement>
+		<statement id="scFavourDebt" text="scFavourDebt_text">
+			<response_entry id="scDebtAlone" />
+			<response_entry id="done" />
+		</statement>
+		<!-- taking it on (ScStartFv4Quest: the quest into the talker's journal, favour.start) - until its quest is in
+		     the talker's journal; the keepsake's two rows only while nobody leads her (ScEscortLed not) -->
+		<response id="scKeepsakeCome" text="scFavorCome" nextstatementid="scEscortGo">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="keepsake" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartFv4Quest, SurvivorCommunity" value="escort" />
+		</response>
+		<response id="scKeepsakeComeFull" text="scFavorCome" nextstatementid="scEscortFull">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="keepsake" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartFv4Quest, SurvivorCommunity" />
+		</response>
+		<response id="scKeepsakeAlone" text="scFavorAlone" nextstatementid="scEscortAlone">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="keepsake" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartFv4Quest, SurvivorCommunity" />
+		</response>
+		<response id="scDebtAlone" text="scFavorAlone" nextstatementid="scEscortAlone">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="debt" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartFv4Quest, SurvivorCommunity" />
+		</response>
+		<!-- the hand-overs at the root, then the join (as the skill ask's): the keepsake while the talker carries it,
+		     the debt once it is paid at the enclave's leader -->
+		<response id="scKeepsakeGive" text="scKeepsakeGive" nextstatementid="scKeepsakeDone">
+			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="keepsake" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScKeepsakeHeld, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScKeepsakeGive, SurvivorCommunity" />
+			<action type="ScJoin, SurvivorCommunity" />
+		</response>
+		<statement id="scKeepsakeDone" text="scKeepsakeDone_text">
+			<response_entry id="done" />
+		</statement>
+		<response id="scDebtSettled" text="scDebtSettled" nextstatementid="scDebtDone">
+			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="debt" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScDebtPaid, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScDebtSettle, SurvivorCommunity" />
+			<action type="ScJoin, SurvivorCommunity" />
+		</response>
+		<statement id="scDebtDone" text="scDebtDone_text">
+			<response_entry id="done" />
+		</statement>
+		<!-- shown at the root if the join was refused after the hand-over (the supplies' words) -->
+		<response id="scFavorFv4Done" text="scSuppliesDone">
+			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="keepsake debt" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScJoin, SurvivorCommunity" />
+		</response>
+	</append>
+
 	<!-- Round U1 (the user's D3): SC's "Use the weapons I gave you" row is retired. 0-XNPCCore 3.4.06 has no weapon menu
 	     ("Weapon Classes") on its survivors any more, and the member inventory panel's RANGED and MELEE slots take a handed
 	     gun, bow or melee weapon directly - an unloaded one too. -->
@@ -1592,6 +1714,25 @@
 			<requirement type="ScEncReq, SurvivorCommunity" requirementtype="Hide" value="accepted" />
 			<requirement type="ScEncReqCanGiveUp, SurvivorCommunity" requirementtype="Hide" />
 			<action type="ScEncReqCantDo, SurvivorCommunity" />
+		</response>
+	</append>
+
+	<!-- Round FV4 (2026-12-12): a survivor's debt (ScFavorDebt; research favors_v2 DESIGN.md 3E). While the talker's
+	     community has taken on a debt owed to the leader's enclave and not paid it, the leader's greetings gain "I'm
+	     here to settle <name>'s debt." (its words come through the row's binding, as the gun pick's:
+	     ScEncRequests.FillRow - so its Localization text starts with "{"). The bundles leave the talker's own bag as
+	     the resource request's hand-over does, and the leader answers in the request's reply statement: "So they sent
+	     you to pay up. Fine. Tell them we're square." (scDebtLeader), or the request's own refusals. No standing change
+	     (D34).
+	     AWAITING APPROVAL (round FV4): the words of the row and of the leader's line are Localization.csv's pending
+	     rows. -->
+	<insertAfter xpath="/dialogs/dialog[@id='SdcsNPC']/statement[@id='scEncLeaderNeutral' or @id='scEncLeaderFriendly' or @id='scEncLeaderAllied']/response_entry[@id='scEncReqAskAccepted']">
+		<response_entry id="scDebtPay" />
+	</insertAfter>
+	<append xpath="/dialogs/dialog[@id='SdcsNPC']">
+		<response id="scDebtPay" text="scDebtPay" nextstatementid="scEncReqReply">
+			<requirement type="ScDebtPay, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScDebtPay, SurvivorCommunity" />
 		</response>
 	</append>
 

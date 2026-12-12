@@ -280,6 +280,59 @@
 			<property name="SoundPlace" value="nitratepowder_place"/>
 		</item>
 	</append>
+	<!-- Round FV4 (2026-12-12): the keepsakes - what a survivor's keepsake favor sends you to find in a box SC places
+	     in a building near where you met her (ScFavorKeepsake; KeepsakeItems in blocks.xml picks among them). Only that
+	     box gives one: no recipe, no loot, not sold to or by traders (SellableToTrader false), no scrapping
+	     (NoScrapping), one per slot, weightless. Each found one carries her id (item metadata), so a copy left in a
+	     chest is worth nothing once she has hers. Not quest-locked on purpose (vanilla's IsQuestItem): a locked item
+	     can never leave the bag, and one whose favor ended (she died) would stay there for good. Icons: vanilla's
+	     (CustomIcon, a tint where it helps) until the art is made.
+	     AWAITING APPROVAL (round FV4): the names and the description are Localization.csv's pending rows. -->
+	<append xpath="/items">
+		<item name="scKeepsakeMaster">
+			<property name="CreativeMode" value="None"/>
+			<property name="Tags" value="sckeepsake"/>
+			<property name="HoldType" value="21"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/bookPrefab.prefab"/>
+			<property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Mpaper"/>
+			<property name="Stacknumber" value="1"/>
+			<property name="Weight" value="0"/>
+			<property name="EconomicValue" value="1"/>
+			<property name="SellableToTrader" value="false"/>
+			<property name="NoScrapping" value="true"/>
+			<property name="Group" value="Special Items"/>
+			<property name="DescriptionKey" value="scKeepsakeDesc"/>
+			<property name="SoundPickup" value="paper_grab"/>
+			<property name="SoundPlace" value="paper_place"/>
+		</item>
+		<item name="scKeepsakePhoto">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="CustomIcon" value="pictureDeskFrameBigFam"/>
+			<property name="CustomIconTint" value="e6d2aa"/>
+		</item>
+		<item name="scKeepsakeRing">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="CustomIcon" value="resourceGoldNugget"/>
+		</item>
+		<item name="scKeepsakeDogTags">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="CustomIcon" value="pictureFramedMedalsSml"/>
+		</item>
+		<item name="scKeepsakeDrawing">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="CustomIcon" value="pictureCanvas_01a"/>
+		</item>
+		<item name="scKeepsakeWatch">
+			<property name="Extends" value="scKeepsakeMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="CustomIcon" value="wallClock"/>
+		</item>
+	</append>
 	<!-- IZY Classic's replacement Hunting Rifle (IGP_Classic with Combat Sandbox, unless Disable_VRP) lost vanilla's
 	     T1,weapon,ranged tags, so 0-XNPCCore took it for a melee weapon and survivors and raiders carrying one walked up
 	     and clubbed with it (found 2026-10-08). The add skips any tag it already has. -->

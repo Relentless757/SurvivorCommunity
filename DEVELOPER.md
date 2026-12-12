@@ -10473,6 +10473,91 @@ lines, H3), `ScBarks.cs` (the tags' doc) and `Tools/voice_lines.py` / `ScVoiceLi
   stop before the rows' "Come join my community." (as the old page did). The README and CHANGELOG sentence on the
   skill hand-over's order was corrected to `TakeOrder`'s (NIT4).
 
+## Two more favors: a keepsake and an enclave debt (round FV4)
+
+Round FV4 (2026-12-12; the favors design study, sections 3D, 3E and 5, decisions D26, D28, D29, D33, D34). No new
+Harmony target (316), no new reflection. **Protocol 30** (ScNet's history line): `FavourKind.Keepsake` (5) and
+`FavourKind.Debt` (8) in the talk facts' favor byte and the mirror (6 and 7 are left for the raiders and partner kinds,
+`KindNames`' order); the facts' skill text carries the FV4 state (`ScFavorFv4.FactsText`: `k|item|taken|x,y,z` or
+`d|enclave|resource|units|paid`; no package change, `View` never keeps the encoded text as a skill ask's items);
+`favour.start` takes kinds 5 and 8 (a keepsake's escort argument as a clear's); four new ops: `keepsake.take`,
+`keepsake.keeper`, `favor.keepsake`, `favor.debt`. **Save change:** `favour=keepsake|debt` and the prospect keys
+`keepsake=`, `keepsakeSpot=`, `keepsakeTaken=1`, `keepsakeBy=` (never in a client's copy: `WriteProspect`'s new
+`forClients`), `debt=enclave:resource:units`, `debtPaid=1`; a keepsake's building is the clear's `poi=`, `poiname=`,
+`poisize=`, `poiTier=`. An older build skips the keys and reads either kind as no favor (FV3's N6 then rolls her
+another).
+
+New files: `ScFavorFv4.cs` (what the two kinds share: the registry keys, the facts' text, the journal quests and their
+markers, the brief, the console, the server's tick, `SweepStale`), `ScFavorKeepsake.cs` (the roll, the box, its ops,
+every machine's keeper reports and box marker), `ScFavorDebt.cs` (the roll, the leader's row, the payment, the
+withdrawal), `ScFavorFv4Dialog.cs` (the dialog requirements and actions: `ScStartFv4Quest`, `ScKeepsakeHeld`,
+`ScKeepsakeGive`, `ScDebtPaid`, `ScDebtSettle`, `ScDebtPay`, the objective `ScFavorTask`), `BlockScKeepsakeBox.cs` (the
+box's block class). Changed, each in a few lines: `ScModels.cs` (the kinds, eight prospect fields), `ScRegistry.cs`
+(parse and write), `ScFavorRoll.cs` (`Built`, the two kinds in `Roll`, `PickPoiAround`, `Refresh`/`Stale` and `Wipe` for
+a keepsake, `sc favor`), `ScConfigFavor.cs` (`DebtEnclaveRange`, `KeepsakeItems`), `ScVisit.cs` (`FavorEscortable`,
+`OnFavorDone`), `ScCommunity.cs` (the Bond note's words for a keepsake), `DialogOps.cs` (`ScFavours.Describe`,
+`ScFavour`'s kinds), `ScActionsMembers.cs` (`favour.start`), `ScQuests.cs` (`IsOurs`, `IsFavourQuest`, `TickMarkers`),
+`ScTalkContext.cs` (the facts and the view), `ScEncRequests.cs` (`FillRow`'s debt row, `SetReplyFor`), `ScGates.cs` /
+`ScRuns.cs` (a keepsake's building is taken as a clear's), `ScTicker.cs` (the two ticks), `ConsoleCmdSc.cs` (`sc
+members`, the help), `ScNet.cs`, `Tools/voice_lines.py` (`scDebtLeader` in `RUNTIME_FIXED`), `SurvivorCommunity.csproj`,
+`Config/dialogs.xml`, `quests.xml`, `items.xml`, `blocks.xml`, `Localization.csv`.
+
+- **The roll** (`ScFavorKeepsake.TryRoll`, `ScFavorDebt.TryRoll`, from `ScFavorRoll.Roll`): only the weights decide, as
+  FV3; a kind with no target counts in `sc favor`'s FV4 line and the next kind is drawn; a forced kind with no target
+  falls back to supplies. A keepsake: `PickPoiAround(center, tier, skipCleared: false, ...)` - FV3's rings, tiers and
+  exclusions around `Prospect.MetPos` (set where she was first met, `ScVisit.RollPerson`), else around the home; the
+  item is one of `KeepsakeItems` the game has, one no other open keepsake of the community holds while another is free.
+  A debt: an enclave that is `Known`, not `IsHostile` (the scope's view: `Hostile` or `TurnedHostile`), not `Lost`, not
+  owed by another open debt, within `DebtEnclaveRange` of the home; a resource of the five classic ones other than
+  `ScEncRequests.OwnResource(kind)`; `ScEncRequests.AmountUnits(resource, tier)` (the request's bundle by tier).
+- **Completion only through the favor.** A keepsake is found by searching its box after the favor was taken on (the box
+  only exists then) and done at the hand-over (`favor.keepsake`: the item from the talker's bag, `IsHerItem`: tagged
+  with her id in the item's metadata `scKeepsake`, or untagged); a debt is paid at the leader after it was taken on
+  (`PayCore`: `Started`, not paid, the leader alive at home, bundles of the resource covering the units; extra units are
+  a gift) and done when she is told (`favor.debt` mode 2, `DebtPaid`). No ticker or world state completes either.
+  `HandOverRefusal` does not ask for `Started`: the find and the payment already needed it, and `ScMembership` can
+  un-take a favor after them.
+- **The box** (`ScFavorKeepsake.Tick`, server, per community in scope): for each open keepsake taken on whose item
+  nobody holds, `Keep` places it once the building's chunk is `Settled` (`FindBoxSpot`: an air cell over a solid floor
+  with room to stand, `ScCommunity.GoodPost`, inside the footprint and height; beside a sleeper spawn point of
+  `ScEnclavePeople.SpotsIn`, roofed first; else `ScRunners.WanderSpot`) and saves `KeepsakeSpot`; it never replaces a
+  block. Gone (broken, a reset): placed again at the same spot; a block or no floor there: a new spot, looked for at
+  most every 30 s. `Sweep` removes the boxes this session knows (the records' spots at the first tick, every placed one)
+  that no open favor owns now. "Search" (`BlockScKeepsakeBox.OnBlockActivated` -> `keepsake.take x, y, z`): the owner's
+  item to the searcher (a remote player's through `ScEncTalk.HintGive`), `KeepsakeTaken`/`KeepsakeBy`, the box gone,
+  `ScVisit.OnFavorDone` (together within 60 m of her leader, FV3's D30); no owner: "The box is empty." and it goes;
+  another community's box: empty, it stays.
+- **Who holds it** (`LocalTick`, every machine, its own player only): carrying the item (bag, toolbelt, cursor;
+  `Carrying`) sends `keepsake.keeper 1` (the server records the holder, the box goes); not carrying it for
+  `CarryGraceSeconds` (30) sends `keepsake.keeper 0`, honored only from the recorded holder (`KeepsakeTaken` false,
+  `scKeepsakeBack` to the community, the box returns). An offline holder keeps it. The item is not `IsQuestItem` (a
+  locked item could never leave the bag after her favor ended).
+- **The markers.** The journal quests are display-only (`ScFavorTask`, the line made at the start in the starter's
+  language); `ScQuests.TickMarkers` asks `ScFavorFv4.MarkerPlace`: the building until the keepsake is found, the
+  enclave's current building (`ScEnclaves.ById`: an E11 move takes it along) until the debt is paid, then on her. The
+  box's own marker is a vanilla `fetch_container` nav object, registered by `LocalTick` while this machine's player is
+  inside the footprint with the quest and the item in the box.
+- **The leader's row.** `scDebtPay` is inserted after `scEncReqAskAccepted` in the leader's three greeting statements;
+  its text is `{debtpay}`, filled by `ScEncRequests.FillRow` (`ScFavorDebt.PayRow`, once a second). `ScDebtPay`
+  (`OpenAt`: the host's records through `LeaderAt`, a client's facts) shows it; the action takes the bundles from this
+  machine's bag (`ScEncRequests.TakeForRequest`) and answers in the request's reply statement (`scEncReqReply`): the
+  host sets `SetReplyFor(e, key)`, a client goes through `ScEncTalk.Ask(..., "favor.debt", ...)` and gets the key as
+  `HintKey` (the bundles back on a refusal). The leader's line is `scDebtLeader` (also its voice key). No standing
+  change (D34).
+- **Withdrawn** (`ScFavorDebt.Tick`): a debt not done and not paid whose enclave is gone from `ScEnclaves` (fallen,
+  disbanded, joined) or `IsHostile` - its quest closed on every machine (`CloseQuests`), `Started` false, rolled again,
+  `sc_favour` synced, `scFavorDebtGone` to the community when it had been taken on. `Lost` keeps it (the group may come
+  back); a paid debt stays. A player offline at the time keeps the quest; `ScFavorFv4.SweepStale` (every machine, its
+  own journal) removes an FV4 quest whose survivor has another kind now, or a debt to another enclave than the quest's
+  `ScEnclave` variable, once that has read so for 60 s (a client's copy can lag a fresh take-on), and tells the player.
+- **Console.** `sc favor <id|name> roll keepsake|debt`; `sc favor keepsake [<id|name> [place|break|lose]]`; `sc favor
+  debt [<id|name> [check|paid|unpaid]]`; `sc favor`'s `round FV4:` counts line and the config line's `debt within N m;
+  keepsakes N`. The replies await approval.
+- **Known gaps.** A favor un-taken by `ScMembership` while another player still holds its quest: the box and the leader
+  row wait for it to be taken on again (the rows hide while the quest is open; remove the quest and take it on again).
+  The search's "You found ..." reply is formatted in the server's language. The together log lines are FV3's
+  ("cleared").
+
 ## A guard on watch takes her gun out (round wg1)
 
 `ScArms.HoldHand` (HOLD: on watch, or a Stay order) drew the gun only for a target beyond 0-XNPCCore's exit distance (5

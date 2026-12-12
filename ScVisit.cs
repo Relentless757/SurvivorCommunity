@@ -520,7 +520,9 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool FavorEscortable(Prospect p)
         {
-            return p != null && p.Stage == VisitStage.Guest && ScFavorRoll.IsNew(p) && p.Favour == FavourKind.Poi && p.Started && !p.Done;
+            // round FV4: a keepsake too - "Come with me." to her old place and back (D29)
+            return p != null && p.Stage == VisitStage.Guest && ScFavorRoll.IsNew(p) && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake)
+                   && p.Started && !p.Done;
         }
 
         /// <summary>
@@ -569,7 +571,9 @@ namespace SurvivorCommunity
         /// </summary>
         internal static void OnFavorDone(Prospect p, EntityAlive npc, EntityPlayer by)
         {
-            if (p == null || p.ClearedTogether || p.Favour != FavourKind.Poi || !ScFavorRoll.IsNew(p)) return;
+            // round FV4: a keepsake's find too (ScFavorKeepsake.Take calls this as the box is searched: found with her
+            // beside you)
+            if (p == null || p.ClearedTogether || (p.Favour != FavourKind.Poi && p.Favour != FavourKind.Keepsake) || !ScFavorRoll.IsNew(p)) return;
             string reporter = by != null ? by.PlayerDisplayName : "a report";
             // the FV3 delta review's NIT3: the building already read cleared when the favor was taken on ("Mark
             // it." on a building cleared before) - its quest completed at once, no clear was done with her (as

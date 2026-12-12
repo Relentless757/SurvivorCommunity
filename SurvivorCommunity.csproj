@@ -724,5 +724,16 @@
     <Compile Include="ScFavorRoll.cs" />
     <Compile Include="ScConfigFavor.cs" />
   </ItemGroup>
+  <!-- round FV4 (2026-12-12): two more favors - her keepsake in a building near where she was met, in SC's own box
+       (ScFavorKeepsake, BlockScKeepsakeBox), and her debt to a nearby enclave paid at its leader (ScFavorDebt); what they
+       share - the registry keys, the talk facts, the quests, the tick (ScFavorFv4) - and their dialog operators and quest
+       objective (ScFavorFv4Dialog) -->
+  <ItemGroup>
+    <Compile Include="ScFavorFv4.cs" />
+    <Compile Include="ScFavorKeepsake.cs" />
+    <Compile Include="ScFavorDebt.cs" />
+    <Compile Include="ScFavorFv4Dialog.cs" />
+    <Compile Include="BlockScKeepsakeBox.cs" />
+  </ItemGroup>
 
 </Project>

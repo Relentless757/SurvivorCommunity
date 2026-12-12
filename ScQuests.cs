@@ -43,7 +43,7 @@ namespace SurvivorCommunity
 
         public static bool IsOurs(Quest q)
         {
-            return q != null && (Is(q, QuestId) || Is(q, RescueQuestId) || Is(q, SuppliesQuestId) || IsRequestQuest(q));
+            return q != null && (Is(q, QuestId) || Is(q, RescueQuestId) || Is(q, SuppliesQuestId) || IsRequestQuest(q) || ScFavorFv4.IsQuest(q));
         }
 
         /// <summary>Round r2: a runner's rescue quest (Patches_Quest's no-unlock prefix).</summary>
@@ -83,10 +83,11 @@ namespace SurvivorCommunity
             return string.Equals(q.ID, id, StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>A recruit favour's quest: the POI one or the supplies one.</summary>
+        /// <summary>A recruit favour's quest: the POI one or the supplies one (round FV4: or the keepsake's, the
+        /// debt's).</summary>
         public static bool IsFavourQuest(Quest q)
         {
-            return q != null && (Is(q, QuestId) || Is(q, SuppliesQuestId));
+            return q != null && (Is(q, QuestId) || Is(q, SuppliesQuestId) || ScFavorFv4.IsQuest(q));
         }
 
         /// <summary>
@@ -396,7 +397,10 @@ namespace SurvivorCommunity
                     if (Is(q, QuestId) && q.CurrentPhase < 2) continue;
                     Prospect p = ProspectFor(q);
                     if (p == null) continue;
-                    Vector3 target = GiverPosition(p) + new Vector3(0f, 0.25f, 0f);
+                    // round FV4: a keepsake's marker stays on her old place until the item is found, a debt's on the
+                    // enclave until it is paid (ScFavorFv4.MarkerPlace: null - on her, as the supplies')
+                    Vector3? place = ScFavorFv4.MarkerPlace(q, p);
+                    Vector3 target = place ?? GiverPosition(p) + new Vector3(0f, 0.25f, 0f);
                     if ((q.NavObject.TrackedPosition - target).sqrMagnitude < 0.25f) continue;
                     q.NavObject.TrackedPosition = target;
                     q.Position = target;

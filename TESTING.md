@@ -198,6 +198,186 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round FV4 (2026-12-12): two more favors - a keepsake and an enclave debt
+
+Built on branch `fv4`, on 29538fca (rounds FV1-FV3, vo14, vo15 and wg1-wg3, deployed): DLL
+`25913e1a88e4206029fc466b78da9a6b` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
+install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes; SC's dialogs, quests, items and
+blocks patches replayed on the vanilla 3.5 Config after 0-SCore's and 0-XNPCCore's dialogs: every patch matches, the new
+ones too). **Not deployed.** No new Harmony target (316), no new reflection. **Protocol 30**: the server and every
+client need this build (the two new kinds in the talk facts and the mirror, four new ops). **Save change:** new prospect
+keys (`keepsake=`, `keepsakeSpot=`, `keepsakeTaken=1`, `keepsakeBy=`, `debt=`, `debtPaid=1`) and `favour=keepsake|debt`;
+an older SC build reads both kinds as no favor (and rolls her another at a talk's open, as FV3's N6). Config:
+`blocks.xml` (two settings, the box block, the `FavorKindWeights` comment), `items.xml` (five items), `quests.xml` (two
+quests), `dialogs.xml`, `Localization.csv` - deploy the Config folder with the DLL. **Every new word awaits the user's
+approval** (`AWAITING APPROVAL (round FV4)`; the round's wording list has each passage before and after). Five new
+voiced lines are not recorded yet, so their captions show: her `scFavourKeepsake`, `scKeepsakeDone`, `scFavourDebt` and
+`scDebtDone`, and the enclave leader's `scDebtLeader`. Nothing in this round is tested in game.
+
+What changed (the favors design study, sections 3D, 3E and 5; decisions D26, D28, D29, D33, D34):
+- **The roll:** `keepsake` and `debt` join FV3's roll with the weights `FavorKindWeights` already had (T1 keepsake 20,
+  debt 5; T2 and T3 keepsake 15, debt 5); `raiders` and `partner` are still skipped. A kind with no target here is
+  skipped, as FV3 does.
+- **A keepsake:** an item she left in a building of her tiers (`FavorPoiTiers`) around **where you first met her**
+  (around your home for a survivor met before that was recorded), picked as the clear's building is (the same rings,
+  exclusions and "no other task holds it"; a cleared building is fine - nothing needs clearing). The item is one of
+  `KeepsakeItems`: Faded Photograph, Wedding Ring, Dog Tags, Child's Drawing, Pocket Watch (no recipe, no loot, not
+  sold, not scrapped; two open keepsakes of one community are never the same item while the list has another). "Go on."
+  -> her line -> **"Come with me."** (the quest, and she comes along to the building and back, as the clear's escort) or
+  **"I'll handle it myself."** (the quest; she waits at home). Once it is taken on, the server places a **small box** of
+  SC's own in a room of the building when the building's chunks are loaded: only into air over a solid floor, beside a
+  sleeper spot, inside the building. Inside the building's footprint, with the quest, a marker shows the box. "Search"
+  gives the item (`You found <name>'s <item>.`) and the box goes. While the favor is open and **nobody holds the item**,
+  the box comes back (broken, or the building reset). "Nobody holds it": the player who found it has not had it in the
+  bag, the toolbelt or on the cursor for 30 s (each player's own game reports it; a player who is offline still holds
+  it). **"I found this in your old place."** hands it over -> her "You actually found it... Thank you. I mean that." ->
+  she joins. Found with her at your side (within 60 m): **+4 Bond** when she joins, as a clear done together.
+- **A debt:** bundles of one resource she owes a known enclave that is not hostile within `DebtEnclaveRange` (3000 m) of
+  your home - one of food, medical, ammo, materials and fuel that the group does not live on, a small, medium or large
+  bundle by her tier (as the enclave's own resource request). "Go on." -> her line -> **"I'll handle it myself."** (the
+  quest; no escort). Its marker is on the enclave. Its leader then offers **"I'm here to settle <name>'s debt."**: the
+  bundles leave your bag, the leader says "So they sent you to pay up. Fine. Tell them we're square.", and **the
+  standing does not change**; then **"Your debt's settled."** to her -> "Then there's nothing holding me back." -> she
+  joins. If the enclave turns hostile to your community or is gone (fallen, joined you) before the debt is settled, the
+  debt is withdrawn: every player of the community is told `<name> can't settle their debt with <enclave> anymore - they
+  have another favor in mind.`, the quest leaves the journals, and she rolls another favor. A player who was away then
+  keeps the quest until their game sees the change: it is removed a minute later, with the same message.
+- **Older favors:** unchanged; only new rolls can be keepsakes or debts.
+
+**Setup for the steps below** (FV2's and FV3's setups apply too): `sc spawn T1` / `T2` / `T3`, ask her to join and do
+the visit ("Come with me. I'll show you.", 20 s inside the claim), `sc morale 85` for a yes. Before the yes, **`sc favor
+<id|name> roll keepsake`** or **`roll debt`** gives her that favor: `<name>: tier T - keepsake: <item> in <building>
+(tier N, D m from where she was met, the R m ring)` or `debt: N <resource> unit(s) to <enclave> (enclave E, D m from
+home; K candidate(s))` (with no target: the reason, then `supplies: ...`). **`sc favor keepsake`** / **`sc favor debt`**
+list the open ones. **`sc favor keepsake <id|name> [place|break|lose]`** shows hers (and where she was met), places the
+box now, breaks it, or makes the item nobody's. **`sc favor debt <id|name> [check|paid|unpaid]`** shows hers (and the
+enclave's leader), runs the enclave check now, or marks it paid or not. A debt needs a known enclave: `sc enclave list`,
+`sc enclave reveal all`. Bundles: the packing station, or `giveself scBundleFoodMedium` (and the other
+`scBundle<Resource><Small|Medium|Large>` items).
+
+Single player:
+- [ ] **Start-up:** "patch verification: all 316 targets patched"; no "the block scKeepsakeBox is not loaded" or "quest
+      class quest_scKeepsake is not loaded" line. `sc favor`'s config line ends `; debt within 3000 m; keepsakes 5`, and
+      a line starts `round FV4: keepsakes rolled 0 ...`.
+- [ ] **The roll by weight:** with `FavorKindWeights` set to `1:keepsake=100|2:keepsake=100|3:keepsake=100` (then a
+      restart), every new survivor who has seen your home asks a keepsake (`sc favor`); with `debt=100` instead, a debt,
+      or with no enclave known, supplies (the log: `debt: no known enclave that is not hostile within 3000 m of home;
+      supplies: ...`). Put the setting back.
+- [ ] **Keepsake, where she was met:** go about 500 m from home, `sc spawn T1` there and ask her, do the visit and bring
+      her home. `sc favor <id> roll keepsake`: the building is near where you met her (`... m from where she was met`),
+      not near your home; `sc favor keepsake <id>` ends `| met at x, y, z`. A survivor spawned at home: the building is
+      around home.
+- [ ] **Keepsake, "I'll handle it myself.":** the yes, "Go on.": the tooltip `Favor: find the <item> in <building>.`;
+      her line "When they overran my old place, I left something behind. It's worth nothing to anyone but me. Bring it
+      back and I'm in." (a caption); the rows "Come with me.", "I'll handle it myself." and the leave row. Pick "I'll
+      handle it myself.": "Suit yourself. I'll be right here when you're done."; the quest `<name>'s keepsake`
+      ("Community favor"), its line `Bring <name> the <item> from <building>`, its marker on the building. She stays at
+      home. The log: `keepsake favor quest started for <name>: ...`.
+- [ ] **The box:** go to the building. As it loads: `<name>'s keepsake box placed at x, y, z in <building> (<item>;
+      round FV4)`; `sc favor keepsake <id>` says `box at x, y, z`. The box stands on a floor in a room near where
+      sleepers lie, never inside a wall or on another block, and you can walk up to it. Walk into the building: a marker
+      (vanilla's fetch-container one) appears on the box; leave the footprint: it goes. Looking at the box shows "A box
+      someone left behind"; its one command is "Search". It cannot be picked up.
+- [ ] **The find:** "Search": the tooltip `You found <name>'s <item>.`, the item in your bag (its description "Something
+      a survivor left behind. It is worth nothing to anyone else - bring it back to them."), the box gone, the log
+      `<you> found <name>'s keepsake (<item>) at ... in <building> (round FV4)`. The quest marker moves onto her. The
+      item cannot be scrapped, and no trader buys it.
+- [ ] **The hand-over:** back home, talk to her: the row "I found this in your old place." (only while you carry the
+      item) -> "You actually found it... Thank you. I mean that." (a caption) -> she joins and takes a post; the item
+      leaves your bag; the quest completes ("The favor is done. The survivor will join your community."); the log
+      `<name> has her keepsake back (<item>, from <you>) (round FV4)`. Without the item: no such row.
+- [ ] **Keepsake, "Come with me.":** another survivor with a keepsake: "Come with me." -> "Good. Lead the way - I'll
+      watch your back."; she follows you (`sc favor`: `taken on`). Search the box with her beside you: the log also has
+      FV3's line `<name> cleared <building> together with <you> (N m apart) - she joins with +4 Bond (round FV3, D30)`
+      (its "cleared" wording is FV3's, kept). Hand it over (there or at home): she joins; `sc bond <name>` shows `found
+      her keepsake in <building> together with <you> before she joined` (+4). "Wait here. I'll handle it myself." and
+      "Change of plans - come with me." work as for a clear. With a full party (0-XNPCCore's limit): "Come with me." ->
+      "Looks like you've got plenty of people with you already. I'll wait here." - the quest starts, she waits.
+- [ ] **Not together:** take her along, tell her to wait more than 60 m from the box, then search it: FV3's line
+      `<name>'s clear was done (<you>) with her N m from <you> (more than 60 m) - not together (round FV3)`; no Bond
+      note when she joins.
+- [ ] **The box comes back:** with the favor taken on and the item still in the box, break the box (or `sc favor
+      keepsake <id> break`): within about a second it is back at the same spot (`... keepsake box put back at ...`).
+      Break the floor block under the box (the box falls and is gone, no drop): a box comes at another spot (`... the
+      spot x, y, z is <reason> - now x, y, z (round FV4)`, then `put in place at ...`). A reset of the building (a
+      vanilla quest there) puts it back too.
+- [ ] **Nobody holds it:** search the box, then put the item in a storage box and walk away: 30 s later the log `<you>
+      has not carried <name>'s keepsake for 30 s - in nobody's hands now, its box comes back (round FV4)` and the
+      tooltip `Nobody is carrying <name>'s <item> - it is back in its box in <building>.`; the box is back once its
+      chunk is loaded. Take the item out of the storage box again: `<you> carries <name>'s keepsake (<item>) - its box
+      goes`, and the box is taken away once its chunk is loaded (`keepsake box at ... taken away - no open favor's item
+      is in it now`). Either copy can be handed over; once she has one, the other is worth nothing (no row for it).
+- [ ] **Save and reload mid-favor:** taken on, box placed, not found: save, quit, load: `sc favor keepsake <id>` shows
+      the same box and item, the box is still there, the quest and its marker are back. Then found (in your bag), save
+      and reload: still `taken`, no box placed again, "I found this in your old place." shows.
+- [ ] **The box goes with the favor:** `sc favor keepsake <id> place` on a survivor whose keepsake is done or not taken
+      on: `no box while the favor is done / not taken on`. A box searched after its favor ended: "The box is empty." and
+      it goes.
+- [ ] **Debt, the ask:** a known enclave that is not hostile within 3000 m (`sc enclave reveal all` first), `sc favor
+      <id> roll debt`, the yes, "Go on.": the tooltip `Favor: pay a <size> bundle of <resource> to <enclave>.`; her line
+      "I owe some people, and I don't like owing people. Settle it with them for me, and I can start fresh here." (a
+      caption); the rows "I'll handle it myself." and the leave row (no "Come with me."). Pick it: the quest `<name>'s
+      debt`, its line `Pay a <size> bundle of <resource> to <enclave>, then tell <name>`, its marker on the enclave.
+- [ ] **Debt, the payment:** at the enclave, talk to its leader (`sc favor debt <id>` names the leader): the row "I'm
+      here to settle <name>'s debt." (only while the debt is taken on and not paid). Without the bundles: the leader's
+      "You don't seem to have it on you." and nothing leaves your bag. With enough units of that resource (`giveself
+      scBundle<Resource>Medium`): the bundles leave your bag, the leader says "So they sent you to pay up. Fine. Tell
+      them we're square." (a caption), the log `<you> paid <name>'s debt to <enclave>: N <resource> unit(s) for N - no
+      standing change (round FV4, D34)`; `sc enclave info <id>` shows the same standing as before; the row is gone. The
+      quest marker moves onto her.
+- [ ] **Debt, done:** back home, talk to her: "Your debt's settled." -> "Then there's nothing holding me back." (a
+      caption) -> she joins; the quest completes; the log `<name>'s debt to <enclave> is settled (told by <you>) - she
+      may join (round FV4)`. Before the payment there is no such row (`sc favor debt <id> paid` shows it for a test;
+      `unpaid` hides it again).
+- [ ] **Debt, the enclave turns hostile:** a debt taken on and not paid: `sc enclave hostile <id>`, then `sc favor debt
+      <id> check` (or wait a second): the tooltip `<name> can't settle their debt with <enclave> anymore - they have
+      another favor in mind.`, the quest leaves the journal, the log `<name>'s debt withdrawn (the enclave turned
+      hostile, it was taken on: the community is told): tier T - ... (round FV4)`. Talk to her: her new favor's tooltip
+      and rows. The same before it was taken on: no message, she just has another favor at the next talk.
+- [ ] **Debt, the enclave is gone:** another debt, then `sc enclave spawn <id>` and `sc enclave kill <id> all` (the
+      group falls), or `sc enclave join <id> now force` (it joins you): the same withdrawal with `(the enclave is gone,
+      ...)`; the message names the enclave. A debt already paid stays: "Your debt's settled." still works.
+- [ ] **Debt, the enclave moves:** a debt taken on; `sc enclave move <id> now`: the quest's marker follows the group to
+      its new building; the leader's row works there.
+- [ ] **An older favor unchanged:** a survivor whose clear, supplies or skill ask was rolled before this build keeps it,
+      its rows and its quest (FV3's steps); a save from before this round loads with no warnings, and `sc favor` lists
+      its favors as before.
+
+Listen host and a client (the same community):
+- [ ] **Client, a keepsake:** the client does the yes for a survivor with a keepsake (`sc favor <id> roll keepsake` on
+      the host first): the same tooltip, line and rows; "Come with me." -> she follows the client. The client walks to
+      the building: the box is placed (the host's log), the client sees its marker inside; the client searches it: the
+      item in the client's bag, the box gone on both machines.
+- [ ] **Client, the hand-over:** "I found this in your old place." on the client: the item leaves the client's bag, she
+      joins; the client rejoins: its inventory is as after the hand-over. The host, without the item, sees no such row.
+- [ ] **Who holds it:** the client finds the item; the host talks to her: no hand-over row for the host. The client puts
+      the item in a storage box: 30 s later the host's log `<client> has not carried ...`, both players see `Nobody is
+      carrying ...`, the box comes back. The host takes the item from the storage box: `<host> carries ...`; the host
+      can hand it over. The client offline while holding it: nothing comes back (`sc favor keepsake <id>`: `held by ...
+      (offline)`).
+- [ ] **Client, a debt:** the client takes on a debt and pays it at the leader (the leader's line on the client after a
+      short "..."), the bundles leave the client's bag; without enough of them: "You don't seem to have it on you." and
+      the bundles stay (or come back). "Your debt's settled." on the client: she joins.
+- [ ] **Client, the withdrawal:** a debt the client took on; `sc enclave hostile <id>` on the host: the client is told
+      and its quest goes. Again with the client logged out at the withdrawal: when it rejoins, its quest stays about a
+      minute, then goes with the same message (the log: `<client>'s debt quest for <name> removed - her favor is another
+      now ...`).
+
+Dedicated server:
+- [ ] **A client of the dedicated server:** a keepsake with "Come with me." (the box placed when the client gets there,
+      its marker, the find, the hand-over and the join) and a debt (the payment at the leader and "Your debt's
+      settled."); the server's log has the FV4 lines; `sc favor keepsake` and `sc favor debt` typed by the client (an
+      admin) answer from the server.
+- [ ] **Server restart mid-favor:** a keepsake taken on with its box placed, and a debt paid but not told: restart the
+      server: the box is where it was, the debt still `paid` ("Your debt's settled." shows).
+
+Known gaps (not bugs of this round's steps; say if one bites):
+- A player who leaves or loses the community can un-take her favor (FV3's membership rule) while another player still
+  has its quest: the keepsake's box and the debt's leader row wait for it to be taken on again. Remove the quest from
+  the journal and take it on again.
+- The search's `You found ...` message a client sees is made in the server's language.
+- A keepsake item made with `giveself` (no survivor's mark) counts as hers too.
+
 ## Round wg3 (2026-12-12): a guard on watch takes the weapon out right after a talk
 
 From the user's test of round wg2 (2026-12-12): Mike, put on watch with a shotgun, took a while to take it out. The log

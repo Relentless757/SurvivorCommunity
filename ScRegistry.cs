@@ -61,6 +61,10 @@ namespace SurvivorCommunity
     ///                FV3: favour=skill, favorRound=3, poiTier=N, skill=name:count,..., clearedTogether=1,
     ///                clearedWith=&lt;player&gt; (the favors after the yes, ScFavorRoll; clearedWith since the FV3
     ///                review's N3)
+    ///                FV4: favour=keepsake|debt, keepsake=itemName, keepsakeSpot=x,y,z, keepsakeTaken=1,
+    ///                keepsakeBy=&lt;platform id&gt;, debt=enclaveId:resource:units, debtPaid=1 (ScFavorFv4; a
+    ///                keepsake's building is poi=, poiname=, poisize=, poiTier= as a clear's; an older build reads
+    ///                favour= as none)
     ///   [contact]    id=3 class=.. label=.. poi=x,y,z poiname=.. spawn=x,y,z day=12 expire=19 loadout=ranged,melee
     ///   [outpost]    id=2 flag=x,y,z poi=x,y,z size=w,h,d prefab=.. name=.. row=grocery weight=food:1.2 tier=4 day=20
     ///                carry=f,f,f,f,f pending=n,n,n,n,n state=Active lost=-1 last=f,f,f,f,f
@@ -2157,7 +2161,7 @@ namespace SurvivorCommunity
                 case "class": p.Class = val; break;
                 case "name": p.Name = val; break;
                 // round FV3: "skill" (D32) - an older build reads it as none
-                case "favour": p.Favour = val == "poi" ? FavourKind.Poi : (val == "supplies" ? FavourKind.Supplies : (val == "skill" ? FavourKind.Skill : FavourKind.None)); break;
+                case "favour": p.Favour = val == "poi" ? FavourKind.Poi : (val == "supplies" ? FavourKind.Supplies : (val == "skill" ? FavourKind.Skill : ScFavorFv4.KindOf(val))); break;
                 case "poi": { Vector3i v; if (TryVec(val, out v)) p.PoiPos = v; break; }
                 case "npcpos": { Vector3i v; if (TryVec(val, out v)) p.NpcPos = v; break; }
                 case "poiname": p.PoiName = val; break;
@@ -2194,6 +2198,11 @@ namespace SurvivorCommunity
                 case "clearedtogether": p.ClearedTogether = val == "1"; break;
                 case "clearedwith": p.ClearedWith = val ?? ""; break;          // the FV3 review's N3
                 case "clearedbeforetaken": p.ClearedBeforeTaken = val == "1"; break;      // the FV3 delta review's NIT3
+                // round FV4: the keepsake and the enclave debt (ScFavorKeepsake, ScFavorDebt); an older build skips
+                // these keys
+                case "keepsake": case "keepsakespot": case "keepsaketaken": case "keepsakeby": case "debt": case "debtpaid":
+                    ScFavorFv4.Parse(p, key, val);
+                    break;
             }
         }
 
@@ -2354,7 +2363,7 @@ namespace SurvivorCommunity
                 foreach (var rq in cs.EncRequests) WriteRequest(sb, rq, true, -1);
                 foreach (var inf in Infestations) WriteInfestation(sb, inf, true);     // round MP6 (merge): part R's forClients - the scope's row
                 foreach (var bd in Bands) WriteBand(sb, bd, true);
-                foreach (var p in cs.Prospects.Values) WriteProspect(sb, p, -1);
+                foreach (var p in cs.Prospects.Values) WriteProspect(sb, p, -1, true);
                 return sb.ToString();
             }
         }
@@ -2662,7 +2671,7 @@ namespace SurvivorCommunity
             foreach (var bd in Bands) WriteBand(sb, bd, forClients);                       // round MP6 (part relations): forClients
             if (!forClients) foreach (var bp in BandPeople) WriteBandPerson(sb, bp, forClients);     // round MP1: as the enclave people
             foreach (CommunityState cs in communities)
-                foreach (var p in cs.Prospects.Values) WriteProspect(sb, p, withCid ? cs.Id : -1);
+                foreach (var p in cs.Prospects.Values) WriteProspect(sb, p, withCid ? cs.Id : -1, forClients);
         }
 
         /// <summary>Round MP6 (core): enclaveid= and enclaveseed= ([world]; an old layout's [community]), as before MP6.</summary>
@@ -2986,15 +2995,15 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Round MP6 (core): one [prospect] section, as BuildText wrote it inline before MP6 (cid &lt; 0: no cid= line).</summary>
-        private static void WriteProspect(StringBuilder sb, Prospect p, int cid)
+        private static void WriteProspect(StringBuilder sb, Prospect p, int cid, bool forClients)
         {
             sb.AppendLine("[prospect]");
             if (cid >= 0) sb.AppendLine("cid=" + cid.ToString(CultureInfo.InvariantCulture));     // round MP6 (core): its community
             sb.AppendLine("id=" + p.Id);
             sb.AppendLine("class=" + Clean(p.Class));
             sb.AppendLine("name=" + Clean(p.Name));
-            sb.AppendLine("favour=" + (p.Favour == FavourKind.Poi ? "poi" : (p.Favour == FavourKind.Supplies ? "supplies" : (p.Favour == FavourKind.Skill ? "skill" : "none"))));
-            if (p.Favour == FavourKind.Poi)
+            sb.AppendLine("favour=" + (p.Favour == FavourKind.Poi ? "poi" : (p.Favour == FavourKind.Supplies ? "supplies" : (p.Favour == FavourKind.Skill ? "skill" : ScFavorFv4.Word(p.Favour)))));
+            if (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake)     // round FV4: the keepsake's building too
             {
                 sb.AppendLine("poi=" + Vec(p.PoiPos));
                 sb.AppendLine("poiname=" + Clean(p.PoiName));
@@ -3020,11 +3029,12 @@ namespace SurvivorCommunity
             if (p.MetPos != Vector3i.zero) sb.AppendLine("metpos=" + Vec(p.MetPos));
             // round FV3: the favors after the yes (ScFavorRoll)
             if (p.FavorRound > 0) sb.AppendLine("favorRound=" + p.FavorRound.ToString(CultureInfo.InvariantCulture));
-            if (p.PoiTier > 0 && p.Favour == FavourKind.Poi) sb.AppendLine("poiTier=" + p.PoiTier.ToString(CultureInfo.InvariantCulture));
+            if (p.PoiTier > 0 && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake)) sb.AppendLine("poiTier=" + p.PoiTier.ToString(CultureInfo.InvariantCulture));
             if (p.Favour == FavourKind.Skill && !string.IsNullOrEmpty(p.SkillItems)) sb.AppendLine("skill=" + Clean(p.SkillItems));
             if (p.ClearedTogether) sb.AppendLine("clearedTogether=1");
             if (p.ClearedTogether && !string.IsNullOrEmpty(p.ClearedWith)) sb.AppendLine("clearedWith=" + Clean(p.ClearedWith));   // the FV3 review's N3
             if (p.ClearedBeforeTaken) sb.AppendLine("clearedBeforeTaken=1");      // the FV3 delta review's NIT3
+            ScFavorFv4.Write(sb, p, forClients);                                   // round FV4: keepsake=, debt=, ...
         }
 
         /// <summary>World shutdown: save, then latch and forget so the next world starts clean.</summary>

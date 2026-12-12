@@ -1795,6 +1795,7 @@ namespace SurvivorCommunity
             DialogResponse resp = entry.CurrentResponse;
             string id = resp != null ? resp.ID : null;
             if (id == FoundRowId) { value = ScCommunity.IsHost ? FoundRow() : ScEncTalk.FoundRow(); return; }
+            if (id == ScFavorDebt.PayRowId) { value = ScFavorDebt.PayRow(); return; }      // round FV4: "I'm here to settle <name>'s debt."
             if (ScEncGifts.FillRow(id, ref value)) return;      // E7: a gift row (scEncGift0..3)
             if (id == null || id.Length != GunRowPrefix.Length + 1 || !id.StartsWith(GunRowPrefix, StringComparison.Ordinal)) return;
             int i = id[id.Length - 1] - '0';
@@ -1923,6 +1924,10 @@ namespace SurvivorCommunity
         {
             reply = e != null ? new Reply { EnclaveId = e.Id, Key = key, Text = (Loc(key) + " " + (info ?? "")).Trim() } : null;
         }
+
+        /// <summary>Round FV4: the host's reply line from outside this file (ScFavorDebt: the leader's "Tell them we're
+        /// square.").</summary>
+        internal static void SetReplyFor(Enclave e, string key, string info) { SetReply(e, key, info); }
 
         /// <summary>"(standing +10)" / "(standing -5)" after a reply line; "" when it did not move (E7: a gift's reply too).</summary>
         internal static string Aside(int moved)

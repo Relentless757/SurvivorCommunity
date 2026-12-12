@@ -285,7 +285,7 @@ namespace SurvivorCommunity
                 {
                     foreach (var om in cs.Members.Values) if (ScRunners.IsPhysical(om)) taken.Add(om.RunDest);
                     foreach (var ct in cs.Contacts) taken.Add(ct.PoiKey);
-                    foreach (var p in cs.Prospects.Values) if (p.Favour == FavourKind.Poi && !p.Done) taken.Add(p.PoiPos);
+                    foreach (var p in cs.Prospects.Values) if ((p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake) && !p.Done) taken.Add(p.PoiPos);      // round FV4: a keepsake's building too
                 }
                 ScEncRequests.AddTargets(taken);     // E5: a missing survivor's building, an infestation an enclave asked to clear
                 var list = new List<PrefabInstance>();
