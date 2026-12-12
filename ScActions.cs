@@ -412,7 +412,8 @@ namespace SurvivorCommunity
         /// Round MP7 (core), the user's decision 4: the ops a player with only their own relations (a personal record, PerPlayer/
         /// PerParty) may use - the relation ops: wild survivors' favors, the enclave talk's gifts, requests, threats and the missing
         /// survivor's search and escort, sending an enlisted person home, and two quiet follow-ups (a bundle opened, a withdrawal's
-        /// refund to the stockpile it came out of). Talk, trade and SC's markers need no op. Every other Community op (recruiting,
+        /// refund to the stockpile it came out of); since round FV2 also a home visit's escort sent to wait (escort.stop).
+        /// Talk, trade and SC's markers need no op. Every other Community op (recruiting,
         /// enlisting, joins, members, stations, radio, linked storage, the stockpile, outposts, runs) and every Owner op answers
         /// scNoCommunity: what needs a home or a community waits for their founding (DEVELOPER.md, the held rewards).
         /// </summary>
@@ -423,7 +424,7 @@ namespace SurvivorCommunity
             "favour.start", "favour.poicleared", "favour.items", "favour.given",
             "enc.threat", "enc.gift", "enc.req", "enc.reqgive", "enc.reqgun", "enc.follow", "enc.wait", "enc.seen", "enc.gohome",
             "encremains.search", "bundle.opened", "stock.refund",
-            "escort.stop"   // round FV2 (the delta check, NIT 1): her leader left in a personal record by a disband still sends her to wait
+            "escort.stop"   // round FV2 (delta check NIT 1): her leader, left in a personal record by a disband
         };
 
         /// <summary>

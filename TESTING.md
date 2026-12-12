@@ -317,15 +317,18 @@ Single player:
       buffs, Voice Control never warns that she is hungry and never has her quit over it, and nothing is taken from your
       base chests for her (0-XNPCCore's restock; walk her through the claim near a chest with food in it). A paid
       companion asked to visit keeps her own needs.
-- [ ] **Follow-up N5, downed escort:** while she follows, let her be downed (0-XNPCCore's downed state, the bleed-out
-      bar) and, with `EscortLeashSeconds` set to 10 for this step (0-XNPCCore bleeds her out in 60 s while you are
-      alive, so with the default minute she would always bleed out first), run more than 150 m away: within about 10 s
-      the log `<name> is down - her escort is kept while she is down (more than 150 m from her leader) ...` once, and
-      she stays your hire; come back and revive her before the bleed-out bar runs out: she follows again, and after 10 s
-      far away the leash ends it as usual (or die while she is down: `... (her leader is dead)`). Set
-      `EscortLeashSeconds` back to 60 afterward. Downed again, let her bleed out: `... didn't make it.` (the bleed-out
-      bar ran). Downed again, save and quit, load: she stands where she lay (no longer downed), not following, `visit
-      visiting`.
+- [ ] **Follow-up N5, downed escort** (0-XNPCCore's downed state and bleed-out bar). For this step set SC's
+      `EscortLeashMeters` to 20 and `EscortLeashSeconds` to 10, and 0-XNPCCore's `RedownWindowSeconds` (its Downed
+      settings) to 0: with the defaults she bleeds out (60 s while you are alive) before the leash can hold, and a
+      second down within 10 minutes of a revive is a real death. She cannot be downed in her first 60 s after spawning
+      or a revive. (a) Let her be downed while she follows, save and quit, load: she stands where she lay (no longer
+      downed), not following, `visit visiting`; "Change of plans - come with me." (b) Let her be downed and walk more
+      than 20 m away: within about 10 s the log `<name> is down - her escort is kept while she is down (more than 20 m
+      from her leader) ...` once, and she stays your hire; come back and revive her before the bar runs out: she follows
+      again; 20 m away for 10 s the leash ends it as usual and she waits (or die while she is down: `... (her leader is
+      dead)`). (c) "Change of plans - come with me." (a stopped escort is no longer downed, a lethal hit kills her), let
+      her be downed and stay near her: she bleeds out, `... didn't make it.` Set the three settings back afterward (150,
+      60, 600).
 - [ ] **Party full:** with 0-XNPCCore's party full (8 hires/followers), "Come with me.": "Looks like you've got plenty of
       people with you already. I'll wait here." and the tooltip `Your party is full - <name> will wait here.`; make room
       and use "Change of plans - come with me.".

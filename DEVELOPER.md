@@ -4635,11 +4635,12 @@ Round MP0 is the groundwork:
     community's own request, gift, barter, call and reveal clocks stay its own. Wild survivors' grudges against the joining
     player are forgiven on the bodies that are loaded. The retire then drops the record's rows and clears its hostility cvars.
   - **Permissions** (`ScActions.WhyNot`): `Anyone` passes. A personal record's player may use only the relation ops
-    (`ScActions.PersonalOps`: wild survivors' favors, the enclave talk's gifts, requests, threats, the missing survivor's
-    search and escort, sending an enlisted person home, a bundle opened, a withdrawal's refund). Every other Community op and
-    every Owner op answers `scNoCommunity`. Talk, trade and markers need no op. The Owner rule (`ScOwnerRule.May`) is
-    `SharedOwnerOnly` in Shared, the owner and admins in PerPlayer, and in PerParty also
-    `ScOwnerRule.PartyLeaderMayAct(player, cid)` while the owner is offline (round MP7 (part AP), below).
+    (`ScActions.PersonalOps`: wild survivors' favors, the enclave talk's gifts, requests, threats, the missing
+    survivor's search and escort, sending an enlisted person home, a bundle opened, a withdrawal's refund, and since
+    round FV2 a home visit's escort sent to wait). Every other Community op and every Owner op answers `scNoCommunity`.
+    Talk, trade and markers need no op. The Owner rule (`ScOwnerRule.May`) is `SharedOwnerOnly` in Shared, the owner and
+    admins in PerPlayer, and in PerParty also `ScOwnerRule.PartyLeaderMayAct(player, cid)` while the owner is offline
+    (round MP7 (part AP), below).
   - **The ticker** runs a personal record as any community with its player online. Its relation steps run, its home steps
     skip by their own tests (no home, members, outposts or radio), and its pass carries the world steps when it is the
     first online.
@@ -10307,10 +10308,12 @@ bar), `ConsoleCmdSc.cs` (`sc members`), `ScConfig.cs` (the hooks), `Config/dialo
   now or was noted for that player within 120 s (`VerdictShownSeconds`; the facts note it when they are built - at the
   talk's open and after each op); a client that picks the row more than 120 s after its facts, with the verdict changed
   meanwhile (the morale moved), has already shown her line, and the server refuses silently - the facts that follow put
-  the rows right, so ask again. The delta check's NIT 2: the spoken dismiss and the companion window's Dismiss show her
-  "I'll wait right here." (and hide the row) before the server answers; on a refusal (her community changed hands that
-  moment) she keeps following. NIT 1: `escort.stop` is a personal-record op too (`ScActions.PersonalOps`), so a leader
-  whom a Separate disband leaves in a personal record can still send her to wait.
+  the rows right, so ask again. The delta check's NIT 2: the spoken dismiss shows her caption ("All right. I'll wait
+  right here. ...") and the companion window's Dismiss hides her row before the server answers; on a refusal (her
+  community changed hands that moment) she keeps following. NIT 1: `escort.stop` is a personal-record op too
+  (`ScActions.PersonalOps`), so a leader who received her record in a Separate disband (the owner: a visitor holds no
+  favor quest yet) can still send her to wait; any other leader then is refused silently and she follows until the leash
+  (older than FV2; a later fix could fall back to the session escort's record).
 
 ## How it hangs together (for modders)
 
