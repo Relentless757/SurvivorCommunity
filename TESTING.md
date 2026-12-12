@@ -235,8 +235,7 @@ new Harmony target (316), no wire or save change. The CHANGELOG entry was approv
       and in the middle of a talk. Either it stays away after the talk closes and the wait line says "an order to put it
       away" (an order that stows the hand), or no wg3 line appears (an order that puts bare hands in the slot - not a
       stow, so wg3 plays no part; if the gun then comes out on watch, that is round wg1's watch draw). Then lift the
-      order with Voice Control's take-it-out order before the next step; a talk after that ends early again. (The weapon
-      comes out for a target through 0-XNPCCore's own rule, as before.)
+      order with Voice Control's take-it-out order before the next step; a talk after that ends early again.
 - [ ] **No back-and-forth:** the weapon comes out once and stays out, no flicker between the bare hand and the gun.
       Opening a guard's panel again (twice within half a minute, say) is a new talk, not a return: no "put away again"
       line for it. If "his weapon was put away again 3 times right after he took it out" appears anyway, say so
