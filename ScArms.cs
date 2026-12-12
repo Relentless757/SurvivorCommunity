@@ -1947,8 +1947,8 @@ namespace SurvivorCommunity
         /// Round wg1 (review nit; the delta check's should-fix): failed draws of one gun in a row per guard (DrawGun
         /// refused, or the equip did not take), within one shift: at WatchDrawTries she stops trying that gun for the
         /// rest of the shift (another gun, or her next shift, starts again), as GymBack gives up for one bag session. A
-        /// failure more than WatchDrawStreakSeconds after the last one starts a fresh streak (the gun back-off keeps tries
-        /// at least 10 seconds apart). Main thread.
+        /// failure more than WatchDrawStreakSeconds after the last one starts a fresh streak (the gun back-off keeps
+        /// tries at least 10 seconds apart). Main thread.
         /// </summary>
         private struct WatchFail { public string Gun; public int N; public float At; public ulong Shift; }
         private static readonly Dictionary<int, WatchFail> watchDrawFails = new Dictionary<int, WatchFail>();

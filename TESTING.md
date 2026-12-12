@@ -236,8 +236,8 @@ each; the voice check passes). No new Harmony target, no wire or save change. **
 - [ ] **Gives up on a gun that will not go in:** if a gun's equip never takes (watch for it with EFTX guns), after 3
       tries 10 s apart: "... would not go into her hand 3 times in a row - she keeps what she holds for the rest of this
       shift, unless you hand her another gun (round wg1)", `x5-watch-draw-gun-failed` 3; no more tries for that gun this
-      shift. Handing her another gun, or her next shift, starts again; so does a failure more than 60 s after the last
-      one.
+      shift. Handing her another gun, or her next shift, starts again; before the third, a failure more than 60 s after
+      the last one starts the count again.
 - [ ] **EFTX guns (E0, t195):** with the gun up, note whether an EFTX gun (the MDR, an M4) fires, reloads and runs dry
       like a vanilla one, and whether `x5-team-equip-refused` or `x5-watch-draw-gun-failed` counts for it.
 
