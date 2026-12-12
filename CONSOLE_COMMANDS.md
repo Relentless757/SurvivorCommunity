@@ -876,7 +876,6 @@ Example: `sc spawn hostile male T2 Rifle`
 ### `sc weapons` [READ]
 Weapon words, the firearm chances, ammo amounts and the magazine state.
 
-<!-- AWAITING APPROVAL (round W1) -->
 With Weapons of the Apocalypse installed, its melee weapons are on the list too, each with a short name starting with `W` (`bwpCrowbar (WCrowbar)`).
 
 ### `sc loadout <id|name>` [READ] and `sc loadout <id|name> [weapon] [weapon|meleeonly] [ranged-lead|melee-lead]` [CHEAT]
@@ -890,7 +889,6 @@ Rolls `n` loadouts (default 1000) without creating anyone. Round GE1: a survivor
 picks raised to a higher tier by the gamestage (picks, not spawns: the game can pick up to 3 times for one) and the quality
 6 items capped at 5 (with 0-XNPCCore's bandits, `hostile` counts the raider classes' weapon lists instead).
 
-<!-- AWAITING APPROVAL (round W1) -->
 With Weapons of the Apocalypse installed, the line also counts the melee weapons rolled from it, their share of all melee
 weapons and how many of each of that mod's own tiers (`sc loadout sim 1000 T3`: `Weapons of the Apocalypse melee 402 (40.2%
 of the melee weapons), by its own tier T0/T1/T2/T3: 0/0/359/43`). Its item names carry no tier, so the name-tier counts

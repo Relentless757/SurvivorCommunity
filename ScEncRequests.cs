@@ -1516,14 +1516,19 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// A gun's tier: a T# tag (vanilla T0-T3), else T and a digit in its name (IZY's IZYgunT0..T5), else the NPC weapon
-        /// catalogue's level + 1 (ScLoadout.LevelOf), else its EconomicValue against EnclaveGunValueBands.
+        /// A weapon's tier: Weapons of the Apocalypse's own tier for one of its roll-list weapons (ScLoadout.PackTierOf,
+        /// round W1), else a T# tag (vanilla T0-T3), else T and a digit in its name (IZY's IZYgunT0..T5), else the NPC weapon
+        /// catalogue's level + 1 (ScLoadout.LevelOf), else its EconomicValue against EnclaveGunValueBands. WotA's items
+        /// extend vanilla weapons and inherit their T tags, so the tag alone scores a WotA T3 hammer as its T1 parent (the W1
+        /// review): a member could swap it for a T1 bat for nothing and keep it.
         /// </summary>
         public static int TierOf(ItemClass ic)
         {
             if (ic == null) return 0;
-            for (int t = TierTags.Length - 1; t >= 0; t--) if (ic.HasAnyTags(TierTags[t])) return t;
             string n = ic.Name ?? "";
+            int own = ScLoadout.PackTierOf(n);
+            if (own >= 0) return Math.Min(TierTags.Length - 1, own);
+            for (int t = TierTags.Length - 1; t >= 0; t--) if (ic.HasAnyTags(TierTags[t])) return t;
             for (int i = 0; i + 1 < n.Length; i++)
                 if (n[i] == 'T' && n[i + 1] >= '0' && n[i + 1] <= '9') return Math.Min(TierTags.Length - 1, n[i + 1] - '0');
             int level = ScLoadout.LevelOf(n);

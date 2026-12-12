@@ -4444,7 +4444,6 @@
 	</conditional>
 	<!-- END GENERATED: XnpcWeapons IZY Classic -->
 	<!-- BEGIN GENERATED: XnpcWeapons Weapons of the Apocalypse (Tools/gen_arsenal.py) -->
-	<!-- AWAITING APPROVAL (round W1) -->
 	<!-- Weapons of the Apocalypse's melee weapons for survivors, only while that mod is installed. Together they are
 	     40% of the melee weight at every tier, so about 4 in 10 survivors carry one; the vanilla weapons keep their odds
 	     among themselves. By the mod's own tiers and the same tier rule as every weapon (XnpcWeapons): T1 survivors carry

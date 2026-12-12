@@ -14,7 +14,8 @@ namespace SurvivorCommunity
     ///
     /// One model at a time, StartDelaySeconds after the world is up, and only the weapons the gamestage lets an NPC roll
     /// now (ScLoadout.RollableNow) - the catalogue is 93 weapons with IZY Classic, 52 of them in Izayo bundles of 80-556
-    /// MB - checked again every RecheckSeconds as the gamestage rises. The models are held here, as
+    /// MB, and 79 more with Weapons of the Apocalypse (one 1.67 GB bundle; round W1: its first test measures what they
+    /// add) - checked again every RecheckSeconds as the gamestage rises. The models are held here, as
     /// ItemClass.renderGameObject holds one for the rest of the session once anything has held that item, so Unity's
     /// unused-asset sweep cannot drop them again: the memory is what a long session ends up with anyway, only sooner. Each
     /// batch logs its count, time and the resident memory (RSS) it added. Off with XnpcWarmWeapons false; never on a dedicated

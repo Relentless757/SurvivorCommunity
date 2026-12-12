@@ -14,8 +14,8 @@ namespace SurvivorCommunity
     // - Her SHORTFALL on a slot is max(0, entitlement - the score of what she has there now). A change costs InfluenceGearFactor (2) x
     //   (shortfall after - shortfall before) when that is positive; otherwise it is free - a swap for something as good or better, or
     //   any change on a slot she joined bare. Paying settles it: her entitlement drops to the new score (she agreed to the trade).
-    // - Scores (section 1e): a weapon tier x 10 + quality (tier: ScEncRequests.TierOf - its T tags, its name, ScLoadout.LevelOf, value
-    //   bands); armor 3 x quality + 4 x class (light 0, medium 1, heavy 2: vanilla's lightArmor / mediumArmor / heavyArmor tags), 3-26 a
+    // - Scores (section 1e): a weapon tier x 10 + quality (tier: ScEncRequests.TierOf - a WotA roll-list weapon's own tier, its T tags,
+    //   its name, ScLoadout.LevelOf, value bands); armor 3 x quality + 4 x class (light 0, medium 1, heavy 2: vanilla's lightArmor / mediumArmor / heavyArmor tags), 3-26 a
     //   piece. An empty slot is 0. A quality of 1-6 (an item with no quality counts 1).
     // - Charged paths: the member panel's RANGED, MELEE and armor slots (ScMemberEquip.Drop / Take, the check phase after Gate and the
     //   slot's own refusals; charged after the change is made, in the same op) and ScArms.Keep (Voice Control's "use X", 0-XNPCCore's

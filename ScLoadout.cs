@@ -470,6 +470,18 @@ namespace SurvivorCommunity
             return -1;
         }
 
+        /// <summary>
+        /// Round W1 (the review's S2): a Weapons of the Apocalypse roll-list weapon's tier in that mod (0..3, WotaTier), or -1
+        /// for any other item. ScEncRequests.TierOf reads it before the T tags, which WotA's items inherit from the vanilla
+        /// weapon they extend. Its weapons off the roll list (job tools, one-of-a-kind ones) keep the T tags.
+        /// </summary>
+        public static int PackTierOf(string token)
+        {
+            if (string.IsNullOrEmpty(token)) return -1;
+            foreach (Weapon w in Catalogue()) if (string.Equals(w.Token, token, StringComparison.OrdinalIgnoreCase)) return WotaTier(w);
+            return -1;
+        }
+
         /// <summary>Is the weapon ranged?</summary>
         public static bool IsRangedToken(string token)
         {

@@ -22,7 +22,6 @@
   Multiplayer: the server and every client need this version for the raider voices (a client with an older copy has no
   raider voice folder: it hears no taunts, at most their caption); the protocol is unchanged.
 
-<!-- AWAITING APPROVAL (round W1) -->
 - **Weapons of the Apocalypse:** with it installed, survivors also spawn with its melee weapons: about 4 in 10 of their
   melee weapons at every tier come from it, each at that mod's own tier (its strongest only on late-game survivors, and
   rarely), its rarer weapons a quarter as often as its common ones. Its job tools (the pickaxes, the shovel, the wrench
