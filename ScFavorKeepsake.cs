@@ -545,8 +545,10 @@ namespace SurvivorCommunity
         /// The merge review's S1: her keepsake is in nobody's hands now (its keeper is of another community, or is
         /// leaving hers: why), so her box comes back while her favor is taken on (Tick: Keep). Her community is told
         /// as at a hand-back when her favor is taken on now. The leaver's copy is worth nothing once she has hers.
+        /// skip: a player not told (round FV6, FV4 and FV5's final check NIT-2: the keeper leaving the community now -
+        /// ScMembership.ReleaseFavours runs before the membership map changes, so they are still on its list).
         /// </summary>
-        internal static void DropKeeper(Prospect p, string why)
+        internal static void DropKeeper(Prospect p, string why, EntityPlayer skip = null)
         {
             if (p == null || p.Favour != FavourKind.Keepsake || !p.KeepsakeTaken) return;
             string by = p.KeepsakeBy ?? "";
@@ -557,7 +559,7 @@ namespace SurvivorCommunity
                       + " " + why + " - its box comes back while her favor is taken on (rounds FV4, FV5)");
             if (!p.Started || p.Done) return;
             using (ScRegistry.Use(p.CommunityId))
-                ScPlayers.TellCommunityKey("scKeepsakeBack", "", p.Name ?? "", ItemName(p.KeepsakeItem), p.PoiName ?? "");
+                ScPlayers.TellCommunityKeyExcept(skip, "scKeepsakeBack", "", p.Name ?? "", ItemName(p.KeepsakeItem), p.PoiName ?? "");
         }
 
         // ------------------------------------------------------------------ the ops (server) ----

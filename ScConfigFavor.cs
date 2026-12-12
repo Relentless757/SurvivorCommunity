@@ -15,8 +15,8 @@ namespace SurvivorCommunity
     public static partial class ScConfig
     {
         /// <summary>
-        /// Round FV3 (D25): FavorKindWeights' default - every kind's weight by tier, the kind not built yet kept
-        /// (partner: FV6).
+        /// Round FV3 (D25): FavorKindWeights' default - every kind's weight by tier (rounds FV4-FV6 built the last
+        /// four).
         /// </summary>
         public const string FavorKindWeightsDefault = "1:clear=35,supplies=25,keepsake=20,raiders=10,partner=5,debt=5"
                                                       + "|2:clear=30,skill=25,keepsake=15,raiders=15,partner=10,debt=5"
@@ -97,6 +97,7 @@ namespace SurvivorCommunity
             ScFavorRoll.Reset();                // this session's counters
             ScFavorKeepsake.Reset();            // round FV4: this session's boxes, markers and counters
             ScFavorDebt.Reset();
+            ScFavorPartner.Reset();             // round FV6: this session's partner timers, markers and counters
         }
 
         private static void ParseFavor(DynamicProperties p)

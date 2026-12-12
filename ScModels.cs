@@ -137,8 +137,11 @@ namespace SurvivorCommunity
         Skill = 4,
         /// <summary>Round FV4 (3D): her keepsake in a building near where you met her (ScFavorKeepsake).</summary>
         Keepsake = 5,
-        // 6 is left for the partner kind (round FV6). The numbers are what saves and the talk facts carry, not
-        // KindNames' order (raiders comes before partner there): rounds FV4 and FV5 were numbered on two branches
+        /// <summary>Round FV6 (3G): find her partner in a building near where you met her and bring them home
+        /// (ScFavorPartner).</summary>
+        Partner = 6,
+        // The numbers are what saves and the talk facts carry, not KindNames' order (raiders comes before partner
+        // there): rounds FV4, FV5 and FV6 were numbered on separate branches
         /// <summary>
         /// Round FV5 (D35): Raider trouble - destroy the raider crew holed up at PoiPos (ScFavorRaiders;
         /// Prospect.RaidBand once taken on). An older build reads favour=raiders as no favor and rolls her another.
@@ -714,6 +717,26 @@ namespace SurvivorCommunity
         /// older build ignores it).
         /// </summary>
         public int RaidBand;
+
+        // ---- round FV6: find my partner (ScFavorPartner) ----
+
+        /// <summary>
+        /// Round FV6 (3G): her partner's entity class, rolled with the favor (a wild survivor's group for the
+        /// gamestage); the building is PoiPos/PoiName/PoiWidth/PoiDepth/PoiTier as a clear's. "" for any other favor.
+        /// partnerClass=.
+        /// </summary>
+        public string PartnerClass = "";
+        /// <summary>Round FV6: her partner's first name, rolled with the favor (free of the names in use).
+        /// partnerName=.</summary>
+        public string PartnerName = "";
+        /// <summary>Round FV6: her partner's entity id once the body is made in the building (after the favor was
+        /// taken on); 0 = not made yet. partnerId=.</summary>
+        public int PartnerId;
+        /// <summary>Round FV6: a player found the partner ("Your partner sent me."). partnerFound=1.</summary>
+        public bool PartnerFound;
+        /// <summary>Round FV6: on the partner's own record - whose partner this is (her entity id); 0 for anyone
+        /// else. partnerOf=.</summary>
+        public int PartnerOf;
     }
 
     /// <summary>Round FV2: a prospect's recruiting stage (Prospect.Stage; ScVisit). The numbers are the talk facts' too.</summary>

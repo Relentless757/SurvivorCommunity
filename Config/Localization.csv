@@ -3623,3 +3623,30 @@ scBandLedgerRaidersHeld,UI,Tooltip,,,,You found raiders holed up in {0}
 scBandMarkerRaidersHeld,UI,Tooltip,,,,"Raiders, holed up in {0}"
 scBandGoneHeld,UI,Tooltip,,,,The {0} holed up in {1} are all dead.
 scBandLedgerGoneHeld,UI,Tooltip,,,,The {0} holed up in {1} are dead
+# round FV6 - find my partner: her lines and the partner's <!-- AWAITING APPROVAL (round FV6) -->
+#   (not recorded yet: the captions meanwhile; scPartnerFound_text is the partner's, the other two hers)
+scFavourPartner_text,Dialog,Statement,,,,I didn't come out here alone. My partner went into a building to scavenge and never came back. Find them. Please.
+scPartnerFound_text,Dialog,Statement,,,,They're alive? Then what are we waiting for? Lead the way.
+scPartnerHome_text,Dialog,Statement,,,,You found them. I don't know how to thank you - but I know where we're staying.
+# round FV6 - the player's rows <!-- AWAITING APPROVAL (round FV6) -->
+#   ("Come with me." and "I'll handle it myself." are FV4's scFavorCome and scFavorAlone; "Change of plans - come
+#   with me." is FV3's scEscortResume)
+scPartnerRescue,Dialog,Response,,,,Your partner sent me. Let's get you out of here.
+scPartnerJoin,Dialog,Response,,,,You're both home. Come join my community.
+# round FV6 - tooltips <!-- AWAITING APPROVAL (round FV6) -->
+#   (scFavorPartnerText {0} the partner, {1} the building; scPartnerDied {0} who died, {1} who left; scPartnerArrived
+#   {0} the partner, {1} her name; scPartnerAway {0} the partner; scPartnerNoRoom has none; scPartnerSplit {0} the
+#   partner, {1} her name - the review of 68f2de84's SF3: the two can no longer join together)
+scFavorPartnerText,UI,Tooltip,,,,Favor: find {0} in {1} and bring them home.
+scPartnerDied,UI,Tooltip,,,,{0} didn't make it. {1} has left.
+scPartnerArrived,UI,Tooltip,,,,{0} is home safe. Talk to {1}.
+scPartnerNoRoom,UI,Tooltip,,,,Your community needs room for both of them.
+scPartnerAway,UI,Tooltip,,,,{0} needs to be here too.
+scPartnerSplit,UI,Tooltip,,,,{0} won't be joining you now. {1} has left.
+# round FV6 - the quest <!-- AWAITING APPROVAL (round FV6) -->
+#   ({0} her name; scObjectivePartner {0} the partner, {1} the building, {2} her name)
+scQuestPartnerName,UI,Quest,,,,A survivor's partner
+scQuestPartnerNameFmt,UI,Quest,,,,{0}'s partner
+scQuestPartnerDesc,UI,Quest,,,,"Find the survivor's partner in the marked building - they have their own marker once you are inside - and bring them home. The survivor waits at your home, or comes along if you asked them, and both will join your community."
+scQuestPartnerOffer,UI,Quest,,,,Bring their partner home and they will both join you.
+scObjectivePartner,UI,Quest,,,,Find {0} in {1} and bring them home

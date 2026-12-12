@@ -2177,9 +2177,9 @@ namespace SurvivorCommunity
                 case "class": p.Class = val; break;
                 case "name": p.Name = val; break;
                 // round FV3: "skill" (D32) - an older build reads it as none. Round FV4: keepsake, debt; round FV5:
-                // "raiders" (D35)
+                // "raiders" (D35); round FV6: partner (ScFavorPartner.KindOf, then FV4's)
                 case "favour": p.Favour = val == "poi" ? FavourKind.Poi : (val == "supplies" ? FavourKind.Supplies : (val == "skill" ? FavourKind.Skill
-                                         : (val == "raiders" ? FavourKind.Raiders : ScFavorFv4.KindOf(val)))); break;
+                                         : (val == "raiders" ? FavourKind.Raiders : ScFavorPartner.KindOf(val)))); break;
                 case "poi": { Vector3i v; if (TryVec(val, out v)) p.PoiPos = v; break; }
                 case "npcpos": { Vector3i v; if (TryVec(val, out v)) p.NpcPos = v; break; }
                 case "poiname": p.PoiName = val; break;
@@ -2223,6 +2223,10 @@ namespace SurvivorCommunity
                     break;
                 // round FV5: her crew's band id
                 case "raidband": p.RaidBand = Math.Max(0, I(val)); break;
+                // round FV6: find my partner (ScFavorPartner); an older build skips these keys
+                case "partnerclass": case "partnername": case "partnerid": case "partnerfound": case "partnerof":
+                    ScFavorPartner.Parse(p, key, val);
+                    break;
             }
         }
 
@@ -3027,10 +3031,11 @@ namespace SurvivorCommunity
             sb.AppendLine("id=" + p.Id);
             sb.AppendLine("class=" + Clean(p.Class));
             sb.AppendLine("name=" + Clean(p.Name));
+            // round FV6: partner (ScFavorPartner.Word, then FV4's keepsake and debt)
             sb.AppendLine("favour=" + (p.Favour == FavourKind.Poi ? "poi" : (p.Favour == FavourKind.Supplies ? "supplies" : (p.Favour == FavourKind.Skill ? "skill"
-                          : (p.Favour == FavourKind.Raiders ? "raiders" : ScFavorFv4.Word(p.Favour))))));
-            // round FV4: the keepsake's building too; round FV5: the crew's
-            if (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Raiders)
+                          : (p.Favour == FavourKind.Raiders ? "raiders" : ScFavorPartner.Word(p.Favour))))));
+            // round FV4: the keepsake's building too; round FV5: the crew's; round FV6: the partner's
+            if (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Raiders || p.Favour == FavourKind.Partner)
             {
                 sb.AppendLine("poi=" + Vec(p.PoiPos));
                 sb.AppendLine("poiname=" + Clean(p.PoiName));
@@ -3056,7 +3061,7 @@ namespace SurvivorCommunity
             if (p.MetPos != Vector3i.zero) sb.AppendLine("metpos=" + Vec(p.MetPos));
             // round FV3: the favors after the yes (ScFavorRoll)
             if (p.FavorRound > 0) sb.AppendLine("favorRound=" + p.FavorRound.ToString(CultureInfo.InvariantCulture));
-            if (p.PoiTier > 0 && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Raiders)) sb.AppendLine("poiTier=" + p.PoiTier.ToString(CultureInfo.InvariantCulture));
+            if (p.PoiTier > 0 && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Raiders || p.Favour == FavourKind.Partner)) sb.AppendLine("poiTier=" + p.PoiTier.ToString(CultureInfo.InvariantCulture));
             if (p.Favour == FavourKind.Skill && !string.IsNullOrEmpty(p.SkillItems)) sb.AppendLine("skill=" + Clean(p.SkillItems));
             if (p.ClearedTogether) sb.AppendLine("clearedTogether=1");
             if (p.ClearedTogether && !string.IsNullOrEmpty(p.ClearedWith)) sb.AppendLine("clearedWith=" + Clean(p.ClearedWith));   // the FV3 review's N3
@@ -3064,6 +3069,8 @@ namespace SurvivorCommunity
             ScFavorFv4.Write(sb, p, forClients);                                   // round FV4: keepsake=, debt=, ...
             // round FV5
             if (p.RaidBand > 0) sb.AppendLine("raidBand=" + p.RaidBand.ToString(CultureInfo.InvariantCulture));
+            // round FV6: partnerClass=, partnerOf=, ...
+            ScFavorPartner.Write(sb, p);
         }
 
         /// <summary>World shutdown: save, then latch and forget so the next world starts clean.</summary>

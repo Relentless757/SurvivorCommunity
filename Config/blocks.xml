@@ -719,11 +719,16 @@
 			     FavorKindWeights: each tier's chance of each kind, as tier:kind=weight,kind=weight split by |. The kinds are clear
 			     (a building around your home), supplies, skill (items of her specialty, below), keepsake (round
 			     FV4: an item she left in a building near where you met her), raiders (round FV5: a raider crew holed
-			     up in a building around your home, below), partner and debt (round FV4: bundles she owes a known
-			     enclave near your home); partner is not in the game yet and is skipped, so its weight waits here for
-			     the update that adds it. A kind she cannot ask here is skipped too (no building of her tiers in
-			     range: no clear or keepsake; no such building, or Bands off: no raiders; no enclave for a debt). A
-			     tier you leave out keeps its own weights. -->
+			     up in a building around your home, below), partner (round FV6: her partner, lost in a building near
+			     where you met her - find them, bring them home, and both join) and debt (round FV4: bundles she owes
+			     a known enclave near your home). A kind she cannot ask here is skipped (no building of her tiers in
+			     range: no clear, keepsake or partner; no such building, or Bands off: no raiders; no enclave for a
+			     debt; no room in your community for two more: no partner). A tier you leave out keeps its own
+			     weights. -->
+			<!-- AWAITING APPROVAL (round FV6): the FavorKindWeights comment's changed words above (was: "...raiders
+			     (...), partner and debt (...); partner is not in the game yet and is skipped, so its weight waits here
+			     for the update that adds it. A kind she cannot ask here is skipped too (no building of her tiers in
+			     range: no clear or keepsake; no such building, or Bands off: no raiders; no enclave for a debt).") -->
 			<property name="FavorKindWeights" value="1:clear=35,supplies=25,keepsake=20,raiders=10,partner=5,debt=5|2:clear=30,skill=25,keepsake=15,raiders=15,partner=10,debt=5|3:clear=30,skill=25,keepsake=15,raiders=15,partner=10,debt=5" />
 			<!-- FavorPoiTiers: the building tiers each survivor tier sends you to clear (tier:min-max split by |).
 			     PoiFavorMaxRange: the building is the nearest one of those tiers with sleepers around your home, looked for

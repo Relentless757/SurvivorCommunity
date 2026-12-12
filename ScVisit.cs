@@ -84,6 +84,12 @@ namespace SurvivorCommunity
             public bool DownLogged;
             /// <summary>Round FV3: since when her leader's journal has not held her favor's quest (QuestGoneSeconds), -1 held.</summary>
             public float QuestGoneSince = -1f;
+            /// <summary>
+            /// Round FV6 (the delta review's NIT 2): a partner's escort only - where the body was last seen loaded
+            /// (TickEscort; zero: never). Stop leaves an unloaded partner's NpcPos here (ScFavorPartner.TickLost
+            /// reads it), not where they waited before the escort.
+            /// </summary>
+            public Vector3i LastAt;
         }
 
         private sealed class Leaver
@@ -340,7 +346,8 @@ namespace SurvivorCommunity
             int n = 0;
             foreach (Prospect p in ScRegistry.Prospects.Values)
             {
-                if (p.Id == exceptId) continue;
+                // round FV6: a partner is her favor's, no visitor
+                if (p.Id == exceptId || ScFavorPartner.IsPartner(p)) continue;
                 if (p.Stage == VisitStage.Visiting || p.Stage == VisitStage.Seen || p.Stage == VisitStage.Refused || p.Stage == VisitStage.Guest) n++;
             }
             return n;
@@ -510,7 +517,9 @@ namespace SurvivorCommunity
             Hire(p, npc, player);
             ScRegistry.SaveAtomic();
             if (p.Stage == VisitStage.Guest) favorEscorts++;
-            ScLog.Out(p.Name + " comes with " + player.PlayerDisplayName + " again (" + (p.Stage == VisitStage.Guest ? "for her favor, " + p.PoiName + "; round FV3" : "round FV2") + ")");
+            // round FV6: a partner found in the building comes along home (ScFavorPartner.Escortable)
+            ScLog.Out(p.Name + " comes with " + player.PlayerDisplayName + " again (" + (ScFavorPartner.IsPartner(p) ? "home, as the partner a survivor asked for; round FV6"
+                      : p.Stage == VisitStage.Guest ? "for her favor, " + p.PoiName + "; round FV3" : "round FV2") + ")");
             return null;
         }
 
@@ -521,10 +530,14 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool FavorEscortable(Prospect p)
         {
-            // round FV4: a keepsake too - "Come with me." to her old place and back (D29); round FV5: a raider crew's
-            return p != null && p.Stage == VisitStage.Guest && ScFavorRoll.IsNew(p)
-                   && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Raiders)
-                   && p.Started && !p.Done;
+            // round FV4: a keepsake too - "Come with me." to her old place and back (D29); round FV5: a raider crew's.
+            // Round FV6: a partner favor too (she comes along to look), and the partner found, home too until the join
+            // (ScFavorPartner.Escortable; the review of 68f2de84, SF2)
+            return p != null && p.Stage == VisitStage.Guest
+                   && ((ScFavorRoll.IsNew(p) && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Raiders
+                                                 || p.Favour == FavourKind.Partner)
+                        && p.Started && !p.Done)
+                       || ScFavorPartner.Escortable(p));
         }
 
         /// <summary>
@@ -576,8 +589,10 @@ namespace SurvivorCommunity
         {
             // round FV4: a keepsake's find too (ScFavorKeepsake.Take calls this as the box is searched: found with her
             // beside you). Round FV5 (D35): her raider crew destroyed counts the same (ScFavorRaiders.OnDestroyed) -
-            // its "by" is the player who killed the last of them, or her leader
-            if (p == null || p.ClearedTogether || (p.Favour != FavourKind.Poi && p.Favour != FavourKind.Keepsake && p.Favour != FavourKind.Raiders)
+            // its "by" is the player who killed the last of them, or her leader. Round FV6: her partner home
+            // (ScFavorPartner's arrival: brought home with her at her leader's side)
+            if (p == null || p.ClearedTogether || (p.Favour != FavourKind.Poi && p.Favour != FavourKind.Keepsake && p.Favour != FavourKind.Raiders
+                                                   && p.Favour != FavourKind.Partner)
                 || !ScFavorRoll.IsNew(p)) return;
             string reporter = by != null ? by.PlayerDisplayName : "a report";
             // the FV3 delta review's NIT3: the building already read cleared when the favor was taken on ("Mark
@@ -708,8 +723,15 @@ namespace SurvivorCommunity
         private static void Stop(Prospect p, EntityAlive npc, EntityPlayer pl, string why, string tellKey)
         {
             int id = p != null ? p.Id : npc != null ? npc.entityId : -1;
+            Escort was;
+            escorts.TryGetValue(id, out was);
             escorts.Remove(id);
             ended++;
+            // round FV6 (the delta review's NIT 2): a partner not loaded waits where their escort last saw them
+            // (Escort.LastAt), not where they waited before it - ScFavorPartner.TickLost would make them again there
+            bool lastSeen = npc == null && p != null && was != null && ReferenceEquals(was.Record, p) && was.LastAt != Vector3i.zero
+                            && ScFavorPartner.IsPartner(p);
+            if (lastSeen) p.NpcPos = was.LastAt;
             if (npc != null)
             {
                 Unhire(npc, pl, why);
@@ -735,7 +757,7 @@ namespace SurvivorCommunity
             }
             string name = p != null ? p.Name : npc != null ? ScCommunity.DisplayName(npc) : "?";
             if (tellKey != null && pl != null) ScCommunity.TellKey(pl, tellKey, "", name);
-            ScLog.Out(name + " no longer comes with " + (pl != null ? pl.PlayerDisplayName : "her leader") + " (" + why + ")" + (npc != null && !npc.IsDead() ? " - she waits at " + npc.GetBlockPosition() : "") + " (round FV2)");
+            ScLog.Out(name + " no longer comes with " + (pl != null ? pl.PlayerDisplayName : "her leader") + " (" + why + ")" + (npc != null && !npc.IsDead() ? " - she waits at " + npc.GetBlockPosition() : lastSeen ? " - not loaded, last seen at " + p.NpcPos : "") + " (round FV2)");
         }
 
         private static void Unhire(EntityAlive npc, EntityPlayer pl, string why)
@@ -857,6 +879,8 @@ namespace SurvivorCommunity
 
         private static void TickEscort(World w, Prospect p, EntityAlive npc, Escort e, float now)
         {
+            // round FV6 (the delta review's NIT 2): a partner's last loaded spot (Escort.LastAt) - no registry write
+            if (npc != null && !npc.IsDead() && ScFavorPartner.IsPartner(p)) e.LastAt = npc.GetBlockPosition();
             EntityPlayer pl = w.GetEntity(e.LeaderId) as EntityPlayer;
             // the review's N5: a downed escort keeps her player leader - without one 0-XNPCCore pauses her bleed-out (DownedRules
             // .BleedStep) and she would lie there for good; her leader back (a reconnect, a respawn) can still revive her, or she
@@ -918,7 +942,9 @@ namespace SurvivorCommunity
         /// </summary>
         private static bool QuestHeld(EntityPlayer pl, Prospect p, Escort e, float now)
         {
-            if (ScQuestNet.HoldsFavour(pl, p.Id) != 0) { e.QuestGoneSince = -1f; return true; }
+            // round FV6: a partner's escort is her favor's - the quest of the survivor who asked
+            // (ScFavorPartner.QuestOwner)
+            if (ScQuestNet.HoldsFavour(pl, ScFavorPartner.QuestOwner(p)) != 0) { e.QuestGoneSince = -1f; return true; }
             if (e.QuestGoneSince < 0f) { e.QuestGoneSince = now; return true; }
             return now - e.QuestGoneSince < QuestGoneSeconds;
         }
@@ -1002,15 +1028,43 @@ namespace SurvivorCommunity
                 ScLog.Out(p.Name + " decided " + ScRegistry.Current.Label + " isn't for her and is no longer its prospect - another community still courts her, so her body stays (round FV2)");
                 return;
             }
+            WalkOff(npc, p.Name);
+            ScRegistry.SaveAtomic();
+            ScLog.Out(p.Name + " decided " + ScRegistry.Current.Label + " isn't for her and leaves - she walks off and goes once nobody sees her (round FV2)");
+        }
+
+        /// <summary>
+        /// Leave's body part (round FV6: ScFavorPartner's leavers too): SC's marks off, no longer pinned, a leaver -
+        /// she walks out of the claim and goes once nobody sees her. The caller removed her record first.
+        /// </summary>
+        internal static void WalkOff(EntityAlive npc, string name)
+        {
+            if (npc == null || npc.IsDead()) return;
             ScCommunity.ClearSynced(npc, "sc_favour");
             ScCommunity.ClearSynced(npc, "sc_favourDone");
             ScCommunity.ClearSynced(npc, GuestCvar);
             npc.Buffs.RemoveCustomVar("Persist");
             npc.SetSpawnerSource(EnumSpawnerSource.Dynamic);
             Vector3 away = AwayPoint(npc.position);
-            leavers.Add(new Leaver { Id = npc.entityId, Born = npc.WorldTimeBorn, Name = p.Name ?? "", Away = away, Next = npc.position });
-            ScRegistry.SaveAtomic();
-            ScLog.Out(p.Name + " decided " + ScRegistry.Current.Label + " isn't for her and leaves - she walks off and goes once nobody sees her (round FV2)");
+            leavers.Add(new Leaver { Id = npc.entityId, Born = npc.WorldTimeBorn, Name = name ?? "", Away = away, Next = npc.position });
+        }
+
+        /// <summary>Round FV6: an escort of this record runs this session.</summary>
+        internal static bool HasEscort(int id) { return escorts.ContainsKey(id); }
+
+        /// <summary>
+        /// Round FV6 (ScFavorPartner): her escort ends, if she has one (this session's, or a body still marked) - she
+        /// waits where she stands, as after "Wait here." (no tell). False when nobody led her. The caller saves.
+        /// </summary>
+        internal static bool EndEscort(Prospect p, EntityAlive npc, string why)
+        {
+            Escort e = null;
+            bool session = p != null && escorts.TryGetValue(p.Id, out e);
+            if (!session && !IsEscortBody(npc)) return false;
+            World w = ScCommunity.World;
+            int leader = session ? e.LeaderId : EscortLeader(npc);
+            Stop(p, npc, leader > 0 && w != null ? w.GetEntity(leader) as EntityPlayer : null, why, null);
+            return true;
         }
 
         /// <summary>A point LeaverDistance out from the home's claim block, through her (straight out of the claim).</summary>
@@ -1087,7 +1141,8 @@ namespace SurvivorCommunity
             ScCommunity.Detach(npc, pl);
             ScCommunity.ClearSynced(npc, EscortCvar);
             string name = p != null ? p.Name : ScCommunity.DisplayName(npc);
-            if (pl != null) ScCommunity.TellKey(pl, "scEscortDied", "", name);
+            // round FV6: a partner favor's death has its own tell for the whole community (scPartnerDied)
+            if (pl != null && !ScFavorPartner.ToldOnDeath(p)) ScCommunity.TellKey(pl, "scEscortDied", "", name);
             ScLog.Out(name + " died while she came with " + (pl != null ? pl.PlayerDisplayName : "her leader") + " to see the home (round FV2)");
         }
 

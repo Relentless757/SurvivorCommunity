@@ -88,9 +88,24 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>The names in use, for a body about to be named: loaded V4 bodies but itself, the records of SC's people.</summary>
+        /// <summary>
+        /// Round FV6: a free first name of this class's list for a person SC rolls before any body is made (a
+        /// partner, ScFavorPartner.TryRoll) - the same names in use and the same pick as a new body's; every name in
+        /// use: one of the list all the same (seeded). Null: the class has no list.
+        /// </summary>
+        internal static string FreeName(int entityClass, int seed)
+        {
+            string[] pool = PoolOf(entityClass);
+            if (pool.Length == 0) return null;
+            Collect(null);
+            return PickFree(seed, pool) ?? pool[(seed & int.MaxValue) % pool.Length];
+        }
+
+        /// <summary>The names in use, for a body about to be named: loaded V4 bodies but itself, the records of SC's
+        /// people (round FV6: self null - no body yet; a partner rolled and not made yet counts too).</summary>
         private static void Collect(EntityAlive self)
         {
+            int selfId = self != null ? self.entityId : int.MinValue;
             inUse.Clear();
             World w = ScCommunity.World;
             if (w != null)
@@ -99,15 +114,19 @@ namespace SurvivorCommunity
                 for (int i = 0; i < all.Count; i++)
                 {
                     EntityAliveSDXV4 v4 = all[i] as EntityAliveSDXV4;
-                    if (v4 == null || v4.entityId == self.entityId || string.IsNullOrEmpty(v4.FirstName)) continue;
+                    if (v4 == null || v4.entityId == selfId || string.IsNullOrEmpty(v4.FirstName)) continue;
                     inUse.Add(v4.FirstName);
                 }
             }
             if (!ScRegistry.Loaded) return;
             foreach (Member m in ScCommunities.AllMembers())
-                if (m != null && m.Id != self.entityId && !string.IsNullOrEmpty(m.Name)) inUse.Add(m.Name);
+                if (m != null && m.Id != selfId && !string.IsNullOrEmpty(m.Name)) inUse.Add(m.Name);
             foreach (Prospect p in ScCommunities.AllProspects())
-                if (p != null && p.Id != self.entityId && !string.IsNullOrEmpty(p.Name)) inUse.Add(p.Name);
+            {
+                if (p == null) continue;
+                if (p.Id != selfId && !string.IsNullOrEmpty(p.Name)) inUse.Add(p.Name);
+                if (p.Favour == FavourKind.Partner && p.PartnerId != selfId && !string.IsNullOrEmpty(p.PartnerName)) inUse.Add(p.PartnerName);     // round FV6
+            }
             foreach (EncPerson p in ScRegistry.EncPeople)
                 if (p != null && p.Alive && p.Who != null && !string.IsNullOrEmpty(p.Who.Name)) inUse.Add(p.Who.Name);
         }

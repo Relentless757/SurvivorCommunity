@@ -10776,6 +10776,154 @@ new Harmony target (316). What the merge settled:
   still head for a clear's or a keepsake's building (`ScBands.Refuse` keeps road bands off crews' buildings only). The
   start-up log's `N band(s) on the road` (`ScRegistry`'s loaded line) still counts every band, crews included.
 
+## Find my partner (round FV6)
+
+Round FV6 (2026-12-12; the favors design study, section 3G, decisions D26, D28, D29, D36, D22), built on rounds FV4
+and FV5's merged build (protocol 30) and shipped after it. No new Harmony target (316), no new reflection. **Protocol
+31** (ScNet's history line, after FV4 and FV5's): `FavourKind.Partner` (6, the slot FV4 and FV5 left; 7 stays the
+raiders kind's)
+in the talk facts' favor byte and the mirror; the facts' skill text carries the FV6 state (`ScFavorPartner.FactsText`:
+`p|partnerId|found|name|class` on her, `q|herId|found` on the partner; no package change, `ViewFill` never keeps the
+encoded text); `favour.start` takes kind 6 (her escort argument as a clear's); one new op, `favor.partner` (verb 1 the
+rescue, verb 2 both join). **Save change:** `favour=partner` and the prospect keys `partnerClass=`, `partnerName=`,
+`partnerId=` (on her), `partnerOf=` (on the partner's own record), `partnerFound=1` (both); her building is the clear's
+`poi=`, `poiname=`, `poisize=`, `poiTier=`. An older build skips the keys and reads `partner` as no favor (FV3's N6
+then rolls her another; the partner's record is a plain guest's there).
+
+New files: `ScFavorPartner.cs` (the roll, the registry keys, the facts and the view, the server's tick - the partner
+made, the arrival, the body remade, orphans released -, D36, the op, the journal quest and its marker, every machine's
+marker on the partner, the console), `ScFavorPartnerDialog.cs` (`ScPartner`, `ScStartPartnerQuest`, `ScPartnerRescue`,
+`ScPartnerJoin`). Changed, each in a few lines: `ScModels.cs` (the kind, five prospect fields), `ScRegistry.cs` (parse
+and write), `ScFavorRoll.cs` (`Built`, the kind in `Roll`, `Refresh` - never a partner's record, a partner favor not
+taken on whose roster has no room for two any more is rolled again before her yes -, `Wipe`, `sc favor`),
+`ScVisit.cs` (`FavorEscortable` - her, and the partner found and not home -, `OnFavorDone`, `QuestHeld` reads her quest
+for the partner's escort, `OnDied` leaves the tell to D36, `GuestCount` skips partners, and three helpers: `WalkOff`
+(Leave's body part), `HasEscort`, `EndEscort`), `ScCommunity.cs` (`OnMemberDied` calls D36; the Bond note's words),
+`ScActionsMembers.cs` (`favour.start`; `member.join` refuses either of the two alone), `ScUniqueNames.cs` (`FreeName`;
+a rolled partner's name counts as in use), `ScQuests.cs`, `ScTalkContext.cs`, `DialogOps.cs`, `ScGates.cs` /
+`ScRuns.cs` (her building is taken as a clear's), `ScTicker.cs` (the two ticks), `ScConfigFavor.cs` (`Reset`),
+`ConsoleCmdSc.cs` (`Typing` for `tp`, the help, `sc members`), `XUiC_ScCommunityPlayers.cs` (no favor row for a
+partner), `ScNet.cs`, `SurvivorCommunity.csproj`, `Config/dialogs.xml`, `quests.xml`, `blocks.xml` (the comment),
+`Localization.csv`.
+
+- **The roll** (`ScFavorPartner.TryRoll`, from `ScFavorRoll.Roll`): only the weights decide, as FV3. Skipped (the next
+  kind is drawn; a forced one falls back to supplies) with no room for two in the roster (`Members + 2 >
+  MaxMembers`), no class or no building. The building: `PickPoiAround(MetPos, else home, tier, skipCleared: false)`, a
+  keepsake's. The partner's class: a weighted pick from `scSurvivorGroupGS01/50/100` by `ScLoadout.GamestageTier`
+  (`ScEnclavePeople.RollClass`'s way), else `ScXnpc.ClassFor`; the first name: `ScUniqueNames.FreeName` (the class's
+  list, free of every name in use if one is; a class with no list is skipped, as the name is told before any body
+  exists). Stored on **her** record: nothing exists in the world until the favor is taken on, so a favor rolled again
+  or declined leaves nothing behind.
+- **The partner** (`Tick`, server, per community in scope; `TryMake`): her favor taken on and not done, a player within
+  `EnclaveSpawnRange` (150 m) of the building, its chunks `Settled` for 3 s: a spot from `ScFavorKeepsake.FindBoxSpot`
+  (air over a solid floor, beside a sleeper spot), else the standable ground at the middle (`GoodPost`), not in any
+  player's view (`PopsInView`). `ScSpawn.Create(kind "partner")` + `ScStreamerNames.Keep` (the told name stays) +
+  `SetFirstName`; a guest record of its own (`Stage Guest`, `PartnerOf` = her id, no favor, `FavorRound`, its tier from
+  `RecruitTier`) pinned as `Ensure` pins (`Persist`, `sc_favour`, `StaticSpawner`, the guard order there).
+- **Completion only through the favor.** Found: `favor.partner` verb 1 on the partner, by a player whose journal holds
+  her quest (`ScQuestNet.HoldsFavour`; unknown: let through, as the escort's own test) - `PartnerFound` on both records,
+  then `ScVisit.Resume` (party full: found, they wait). Home (`Arrive`): the partner found, alive, up, inside her
+  community's claim, with a live escort leader - the only way her favor is done (`ScFavours.MarkDone(her, leader)`:
+  `OnFavorDone` gives her `ClearedTogether` when she came along and stands within 60 m of her leader, FV3's D30); her
+  quest completes for her community's players (`CloseHerQuests`); `scPartnerArrived` to the community. The partner keeps
+  coming along (a done favor's escort goes on, FV3) until the join or "Wait here.". Joined: `favor.partner` verb 2 in
+  her talk - `JoinRefusal` (the partner within 50 m of the talker, alive and up, room for two, `CanRecruit`) then
+  `ScCommunity.Join` for her and then the partner (a partner refused after her: a plain guest from then on).
+- **Two escorts at once.** `ScVisit.escorts` is keyed by the prospect, so her escort and the partner's run side by side
+  (0-XNPCCore's party room limits them: the "Full" rows). The partner's escort ends as any escort (the leash, "Wait
+  here.", the leader gone, her quest gone from the leader's journal for 30 s: `QuestHeld` reads `QuestOwner`); "Change
+  of plans - come with me." (`scPartnerResume`, `ScPartner lost`) picks them up (`escort.start`: `FavorEscortable`).
+- **D36** (`OnBodyDied` -> `OnProspectDied`, from `OnMemberDied` after `ScVisit.OnDied`, i.e. a real death after
+  0-XNPCCore's downed state, D22): the partner dies - found or not, home or not - her escort ends, her quest is removed
+  for her community's players, her record goes and she walks off (`ScVisit.WalkOff`; unloaded: `ScRegistry.Doomed`). She
+  dies with her partner made: the partner leaves the same way. `scPartnerDied` to the community; `ScVisit.OnDied` skips
+  its `scEscortDied` for these (`ToldOnDeath`).
+- **A body lost** (`TickLost`): the record stays, no body loaded, nobody leads it, a player within 30 m of where it
+  waited, that spot settled for 30 s: made again there under a new id (the record re-keyed, her `PartnerId` with it, the
+  old id doomed). A partner record whose favor is gone or another (an orphan) is released; her favor whose partner
+  record is gone makes a new one in the building.
+- **The markers.** The quest's marker is on the building until the partner is found, then on her
+  (`ScQuests.TickMarkers` -> `MarkerPlace`). Inside the building's footprint with her quest, `LocalTick` (every machine)
+  puts vanilla's `fetch_container` nav object on the partner while they are loaded and not found.
+- **Rows.** Her: "Come with me." / "I'll handle it myself." (FV4's words, `ScStartPartnerQuest`), FV3's "Change of plans
+  - come with me." while taken on; "You're both home. Come join my community." (`scPartnerJoin`, grayed with
+  `JoinRefusalHere`'s words; hidden while there is no pair to join: `ScPartner pair`). The partner: "Your partner sent
+  me. Let's get you out of here." (`ScPartner waiting`: her quest in this machine's journal), "Change of plans - come
+  with me." (`ScPartner lost`, after the arrival too until the join); the vanilla Hire and the guest's own row hide on
+  any community's partner (`ScPartner not`: the host's records, a client the synced `sc_partner`).
+- **Console.** `sc favor <id|name> roll partner`; `sc favor partner [<id|name> [spawn|show|tp|found|despawn|kill
+  [her]]]` (`despawn`: `World.RemoveEntity(Despawned)`, no death, to test `TickLost`). The replies await approval.
+- **The review of 68f2de84 (fixes on top, protocol 31 still).** SF1, a player's stray hit on a partner (decided by the
+  user, 2026-12-12: option (a)): forgiven, as a hired companion's - `ScTrust.OnHitBy` returns before the grudge when
+  `ScFavorPartner.SparedTrust` (any community's partner record on the host; the delta review's NIT 1 dropped the body's
+  synced `sc_partner` from it). The check sits in `OnHitBy`, not `ScTrust.Subject`, so the partner keeps a stranger's
+  profile (`ScProfile.Ensure`) and talk card; the damage itself lands as on any stranger (`PlayerMayHurt` is unchanged).
+  Her own guest rule is unchanged: a hit on her drops her record, and the partner, an orphan, leaves.
+- **SF2, led again after the arrival.** `Escortable` and `Lost` no longer stop at `Done`: after the arrival the partner
+  is a `Guest`, found and done, and "Change of plans - come with me." (`ScPartner lost`: her quest in this machine's
+  journal before the arrival, none needed after it) picks them up until the join (which needs them within 50 m).
+  `TickEscort` skips the quest test for a done favor (FV3), so the escort holds.
+- **SF3, a partner record gone.** `TickFavor` (her favor, `PartnerId > 0`, no record): held by anyone else (a member,
+  another record), the body alive and not ours (a hit), or her favor done: `Split` - her favor fails D36's way
+  (`EndHer`: the escort ends, her quest leaves her community's journals, her record goes, she walks off unless another
+  record holds her), `scPartnerSplit` to the community. Only when nobody holds the id and no live body of it is here is
+  the old id doomed and a new partner made. `sc recruit` refuses either of a pair (`InPairAnywhere`); the join row hides
+  while there is no pair to join (`ScPartner pair`: `JoinRefusalHere` is "" then).
+- **SF4, several communities.** `ClaimedByPair` (any community's partner, or a survivor whose partner is made):
+  `ScFavours.Ensure` makes no record of them, and the talk's visit rows hide (`visitOk`, `ScVisitOk`) unless this
+  community has its own record. The partner's body carries the synced cvar `sc_partner` (set at the pins and each tick
+  while loaded; cleared when released or split), so a client of another community hides the vanilla Hire too (`ScPartner
+  not`). `ScCommunity.OnMemberDied` calls `OnBodyDied`, which runs D36 for every community's record of the body. The
+  arrival needs `ScPlayers.CommunityOf(leader) == her.CommunityId`.
+- **SF5, disband and merge.** `DisbandSeparate` picks heirs by quest holders and none is keyed to a partner: `PairHeirs`
+  gives each partner her heir, or drops it with her. A merge moves her record first (`PartnersLast`);
+  `MergeDropsPartner` releases a partner whose community's own record of her was kept instead (`ReleaseBody`: the body
+  leaves unless another record holds them).
+- **N2/N3.** `ScFavorRoll.Refresh` never rolls again a partner favor whose partner is made (a favor un-taken after a
+  member left, a mode switch or a disband keeps its partner, who waits); only the console's roll does (`Wipe` releases
+  them). `JoinBoth`: her join went through and the partner's was refused - the partner's escort ends with no tell
+  (`EndEscort`), a guest of the community from then on.
+- **With rounds FV4 and FV5.** Every place that lists the favor kinds takes all three rounds' (`Built`, `Refresh`,
+  `Wipe`, `sc favor`'s usage, `Describe`, `KindMatches`, the registry's `favour=` and `poi*` keys, the Bond note).
+  *One building, one favor:* a partner favor's building is in `ScGates.AddTakenPois` (and `ScRuns`' set, the talk's
+  view) as a clear's, a keepsake's and a crew's are, so no pick of any kind takes another's building, in every
+  community, both ways; FV5's orphaned crews (`Holed && Arrived`) count there too. *Land claims* (FV4's review A2): the
+  roll (`PickPoiAround` -> `ScSecurity.FavorExcluded` -> `AnyClaimOverlaps`) and a talk's open before the take-on
+  (`Stale`) refuse a claimed building, as for a keepsake; then, as FV4's `Keep` and FV5's `HeldClaimed`, `TryMake`
+  makes no partner while the building overlaps a claim (`Claimed`, logged once until it is clear; the console's
+  `spawn` too), and `TickLost` makes none again at a spot a claim covers, but her community's own home (a partner
+  waiting there for the join). *Favor moves:* FV5's `MovedTo` and FV4's `DropKeeper` run on the same merge and
+  disband paths as `PartnersLast`, `MergeDropsPartner` and `PairHeirs`; `MovedTo` touches only a raiders favor's band
+  and `DropKeeper` only a keepsake's keeper, and the FV6 helpers only partner records, so none drops the others'
+  state.
+- **FV4 and FV5's final check, NIT-2 (fixed in this round).** `ScMembership.Move` runs `HandOver` ->
+  `ReleaseFavours` before the membership map changes, so a keeper leaving the community was still on its list when
+  `ScFavorKeepsake.DropKeeper` told it `scKeepsakeBack` - the leaver saw "Nobody is carrying ..." about the item in
+  their own hands. `DropKeeper` takes an optional player not told (`skip`), and `ReleaseFavours` passes the mover in
+  both its calls; the tell goes through `ScPlayers.TellCommunityKeyExcept(skip, ...)`, which `TellCommunityKey` now
+  calls with null. The mode switch's and the disband's calls (`KeeperOutside`: the keeper is in another community by
+  then) pass none.
+- **The delta review of 817b4ea1 (fixed in this round).** *SF1:* `Arrive` and `EndHer` closed her quest with
+  `ScQuests.CloseFavour` + `ScTalkContext.CloseFavourForOthers`, in every player's journal, so another community's
+  favor for the same survivor completed too, and its `CheckDone` marked it done (its players could recruit her from
+  under the pair). Both go through `CloseHerQuests` now: the host's own journal only when the host is of her community
+  (`ScRelations.Several`), then `ScTrust.CloseFavourForCommunity(her.CommunityId)`, as MP6's; with one community,
+  every journal as before. *NIT 1:* a partner record `DisbandSeparate` drops (`favDrop` after `PairHeirs`, or a `favTo`
+  entry with no record to go to) goes through `ReleaseBody`, and `Split` lets the body go the same way (the escort
+  ends, `WalkOff`; unloaded: `Doomed`) when nobody holds the id any more - before, both left `Persist`,
+  `StaticSpawner`, the guard order and `sc_partner` on it. `SparedTrust` reads the records only: `OnHitBy` is
+  host-only, and the cvar (the clients' `ScPartner not`) can outlive the favor on a body that is not loaded. *NIT 2:*
+  `ScVisit.Escort.LastAt` keeps a partner's last loaded block (`TickEscort`, no registry write); `Stop` with no body
+  writes it to `NpcPos`, so `TickLost` no longer makes a partner whose escort ended while unloaded again at the spot
+  they waited at before it (the building). Other escorts are unchanged: their `NpcPos` is only the quest's return
+  marker, which `Clean` corrects when the body loads. *NIT 3:* a `PopsInView` refusal in `TryMake` sets
+  `viewWaitUntil` (`ViewBackoffSeconds`, 5 s); no `FindSpot` (`FindBoxSpot`'s random search) runs before then.
+- **Known gaps.** The arrival needs a leading player: a found partner brought into the claim by `sc favor partner tp`
+  counts once a player leads them ("Change of plans - come with me."). The together log line is FV3's ("cleared"). A
+  client's `ScPartner not` reads the synced cvar: a body loaded before the host's first tick of it may show the vanilla
+  Hire for a moment. A favor taken on whose building a claim overlaps since waits with no partner (as a keepsake's
+  box does), and a partner whose body is gone at a spot claimed since is not made again there, until the claim goes.
+
 ## A guard on watch takes her gun out (round wg1)
 
 `ScArms.HoldHand` (HOLD: on watch, or a Stay order) drew the gun only for a target beyond 0-XNPCCore's exit distance (5

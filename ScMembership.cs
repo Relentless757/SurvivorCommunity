@@ -870,11 +870,12 @@ namespace SurvivorCommunity
                           : (host ? ScQuests.FindFavour(mover, pr.Id) != null : ScQuestNet.ReportHoldsFavour(mover, pr.Id)) ? 1 : 0;
                 // rounds FV4 and FV5 together (the merge review's S1): her keepsake in the mover's hands is in
                 // nobody's now (their machine no longer reports it), quest or not - dropped after the Started rule
-                // below, so the tell goes only while her favor stays taken on
+                // below, so the tell goes only while her favor stays taken on. Round FV6 (FV4 and FV5's final check,
+                // NIT-2): told to the community, not to the mover, who is still on its list here
                 bool keeper = pr.Favour == FavourKind.Keepsake && pr.KeepsakeTaken && pr.KeepsakeBy == pid;
                 if (holds == 0)
                 {
-                    if (keeper) ScFavorKeepsake.DropKeeper(pr, "left " + old.Label);
+                    if (keeper) ScFavorKeepsake.DropKeeper(pr, "left " + old.Label, mover);
                     continue;
                 }
                 if (mover != null)
@@ -886,7 +887,7 @@ namespace SurvivorCommunity
                 // no longer "taken on" when nobody else of the community online holds it - an offline mover's copy closes at their next
                 // report (ScQuestNet.StaleFavours); another offline holder's report takes it on again (ScQuestNet.FavoursHeld)
                 if (!pr.Done && pr.Started && !ScQuestNet.AnyOtherHoldsFavour(old.Id, pr.Id, mover)) pr.Started = false;
-                if (keeper) ScFavorKeepsake.DropKeeper(pr, "left " + old.Label);
+                if (keeper) ScFavorKeepsake.DropKeeper(pr, "left " + old.Label, mover);
             }
             return n;
         }
@@ -940,7 +941,10 @@ namespace SurvivorCommunity
             int favors = 0, favorsKept = 0, requests = 0, requestsKept = 0, encs = 0, infs = 0, bands = 0, forgiven = 0, failed = 0, infl = 0;
             // favors (before the relation rows: a withdrawal below writes the record's row, which the rows step then drops).
             // Round MP7 (core review): m10 - each record's step on its own: one that throws is logged and skipped, never splits the merge
-            foreach (Prospect pp in new List<Prospect>(from.Prospects.Values))
+            var fromFavors = new List<Prospect>(from.Prospects.Values);
+            // round FV6 (the review's SF5): her record moves first
+            ScFavorPartner.PartnersLast(fromFavors);
+            foreach (Prospect pp in fromFavors)
             {
                 try { if (MergeFavour(from, into, pp, pid, mover, who)) favorsKept++; else favors++; }
                 catch (Exception ex)
@@ -1082,6 +1086,8 @@ namespace SurvivorCommunity
         /// </summary>
         private static bool MergeFavour(CommunityState from, CommunityState into, Prospect pp, string pid, EntityPlayer mover, string who)
         {
+            // round FV6 (the review's SF5): a partner whose survivor's favor did not come along leaves
+            if (ScFavorPartner.MergeDropsPartner(from, into, pp)) return true;
             from.Prospects.Remove(pp.Id);
             Prospect tp;
             if (!into.Prospects.TryGetValue(pp.Id, out tp)) tp = null;
@@ -1946,6 +1952,8 @@ namespace SurvivorCommunity
                 if (heir == null) favDrop.Add(pr);
                 else favTo.Add(new KeyValuePair<Prospect, string>(pr, heir));
             }
+            // round FV6 (the review's SF5): a partner goes with her favor
+            ScFavorPartner.PairHeirs(cs, favTo, favDrop);
             var contacts = new List<Contact>(cs.Contacts);
             // 2. what nobody of it takes ends now (in its scope), each on its own: offers and orphaned requests close; a holder's quest
             //    for a favor another player takes closes
@@ -2030,7 +2038,15 @@ namespace SurvivorCommunity
                 {
                     CommunityState rec;
                     if (!recs.TryGetValue(kv.Value, out rec)) rec = fallback;
-                    if (rec == null) { res.FavoursDropped++; res.Warning = "scDb1Partial"; continue; }
+                    if (rec == null)
+                    {
+                        res.FavoursDropped++;
+                        res.Warning = "scDb1Partial";
+                        // round FV6 (the delta review's NIT 1): a partner's record dropped here takes its pin and its
+                        // mark off the body, which walks off unless someone else holds them
+                        if (ScFavorPartner.IsPartner(kv.Key)) ScFavorPartner.ReleaseBody(kv.Key, "their community was disbanded and nobody took their record");
+                        continue;
+                    }
                     Prospect pr = kv.Key;
                     bool held = holdersOf[pr].Contains(kv.Value);
                     // no player of it holds its quest: free to take on again. Round FV5 (the review's N2): never a
@@ -2054,6 +2070,10 @@ namespace SurvivorCommunity
                 res.FavoursDropped++;
                 try
                 {
+                    // round FV6 (the delta review's NIT 1): a partner dropped with her favor (PairHeirs) - the escort
+                    // ends, and the pin and the partner mark come off the body, which walks off unless someone else
+                    // holds them (ScFavorPartner.ReleaseBody)
+                    if (ScFavorPartner.IsPartner(pr)) ScFavorPartner.ReleaseBody(pr, "their community was disbanded and nobody took the favor");
                     if (ScRegistry.GetProspect(pr.Id) != null) continue;
                     EntityAlive npc = ScCommunity.FindNpc(pr.Id);
                     if (npc != null) { ScCommunity.ClearSynced(npc, "sc_favour"); ScCommunity.ClearSynced(npc, "sc_favourDone"); }

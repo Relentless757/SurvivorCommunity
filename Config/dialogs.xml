@@ -1257,6 +1257,145 @@
 		</statement>
 	</append>
 
+	<!-- ===============================================================================================================
+	     Round FV6 (2026-12-12): "Find my partner." (ScFavorPartner, ScFavorPartnerDialog.cs; research favors_v2 DESIGN.md
+	     3G, D26, D28, D29, D36). Rolled by FV3's roll (FavorKindWeights' partner), so every FV3 rule holds: a favor
+	     completes only through itself, after it was taken on.
+	       her       "Come with me." (her quest, and she comes along to look: favour.start's escort, as the keepsake's;
+	                 0-XNPCCore's party full: the same row, she waits) or "I'll handle it myself." (the quest, she waits at
+	                 home). Both only while nobody leads her. Taken on, "Change of plans - come with me." (FV3's
+	                 scFavorResume) picks her up again.
+	       partner   made in the building once the favor is taken on (the server, when a player is near); a guest record of
+	                 their own (ScPartner value="not" hides the vanilla hire and the guest's own row on them). "Your
+	                 partner sent me. Let's get you out of here." (ScPartner waiting: her quest in the talker's journal)
+	                 finds them, and they come along; party full: found, they wait. Lost or sent to wait, "Change of
+	                 plans - come with me." (ScPartner lost) picks them up - after the arrival too, until the join. Led
+	                 home into the claim, the favor is done.
+	       the join  "You're both home. Come join my community." in her talk: both join (grayed with the words while the
+	                 partner is not near or the roster has no room for two: ScPartner label/join).
+	     AWAITING APPROVAL (round FV6): the words of every row and line below are Localization.csv's pending rows.
+	     =========================================================================================================== -->
+	<insertAfter xpath="/dialogs/dialog[response[@id='Hire']]/statement/response_entry[@id='scGiveSkill']">
+		<response_entry id="scPartnerRescue" />
+		<response_entry id="scPartnerRescueFull" />
+		<response_entry id="scPartnerResume" />
+		<response_entry id="scPartnerResumeFull" />
+		<response_entry id="scPartnerJoin" />
+	</insertAfter>
+	<insertAfter xpath="/dialogs/dialog[response[@id='Hire']]/statement[@id='scVerdictYes' or @id='scVerdictYesSkilled' or @id='scVerdictYesDesperate']/response_entry[@id='scVerdictGoOnSkillEntertainment']">
+		<response_entry id="scVerdictGoOnPartner" />
+	</insertAfter>
+	<insertBefore xpath="/dialogs/dialog[response[@id='Hire']]/statement[@id='scGuestWaiting']/response_entry[@id='done']">
+		<response_entry id="scPartnerCome" />
+		<response_entry id="scPartnerComeFull" />
+		<response_entry id="scPartnerAlone" />
+	</insertBefore>
+	<!-- the partner is her favor's, never a guest of their own nor anyone's paid companion: their way home is the
+	     escort -->
+	<append xpath="/dialogs/dialog[response[@id='Hire']]/response[@id='scGuestOpen']">
+		<requirement type="ScPartner, SurvivorCommunity" requirementtype="Hide" value="not" />
+	</append>
+	<append xpath="/dialogs/dialog/response[@id='Hire']">
+		<requirement type="ScPartner, SurvivorCommunity" requirementtype="Hide" value="not" />
+	</append>
+	<append xpath="/dialogs/dialog[response[@id='Hire']]">
+		<!-- "Go on." after her yes: her ask, and the favor in a tooltip (ScFavourBrief: the partner's name and the
+		     building) -->
+		<response id="scVerdictGoOnPartner" text="scVerdictGoOn" nextstatementid="scFavourPartner">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="partner" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<statement id="scFavourPartner" text="scFavourPartner_text">
+			<response_entry id="scPartnerCome" />
+			<response_entry id="scPartnerComeFull" />
+			<response_entry id="scPartnerAlone" />
+			<response_entry id="done" />
+		</statement>
+		<!-- taking it on (ScStartPartnerQuest: the quest into the talker's journal, favour.start) - until its quest is in
+		     the talker's journal, and only while nobody leads her (ScEscortLed not) -->
+		<response id="scPartnerCome" text="scFavorCome" nextstatementid="scEscortGo">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="partner" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartPartnerQuest, SurvivorCommunity" value="escort" />
+		</response>
+		<response id="scPartnerComeFull" text="scFavorCome" nextstatementid="scEscortFull">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="partner" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartPartnerQuest, SurvivorCommunity" />
+		</response>
+		<response id="scPartnerAlone" text="scFavorAlone" nextstatementid="scEscortAlone">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="partner" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartPartnerQuest, SurvivorCommunity" />
+		</response>
+		<!-- the partner in the building, not found yet, her quest in the talker's journal: found (favor.partner), and
+		     they come along - or, the party full, they wait (the escort's own words) -->
+		<response id="scPartnerRescue" text="scPartnerRescue" nextstatementid="scPartnerFound">
+			<requirement type="ScPartner, SurvivorCommunity" requirementtype="Hide" value="waiting" />
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHired, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScPartnerRescue, SurvivorCommunity" />
+		</response>
+		<response id="scPartnerRescueFull" text="scPartnerRescue" nextstatementid="scEscortFull">
+			<requirement type="ScPartner, SurvivorCommunity" requirementtype="Hide" value="waiting" />
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHired, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScPartnerRescue, SurvivorCommunity" />
+		</response>
+		<statement id="scPartnerFound" text="scPartnerFound_text">
+			<response_entry id="done" />
+		</statement>
+		<!-- found, nobody leads them (lost, or sent to wait): they come along again (escort.start) - after the arrival
+		     too, until the join (the review of 68f2de84, SF2: the join needs them near) -->
+		<response id="scPartnerResume" text="scEscortResume" nextstatementid="scEscortAgain">
+			<requirement type="ScPartner, SurvivorCommunity" requirementtype="Hide" value="lost" />
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScHired, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScEscortStart, SurvivorCommunity" />
+		</response>
+		<response id="scPartnerResumeFull" text="scEscortResume" nextstatementid="scEscortFull">
+			<requirement type="ScPartner, SurvivorCommunity" requirementtype="Hide" value="lost" />
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScHired, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
+		</response>
+		<!-- her favor done (the partner home): both join (favor.partner) - grayed with the words while the partner is not
+		     near, or the roster has no room for two (ScPartner label first, join last); hidden while there is no pair to
+		     join (ScPartner pair) -->
+		<response id="scPartnerJoin" text="scPartnerJoin" nextstatementid="scPartnerHome">
+			<requirement type="ScPartner, SurvivorCommunity" requirementtype="Hide" value="label" />
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="partner" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScPartner, SurvivorCommunity" requirementtype="Hide" value="pair" />
+			<requirement type="ScPartner, SurvivorCommunity" value="join" />
+			<action type="ScPartnerJoin, SurvivorCommunity" />
+		</response>
+		<statement id="scPartnerHome" text="scPartnerHome_text">
+			<response_entry id="done" />
+		</statement>
+	</append>
+
 	<!-- Round U1 (the user's D3): SC's "Use the weapons I gave you" row is retired. 0-XNPCCore 3.4.06 has no weapon menu
 	     ("Weapon Classes") on its survivors any more, and the member inventory panel's RANGED and MELEE slots take a handed
 	     gun, bow or melee weapon directly - an unloaded one too. -->

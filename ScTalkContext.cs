@@ -347,9 +347,10 @@ namespace SurvivorCommunity
                 // round FV3: also a favor rolled again since the copy's push (ScFavorRoll.Refresh at this talk's open: another task took
                 // her building) - the facts lead the copy's until its push
                 if (f.Favour != (int)FavourKind.None && (v.Favour == FavourKind.None || (int)v.Favour != f.Favour || v.FavorRound != f.FavorRound
-                                                         // round FV4: a keepsake's building too; round FV5: a crew's
-                                                         || ((f.Favour == (int)FavourKind.Poi || f.Favour == (int)FavourKind.Keepsake || f.Favour == (int)FavourKind.Raiders)
-                                                             && v.PoiPos != f.PoiPos)
+                                                         // round FV4: a keepsake's building too; round FV5: a crew's;
+                                                         // round FV6: a partner's
+                                                         || ((f.Favour == (int)FavourKind.Poi || f.Favour == (int)FavourKind.Keepsake || f.Favour == (int)FavourKind.Raiders
+                                                              || f.Favour == (int)FavourKind.Partner) && v.PoiPos != f.PoiPos)
                                                          || (f.Favour == (int)FavourKind.Skill && v.SkillItems != (f.SkillItems ?? ""))))
                 {
                     // the favor rolled when she had seen the home: the facts' before the copy's push
@@ -374,6 +375,8 @@ namespace SurvivorCommunity
                 v.ClearedTogether |= f.ClearedTogether;      // round FV3 (option H1): marked at this talk's open, before the copy's push
             }
             ScFavorFv4.ViewFill(v, mp, f);                   // round FV4: the keepsake's and the debt's fields (the copy's, the facts' lead)
+            // round FV6: a partner favor's fields and a partner's (the same)
+            ScFavorPartner.ViewFill(v, mp, f);
             return v;
         }
 
@@ -1074,7 +1077,10 @@ namespace SurvivorCommunity
             Prospect pr = ScRegistry.OwnProspect(npc.entityId);
             // E4: the roll is the server's (it saves). Round MP7 (part U): for a player with only their own relations too (decision 4)
             // round FV2: the home visit is asked with a full roster too (her verdict says no room: scVerdictNoRoom_text)
-            bool visitOk = !ownRelations && (f.Recruit || ScCommunity.CanRecruit(npc, p, out why, false, true));
+            // round FV6 (the review of 68f2de84, SF4): no visit rows for another community's partner, nor a survivor
+            // whose partner is made (ScFavorPartner.ClaimedByPair)
+            bool visitOk = !ownRelations && (pr != null || !ScFavorPartner.ClaimedByPair(npc.entityId, -1))
+                           && (f.Recruit || ScCommunity.CanRecruit(npc, p, out why, false, true));
             if (pr == null && ((visitOk && f.HasHome) || ownRelations)) pr = ScFavours.Ensure(npc, p);
             // round FV2: an older save's prospect gets her tier now, and a Met one asked by a player with no community yet her held favor (D38)
             else if (pr != null) ScVisit.Touch(pr, npc, p);
@@ -1100,7 +1106,7 @@ namespace SurvivorCommunity
                 f.EncPerson = pr.EncPersonId;
                 f.FavorRound = pr.FavorRound;           // round FV3
                 f.PoiTier = pr.PoiTier;
-                f.SkillItems = ScFavorFv4.FactsText(pr) ?? pr.SkillItems ?? "";     // round FV4: a keepsake's or a debt's state rides here
+                f.SkillItems = ScFavorPartner.FactsText(pr) ?? ScFavorFv4.FactsText(pr) ?? pr.SkillItems ?? "";     // round FV4: a keepsake's or a debt's state rides here; round FV6: a partner favor's, a partner's
                 f.ClearedTogether = pr.ClearedTogether;      // round FV3 (option H1): the "We did it." row
                 if (pr.Favour == FavourKind.Poi && !pr.Done)
                 {

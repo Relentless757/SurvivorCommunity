@@ -239,11 +239,14 @@ namespace SurvivorCommunity
                     // The FV3 review's N3: the history names the player she cleared it with (ClearedWith), not the one
                     // who says "Join us" (a save from FV3's first build has none: the joining player, as before)
                     // Round FV4: a keepsake found with her at her leader's side has its own words; round FV5: a raider
-                    // crew destroyed with her at her side too
+                    // crew destroyed with her at her side too. Round FV6: her partner brought home with her at her
+                    // leader's side. AWAITING APPROVAL (round FV6): "brought <partner> home together with <player>
+                    // before she joined"
                     if (pr.ClearedTogether && ScConfig.EscortBondBonus != 0)
                         ScBond.Note(m.Id, ScConfig.EscortBondBonus, ScBond.SigFavor,
                                     (pr.Favour == FavourKind.Keepsake ? "found her keepsake in " + (pr.PoiName ?? "her old place")
                                      : pr.Favour == FavourKind.Raiders ? "destroyed the raiders at " + (pr.PoiName ?? "her building")
+                                     : pr.Favour == FavourKind.Partner ? "brought " + (string.IsNullOrEmpty(pr.PartnerName) ? "her partner" : pr.PartnerName) + " home"
                                      : "cleared " + (pr.PoiName ?? "her building"))
                                     + " together with "
                                     + (!string.IsNullOrEmpty(pr.ClearedWith) ? pr.ClearedWith : player != null ? player.PlayerDisplayName : "you") + " before she joined");
@@ -1572,6 +1575,9 @@ namespace SurvivorCommunity
                 Prospect p = ScRegistry.GetProspect(npc.entityId);
                 // round FV2 (D22): a survivor coming with a player - the hire comes off that player, who is told
                 ScVisit.OnDied(npc, p);
+                // round FV6 (D36): her partner or she herself - the favor fails, the other one leaves (every
+                // community's record of the body: the review of 68f2de84, SF4)
+                ScFavorPartner.OnBodyDied(npc);
                 if (p != null)
                 {
                     // their favour quest would otherwise linger in the journal: failed while clearing or gathering,

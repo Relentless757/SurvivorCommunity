@@ -101,6 +101,30 @@
 			</objective>
 		</quest>
 
+		<!-- Round FV6: her partner ("<name>'s partner"), as the keepsake's: one display-only objective (ScFavorTask: the
+		     line made as the quest starts - "Find Ben in X and bring them home") that never completes on its own. The
+		     partner's arrival home, led by a player, closes it (Completed); the partner's or her death, a skipped or
+		     withdrawn favor removes it. No location objective: the mod's own marker, on the building until the partner
+		     is found, then on her (ScFavorPartner.MarkerPlace); a marker on the partner once the player is inside the
+		     building. AWAITING APPROVAL (round FV6): the words are Localization.csv's pending rows. -->
+		<quest id="quest_scPartner">
+			<property name="name_key" value="scQuestPartnerName"/>
+			<property name="subtitle_key" value="scQuestSecureSubtitle"/>
+			<property name="description_key" value="scQuestPartnerDesc"/>
+			<property name="icon" value="ui_game_symbol_search"/>
+			<property name="category_key" value="quest"/>
+			<property name="offer_key" value="scQuestPartnerOffer"/>
+			<property name="repeatable" value="true"/>
+			<property name="shareable" value="false"/>
+			<property name="completiontype" value="AutoComplete"/>
+			<property name="completion_key" value="scQuestFavorCompletion"/>
+			<property name="add_to_tier_complete" value="false"/>
+			<property name="allow_remove" value="true"/>
+			<objective type="ScFavorTask, SurvivorCommunity">
+				<property name="phase" value="1"/>
+			</objective>
+		</quest>
+
 		<!-- The radio rescue: a survivor on a supply run is pinned at a POI. The objective never completes on its
 		     own - the mod closes the quest when the zombies it spawned around the survivor are all down (Completed)
 		     or when the run ends unanswered / the survivor falls (removed). No location objective on purpose (see

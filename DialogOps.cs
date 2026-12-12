@@ -46,6 +46,9 @@ namespace SurvivorCommunity
             }
             // round MP1: rolling one is the server's (a client's copy of the prospects is read-only; round MP2 sends it there)
             if (!ScCommunity.IsHost) return null;
+            // round FV6 (the review of 68f2de84, SF4): nor for another community's partner, nor a survivor whose
+            // partner is made (the two are one community's favor; no own record here, so any is another community's)
+            if (ScFavorPartner.ClaimedByPair(npc.entityId, -1)) return null;
             // never rolled here for one of an enclave's people (E2): a prospect from here pins the body (Persist,
             // StaticSpawner, a wait order) - E3 rolls theirs, unpinned, through their enclave's recruit path
             if (ScEnclavePeople.IsEnclaveNpc(npc)) return null;
@@ -174,12 +177,14 @@ namespace SurvivorCommunity
             if (p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Debt) return ScFavorFv4.Describe(p);     // round FV4
             // round FV5
             if (p.Favour == FavourKind.Raiders) return string.Format(Localization.Get("scFavorRaidersText"), p.PoiName);
+            if (p.Favour == FavourKind.Partner) return ScFavorPartner.Describe(p);                                  // round FV6
             return string.Format(Localization.Get("scFavourSuppliesText"), p.ItemCount, Localization.Get(ScNames.LocKey(p.ItemCategory)));
         }
 
         /// <summary>
         /// Round FV3: a row's value names this kind - "poi", "supplies", "skill", several apart by spaces or commas ("supplies
         /// skill": either); empty: any favor at all. Round FV4: "keepsake" and "debt" too. Round FV5: "raiders" too.
+        /// Round FV6: "partner".
         /// </summary>
         internal static bool KindMatches(string value, FavourKind k)
         {
@@ -191,6 +196,7 @@ namespace SurvivorCommunity
                 if ((v == "poi" && k == FavourKind.Poi) || (v == "supplies" && k == FavourKind.Supplies) || (v == "skill" && k == FavourKind.Skill)
                     || (v == "raiders" && k == FavourKind.Raiders)) return true;      // round FV5
                 if ((v == "keepsake" && k == FavourKind.Keepsake) || (v == "debt" && k == FavourKind.Debt)) return true;     // round FV4
+                if (v == "partner" && k == FavourKind.Partner) return true;                                                  // round FV6
             }
             return false;
         }

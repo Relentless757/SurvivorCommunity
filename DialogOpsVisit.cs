@@ -68,6 +68,8 @@ public class DialogRequirementScVisitOk : BaseDialogRequirement
                 return f != null && f.VisitOk;
             }
             if (ScTalkContext.NoCommunity(player)) return false;
+            // round FV6 (the review of 68f2de84, SF4): another community's partner, or a survivor whose partner is made
+            if (ScRegistry.OwnProspect(npc.entityId) == null && ScFavorPartner.ClaimedByPair(npc.entityId, -1)) return false;
             string why;
             return ScCommunity.CanRecruit(npc, player, out why, false, true);
         }

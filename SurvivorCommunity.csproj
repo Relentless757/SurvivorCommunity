@@ -743,4 +743,11 @@
     <Compile Include="ScBandsHeld.cs" />
   </ItemGroup>
 
+  <!-- round FV6 (2026-12-12): "Find my partner." - her partner made in a building near where she was met once the favor
+       is taken on, found, brought home, and both join (ScFavorPartner); its dialog operators (ScFavorPartnerDialog) -->
+  <ItemGroup>
+    <Compile Include="ScFavorPartner.cs" />
+    <Compile Include="ScFavorPartnerDialog.cs" />
+  </ItemGroup>
+
 </Project>

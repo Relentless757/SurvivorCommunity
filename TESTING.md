@@ -198,6 +198,273 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round FV6 (2026-12-12): a new favor - find my partner
+
+Built on branch `fv6`, on rounds FV4 and FV5's final build `bf1d83cd` (branch `fv45`: both rounds with their review
+fixes, the user's words, round vo16 and the final check's notes; deployed, with TESTING's deployed note `cda68d91`): one
+commit holding 68f2de84, its review fix round and SF1 ("Review fixes" below), brought onto that build ("With rounds FV4
+and FV5" below), with the final check's NIT-2 and the delta review's SF1 and NIT 1-3 fixed ("Delta review fixes" below):
+DLL `42b25840ec83c08f13e4f47589b826f7` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
+install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes, with this round's three lines
+unrecorded; SC's dialogs, quests, items and blocks patches replayed on the vanilla 3.5 Config after 0-SCore's and
+0-XNPCCore's: every patch matches, the new ones too). **Not deployed.** No new Harmony target (316), no new reflection.
+**Protocol 31** (FV4 and FV5's is 30; this round ships after them): the server and every client need this build (the new
+kind in the talk facts and the mirror, one new op). **Save change:** new prospect keys (`partnerClass=`, `partnerName=`,
+`partnerId=`, `partnerFound=1`, `partnerOf=`) and `favour=partner`; an older SC build reads the kind as no favor (and
+rolls her another at a talk's open) and the partner as a plain guest. Config: `quests.xml` (one quest), `dialogs.xml`,
+`Localization.csv`, `blocks.xml` (the `FavorKindWeights` comment) - deploy the Config folder with the DLL. **Every new
+word awaits the user's approval** (`AWAITING APPROVAL (round FV6)`; the round's wording list has each passage). Three
+new voiced lines are not recorded yet, so their captions show: her `scFavourPartner` and `scPartnerHome`, and the
+partner's `scPartnerFound`. Nothing in this round is tested in game.
+
+What changed (the favors design study, section 3G; decisions D26, D28, D29, D36, D22):
+- **The roll:** `partner` joins FV3's roll with the weights `FavorKindWeights` already had (T1 5, T2 and T3 10). Skipped
+  when the roster has no room for two (members + 2 over `MaxMembers`) or no building of her tiers is in range. The
+  building is picked as a keepsake's (around **where you met her**, else around your home). The partner's class (a wild
+  survivor's for the gamestage) and first name (free of every name in use) are rolled with it; **nothing is in the
+  world** until the favor is taken on. Before her yes, a roster that filled since rolls her favor again.
+- **Taking it on:** "Go on." -> her line -> **"Come with me."** (the quest, and she comes along to look, as a keepsake's
+  escort) or **"I'll handle it myself."** (the quest; she waits at home). Taken on, "Change of plans - come with me."
+  picks her up again (FV3's row).
+- **The partner** is made in the building once a player is within 150 m and its chunks are loaded (out of every player's
+  view, beside a sleeper spot), and waits there. The quest's marker is on the building; inside it, with the quest, a
+  marker on the partner. **"Your partner sent me. Let's get you out of here."** (only with her quest in your journal) ->
+  the partner's "They're alive? Then what are we waiting for? Lead the way." and they come along (party full: found,
+  they wait). Lost (the leash), or told "Wait here.": **"Change of plans - come with me."** on them picks them up.
+- **Home:** the partner, found, alive and up, inside your home's land claim with a player leading them - her favor is
+  done, the quest completes, the community is told `<partner> is home safe. Talk to <name>.`. Only this: no other way
+  completes it. Then **"You're both home. Come join my community."** in her talk -> her "You found them. I don't know
+  how to thank you - but I know where we're staying." and both join (grayed while the partner is not within 50 m of you,
+  alive and up, or the roster has no room for two). She joins with **+4 Bond** when she came along and stood within 60 m
+  of her leader as the partner arrived (FV3's together rule).
+- **A death (D36):** the partner dies (after 0-XNPCCore's downed state) - before or after being found - her favor fails:
+  the quest goes, she leaves; the community is told `<partner> didn't make it. <name> has left.`. She dies with the
+  partner made: the partner leaves (`<name> didn't make it. <partner> has left.`).
+- **Older favors:** unchanged; only new rolls can be partner favors.
+- **With rounds FV4 and FV5:** the kind is number 6, the slot they left. One building, one favor: a partner favor's
+  building is taken for every other pick (a clear's, a keepsake's, a raider crew's), and theirs for its pick, in every
+  community. A building a player's land claim overlaps is never picked, and a talk's open before the take-on rolls such
+  a favor again, as for a keepsake; once taken on, no partner is made in the building while a claim overlaps it (as a
+  keepsake's box and a crew's people), and a lost partner's body is not made again at a spot a claim covers - unless it
+  is your own home, where a partner waits for the join. A favor that moves at a merge or a disband keeps every round's
+  state.
+- **FV4 and FV5's final check, NIT-2 (fixed here):** a keepsake's keeper who leaves the community is no longer told
+  "Nobody is carrying ..." about the item in their own hands; only the community is (`scKeepsakeBack`).
+- **The delta review of 817b4ea1, SF1 and NIT 1-3 (fixed here):** the arrival and a failed partner favor close her quest
+  in her own community's journals only - another community's favor for the same survivor goes on, its quest untouched
+  (SF1; before, it completed theirs too, and they could then recruit her). A partner's body nobody holds any more (a
+  disband that drops their record, a pair split) loses its pin and partner mark and walks off, or is removed when it
+  loads; a stray hit is forgiven only while a partner record holds them (NIT 1). An escort that ends while the partner
+  is not loaded leaves them where they were last seen, so a lost body is made again there, not back in the building
+  (NIT 2). A spot refused because a player would see the partner appear waits 5 s before the next search (NIT 3). No
+  word changed.
+
+**Setup for the steps below** (FV2's to FV5's setups apply too): `sc spawn T1` / `T2` / `T3`, ask her to join and do the
+visit ("Come with me. I'll show you.", 20 s inside the claim), `sc morale 85` for a yes. Before the yes, **`sc favor
+<id|name> roll partner`** gives her this favor: `<name>: tier T - partner: <partner> (<class>) in <building> (tier N, D
+m from where she was met, the R m ring)` (with no room for two or no building: the reason, then `supplies: ...`). **`sc
+favor partner`** lists the partner favors and partners; **`sc favor partner <id|name> [spawn|show|tp|found|kill
+[her]]`** (her id or the partner's) shows hers and the partner's, makes the partner now, prints vanilla `teleport` lines
+for the building and the partner, brings the partner beside you, marks them found, or kills the partner (or her). A
+vehicle: the creative menu (or `giveself` a vehicle placeable) - vanilla.
+
+Single player:
+- [ ] **Start-up:** "patch verification: all 316 targets patched"; no "quest class quest_scPartner is not loaded" line.
+      `sc favor partner` ends with a line starting `round FV6: partners rolled 0 ...`.
+- [ ] **The roll by weight:** with `FavorKindWeights` set to `1:partner=100|2:partner=100|3:partner=100` (then a
+      restart), every new survivor who has seen your home asks you to find their partner (`sc favor`). Put the setting
+      back.
+- [ ] **Where she was met:** go about 500 m from home, `sc spawn T1` there and ask her, do the visit and bring her home.
+      `sc favor <id> roll partner`: the building is near where you met her (`... m from where she was met`); `sc favor
+      partner <id>` ends `| met at x, y, z`.
+- [ ] **No room for two:** with `MaxMembers` set to your member count + 1 in `Config/blocks.xml` (or fill the roster
+      with `sc spawn` + `sc recruit <id>` up to one below `MaxMembers`), `sc favor <id> roll partner`: `partner: no room
+      for two in the roster (N of M); supplies: ...`. A partner favor rolled before the roster filled, not taken on: at
+      the next talk's open before her yes, it is rolled again (the log: `... a partner favor with no room for two in the
+      roster any more (round FV6) ...`). Put `MaxMembers` back.
+- [ ] **"I'll handle it myself.":** the yes, "Go on.": the tooltip `Favor: find <partner> in <building> and bring them
+      home.`; her line "I didn't come out here alone. My partner went into a building to scavenge and never came back.
+      Find them. Please." (a caption); the rows "Come with me.", "I'll handle it myself." and the leave row. Pick "I'll
+      handle it myself.": "Suit yourself. I'll be right here when you're done."; the quest `<name>'s partner`
+      ("Community favor"), its line `Find <partner> in <building> and bring them home`, its marker on the building. She
+      stays at home. The log: `partner favor quest started for <name>: ...`.
+- [ ] **The partner is made:** go to the building. Within 150 m, a few seconds after its chunks load: `<name>'s partner
+      <partner> (<class>, entity N, tier T) waits in <building> at x, y, z (round FV6)`; you never see them appear. `sc
+      favor partner <id> show` prints `teleport` lines for both. They stand on a floor inside the building, guarding a
+      spot, and stay there.
+- [ ] **The marker and the rescue row:** walk into the building's footprint: a marker (vanilla's fetch-container one)
+      appears on the partner; leave the footprint: it goes. Talk to the partner: no vanilla Hire row, no guest row; the
+      row **"Your partner sent me. Let's get you out of here."** -> "They're alive? Then what are we waiting for? Lead
+      the way." (a caption); they follow you; the log `<you> found <name>'s partner <partner> in <building> (round FV6)`
+      and `<partner> comes with <you> again (home, as the partner a survivor asked for; round FV6)`. The quest's marker
+      moves onto her. A player without her quest (remove it from the journal): no rescue row.
+- [ ] **Home on foot:** walk home with the partner. Inside the land claim: the tooltip `<partner> is home safe. Talk to
+      <name>.`, the quest completes ("The favor is done. The survivor will join your community."), the log `<partner> is
+      home safe with <you> - <name>'s favor is done; both join in her talk (round FV6)`. The partner still follows you.
+      Nothing completes before the claim (stand just outside it: nothing).
+- [ ] **Both join:** talk to her with the partner within 50 m: "You're both home. Come join my community." -> "You found
+      them. I don't know how to thank you - but I know where we're staying." (a caption) -> both join and take posts;
+      the log `<name> and her partner <partner> joined <community> together (<you>; round FV6)`. With the partner more
+      than 50 m away (send them to wait elsewhere, then walk off): the row is grayed with `<partner> needs to be here
+      too.`; go back to the partner: **"Change of plans - come with me."** shows on them after the arrival too, and they
+      follow you to her - the row opens. "Ask to join" on either alone (the vanilla way, or `member.join` through an old
+      row) joins nobody.
+- [ ] **"Come with me." and two escorts:** another survivor with a partner favor: "Come with me." -> "Good. Lead the
+      way - I'll watch your back."; she follows you. Find the partner: both follow you (0-XNPCCore's party must have
+      room for two more; with one place left, the rescue row is "Your partner sent me. ..." -> "Looks like you've got
+      plenty of people with you already. I'll wait here." and the partner waits, found). Home with her beside you: FV3's
+      together line `<name> cleared <building> together with <you> (N m apart) ...` (its wording is FV3's), and after
+      the join `sc bond <name>` shows `brought <partner> home together with <you> before she joined` (+4). Without her
+      along: no Bond note.
+- [ ] **Home by vehicle:** find a partner, get into a vehicle with them following (0-XNPCCore seats them), drive home
+      into the claim: the same arrival as on foot while they are seated; both get out and the join works.
+- [ ] **Lost and picked up:** with the partner following, run more than 150 m away for 60 s: they stop (`... more than
+      150 m from her leader for 60 s`, "scEscortLost"'s tooltip), and wait where they are. Back with them: **"Change of
+      plans - come with me."** -> they follow again. The same after "Wait here. I'll handle it myself." on them. Their
+      quest test reads her quest: remove her quest from your journal while they follow - 30 s later they stop and wait.
+- [ ] **The partner dies before being found:** a partner favor taken on, the partner made (`sc favor partner <id> spawn`
+      near the building, or go there): `sc favor partner <id> kill`: `<partner> is dead (D36)`; the tooltip `<partner>
+      didn't make it. <name> has left.`; the quest leaves your journal; she walks off and is gone once out of sight; `sc
+      favor` no longer lists her. The log `<partner>, <name>'s partner, died - her favor fails and she leaves ... (round
+      FV6, D36)`.
+- [ ] **The partner dies after being found:** found and following: `sc favor partner <id> kill` - they may go down
+      (0-XNPCCore's downed state; revive or let them bleed out) - once dead: the same as above, and no "escort died"
+      message besides it. After the arrival (home, before the join): the same - her favor fails then too.
+- [ ] **She dies:** a partner made: `sc favor partner <id> kill her`: the tooltip `<name> didn't make it. <partner> has
+      left.`; the partner walks off (or, not loaded, is removed when their chunk loads); `sc favor partner` lists
+      neither.
+- [ ] **Save and reload mid-favor:** taken on, the partner made, not found: save, quit, load: `sc favor partner <id>`
+      shows the same partner (`made: entity N, not found yet`), they still wait in the building, the quest and its
+      marker are back. Found and told to wait outside the building: save and reload: `found`; "Change of plans - come
+      with me." shows on them. Before the partner is made (taken on, nobody near the building): reload, then go there:
+      they are made then.
+- [ ] **A body lost:** a partner made and not following anyone: `sc favor partner <id> despawn` (`<partner>'s body is
+      gone (no death) - ...`); stay within 30 m of where they waited: about 30 s later `<name>'s partner <partner> was
+      made again at x, y, z (entity A -> B; no body where they waited for 30 s with a player near) (round FV6)`; they
+      stand there again, found or not as before, and `sc favor partner <id>` shows the new entity id. While following
+      you: `<partner> is led by a player - "Wait here." first`.
+- [ ] **An older favor unchanged:** a survivor whose clear, supplies, skill ask, keepsake, debt or raider crew was
+      rolled before this build keeps it, its rows and its quest; a save from before this round loads with no warnings.
+
+With rounds FV4 and FV5 (this build), single player:
+- [ ] **One building, one favor:** `sc favor <id> roll partner` for a survivor (building B). `sc favor pick` and `sc
+      favor pick raiders` never name B (another task holds it); `sc favor <other> roll keepsake`, `roll clear` and `roll
+      raiders` for another survivor never pick B while the partner favor is open. The other way: with a keepsake or a
+      raider crew rolled on a building C, `sc favor <id> roll partner` never picks C.
+- [ ] **A claim since the take-on:** a partner favor taken on, the partner not made yet: place a land claim block whose
+      area overlaps the building (the creative menu) and go near it: no partner is made, and the log says once `<name>'s
+      partner: <building> overlaps a player's land claim now - nobody is made there while it does (round FV6)`; `sc
+      favor partner <id> spawn` says `not made: <building> overlaps a player's land claim now - go near <building>`.
+      Pick the claim block up: the partner is made within a few seconds.
+- [ ] **A body lost at a claimed spot:** a partner made and waiting, not led: `sc favor partner <id> despawn`, place a
+      land claim block beside the spot and stay within 30 m: nothing is made again (`<name>'s partner <partner>: the
+      spot they waited at x, y, z overlaps ...` once). Pick it up: made again there in about 30 s. A partner home and
+      waiting for the join, despawned there: made again inside your home's claim as before.
+- [ ] **No other favor changed:** rounds FV4's and FV5's steps (a keepsake, a debt, a raider crew) work as they did on
+      their own build, but for NIT-2's fix: in their keeper-leaves step (the merge review's S1), the leaving client sees
+      no `scKeepsakeBack` tooltip; the host still does.
+
+Review fixes (on 68f2de84; the Opus review's SF1-SF5 and N1-N4), single player:
+- [ ] **SF2, led again after the arrival:** bring a partner home (the favor is done), then "Wait here. I'll handle it
+      myself." on them and walk more than 50 m away: her join row is grayed (`<partner> needs to be here too.`). Talk to
+      the partner: **"Change of plans - come with me."** (no quest needed now) -> "About time. Let's go." and they
+      follow; walk them to her: the row opens and both join. The same after the leash (run 150 m away for 60 s).
+- [ ] **SF1, a stray hit on a partner is forgiven (the user's call, 2026-12-12):** a partner made and waiting, not led:
+      hit them once (a punch is enough; the damage lands as on any stranger): they do not turn on you (if they do, say
+      so: that would be 0-SCore's own revenge, not SC's rule); no `won't forget that` tooltip, no split, no log line;
+      `sc trust <partner id>` shows them hostile to nobody; her quest stays in your journal and `sc favor partner <id>`
+      reads the same; "Your partner sent me. ..." still works and they follow you. After the arrival (home, before the
+      join): hit them again - the same, and the join row works. Her own guest rule is unchanged: hit **her** (the
+      survivor who asked, a guest): `<name> won't forget that - they're hostile to you now.`, her quest leaves your
+      journal, and shortly after the partner leaves (`<partner> (entity N) is no longer anyone's partner here and
+      leaves - the survivor who asked for them is no longer waiting for them (round FV6)`).
+- [ ] **SF3, sc recruit:** `sc recruit <partner id>` and `sc recruit <her id>` (a partner favor, partner made or not):
+      `refused: <name> is one of a partner favor's two - they join together (...)`; nobody joins, nothing is made again.
+
+Delta review fixes (on 817b4ea1; the Opus delta review's SF1 and NIT 1-3), single player:
+- [ ] **NIT 2, an escort that ends far away:** find a partner and lead them well out of the building (100 m or more),
+      then `teleport` yourself about 2 km away (vanilla `teleport x y z`) so their chunk unloads (if they arrive with
+      you, say so: the step needs them left behind). About 60 s later: `<partner> no longer comes with <you> (her body
+      was not loaded for 60 s) - not loaded, last seen at x, y, z (round FV2)`, with x, y, z where you left them, not in
+      the building; `sc favor partner <id>` reads `last at` the same spot. Teleport back there: they stand there, found,
+      and "Change of plans - come with me." picks them up; no `was made again` line. Go to the building: nobody is made
+      there.
+
+Listen host and a client, two communities (the delta review's SF1; `CommunityMode` PerPlayer, one community each, each
+with a home):
+- [ ] **SF1, the arrival:** one survivor both communities court. The client first: his visit and yes, `sc favor <id>
+      roll clear` typed by the client (an admin: his community), and "I'll handle it myself." - a clear quest in his
+      journal. Then the host: his visit and yes, `sc favor <id> roll partner`, "I'll handle it myself.", find the
+      partner and lead them home into the host's claim: the host's quest completes; **the client's clear quest stays
+      open** in his journal (not completed, not failed), and her talk offers the client no join (his favor is not done).
+      Before this build the client's quest completed too.
+- [ ] **SF1, a failed favor:** the same setup, the host's partner made: `sc favor partner <id> kill` on the host: the
+      host's quest goes and she leaves the host's community (`sc favor` on the host no longer lists her); the client's
+      clear quest stays in his journal, and she stays, waiting for his favor.
+
+Listen host and a client (the review fixes; `sc community` lists the communities, section "Useful console commands"):
+- [ ] **N2, a favor un-taken keeps its partner:** the client takes a partner favor on and finds the partner (found, not
+      home); `sc community leave <client>` on the host: the favor is no longer taken on. The host talks to her: the same
+      partner favor (no `favor rolled again` line in the log), `sc favor partner <id>` shows the same partner, found;
+      the host takes it on ("I'll handle it myself.") and "Change of plans - come with me." on the partner picks them
+      up.
+- [ ] **SF4, another community** (`CommunityMode` PerPlayer, one community each): the host has a partner favor taken on
+      and the partner made. The client talks to the partner: no vanilla Hire row, no guest row and no visit rows ("I
+      could use someone like you..."); the client talks to her: no visit rows either. The host's own rows are unchanged.
+- [ ] **SF4, a death seen whichever community courts:** the same setup: `sc favor partner <id> kill` on the host: the
+      host's community is told `<partner> didn't make it. <name> has left.`.
+- [ ] **SF5, a disband splits nothing** (`CommunityMode` PerPlayer or PerParty, the host and the client in one
+      community): the client takes the partner favor on (`I'll handle it myself.`) and the partner is made; `sc
+      community disband <id> confirm`: in the client's new own relations both records are there (`sc community use <its
+      id>`, then `sc favor partner`: her favor and `partner of <name>`) - not her in one player's and the partner in
+      another's.
+- [ ] **SF5, a merge keeps the pair** (`CommunityMode` PerParty): the client, with a home and relations of his own, has
+      a partner favor with the partner made; he joins the host's party: both records move into the host's community (`sc
+      favor partner`).
+
+Listen host and a client (the same community):
+- [ ] **Client, the favor:** the client does the yes for a survivor with a partner favor (`sc favor <id> roll partner`
+      on the host first): the same tooltip, line and rows; "I'll handle it myself." -> the quest in the client's
+      journal. The client walks to the building: the host's log `... waits in <building> ...`; the client sees the
+      marker on the partner inside; the host, without the quest, sees no rescue row on the partner.
+- [ ] **Client, rescue and home:** "Your partner sent me. ..." on the client: the partner follows the client; the client
+      leads them home (on foot, then a second favor by vehicle): both players get `<partner> is home safe. ...`; the
+      client's quest completes. "You're both home. Come join my community." on the client: both join.
+- [ ] **Client, a death:** a partner favor the client took on: `sc favor partner <id> kill` on the host: the client is
+      told and its quest goes.
+- [ ] **Client, lost and picked up:** the client leaves the partner 150 m behind for 60 s, comes back, "Change of
+      plans - come with me." on the client: they follow the client again.
+
+Dedicated server:
+- [ ] **A client of the dedicated server:** a partner favor with "Come with me." (the partner made when the client gets
+      there, the marker, the rescue row, both escorts home, the arrival, the join); the server's log has the FV6 lines;
+      `sc favor partner` typed by the client (an admin) answers from the server (`tp` from the client's console brings
+      the partner to the client).
+- [ ] **Server restart mid-favor:** a partner found and waiting outside: restart the server: the partner is where they
+      waited, `found`, and "Change of plans - come with me." works.
+
+Known gaps (not bugs of this round's steps; say if one bites):
+- A player who leaves or loses the community can un-take her favor (FV3's membership rule): a partner already made
+  waits; another player taking the favor on again picks up where it was.
+- The tooltips a client sees from the server (`... is home safe ...`, `... didn't make it ...`) are made in the server's
+  language.
+- The review's SF1 was decided by the user (2026-12-12, option (a)): a partner forgives a stray hit as a hired companion
+  does (`ScFavorPartner.SparedTrust`, checked in `ScTrust.OnHitBy`); no switch is left.
+- A favor taken on whose building a land claim overlaps since waits with no partner until the claim goes (as a
+  keepsake's box does); a partner whose body is gone at a spot a claim covers since is not made again there until it
+  goes.
+- Not reachable by hand (the review fixes are in the code, the log names them): a partner's join refused after hers went
+  through (N3: `<name> joined, but her partner <partner> could not (...) - a guest of the community from now on`, their
+  escort ended with no tell); a partner led home by another community's player (SF4: no arrival); a merge that keeps the
+  community's own record of her (SF5: the partner leaves, `... the community's own record of the survivor who asked for
+  them was kept at a merge (round FV6)`); the join row hidden while no pair is left to join (SF3).
+- Not reachable by hand either (the delta review's NIT 1 and NIT 3, in the code): a partner's body whose record is gone
+  while nobody holds them (a pair split, `<name>'s partner <partner> (entity N) is nobody's now and leaves (round FV6,
+  the delta review's NIT 1)`); a disband that drops a partner's record (no player of the community left to take it:
+  `<partner> (entity N) is no longer anyone's partner here and leaves - their community was disbanded and nobody took
+  ...`); a stray hit on a body with a stale partner mark (no longer forgiven); the 5 s wait after a spot a player would
+  see (no log line).
+
 ## Round vo16 (2026-12-12): the keepsake, debt and raider lines are voiced
 
 Rounds FV4 and FV5's 7 voiced lines now have voice clips in each of the 16 voices (112 new clips with their `.txt`
@@ -299,15 +566,15 @@ Steps for the build as a whole (the two rounds' own steps below apply too; their
 - [ ] **A keepsake's keeper leaves (listen host and a client; the merge review's S1):** the client in the host's
       community (PerParty, or `sc community join <the host's community id> <client>`); a keepsake taken on. The client
       searches its box (the log `<client> carries <name>'s keepsake (<item>) - its box goes (round FV4)`). Then `sc
-      community leave <client>`: the log `<name>'s keepsake (<item>) is in nobody's hands now: <client> left <community>
-      - its box comes back while her favor is taken on (rounds FV4, FV5)`. If the host took the favor on (the host's
-      quest stays): the host is told to search the box again (`scKeepsakeBack`; the leaving client sees the same tooltip
-      as they leave, a known quirk of this build), and the box stands in the building again (`sc favor keepsake <id>`:
-      `box at x, y, z`, no `taken`). If the client took it on: the favor is free again (`sc favor` says `not taken on`);
-      the host takes it on at her ("Come with me." or "I'll handle it myself.") and the box is back in the building. The
-      client, still carrying the item, never claims it again (no `carries` line for them). `sc band list` meanwhile
-      counts `0 band(s) on the road (...), N raider crew(s) holed up for a favor` with any crew apart (the merge
-      review's N1).
+      community leave <client>`: the log `<name>'s keepsake (<item>) is in nobody's hands now: <client> left
+      <community> - its box comes back while her favor is taken on (rounds FV4, FV5)`. If the host took the favor on
+      (the host's quest stays): only the community is told to search the box again (`scKeepsakeBack` on the host; the
+      leaving client is not told: round FV6's fix of the final check's NIT-2), and the box stands in the building again
+      (`sc favor keepsake <id>`: `box at x, y, z`, no `taken`). If the client took it on: the favor is free again (`sc
+      favor` says `not taken on`); the host takes it on at her ("Come with me." or "I'll handle it myself.") and the box
+      is back in the building. The client, still carrying the item, never claims it again (no `carries` line for them).
+      `sc band list` meanwhile counts `0 band(s) on the road (...), N raider crew(s) holed up for a favor` with any crew
+      apart (the merge review's N1).
 
 
 ### Round FV4: two more favors - a keepsake and an enclave debt

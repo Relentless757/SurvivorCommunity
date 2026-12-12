@@ -408,10 +408,21 @@ namespace SurvivorCommunity
         /// </summary>
         public static void TellCommunityKey(string key, string sound, params object[] args)
         {
+            TellCommunityKeyExcept(null, key, sound, args);
+        }
+
+        /// <summary>
+        /// TellCommunityKey to every community player online but skip (null: none) - news about the player who is
+        /// leaving the community right now, still on its list until the move ends (round FV6: FV4 and FV5's final
+        /// check, NIT-2 - ScFavorKeepsake.DropKeeper from ScMembership.ReleaseFavours).
+        /// </summary>
+        public static void TellCommunityKeyExcept(EntityPlayer skip, string key, string sound, params object[] args)
+        {
             List<EntityPlayer> mine = Community(CurrentCommunity);
             // copied: a tell can re-enter code that reuses the scratch list
             EntityPlayer[] to = mine.ToArray();
-            for (int i = 0; i < to.Length; i++) ScCommunity.TellKey(to[i], key, sound, args);
+            for (int i = 0; i < to.Length; i++)
+                if (skip == null || to[i] == null || to[i].entityId != skip.entityId) ScCommunity.TellKey(to[i], key, sound, args);
         }
     }
 }

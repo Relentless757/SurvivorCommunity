@@ -73,10 +73,11 @@ Most useful for testing
 - sc spawn [hostile] [male|female] [T1|T2|T3] [weapon]: A survivor stranger, or a raider, in front of you. [CHEAT]
 - sc recruit <id|name>: Join a loaded survivor to the community without the favor. [CHEAT]
 -
-  sc favor [pick [raiders] | items | <id|name> roll [kind] [as <Specialty>] | <id|name> crew [kill|end] | keepsake ... | debt ...]:
-  Prospects' favors; the building each tier would be sent to (or a raider crew would hold); the skill asks' items; roll
-  a favor again; a survivor's raider crew; a keepsake's box and a debt's state. ["roll", "crew kill", "crew end",
-  "keepsake ... place|break|lose", "debt ... check|paid|unpaid": CHEAT]
+  sc favor [pick [raiders] | items | <id|name> roll [kind] [as <Specialty>] | <id|name> crew [kill|end] | keepsake ... | debt ... | partner ...]:
+  <!-- AWAITING APPROVAL (round FV6): "partner ...", "and a partner's" and its steps --> Prospects' favors; the building
+  each tier would be sent to (or a raider crew would hold); the skill asks' items; roll a favor again; a survivor's
+  raider crew; a keepsake's box, a debt's state and a partner's. ["roll", "crew kill", "crew end",
+  "keepsake ... place|break|lose", "debt ... check|paid|unpaid", "partner ... spawn|tp|found|despawn|kill": CHEAT]
 - sc names / sc names test: Streamer names: the list file, names given and left; the next names in line. [READ]
 - sc xnpc [id|name]: Counters for all NPC hooks, or one NPC in full detail (AI, weapons, orders). Main bug-report probe.
   [READ]
@@ -251,27 +252,30 @@ Re-links NPC bodies and the registry now. Safe.
 sc recruit <id|name> [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Makes a loaded survivor join the community without doing their favor. All other rules still apply (a home must exist,
-room on the roster, hireable, not someone else's hire). Example: "sc recruit 4521"
+room on the roster, hireable, not someone else's hire). <!-- AWAITING APPROVAL (round FV6): the sentence below -->
+Refused for either of a partner favor's two (round FV6): they join together, in her talk. Example: "sc recruit 4521"
 
-sc favor [pick [raiders] [1-3] | items | <id|name> roll [clear|supplies|skill|keepsake|raiders|debt] [as <Specialty>] | <id|name> crew [kill|end]] (also favors) [roll, crew kill, crew end: CHEAT]
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Runs on the server. Bare: each prospect's favor (id, name, visit stage, tier, the favor, "(FV3 rules)", taken on, done,
-"cleared together"), this session's counts (raider crews made, destroyed, withdrawn and holed up now too) and the favor
+sc favor [pick [raiders] [1-3] | items | <id|name> roll [clear|supplies|skill|keepsake|raiders|debt|partner] [as <Specialty>] | <id|name> crew [kill|end]] (also favors) [roll, crew kill, crew end: CHEAT]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<!-- AWAITING APPROVAL (round FV6): "|partner" in this heading --> <!-- AWAITING APPROVAL (round FV6): "the partner
+favors' too", "an enclave person's or a partner's own record" and ""sc favor partner"" --> Runs on the server. Bare:
+each prospect's favor (id, name, visit stage, tier, the favor, "(FV3 rules)", taken on, done, "cleared together"), this
+session's counts (raider crews made, destroyed, withdrawn and holed up now too; the partner favors' too) and the favor
 settings. "pick": for each tier (or the one given), the building a clear favor would name now (its name, prefab, tier,
 sleeper volumes, position, distance from home and the search ring it fell in), or why there is none (the buildings near
 home skipped for their tier, no sleepers, another task, an outpost or enclave, already cleared); nothing changes.
 "items": each specialty's "SkillFavors" list as this game has it ("MISSING" for a name it does not know).
 "<id|name> roll": rolls a survivor's favor again by round FV3's rules once they have seen your home - optionally of one
 kind, and "as <Specialty>" for the list a skill ask reads ("None": no list); refused for a favor taken on, done, held,
-of the old flow or an enclave person's. "sc favor keepsake" and "sc favor debt": below. "pick raiders": for each tier
-(or the one given), the building a raider crew would be holed up in now (at least "BandDespawnRange" from home; a
-building with sleepers or already cleared is fine), or why there is none (bands off, the buildings skipped for their
-tier, too near home, another task, an outpost or enclave, infested, claimed or a band's end); nothing changes.
-"<id|name> crew": her raider crew (once the favor is taken on): its band, building, people made, alive, dead and in the
-world; "crew kill" kills every living one of them (or destroys a crew nobody went near yet), which completes the favor;
-"crew end" ends the crew without destroying it, which withdraws the favor (her next talk rolls another). Example:
-"sc favor pick", then "sc favor Dana roll skill as Medicine"; "sc favor Dana roll raiders", then after "I'll handle it
-myself." "sc favor Dana crew"
+of the old flow, an enclave person's or a partner's own record. "sc favor keepsake", "sc favor debt" and
+"sc favor partner": below. "pick raiders": for each tier (or the one given), the building a raider crew would be holed
+up in now (at least "BandDespawnRange" from home; a building with sleepers or already cleared is fine), or why there is
+none (bands off, the buildings skipped for their tier, too near home, another task, an outpost or enclave, infested,
+claimed or a band's end); nothing changes. "<id|name> crew": her raider crew (once the favor is taken on): its band,
+building, people made, alive, dead and in the world; "crew kill" kills every living one of them (or destroys a crew
+nobody went near yet), which completes the favor; "crew end" ends the crew without destroying it, which withdraws the
+favor (her next talk rolls another). Example: "sc favor pick", then "sc favor Dana roll skill as Medicine";
+"sc favor Dana roll raiders", then after "I'll handle it myself." "sc favor Dana crew"
 
 sc favor keepsake [<id|name> [place|break|lose]] and sc favor debt [<id|name> [check|paid|unpaid]] (round FV4) [steps: CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -288,6 +292,24 @@ gone enclave withdraws the debt and she rolls another favor). "paid" / "unpaid":
 or hides "Your debt's settled.". "sc favor <id|name> roll keepsake" or "roll debt" gives her one of these (with no
 building or enclave: supplies). Example: "sc favor Mara roll keepsake", then "sc favor keepsake Mara";
 "sc enclave reveal all", then "sc favor Mara roll debt" and "sc favor debt Mara check"
+
+sc favor partner [<id|name> [spawn|show|tp|found|despawn|kill [her]]] (round FV6) [spawn, tp, found, despawn, kill: CHEAT]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<!-- AWAITING APPROVAL (round FV6): this section --> Runs on the server. Bare: the community's partner favors and
+partners (id, name, the favor or "partner of <name>", taken on or not, done), the usage and this session's round FV6
+counts (partners rolled, no room for two, no class, no building, made, made again, found, home, joined, failed (a death
+or a split), released). With a survivor (her, or her partner): her favor - the partner's name and class, the building,
+"made: entity N" with "not found yet", "found" or "home", or "not made yet"; where she was met; then the partner's own
+line ("partner of <name> (<id>), waiting to be found|found|home, last at x, y, z"). "spawn": makes the partner in the
+building now, without waiting for a player nearby or the chunks to settle (the building's chunks must be loaded; refused
+while the favor is not taken on or is done). "show": vanilla "teleport" lines for the building and the partner. "tp":
+brings the loaded partner beside you (your own console; not the server's). "found": marks the partner found, as "Your
+partner sent me." does, without the escort ("Change of plans - come with me." then takes them along). "despawn": removes
+the partner's body without a death while nobody leads them (the record stays: with a player within 30 m of where they
+waited, they are made again there about 30 s later). "kill": kills the partner for the death steps (one led by a player
+may go down first, 0-XNPCCore's downed state); "kill her": kills the survivor who asked.
+"sc favor <id|name> roll partner" gives her this favor (with no room for two or no building: supplies). Example:
+"sc favor Mara roll partner", take it on, then "sc favor partner Mara spawn" and "sc favor partner Mara show"
 
 sc trust <id|name> [forgive]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~

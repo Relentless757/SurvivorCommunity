@@ -142,6 +142,9 @@ namespace SurvivorCommunity
         public static void OnHitBy(EntityAlive npc, EntityPlayer player)
         {
             if (!Subject(npc) || player == null || IsHostileTo(npc, player)) return;
+            // round FV6 (the review's SF1; the user's call, 2026-12-12): a partner forgives a stray hit, as a hired
+            // companion does - here, not in Subject, so their profile and talk card stay a stranger's
+            if (ScFavorPartner.SparedTrust(npc)) return;
             npc.Buffs.SetCustomVar(HostileVar(player.entityId), 1f);
             npc.Buffs.SetCustomVar(AnyHostileCvar, 1f);
             npc.Buffs.SetCustomVar("Persist", 1f);

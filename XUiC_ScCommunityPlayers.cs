@@ -272,6 +272,8 @@ namespace SurvivorCommunity
                     }
                 }
                 var favs = new List<Prospect>(ScRegistry.Prospects.Values);
+                // round FV6: a partner's record is her favor's, no favor of its own
+                favs.RemoveAll(ScFavorPartner.IsPartner);
                 // done first (they join once there is a home), then taken on, then offered; by name
                 favs.Sort((a, b) =>
                 {

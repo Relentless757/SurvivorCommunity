@@ -669,9 +669,11 @@ activity [<gym|range|latrine> <phase> [id|name]]`
     Control's dismiss, SCore's companion window's Dismiss), `her verdict`, `more than 150 m from her leader for 60 s`
     (the player is told `<name> lost you and is waiting where they stopped.`), `her body was not loaded for 60 s`, `the
     player who led her left the game 60 s ago`, `the follow was dropped through a side door (no Leader)`, `she leaves`,
-    `her record left the community that courted her in a merge or a disband`, `the world is saved and shut down`; a body
-    still marked after a crash: `<name> still carried a home visit's escort with no escort this session (a crash, or it
-    ended while she was not loaded) - cleaned, she waits at x, y, z (round FV2)`;
+    `her record left the community that courted her in a merge or a disband`, `the world is saved and shut down`; a
+    partner of round FV6 whose body is not loaded ends with `- not loaded, last seen at x, y, z` instead (where their
+    escort last saw them; the delta review's NIT 2); a body still marked after a crash: `<name> still carried a home
+    visit's escort with no escort this session (a crash, or it ended while she was not loaded) - cleaned, she waits at
+    x, y, z (round FV2)`;
   - while she is down the leash and her leader's disconnect wait, once per down: `<name> is down - her escort is kept
     while she is down (<why>): with no player leader 0-XNPCCore would pause her bleed-out for good (round FV2)`, the why
     `more than 150 m from her leader`, `her leader is dead` or `the player who led her left the game`;
@@ -902,6 +904,77 @@ activity [<gym|range|latrine> <phase> [id|name]]`
     gone and nobody sees them (round FV5)`;
   - `sc favor <id> crew kill` on a crew nobody went near: `band N (raiders, <name>): destroyed by the console with none
     of its people alive (0 of N made)`.
+
+## Find my partner *(round FV6)*
+
+<!-- AWAITING APPROVAL (round FV6): this section (the console replies and log lines it quotes) -->
+- **`sc favor <id|name> roll partner`**: `<name>: tier T - partner: <partner> (<class>) in <building> (tier N, D m from
+  where she was met|your home (no place she was met on record), the R m ring)`; with no partner possible here, its
+  reason and then `supplies: ...`: `partner: no room for two in the roster (N of M); `, `partner: no place she was met
+  and no home; `, `partner: no survivor class in this game; `, `partner: no first-name list for <class>; `, or the
+  clear's `partner: no building of tiers ...`.
+- **`sc favor`** and `sc members`: her favor reads `partner <partner> (<class>) in <building> at x, y, z (tier N), made:
+  entity N, not found yet|found|home` or `..., not made yet`; the partner's own record reads `partner of <name> (<id>),
+  waiting to be found|found|home, last at x, y, z`.
+- **`sc favor partner`**: one line per partner favor or partner (`<id> <name>: <favor> - taken on|not taken on[ -
+  DONE]`), or `no partner favor in this community - sc favor <id|name> roll partner gives one`; the usage; `round FV6:
+  partners rolled N (no room for two N, no class N, no building N), made N, made again N, found N, home N, joined N,
+  failed (a death or a split) N, released N` (the review of 68f2de84: a split counts as a failure too).
+- **`sc favor partner <id|name> [spawn|show|tp|found|despawn|kill [her]]`** (her id or the partner's): her line, ending
+  `| met at x, y, z` or `| no place she was met on record`, then the partner's line. `spawn`: `made <partner> (entity N)
+  at x, y, z`, `<partner> is made already (entity N)`, `not made: <why> - go near <building>` or `no partner is made
+  while the favor is done|not taken on`; `show`: `<building>: teleport x -1 z` and `<partner> (entity N, loaded|not
+  loaded): teleport x y z` (or `no partner made yet`); `tp`: `<partner> stands beside you now`, `tp needs a player (your
+  own console, not the server's)` or `no partner body loaded - sc favor partner <id> show`; `found`: `<partner> is found
+  - "Change of plans - come with me." on them takes them along`; `despawn`: `<partner>'s body is gone (no death) - with
+  a player within 30 m of x, y, z, they are made again there in about 30 s` or `<partner> is led by a player - "Wait
+  here." first`; `kill`: `<partner> is dead (D36)` or `... is not dead - down (0-XNPCCore's downed state while led: send
+  them to wait first)`; `kill her`: the same for her. Not a partner favor: `<name>'s favor is no partner favor (<kind>)
+  - sc favor <id> roll partner`.
+- The log, in order:
+  - before her yes, a roster that filled: `<name>'s favor rolled again at a talk's open (a partner favor with no room
+    for two in the roster any more (round FV6), was: ...): <how> (round FV3)`;
+  - taken on (on the machine of the player who took it): `partner favor quest started for <name>: <favor> (round FV6)`;
+  - made (server, a player within 150 m of the building and its chunks settled for 3 s): `<name>'s partner <partner>
+    (<class>, entity N, tier T) waits in <building> at x, y, z[ (the console)] (round FV6)`;
+  - found: `<player> found <name>'s partner <partner> in <building> (round FV6)`, then FV2's `<partner> comes with
+    <player> again (home, as the partner a survivor asked for; round FV6)`;
+  - home: FV3's together line for her when she came along (`<name> cleared <building> together with <player> ...`; its
+    wording is FV3's), then `<partner> is home safe with <player> - <name>'s favor is done[, brought home together
+    (+Bond at the join)]; both join in her talk (round FV6)` (the community is told `<partner> is home safe. Talk to
+    <name>.`);
+  - the join: `<name> and her partner <partner> joined <community> together (<player>; round FV6)`, or `<name> joined,
+    but her partner <partner> could not (<why>) - a guest of the community from now on (round FV6)`, after FV2's
+    `<partner> no longer comes with <player> (her partner's join failed after hers - a guest of the community now) ...
+    (round FV2)` (no tell; the review of 68f2de84, N3); her Bond note: `brought <partner> home together with <player>
+    before she joined +4`;
+  - a death (D36): `<partner>, <name>'s partner, died - her favor fails and she leaves <community> (round FV6, D36)` or
+    `<partner> (entity N) is no longer anyone's partner here and leaves - <name> died (D36) (round FV6)` (the community
+    is told `<dead> didn't make it. <who left> has left.`); every community's record of the body is checked (the review
+    of 68f2de84, SF4);
+  - the pair split (the review of 68f2de84, SF3: the partner's record gone while a member or another record holds them,
+    their body alive and not ours, or after the arrival; a player's stray hit is forgiven, SF1): `<name>'s partner
+    <partner> (entity N): <a member of a community now|another record holds them now|their record is gone and their body
+    is not ours any more|their record is gone after the arrival> - her favor fails and she leaves <community> (round
+    FV6, the review's SF3)` (the community is told `<partner> won't be joining you now. <name> has left.`), after
+    `<name>'s partner <partner> (entity N) is nobody's now and leaves (round FV6, the delta review's NIT 1)` when nobody
+    holds them any more (the last two whys);
+  - a partner left behind: `<partner> (entity N) is no longer anyone's partner here and leaves - the survivor who asked
+    for them is no longer waiting for them (round FV6)`, `... - <name>'s favor was rolled again (round FV6)`, `... -
+    the community's own record of the survivor who asked for them was kept at a merge (round FV6)` or, at a disband
+    whose favors nobody took (the delta review's NIT 1), `... - their community was disbanded and nobody took the favor
+    (round FV6)` or `... - their community was disbanded and nobody took their record (round FV6)`;
+  - a body gone: `<name>'s partner <partner> was made again at x, y, z (entity A -> B; no body where they waited for 30
+    s with a player near) (round FV6)`; a record gone (nobody holds the id, no live body of it here): `<name>'s partner
+    (entity N) has no record any more - made again in <building> (round FV6)`;
+  - a land claim placed since (with rounds FV4 and FV5's rule), once until it goes: `<name>'s partner: <building>
+    overlaps a player's land claim now - nobody is made there while it does (round FV6)` (no partner made; `spawn`
+    says `not made: <building> overlaps a player's land claim now - go near <building>`) or `<name>'s partner
+    <partner>: the spot they waited at x, y, z overlaps ...` (a lost body not made again; never at her community's
+    own home).
+- **`sc recruit <id>`** on either of a partner favor's two (the review of 68f2de84, SF3): `refused: <name> is one of a
+  partner favor's two - they join together ("You're both home. Come join my community." in her talk; sc favor partner
+  lists them)`.
 
 ---
 

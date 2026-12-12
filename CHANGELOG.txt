@@ -1,6 +1,15 @@
 Unreleased
 ==========
 
+<!-- AWAITING APPROVAL (round FV6): this entry -->
+- A new favor: find their partner. A survivor may now tell you their partner went into a building near where you met
+  them and never came back. "Come with me." and they come along to look, or "I'll handle it myself." and they wait at
+  your home. Once you have taken it on, the partner waits inside the building, with a marker once you are inside: "Your
+  partner sent me. Let's get you out of here." and they come with you. Bring them into your home's land claim, then tell
+  the survivor "You're both home. Come join my community." and both join (+4 Bond if the survivor came along); a partner
+  who wandered off follows you again with "Change of plans - come with me.". If the partner dies or can no longer join
+  with them, the favor fails and the survivor leaves; if the survivor dies, the partner leaves. Asked only when your
+  community has room for two more. Multiplayer: the server and every client need this version (the protocol is now 31).
 - Two more favors: a keepsake and a debt. A survivor may now ask you to find a keepsake they left behind (one of
   thirteen, each with its own icon: a faded photograph, a wedding ring, a pocket watch, a teddy bear and more) in a
   building near where you met them: "Come with me." and they come along, or "I'll handle it myself." and they wait at
