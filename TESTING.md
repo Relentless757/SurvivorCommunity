@@ -198,6 +198,26 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round vo16 (2026-12-12): the keepsake, debt and raider lines are voiced
+
+Rounds FV4 and FV5's 7 voiced lines now have voice clips in each of the 16 voices (112 new clips with their `.txt`
+sidecars under `Resources/Voices/<voice>/`): `scFavourKeepsake`, `scKeepsakeDone`, `scFavourDebt`, `scDebtDone`, the
+enclave leader's `scDebtLeader`, `scVisitFavourRaiders` and `scRaidersDone`. ElevenLabs eleven_v4, one take each, the
+approved words verbatim (the user approved the words and the recording on 2026-12-12); leveled to -20 dBFS gated (23
+through the limiter, at most 4.53 dB; 1 redone with a per-clip gain fix after the check), 4 stray end blips cut, none
+right after a stop consonant. No code and no setting changed by the clips. `Tools/voice_lines.py check`: dialog 230 of
+230 in every voice (the xn, ack and vc gaps are older and not this round's). **Not deployed.**
+
+- [ ] **Heard in the talk.** Run rounds FV4's and FV5's steps: her keepsake, debt and raider asks and her answers after
+  the hand-over, the settled debt and the dead crew play in her own voice as the caption shows, with no clipped first
+  or last word (`sc voice play scFavourKeepsake <name>` plays one on demand).
+- [ ] **The enclave leader.** "I'm here to settle <name>'s debt." at a leader: the leader says `scDebtLeader` in the
+  leader's own voice ("So they sent you to pay up. Fine. Tell them we're square.").
+- [ ] **Ear check across voices.** `sc voice play <line> <name>` for a few lines with a man and a woman of each of the
+  four voice groups: the levels match the older lines, and no line ends in a stray sound. Listen to the four trimmed
+  endings: Jess's `scKeepsakeDone`, NativeF2's `scFavourKeepsake`, NativeM1's `scDebtDone` and David's
+  `scVisitFavourRaiders`, and to Tiffany's `scFavourDebt` (raised 1.1 dB after the check).
+
 ## Rounds FV4 and FV5 (2026-12-12): three more favors - a keepsake, an enclave debt and raider trouble (one build)
 
 Built on branch `fv45`: round FV4 (branch `fv4` at 9d265f66, with its review fix round) and round FV5 (branch `fv5` at
@@ -218,10 +238,10 @@ as a band that has arrived (gone at its next tick). Config: `blocks.xml` (FV4's 
 Config and UIAtlases folders with the DLL. **The words were approved by the user on 2026-12-12**, with the two changes
 they picked: the drawing is a `Crayon Drawing`, and `scKeepsakeBack` reads `Nobody is carrying <name>'s <item> - search
 the box in <building> again.`. No approval marker of these rounds is left but one: the count of raider crews in `sc band
-list`'s first line (still marked for approval in `ScBands.cs`, the merge review's N1). Seven voiced lines are not
-recorded yet, so their captions show: FV4's `scFavourKeepsake`, `scKeepsakeDone`, `scFavourDebt`, `scDebtDone` and the
-enclave leader's `scDebtLeader`, FV5's `scVisitFavourRaiders` and `scRaidersDone`. Nothing in these rounds is tested in
-game.
+list`'s first line (still marked for approval in `ScBands.cs`, the merge review's N1). The seven voiced lines (FV4's
+`scFavourKeepsake`, `scKeepsakeDone`, `scFavourDebt`, `scDebtDone` and the enclave leader's `scDebtLeader`, FV5's
+`scVisitFavourRaiders` and `scRaidersDone`) are recorded in all 16 voices: round vo16, above. Nothing in these rounds
+is tested in game.
 
 What changed:
 - **Round FV4:** a survivor may ask you to find a keepsake she left in a building near where you met her (a box of SC's
@@ -543,11 +563,11 @@ Single player:
       counts (`... too near a home, ...`). With `Bands` false: `raiders: bands are off (Bands=false)`.
 - [ ] **"I'll handle it myself.":** a T1 with `sc favor <id> roll raiders` (the log `... - raiders: a crew of 3 at
       <building> (tier N, D m from home, the R m ring)`), then the yes: "Go on." shows the tooltip and her line (a
-      caption, not recorded yet) with "Come with me.", "I'll handle it myself." and the leave row; pick "I'll handle it
-      myself.": "Suit yourself. I'll be right here when you're done.", the tell and the map marker; the log `band N
-      (raiders, 3 people) holed up at <building> ... for <name>'s favor ...` and `<name>'s raider favor taken on by
-      <you>: band N, 3 raiders holed up at <building> (tier N) (round FV5)`. She stays at home. Her next talk offers no
-      "Come with me." / "I'll handle it myself." again (taken on).
+      caption, and her voice since round vo16) with "Come with me.", "I'll handle it myself." and the leave row; pick
+      "I'll handle it myself.": "Suit yourself. I'll be right here when you're done.", the tell and the map marker; the
+      log `band N (raiders, 3 people) holed up at <building> ... for <name>'s favor ...` and `<name>'s raider favor
+      taken on by <you>: band N, 3 raiders holed up at <building> (tier N) (round FV5)`. She stays at home. Her next
+      talk offers no "Come with me." / "I'll handle it myself." again (taken on).
 - [ ] **The crew holed up:** go there. Within about 100 m (out of their sight if you can) they come in at spots inside
       the building, one by one; `sc favor <id> crew` shows them `in the world`. They stay inside (no walk away, no
       camp), shoot at you on sight and taunt. Fight them (they leave their spots to fight; the survivors go back

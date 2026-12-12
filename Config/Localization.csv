@@ -3545,7 +3545,7 @@ scGreetRecruit_13Said,UI,Tooltip,,,,Your people look out for each other. You don
 # the FV3 review (N5) - a guest's clear rolled again at a talk's open ({0} her name, {1} the building she asked before)
 scFavorRerolled,UI,Tooltip,,,,{0} can't send you to {1} anymore - they have another favor in mind.
 # round FV4 - the keepsake and the debt: her lines and the enclave leader's
-#   (not recorded yet: the captions meanwhile)
+#   (recorded in all 16 voices in round vo16)
 scFavourKeepsake_text,Dialog,Statement,,,,"When they overran my old place, I left something behind. It's worth nothing to anyone but me. Bring it back and I'm in."
 scKeepsakeDone_text,Dialog,Statement,,,,You actually found it... Thank you. I mean that.
 scFavourDebt_text,Dialog,Statement,,,,"I owe some people, and I don't like owing people. Settle it with them for me, and I can start fresh here."
@@ -3605,7 +3605,7 @@ scKeepsakeDesc,Item,Item,,,,Something a survivor left behind. It is worth nothin
 scKeepsakeBox,Block,Block,,,,Keepsake Box
 scKeepsakeBoxDesc,Block,Block,,,,A small box a survivor left behind in their old place. Search it for what they asked you to find.
 scKeepsakeBoxText,UI,Tooltip,,,,A box someone left behind
-# round FV5 - Raider trouble: her lines (new, not recorded yet)
+# round FV5 - Raider trouble: her lines (new; recorded in all 16 voices in round vo16)
 scFavourRaiders_text,Dialog,Statement,,,,A raider crew has been bleeding me dry for weeks. They're holed up not far from here. Put them down and I'll sleep a lot easier.
 scRaidersDone_text,Dialog,Statement,,,,Good. Maybe now I can stop looking over my shoulder.
 # round FV5 - Raider trouble: the player's rows
