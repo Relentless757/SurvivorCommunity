@@ -525,6 +525,18 @@ namespace SurvivorCommunity
             return 0;
         }
 
+        /// <summary>
+        /// Round FV3, server (ScVisit's favor escort): this player's journal holds this favor's quest - 1 held (in progress or past
+        /// its clearing), 0 not held, -1 not known: the host's own journal is read, a remote player's last report this session
+        /// (ReportedFavour; none yet: -1).
+        /// </summary>
+        internal static int HoldsFavour(EntityPlayer p, int prospectId)
+        {
+            if (p == null) return -1;
+            if (p is EntityPlayerLocal) return ScQuests.FindFavour(p, prospectId) != null ? 1 : 0;
+            return ReportedFavour(Key(p), prospectId);
+        }
+
         /// <summary>Round MP7 (core review): m8 - OnReport: the favor quests queued for this player close now (CloseFavourAtNextReport).</summary>
         private static void QueuedFavourCloses(EntityPlayer p, string key, ScJournalReport rep)
         {

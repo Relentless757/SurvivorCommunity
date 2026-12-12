@@ -93,12 +93,7 @@ namespace SurvivorCommunity
                 PrefabInstance pi = list[i];
                 if (!IsRealPoi(pi)) continue;
                 Vector3i a = pi.boundingBoxPosition, s = pi.boundingBoxSize;
-                if (ScZone.HasHome && TouchesHome(a, s)) continue;
-                // round MP6 (part G): nor another community's home or outposts (none with one community)
-                if (ScGates.OtherCommunityIn(a, new Vector3i(a.x + s.x - 1, a.y, a.z + s.z - 1), -1) >= 0) continue;
-                if (ScOutposts.IsOutpostPoiKey(a)) continue;      // our own outposts are not favour targets
-                if (ScEnclaves.IsEnclavePoiKey(a)) continue;      // nor an enclave's building (its rooms are kept clear)
-                if (ScEncRequests.IsTarget(a)) continue;          // E5: nor where an enclave's request sends the player
+                if (FavorExcluded(a, s)) continue;                // round FV3: the exclusions, shared with ScFavorRoll's building pick
                 float cx = a.x + s.x * 0.5f, cz = a.z + s.z * 0.5f;
                 float d = Mathf.Sqrt((cx - from.x) * (cx - from.x) + (cz - from.z) * (cz - from.z));
                 if (d > maxDist) continue;
@@ -107,6 +102,21 @@ namespace SurvivorCommunity
                 if (world != null && !IsCleared(world, pi, out why) && d < dUn) { dUn = d; bestUncleared = pi; }
             }
             return bestUncleared ?? bestAny;
+        }
+
+        /// <summary>
+        /// Round FV3 (D27): a building a favor never sends anyone to - NearestRealPoi's exclusions, shared with ScFavorRoll's tiered
+        /// pick: it touches the home zone of the community in scope (the player must not be sent to clear their own base), another
+        /// community's home or outposts (round MP6, part G: none with one community), our own outpost, an enclave's building (its
+        /// rooms are kept clear) or where an enclave's request sends the player (E5). a: the footprint's min corner, s: its size.
+        /// </summary>
+        public static bool FavorExcluded(Vector3i a, Vector3i s)
+        {
+            if (ScZone.HasHome && TouchesHome(a, s)) return true;
+            if (ScGates.OtherCommunityIn(a, new Vector3i(a.x + s.x - 1, a.y, a.z + s.z - 1), -1) >= 0) return true;
+            if (ScOutposts.IsOutpostPoiKey(a)) return true;
+            if (ScEnclaves.IsEnclavePoiKey(a)) return true;
+            return ScEncRequests.IsTarget(a);
         }
 
         public static bool OverlapsHome(PrefabInstance pi) { return ScZone.HasHome && TouchesHome(pi.boundingBoxPosition, pi.boundingBoxSize); }

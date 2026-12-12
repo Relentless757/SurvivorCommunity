@@ -129,6 +129,7 @@ namespace SurvivorCommunity
             // round er1 (re-check): every path - an enclave person's favor while their group is not Allied never counts (no join can follow)
             if (!ScEnclaveDeals.FavourMayCount(p)) return;
             p.Done = true;
+            ScVisit.OnFavorDone(p, npc, by);       // round FV3 (D30): a clear done with her at her leader's side (ClearedTogether)
             if (npc != null) ScCommunity.SetSynced(npc, "sc_favourDone", 1f);
             ScLeadership.Count(ScLeadership.FavourEvent);
             ScInfluenceEarn.FavorDone(by, p);      // round IN2: the player who finished it earns Influence (their own relations too: decision 4)
@@ -163,8 +164,41 @@ namespace SurvivorCommunity
         public static string Describe(Prospect p)
         {
             if (p == null) return "";
+            // round FV3: a building of FV3's pick names its tier (scFavorPoiTierText); a skill ask lists its items (scFavorSkillText)
+            if (p.Favour == FavourKind.Poi && p.PoiTier > 0) return string.Format(Localization.Get("scFavorPoiTierText"), p.PoiName, p.PoiTier);
             if (p.Favour == FavourKind.Poi) return string.Format(Localization.Get("scFavourPoiText"), p.PoiName);
+            if (p.Favour == FavourKind.Skill) return string.Format(Localization.Get("scFavorSkillText"), ScFavorRoll.ItemsText(p.SkillItems));
             return string.Format(Localization.Get("scFavourSuppliesText"), p.ItemCount, Localization.Get(ScNames.LocKey(p.ItemCategory)));
+        }
+
+        /// <summary>
+        /// Round FV3: a row's value names this kind - "poi", "supplies", "skill", several apart by spaces or commas ("supplies
+        /// skill": either); empty: any favor at all.
+        /// </summary>
+        internal static bool KindMatches(string value, FavourKind k)
+        {
+            string[] words = (value ?? "").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return k != FavourKind.None;
+            foreach (string w in words)
+            {
+                string v = w.ToLowerInvariant();
+                if ((v == "poi" && k == FavourKind.Poi) || (v == "supplies" && k == FavourKind.Supplies) || (v == "skill" && k == FavourKind.Skill)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Round FV3: the favor is handed over in the talk - the supplies one, or a skill ask (its item list).</summary>
+        internal static bool HandedOver(Prospect p)
+        {
+            return p != null && (p.Favour == FavourKind.Supplies || p.Favour == FavourKind.Skill);
+        }
+
+        /// <summary>Round FV3: the player carries what she asked - the supplies' count of a category, or every item of a skill ask.</summary>
+        internal static bool Carries(EntityPlayer player, Prospect p)
+        {
+            if (p == null || player == null) return false;
+            if (p.Favour == FavourKind.Skill) return ScFavorRoll.HasAll(player, p.SkillItems);
+            return p.Favour == FavourKind.Supplies && ScCategories.CountInPlayer(player, p.ItemCategory) >= p.ItemCount;
         }
     }
 }
@@ -235,6 +269,7 @@ public class DialogRequirementScOwnerOrders : BaseDialogRequirement
 /// <summary>
 /// value="poi" | "supplies": the favour this NPC asks for (rolled on first sight). Round MP2 (E4): the roll is the server's -
 /// at the talk's open for a client (ScTalkContext), which reads the prospect from its copy and the facts and never rolls one.
+/// Round FV3: "skill" too, and several kinds apart by spaces ("supplies skill": either - ScFavours.KindMatches).
 /// </summary>
 public class DialogRequirementScFavour : BaseDialogRequirement
 {
@@ -249,10 +284,7 @@ public class DialogRequirementScFavour : BaseDialogRequirement
                 // round MP2: the client's path - a read, no roll (E4)
                 Prospect cp = ScTalkContext.View(npc.entityId);
                 if (cp == null) return false;
-                string cv = (Value ?? "").Trim().ToLowerInvariant();
-                if (cv == "poi") return cp.Favour == FavourKind.Poi;
-                if (cv == "supplies") return cp.Favour == FavourKind.Supplies;
-                return cp.Favour != FavourKind.None;
+                return ScFavours.KindMatches(Value, cp.Favour);          // round FV3: several kinds, skill
             }
             // Never roll (and pin as persistent) an NPC that cannot join anyway - requirement evaluation
             // order is not something to rely on.
@@ -261,12 +293,46 @@ public class DialogRequirementScFavour : BaseDialogRequirement
             if (ScRegistry.OwnProspect(npc.entityId) == null && !ScCommunity.CanRecruit(npc, player, out why)) return false;
             Prospect p = ScFavours.Ensure(npc, player);
             if (p == null) return false;
-            string v = (Value ?? "").Trim().ToLowerInvariant();
-            if (v == "poi") return p.Favour == FavourKind.Poi;
-            if (v == "supplies") return p.Favour == FavourKind.Supplies;
-            return p.Favour != FavourKind.None;
+            return ScFavours.KindMatches(Value, p.Favour);              // round FV3: several kinds, skill
         }
         catch (Exception e) { ScLog.Once("req-favour", e); return false; }
+    }
+}
+
+/// <summary>
+/// Round FV3: value="new" - her favor was rolled by FV3's rules (ScFavorRoll.IsNew: her tier's kinds, the building around your
+/// home, the escort's rows); "old" - an older roll (D17: a favor already rolled keeps today's flow - an FV2 guest's, D38's held
+/// favor, a legacy one). A client reads ScTalkContext.View (the facts' favor block). False without a prospect.
+/// </summary>
+public class DialogRequirementScFavorRules : BaseDialogRequirement
+{
+    public override bool CheckRequirement(EntityPlayer player, EntityNPC talkingTo)
+    {
+        try
+        {
+            Prospect p = ScFavours.Lookup(ScFavours.CurrentNpc(player));
+            if (p == null) return false;
+            bool fresh = ScFavorRoll.IsNew(p);
+            return (Value ?? "").Trim().Equals("old", StringComparison.OrdinalIgnoreCase) ? !fresh : fresh;
+        }
+        catch (Exception e) { ScLog.Once("req-favorrules", e); return false; }
+    }
+}
+
+/// <summary>
+/// Round FV3 (D29): she may come along for her favor - a guest whose clear (FV3's rules) is taken on and not done
+/// (ScVisit.FavorEscortable); value="not" inverts. A client reads ScTalkContext.View.
+/// </summary>
+public class DialogRequirementScFavorEscort : BaseDialogRequirement
+{
+    public override bool CheckRequirement(EntityPlayer player, EntityNPC talkingTo)
+    {
+        try
+        {
+            bool ok = ScVisit.FavorEscortable(ScFavours.Lookup(ScFavours.CurrentNpc(player)));
+            return (Value ?? "").Trim().Equals("not", StringComparison.OrdinalIgnoreCase) ? !ok : ok;
+        }
+        catch (Exception e) { ScLog.Once("req-favorescort", e); return false; }
     }
 }
 
@@ -324,7 +390,8 @@ public class DialogRequirementScHasHome : BaseDialogRequirement
 
 /// <summary>
 /// The player carries the supplies the NPC asked for, and has taken on the favour ("Sure, I'll see what I can find.");
-/// value="any": straight after hearing it, in the same talk, taken on or not.
+/// value="any": straight after hearing it, in the same talk, taken on or not. Round FV3: a skill ask's items too (every one
+/// at its count, from the bag and the toolbelt).
 /// </summary>
 public class DialogRequirementScHasFavourItems : BaseDialogRequirement
 {
@@ -334,9 +401,9 @@ public class DialogRequirementScHasFavourItems : BaseDialogRequirement
         {
             EntityAlive npc = ScFavours.CurrentNpc(player);
             Prospect p = ScFavours.Lookup(npc);          // round MP2: a client's view (its own inventory is the right one to count)
-            if (p == null || p.Favour != FavourKind.Supplies) return false;
+            if (!ScFavours.HandedOver(p)) return false;      // round FV3: the supplies favor or a skill ask
             if (!p.Started && !(Value ?? "").Trim().Equals("any", StringComparison.OrdinalIgnoreCase)) return false;
-            return ScCategories.CountInPlayer(player, p.ItemCategory) >= p.ItemCount;
+            return ScFavours.Carries(player, p);
         }
         catch (Exception e) { ScLog.Once("req-hasitems", e); return false; }
     }
@@ -434,7 +501,8 @@ internal static class ScFavourStart
 /// "Mark it": the POI favour's quest into the player's own journal, and favour.start marks it taken on. Round MP2: the host
 /// starts the quest first and marks after, as before; a client sends the mark FIRST - the reliable channel keeps order, so the
 /// server holds the POI as a favour's (Patches_Quest, E6) before the sleeper subscribe its AddQuest sends arrives - and drops
-/// its quest again if the server refuses.
+/// its quest again if the server refuses. Round FV3: value="escort" ("Mark it. Come with me."): she comes along too - favour.start's
+/// third argument (ScVisit.StartFavor, on the server, once the favor is marked).
 /// </summary>
 public class DialogActionScStartPoiQuest : BaseDialogAction
 {
@@ -447,12 +515,13 @@ public class DialogActionScStartPoiQuest : BaseDialogAction
             Prospect p = ScFavours.Lookup(npc);
             if (lp == null || p == null) return;
             int npcId = npc.entityId, pid = p.Id;
+            int escort = (Value ?? "").Trim().Equals("escort", StringComparison.OrdinalIgnoreCase) ? 1 : 0;     // round FV3
             string error;
             if (ScCommunity.IsHost)
             {
                 // asked again with the quest already in the journal: it is marked, nothing to say
                 if (ScQuests.Start(lp, p, out error) || error == "scQuestAlready")
-                    ScActions.Request("favour.start", r => ScTalkContext.Tell(player, r, false), npcId, (int)FavourKind.Poi);   // marks and logs the POI's state
+                    ScActions.Request("favour.start", r => ScTalkContext.Tell(player, r, false), npcId, (int)FavourKind.Poi, escort);   // marks and logs the POI's state
                 else
                 {
                     // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
@@ -474,7 +543,7 @@ public class DialogActionScStartPoiQuest : BaseDialogAction
                     if (!had) ScQuests.CloseFavour(lp, pid, false);            // the server said no: the quest this action added goes again
                 }
                 ScTalkContext.Tell(player, r, false);
-            }, npcId, (int)FavourKind.Poi);
+            }, npcId, (int)FavourKind.Poi, escort);
             if (refused) return;
             if (!ScQuests.Start(lp, p, out error) && error != "scQuestAlready") ScCommunity.TellKey(player, error ?? "scInternal", "ui_denied");
         }
@@ -485,6 +554,7 @@ public class DialogActionScStartPoiQuest : BaseDialogAction
 /// <summary>
 /// "Sure, I'll see what I can find.": takes on the supplies favour and puts its quest in the journal. Round MP2: the quest
 /// into the player's own journal first, then favour.start (Started); a client drops the quest again if the server refuses.
+/// Round FV3: a skill ask too (the same quest, its items for the text).
 /// </summary>
 public class DialogActionScStartSuppliesQuest : BaseDialogAction
 {
@@ -495,7 +565,7 @@ public class DialogActionScStartSuppliesQuest : BaseDialogAction
             EntityPlayerLocal lp = player as EntityPlayerLocal;
             EntityAlive npc = ScFavours.CurrentNpc(player);
             Prospect p = ScFavours.Lookup(npc);
-            if (lp == null || p == null || p.Favour != FavourKind.Supplies || p.Done) return;
+            if (lp == null || !ScFavours.HandedOver(p) || p.Done) return;        // round FV3: a skill ask too
             string error;
             if (!ScQuests.StartSupplies(lp, p, out error) && error != "scQuestAlready")
             {
@@ -509,7 +579,7 @@ public class DialogActionScStartSuppliesQuest : BaseDialogAction
                 if (r.Ok) ScTalkContext.Note(npcId, true, false);
                 else if (added && !ScCommunity.IsHost) ScQuests.CloseFavour(lp, pid, false);   // the server said no: the quest goes again
                 ScTalkContext.Tell(player, r, false);
-            }, npcId, (int)FavourKind.Supplies);
+            }, npcId, (int)p.Favour);
         }
         catch (Exception e) { ScLog.Once("act-startsupplies", e); }
     }
@@ -549,7 +619,9 @@ public class DialogActionScFavourPoiCleared : BaseDialogAction
 /// whether they may take it now (the home, the roster - never the goods when the join that follows would be refused) and
 /// what; this machine takes the items from its own bag; favour.given tells the server, which checks again and marks the
 /// favour done - or refuses (another player did the favour meanwhile, the roster filled), and the items go back. On the
-/// server (single player, the host) both steps run inline, the same frame, as the old action did.
+/// server (single player, the host) both steps run inline, the same frame, as the old action did. Round FV3: a skill ask the
+/// same way - favour.items answers its item list (ScFavorRoll.HintItems) instead of a category, each item leaves by name, and
+/// a refusal gives them back on the host too (what left is recorded there as well).
 /// </summary>
 public class DialogActionScTakeFavourItems : BaseDialogAction
 {
@@ -560,7 +632,7 @@ public class DialogActionScTakeFavourItems : BaseDialogAction
             EntityPlayerLocal lp = player as EntityPlayerLocal;
             EntityAlive npc = ScFavours.CurrentNpc(player);
             Prospect p = ScFavours.Lookup(npc);
-            if (lp == null || p == null || p.Favour != FavourKind.Supplies || p.Done) return;
+            if (lp == null || !ScFavours.HandedOver(p) || p.Done) return;        // round FV3: a skill ask too
             // value="any": handed over in the talk that named them, before taking the favour on (ScHasFavourItems "any")
             bool any = HasWord(Value, "any");
             if (!p.Started && !any) return;
@@ -592,6 +664,8 @@ public class DialogActionScTakeFavourItems : BaseDialogAction
             ScTalkContext.EndHandOver(npcId, false);
             return;
         }
+        string items = r.HintStr(ScFavorRoll.HintItems, null);
+        if (items != null) { StepSkill(lp, npcId, any, thanks, items); return; }      // round FV3: a skill ask's item list
         Resource res = (Resource)Math.Max(0, Math.Min(ScNames.ResourceCount - 1, r.HintInt(ScActionsMembers.HintResource)));
         int count = r.HintInt(ScActionsMembers.HintCount);
         if (ScCategories.CountInPlayer(lp, res) < count)
@@ -610,6 +684,28 @@ public class DialogActionScTakeFavourItems : BaseDialogAction
         }
         ScLog.Warn("supplies favour: asked to remove " + count + " but removed " + taken);
         if (!ScCommunity.IsHost) ScTalkContext.Refund(lp, removed);         // round MP2: a client gives back what did leave
+        ScTalkContext.EndHandOver(npcId, false);
+    }
+
+    /// <summary>
+    /// Round FV3: a skill ask's step 1 - every item leaves this machine's bag and toolbelt by name (what left recorded on the
+    /// host too), then favour.given (res -1: the items; the count for the log). Short of any: what left goes back.
+    /// </summary>
+    private static void StepSkill(EntityPlayerLocal lp, int npcId, bool any, string thanks, string items)
+    {
+        if (!ScFavorRoll.HasAll(lp, items))
+        {
+            ScCommunity.TellKey(lp, "scFavourNotEnough", "ui_denied");
+            ScTalkContext.EndHandOver(npcId, false);
+            return;
+        }
+        var removed = new List<ItemStack>();
+        if (ScFavorRoll.TakeAll(lp, items, removed))
+        {
+            ScActions.Request("favour.given", r2 => Step2(lp, npcId, removed, thanks, r2), npcId, any ? 1 : 0, -1, ScFavorRoll.Total(items));
+            return;
+        }
+        ScTalkContext.Refund(lp, removed);
         ScTalkContext.EndHandOver(npcId, false);
     }
 

@@ -131,7 +131,10 @@ namespace SurvivorCommunity
     {
         None = 0,
         Poi = 1,
-        Supplies = 2
+        Supplies = 2,
+        // 3 is ScVisit.FavourMarkVisit's sc_favour value (no favor rolled yet), never a kind
+        /// <summary>Round FV3 (D32): a T2 or T3 survivor's skill ask - the items of Prospect.SkillItems (ScFavorRoll).</summary>
+        Skill = 4
     }
 
     public sealed class SkillState
@@ -623,6 +626,27 @@ namespace SurvivorCommunity
         public Vector3i MetPos;
         /// <summary>Round FV2: the text read held a stage= line (a save from before FV2 has none: ScRegistry converts it, D17). Not saved.</summary>
         public bool StageRead;
+
+        // ---- round FV3: the favors after the yes (ScFavorRoll) ----
+
+        /// <summary>
+        /// Round FV3 (D17): which rules rolled her favor - 0, an older roll (today's favor near her, the old rows: an FV2 guest
+        /// who got it before this update keeps it); ScFavorRoll.Round (3), FV3's (the tiered building around your base with
+        /// "Mark it. Come with me.", supplies for T1, skill asks for T2 and T3). favorRound=.
+        /// </summary>
+        public int FavorRound;
+        /// <summary>Round FV3 (D27): the building's difficulty tier (prefab DifficultyTier) - the tooltip's "(tier {1})"; 0 = unknown. poiTier=.</summary>
+        public int PoiTier;
+        /// <summary>
+        /// Round FV3 (D32): a skill ask's items, "name:count,name:count" (vanilla item names, resolved when it was rolled). "" for
+        /// any other favor. skill=.
+        /// </summary>
+        public string SkillItems = "";
+        /// <summary>
+        /// Round FV3 (D30): she was the escort of the player who finished her clear, within ScVisit.TogetherMeters of him when it
+        /// was marked done - she joins with EscortBondBonus Bond. clearedTogether=1.
+        /// </summary>
+        public bool ClearedTogether;
     }
 
     /// <summary>Round FV2: a prospect's recruiting stage (Prospect.Stage; ScVisit). The numbers are the talk facts' too.</summary>

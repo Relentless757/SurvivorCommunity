@@ -2153,7 +2153,8 @@ namespace SurvivorCommunity
                 case "id": p.Id = I(val); break;
                 case "class": p.Class = val; break;
                 case "name": p.Name = val; break;
-                case "favour": p.Favour = val == "poi" ? FavourKind.Poi : (val == "supplies" ? FavourKind.Supplies : FavourKind.None); break;
+                // round FV3: "skill" (D32) - an older build reads it as none
+                case "favour": p.Favour = val == "poi" ? FavourKind.Poi : (val == "supplies" ? FavourKind.Supplies : (val == "skill" ? FavourKind.Skill : FavourKind.None)); break;
                 case "poi": { Vector3i v; if (TryVec(val, out v)) p.PoiPos = v; break; }
                 case "npcpos": { Vector3i v; if (TryVec(val, out v)) p.NpcPos = v; break; }
                 case "poiname": p.PoiName = val; break;
@@ -2183,6 +2184,11 @@ namespace SurvivorCommunity
                 case "held": p.Held = val == "1"; break;
                 case "refuseduntil": { ulong u; if (ulong.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out u)) p.RefusedUntil = u; break; }
                 case "metpos": { Vector3i v; if (TryVec(val, out v)) p.MetPos = v; break; }
+                // round FV3: the favors after the yes (ScFavorRoll)
+                case "favorround": p.FavorRound = Math.Max(0, I(val)); break;
+                case "poitier": p.PoiTier = Math.Max(0, I(val)); break;
+                case "skill": p.SkillItems = val ?? ""; break;
+                case "clearedtogether": p.ClearedTogether = val == "1"; break;
             }
         }
 
@@ -2982,7 +2988,7 @@ namespace SurvivorCommunity
             sb.AppendLine("id=" + p.Id);
             sb.AppendLine("class=" + Clean(p.Class));
             sb.AppendLine("name=" + Clean(p.Name));
-            sb.AppendLine("favour=" + (p.Favour == FavourKind.Poi ? "poi" : (p.Favour == FavourKind.Supplies ? "supplies" : "none")));
+            sb.AppendLine("favour=" + (p.Favour == FavourKind.Poi ? "poi" : (p.Favour == FavourKind.Supplies ? "supplies" : (p.Favour == FavourKind.Skill ? "skill" : "none"))));
             if (p.Favour == FavourKind.Poi)
             {
                 sb.AppendLine("poi=" + Vec(p.PoiPos));
@@ -3007,6 +3013,11 @@ namespace SurvivorCommunity
             if (p.Held) sb.AppendLine("held=1");
             if (p.RefusedUntil > 0UL) sb.AppendLine("refusedUntil=" + p.RefusedUntil.ToString(CultureInfo.InvariantCulture));
             if (p.MetPos != Vector3i.zero) sb.AppendLine("metpos=" + Vec(p.MetPos));
+            // round FV3: the favors after the yes (ScFavorRoll)
+            if (p.FavorRound > 0) sb.AppendLine("favorRound=" + p.FavorRound.ToString(CultureInfo.InvariantCulture));
+            if (p.PoiTier > 0 && p.Favour == FavourKind.Poi) sb.AppendLine("poiTier=" + p.PoiTier.ToString(CultureInfo.InvariantCulture));
+            if (p.Favour == FavourKind.Skill && !string.IsNullOrEmpty(p.SkillItems)) sb.AppendLine("skill=" + Clean(p.SkillItems));
+            if (p.ClearedTogether) sb.AppendLine("clearedTogether=1");
         }
 
         /// <summary>World shutdown: save, then latch and forget so the next world starts clean.</summary>

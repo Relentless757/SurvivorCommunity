@@ -1,5 +1,17 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round FV3): this entry -->
+- **The favor after the yes depends on who asks:** an ordinary survivor asks you to secure a building or bring supplies,
+  a skilled one (tier 2 or 3) to secure a building or bring two or three items that fit their specialty (a medic asks
+  for antibiotics or first aid kits, a cook for a cooking pot or honey; "Here's the gear you asked for. Come join my
+  community." hands them over). The building is now the nearest one around your home of the right difficulty (tier 1-2,
+  3-4 or 4-5 by the survivor's tier), looked for within 300 m, then 600 m, then 1,000 m. "Mark it. Come with me." and
+  they come along to clear it with you, on foot or in your vehicle, and join on the spot with +4 Bond if they were at
+  your side when it was cleared; "Mark it. I'll handle it myself." and they wait at your home. A favor asked before this
+  update stays as it was. New settings: `FavorKindWeights`, `FavorPoiTiers` (1-2 / 3-4 / 4-5), `PoiFavorMaxRange`
+  (1000), `EscortBondBonus` (4) and `SkillFavors` (the items by specialty). Multiplayer: the server and every client
+  need this version (the protocol is now 29).
+
 - **Recruiting starts with a home visit:** every survivor you ask first wants to see your home. "Come with me. I'll show
   you." and they come with you (on foot or in your vehicle, free, toward the party size of 8 and not toward your
   followers); "Wait here. I'll handle it myself." and "Change of plans - come with me." send them to wait and pick them up

@@ -13,13 +13,19 @@ namespace SurvivorCommunity
     ///   Visiting  "Come with me. I'll show you.": she comes with you (the shared escort below), or waits where an escort ended,
     ///             or looks around (met inside the claim already).
     ///   Seen      VisitLookSeconds inside the home's claim with her leader there (or, with nobody leading her, a player of
-    ///             the community): she has looked (tooltip scVisitLooked). Today's favor is rolled now, near her (ScFavours.Roll),
-    ///             so the yes's "Go on." rows show at once on a client too. She stays her leader's hire until the verdict talk.
+    ///             the community): she has looked (tooltip scVisitLooked). Her favor is rolled now (round FV3: ScFavorRoll, by her
+    ///             tier, around your home), so the yes's "Go on." rows show at once on a client too. She stays her leader's hire
+    ///             until the verdict talk.
     ///   the verdict "So, what do you think?" (visit.verdict; Verdict below: the user's rule) - yes: Guest, the favor asked in
     ///             the same talk; no (morale, a skilled survivor's higher bar, a full roster): Refused.
     ///   Refused   a guest at your home until RefusedUntil (VisitRefusedDays); "Things are better now. Take another look." asks
     ///             again any number of times; then she leaves (scVisitLeft), walks out of sight and is gone.
     ///   Guest     a guest at your home (sc_guest) until her favor is done and she joins (the old rows, Legacy's and Guest's).
+    ///             Round FV3: a clear rolled by FV3's rules (ScFavorRoll.IsNew) asks "Mark it. Come with me." - she comes along
+    ///             with the escort below, from the home to the building and back (StartFavor; "Change of plans - come with me."
+    ///             picks her up again: Resume), or waits at home. The escort also ends when the favor's quest has been gone
+    ///             from her leader's journal for QuestGoneSeconds (scEscortFavorGone), and a clear marked done with her at his
+    ///             side (TogetherMeters) is a clear done together: EscortBondBonus Bond when she joins (OnFavorDone, D30).
     ///   Legacy    the old flow, no visit: a favor taken before this update (D17), an enclave person's (D18).
     ///
     /// The escort (D19-D24): SC's enclave-hire shape (ScEnclaveDeals.Hire): leader and owner the player (force-sent), Persist,
@@ -53,6 +59,16 @@ namespace SurvivorCommunity
         private const float VerdictShownSeconds = 120f;
         /// <summary>A leaver's walk: a point this far out from home, steps re-aimed every LeaverResteer seconds.</summary>
         private const float LeaverDistance = 120f, LeaverResteer = 8f, LeaverReached = 3f;
+        /// <summary>
+        /// Round FV3 (D30): a clear is done together when her leader finishes it with her body within this many meters of him
+        /// (horizontal) - "fought beside you": with him at the building as its last sleeper falls.
+        /// </summary>
+        internal const float TogetherMeters = 60f;
+        /// <summary>
+        /// Round FV3: a favor escort ends when her leader's journal has not held her favor's quest for this long (the quest was
+        /// abandoned or removed). A client's journal reports itself once a second on a change: the grace covers its first report.
+        /// </summary>
+        private const float QuestGoneSeconds = 15f;
 
         private sealed class Escort
         {
@@ -66,6 +82,8 @@ namespace SurvivorCommunity
             public float GoneSince = -1f;
             /// <summary>The review's N5: "kept while she is down" logged for this escort (once per down).</summary>
             public bool DownLogged;
+            /// <summary>Round FV3: since when her leader's journal has not held her favor's quest (QuestGoneSeconds), -1 held.</summary>
+            public float QuestGoneSince = -1f;
         }
 
         private sealed class Leaver
@@ -91,6 +109,7 @@ namespace SurvivorCommunity
         private static readonly List<Prospect> scratch = new List<Prospect>();
         private static readonly List<Escort> escortScratch = new List<Escort>();
         private static int converted, started, seen, accepted, refused, left, ended, cleaned;
+        private static int favorEscorts, together, questGone;      // round FV3
 
         /// <summary>Game start (ScConfig.Reset) and the world's end: this session's escorts, look clocks, leavers and shown verdicts go.</summary>
         public static void Reset()
@@ -100,6 +119,7 @@ namespace SurvivorCommunity
             leavers.Clear();
             shown.Clear();
             converted = started = seen = accepted = refused = left = ended = cleaned = 0;
+            favorEscorts = together = questGone = 0;
         }
 
         // ------------------------------------------------------------------ the stage word (the registry text) ----
@@ -214,6 +234,9 @@ namespace SurvivorCommunity
                 changed = true;
                 ScLog.Out(p.Name + " asks " + (player != null ? player.PlayerDisplayName : "a player") + " (no community yet) for a favor: " + ScFavours.Describe(p) + " - held: she still comes to see the home later and says yes (round FV2, D38)");
             }
+            // round FV3: a clear of FV3's rules not taken on whose building another task took since her look - rolled again now,
+            // before this talk's rows are chosen (a client's facts are built after this)
+            if (ScFavorRoll.Refresh(p, npc)) changed = true;
             if (!changed) return;
             ScCommunity.SetSynced(npc, "sc_favour", FavourMark(p));
             ScRegistry.SaveAtomic();
@@ -472,19 +495,93 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// "Change of plans - come with me." (escort.start): a visitor nobody leads, outside the claim, comes along again - Visiting,
-        /// or Seen (the review's S2: sent to wait after the look; she keeps her stage, the verdict is at the home).
+        /// or Seen (the review's S2: sent to wait after the look; she keeps her stage, the verdict is at the home). Round FV3: or a
+        /// guest whose clear (FV3's rules) is taken on and not done yet, anywhere (FavorEscortable).
         /// </summary>
         internal static string Resume(Prospect p, EntityAlive npc, EntityPlayer player, out bool partyFull)
         {
             partyFull = false;
             if (p == null || npc == null || player == null || npc.IsDead()) return "";
-            if ((p.Stage != VisitStage.Visiting && p.Stage != VisitStage.Seen) || escorts.ContainsKey(p.Id) || IsEscortBody(npc)) return "";
+            if ((p.Stage != VisitStage.Visiting && p.Stage != VisitStage.Seen && !FavorEscortable(p)) || escorts.ContainsKey(p.Id) || IsEscortBody(npc)) return "";
             if (ScCommunity.HiredBy(npc) > 0) return "scAlreadyHired";
             if (!PartyRoom(npc, player)) { partyFull = true; return null; }
             Hire(p, npc, player);
             ScRegistry.SaveAtomic();
-            ScLog.Out(p.Name + " comes with " + player.PlayerDisplayName + " again (round FV2)");
+            if (p.Stage == VisitStage.Guest) favorEscorts++;
+            ScLog.Out(p.Name + " comes with " + player.PlayerDisplayName + " again (" + (p.Stage == VisitStage.Guest ? "for her favor, " + p.PoiName + "; round FV3" : "round FV2") + ")");
             return null;
+        }
+
+        /// <summary>
+        /// Round FV3 (D29): a guest's clear rolled by FV3's rules, taken on ("Mark it.") and not done - she may come along. Not
+        /// D38's held favor nor an FV2 guest's older favor (D17: their flow stays as it was).
+        /// </summary>
+        public static bool FavorEscortable(Prospect p)
+        {
+            return p != null && p.Stage == VisitStage.Guest && ScFavorRoll.IsNew(p) && p.Favour == FavourKind.Poi && p.Started && !p.Done;
+        }
+
+        /// <summary>
+        /// Round FV3 (D29): "Mark it. Come with me." (favour.start with its escort argument, after the favor is marked taken on):
+        /// she comes with the player to the building and back - the escort, from the home. Already with him, or his own paid
+        /// companion (D9: she follows him under her contract): nothing more. 0-XNPCCore's party full: she waits (partyFull). null
+        /// when it went ahead, else the refusal's key ("" silent: someone else's escort, a favor she cannot come along for).
+        /// </summary>
+        internal static string StartFavor(Prospect p, EntityAlive npc, EntityPlayer player, out bool partyFull)
+        {
+            partyFull = false;
+            if (p == null || npc == null || player == null || npc.IsDead() || !FavorEscortable(p)) return "";
+            Escort e;
+            if (escorts.TryGetValue(p.Id, out e) || IsEscortBody(npc))
+                return (e != null ? e.LeaderId : EscortLeader(npc)) == player.entityId ? null : "";
+            int hirer = ScCommunity.HiredBy(npc);
+            if (hirer > 0)
+            {
+                if (hirer != player.entityId) return "scAlreadyHired";
+                ScLog.Out(p.Name + " comes along to " + p.PoiName + " as " + player.PlayerDisplayName + "'s hired companion already (no escort; round FV3)");
+                return null;
+            }
+            if (!PartyRoom(npc, player))
+            {
+                partyFull = true;
+                ScLog.Out(p.Name + " would come with " + player.PlayerDisplayName + " to " + p.PoiName + ", but 0-XNPCCore's party is full - she waits (round FV3)");
+                return null;
+            }
+            Hire(p, npc, player);
+            favorEscorts++;
+            ScRegistry.SaveAtomic();
+            ScLog.Out(p.Name + " comes with " + player.PlayerDisplayName + " to clear " + p.PoiName + " (tier " + p.PoiTier + ") for her favor (round FV3)");
+            return null;
+        }
+
+        /// <summary>
+        /// Round FV3 (D30), ScFavours.MarkDone (server): her clear is done - by the player she came with (her escort's leader, or
+        /// her hirer when she came as his paid companion, D9), with her body alive within TogetherMeters of him: it was done
+        /// together (Prospect.ClearedTogether, saved: EscortBondBonus Bond when she joins, ScCommunity.Admit). Only a clear of
+        /// FV3's rules (D17). The caller saves.
+        /// </summary>
+        internal static void OnFavorDone(Prospect p, EntityAlive npc, EntityPlayer by)
+        {
+            if (p == null || by == null || p.ClearedTogether || p.Favour != FavourKind.Poi || !ScFavorRoll.IsNew(p)) return;
+            Escort e;
+            bool session = escorts.TryGetValue(p.Id, out e) && ReferenceEquals(e.Record, p);
+            int leader = session ? e.LeaderId : EscortLeader(npc);
+            if (leader <= 0) leader = ScCommunity.HiredBy(npc);         // her paid companion's contract (D9): she came along all the same
+            if (leader <= 0) return;
+            if (leader != by.entityId || npc == null || npc.IsDead())
+            {
+                ScLog.Out(p.Name + "'s clear was done by " + by.PlayerDisplayName + " - not with her at his side (" + (leader != by.entityId ? "she came with someone else" : "her body is not loaded") + "; round FV3)");
+                return;
+            }
+            float d = ScRunners.XZ(npc.position, by.position);
+            if (d > TogetherMeters)
+            {
+                ScLog.Out(p.Name + "'s clear was done by " + by.PlayerDisplayName + " with her " + Mathf.RoundToInt(d) + " m away (more than " + TogetherMeters + " m) - not together (round FV3)");
+                return;
+            }
+            p.ClearedTogether = true;
+            together++;
+            ScLog.Out(p.Name + " cleared " + p.PoiName + " together with " + by.PlayerDisplayName + " (" + Mathf.RoundToInt(d) + " m apart) - she joins with +" + ScConfig.EscortBondBonus + " Bond (round FV3, D30)");
         }
 
         /// <summary>
@@ -530,7 +627,7 @@ namespace SurvivorCommunity
             {
                 p.Stage = VisitStage.Guest;
                 p.RefusedUntil = 0UL;
-                if (p.Favour == FavourKind.None) RollFavour(p, npc);
+                ScFavorRoll.AtYes(p, npc);          // round FV3: rolled now by FV3's rules if her look rolled none (a rolled favor stays: D17)
                 accepted++;
                 ScLog.Out(p.Name + " says yes to " + ScRegistry.Current.Label + " (" + VerdictWord(v) + ": morale " + morale + ", tier " + p.Tier + (p.Desperate ? ", desperate" : "")
                           + (p.Held ? ", held favor" : "") + ") - a guest at your home until her favor is done: " + ScFavours.Describe(p) + " (round FV2)");
@@ -551,11 +648,11 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>Today's favor (the existing roll: a building near her or supplies), when she has seen the home or says yes.</summary>
-        private static void RollFavour(Prospect p, EntityAlive npc)
+        /// <summary>Round FV3: her favor by FV3's rules (ScFavorRoll: by her tier, around your home), when she has seen the home.</summary>
+        private static string RollFavour(Prospect p, EntityAlive npc)
         {
             World w = ScCommunity.World;
-            ScFavours.Roll(p, npc.position, npc.rand ?? (w != null ? w.GetGameRandom() : null));
+            return ScFavorRoll.Roll(p, npc, npc.rand ?? (w != null ? w.GetGameRandom() : null));
         }
 
         // ------------------------------------------------------------------ the escort ----
@@ -756,6 +853,16 @@ namespace SurvivorCommunity
                 ScRegistry.SaveAtomic();
                 return;
             }
+            // round FV3: a guest comes along for her favor only - its quest gone from her leader's journal (abandoned, removed) for
+            // QuestGoneSeconds ends it; a done favor's escort goes on (its quest waits on "return to <name>", or the join closed it)
+            if (p.Stage == VisitStage.Guest && !p.Done && !QuestHeld(pl, p, e, now))
+            {
+                if (down) { HeldDown(p, e, "her favor's quest left her leader's journal"); return; }
+                questGone++;
+                Stop(p, npc, pl, "her favor's quest has not been in " + pl.PlayerDisplayName + "'s journal for " + QuestGoneSeconds + " s", "scEscortFavorGone");
+                ScRegistry.SaveAtomic();
+                return;
+            }
             bool far = npc == null || pl.IsDead() || ScRunners.XZ(npc.position, pl.position) > ScConfig.EscortLeashMeters;
             if (!far) { e.FarSince = -1f; return; }
             if (e.FarSince < 0f) { e.FarSince = now; return; }
@@ -763,6 +870,17 @@ namespace SurvivorCommunity
             if (down) { HeldDown(p, e, pl.IsDead() ? "her leader is dead" : "more than " + ScConfig.EscortLeashMeters + " m from her leader"); return; }
             Stop(p, npc, pl, npc == null ? "her body was not loaded for " + ScConfig.EscortLeashSeconds + " s" : "more than " + ScConfig.EscortLeashMeters + " m from her leader for " + ScConfig.EscortLeashSeconds + " s", "scEscortLost");
             ScRegistry.SaveAtomic();
+        }
+
+        /// <summary>
+        /// Round FV3: her leader's journal still holds her favor's quest - the host's own journal, a remote player's last report
+        /// (ScQuestNet.HoldsFavour; no report yet: held) - or has not held it for less than QuestGoneSeconds.
+        /// </summary>
+        private static bool QuestHeld(EntityPlayer pl, Prospect p, Escort e, float now)
+        {
+            if (ScQuestNet.HoldsFavour(pl, p.Id) != 0) { e.QuestGoneSince = -1f; return true; }
+            if (e.QuestGoneSince < 0f) { e.QuestGoneSince = now; return true; }
+            return now - e.QuestGoneSince < QuestGoneSeconds;
         }
 
         /// <summary>The review's N5: an escort that would end now is kept while she is down (logged once per down).</summary>
@@ -812,12 +930,13 @@ namespace SurvivorCommunity
             if (now - t < ScConfig.VisitLookSeconds) return;
             lookSince.Remove(p.Id);
             p.Stage = VisitStage.Seen;
-            if (p.Favour == FavourKind.None) RollFavour(p, npc);
+            string how = p.Favour == FavourKind.None ? RollFavour(p, npc) : "";
             ScCommunity.SetSynced(npc, "sc_favour", FavourMark(p));
             seen++;
             ScRegistry.SaveAtomic();
             ScCommunity.TellKey(witness, "scVisitLooked", "", p.Name);
-            ScLog.Out(p.Name + " has had a look around " + ScRegistry.Current.Label + "'s home (" + ScConfig.VisitLookSeconds + " s with " + witness.PlayerDisplayName + ") - her verdict is next; today's favor: " + ScFavours.Describe(p) + " (round FV2)");
+            ScLog.Out(p.Name + " has had a look around " + ScRegistry.Current.Label + "'s home (" + ScConfig.VisitLookSeconds + " s with " + witness.PlayerDisplayName + ") - her verdict is next; today's favor: " + ScFavours.Describe(p)
+                      + (how.Length > 0 ? " (round FV3's roll: " + how + ")" : "") + " (round FV2)");
         }
 
         /// <summary>
@@ -972,7 +1091,8 @@ namespace SurvivorCommunity
         {
             return "home visits (round FV2): escorts now " + escorts.Count + ", looking " + lookSince.Count + ", leaving " + leavers.Count
                    + "; this session: started " + started + ", seen " + seen + ", yes " + accepted + ", no " + refused + ", left " + left
-                   + ", escorts ended " + ended + ", leftovers cleaned " + cleaned + ", old prospects converted " + converted;
+                   + ", escorts ended " + ended + ", leftovers cleaned " + cleaned + ", old prospects converted " + converted
+                   + "; favor escorts (round FV3) started " + favorEscorts + ", cleared together " + together + ", ended with the quest gone " + questGone;
         }
     }
 }

@@ -17,8 +17,8 @@ namespace SurvivorCommunity
     ///            grace after they closed) - about once a second (ScWork.RemoteBeat).
     ///   4 TalkClosed client to server: its talk with her is over (ScWork.RemoteClosed): the server ends the hold.
     /// Layout (all little-endian, BinaryWriter):
-    ///   byte   version      4 (round FV2: the facts' visit block; 3 since round MP5: the facts' enclave block; 2 since round mt1:
-    ///                       kinds 3 and 4, the facts' Linked bit; 1 before)
+    ///   byte   version      5 (round FV3: the facts' favor block; 4 since round FV2: the facts' visit block; 3 since round MP5:
+    ///                       the facts' enclave block; 2 since round mt1: kinds 3 and 4, the facts' Linked bit; 1 before)
     ///   byte   kind         0 | 1 | 2 | 3 | 4
     ///   int32  id           the NPC's entity id (0, 1, 3, 4), or the prospect id (2)
     ///   kind 0: byte flags  bit 0: this player's journal holds this NPC's POI favour quest past its clearing
@@ -60,6 +60,12 @@ namespace SurvivorCommunity
     ///     int32  guestCount, guestCap
     ///     int32  escortBy   the player she comes with (entity id), 0 none
     ///     byte   verdict    ScVisit.Verdict* for the talker, 0 none
+    ///     round FV3, version 5: the favors after the yes (ScFavorRoll), after the visit block:
+    ///     byte   favorRound Prospect.FavorRound (0: an older roll's rows)
+    ///     byte   poiTier    the building's difficulty tier, 0 unknown
+    ///     string skill      a skill ask's items, "name:count,name:count" ("" for any other favor)
+    ///     (favour above may be 4, FavourKind.Skill; an older client reads it as no favor it knows - the protocol bump keeps
+    ///     one out anyway)
     /// Everything is captured in Setup*; write() only copies (it runs once per recipient on a network thread).
     /// </summary>
     public class NetPackageScTalkContext : NetPackage
@@ -67,7 +73,7 @@ namespace SurvivorCommunity
         public const byte KindOpen = 0, KindFacts = 1, KindClose = 2;
         /// <summary>Round mt1 (part H): a remote talker's hold - the client's heartbeat and its close.</summary>
         public const byte KindHeld = 3, KindTalkClosed = 4;
-        private const byte Version = 4;     // round mt1 (part H): 2 (kinds 3, 4 and the facts' Linked bit); round MP5 (part E): 3 (the facts' enclave block); round FV2: 4 (the visit block)
+        private const byte Version = 5;     // round mt1 (part H): 2 (kinds 3, 4 and the facts' Linked bit); round MP5 (part E): 3 (the facts' enclave block); round FV2: 4 (the visit block); round FV3: 5 (the favor block)
         /// <summary>A string is cut to this many characters (names and the band's facts are far shorter).</summary>
         private const int MaxString = 512;
         /// <summary>Round MP5 (part E): at most this many enclave line tokens (the server sends about 15).</summary>
@@ -164,6 +170,7 @@ namespace SurvivorCommunity
             f.BandCount = r.ReadInt32();
             if (version >= 3) ReadEnclave(r, f);      // round MP5 (part E)
             if (version >= 4) ReadVisit(r, f);        // round FV2
+            if (version >= 5) ReadFavor(r, f);        // round FV3
             facts = f;
         }
 
@@ -184,6 +191,22 @@ namespace SurvivorCommunity
             f.GuestCap = r.ReadInt32();
             f.EscortBy = r.ReadInt32();
             f.Verdict = r.ReadByte();
+        }
+
+        /// <summary>Round FV3: the facts' favor block (see the layout).</summary>
+        private static void ReadFavor(BinaryReader r, ScTalkFacts f)
+        {
+            f.FavorRound = r.ReadByte();
+            f.PoiTier = r.ReadByte();
+            f.SkillItems = Cut(r.ReadString());
+        }
+
+        /// <summary>Round FV3: the facts' favor block (see the layout).</summary>
+        private static void WriteFavor(BinaryWriter w, ScTalkFacts f)
+        {
+            w.Write((byte)Math.Max(0, Math.Min(255, f.FavorRound)));
+            w.Write((byte)Math.Max(0, Math.Min(255, f.PoiTier)));
+            w.Write(Cut(f.SkillItems));
         }
 
         /// <summary>Round FV2: the facts' visit block (see the layout).</summary>
@@ -320,6 +343,7 @@ namespace SurvivorCommunity
             w.Write(f.BandCount);
             WriteEnclave(w, f);               // round MP5 (part E)
             WriteVisit(w, f);                 // round FV2
+            WriteFavor(w, f);                 // round FV3
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)

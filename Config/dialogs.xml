@@ -34,6 +34,9 @@
 		<response_entry id="scEscortSendBack" />
 		<response_entry id="scEscortResume" />
 		<response_entry id="scEscortResumeFull" />
+		<!-- round FV3: a guest's clear taken on - she comes along again -->
+		<response_entry id="scFavorResume" />
+		<response_entry id="scFavorResumeFull" />
 		<response_entry id="scVisitEarly" />
 		<response_entry id="scVisitTaken" />
 		<response_entry id="scVerdictAsk1" />
@@ -51,6 +54,7 @@
 		<response_entry id="scMp7Held" />
 		<response_entry id="scPoiDone" />
 		<response_entry id="scGiveSupplies" />
+		<response_entry id="scGiveSkill" />
 		<response_entry id="scSuppliesDone" />
 		<response_entry id="scCommunity" />
 		<response_entry id="scFollow" />
@@ -221,9 +225,12 @@
 		<!-- POI favour. "Mark it" puts the quest in the journal. Two of them, one shown: when the POI does not read clear
 		     it just ends the talk; when it already does (the test vanilla's quest uses), the survivor answers and the
 		     player can say so - that completes the favour and closes the quest. -->
+		<!-- round FV3: scStartPoi is an older roll's (ScFavorRules old: D17); a clear of FV3's rules asks "Mark it. Come with me." or
+		     "Mark it. I'll handle it myself." (scFavorPoiCome, scFavorPoiAlone below). The cleared path stays everyone's (D31) -->
 		<response id="scStartPoi" text="scStartPoi">
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<requirement type="ScFavourPoiCleared, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorRules, SurvivorCommunity" requirementtype="Hide" value="old" />
 			<action type="ScStartPoiQuest, SurvivorCommunity" />
 		</response>
 		<response id="scStartPoiCleared" text="scStartPoi" nextstatementid="scPoiMarked">
@@ -275,7 +282,7 @@
 			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="legacy guest" />
-			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies skill" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" />
 			<action type="ScJoin, SurvivorCommunity" />
 		</response>
@@ -375,9 +382,10 @@
 		<!-- visiting (and seen, the review's S2: she stays her leader's hire until the verdict): her leader sends her to wait
 		     (escort.stop); a player of the community picks a waiting visitor up again (escort.start) - never one she follows
 		     already, a paid companion of his (ScHired, the review's N4) - or, inside the claim, hears she is still looking -->
+		<!-- round FV3: a guest coming along for her clear too (guest) -->
 		<response id="scEscortSendBack" text="scEscortSendBack" nextstatementid="scEscortWait">
 			<requirement type="ScEscorting, SurvivorCommunity" requirementtype="Hide" />
-			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting seen" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="visiting seen guest" />
 			<action type="ScEscortStop, SurvivorCommunity" />
 		</response>
 		<statement id="scEscortWait" text="scEscortWait_text">
@@ -483,6 +491,7 @@
 		<statement id="scVerdictYes" text="scVerdictYes_text">
 			<response_entry id="scVerdictGoOnPoi" />
 			<response_entry id="scVerdictGoOnSupplies" />
+			<response_entry id="scVerdictGoOnSkill" />
 			<response_entry id="scPoiDone" />
 			<response_entry id="scSuppliesDone" />
 			<response_entry id="done" />
@@ -490,6 +499,7 @@
 		<statement id="scVerdictYesSkilled" text="scVerdictYesSkilled_text">
 			<response_entry id="scVerdictGoOnPoi" />
 			<response_entry id="scVerdictGoOnSupplies" />
+			<response_entry id="scVerdictGoOnSkill" />
 			<response_entry id="scPoiDone" />
 			<response_entry id="scSuppliesDone" />
 			<response_entry id="done" />
@@ -497,6 +507,7 @@
 		<statement id="scVerdictYesDesperate" text="scVerdictYesDesperate_text">
 			<response_entry id="scVerdictGoOnPoi" />
 			<response_entry id="scVerdictGoOnSupplies" />
+			<response_entry id="scVerdictGoOnSkill" />
 			<response_entry id="scPoiDone" />
 			<response_entry id="scSuppliesDone" />
 			<response_entry id="done" />
@@ -510,17 +521,29 @@
 		<statement id="scVerdictNoRoom" text="scVerdictNoRoom_text">
 			<response_entry id="done" />
 		</statement>
+		<!-- round FV3: each "Go on." tells the favor in a tooltip as well (ScFavourBrief: the building and its tier, the supplies,
+		     a skill ask's items) -->
 		<response id="scVerdictGoOnPoi" text="scVerdictGoOn" nextstatementid="scVisitFavourPoi">
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
 		</response>
 		<response id="scVerdictGoOnSupplies" text="scVerdictGoOn" nextstatementid="scVisitFavourSupplies">
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
+		</response>
+		<response id="scVerdictGoOnSkill" text="scVerdictGoOn" nextstatementid="scVisitFavourSkill">
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScFavourBrief, SurvivorCommunity" />
 		</response>
 		<!-- today's favor after a yes: the old asks' words without their "Maybe." (scFavourPoi_text, scFavourSupplies_text answer the
 		     old question), the old rows -->
 		<statement id="scVisitFavourPoi" text="scVisitFavourPoi_text">
+			<response_entry id="scFavorPoiCome" />
+			<response_entry id="scFavorPoiComeFull" />
+			<response_entry id="scFavorPoiAlone" />
 			<response_entry id="scStartPoi" />
 			<response_entry id="scStartPoiCleared" />
 			<response_entry id="done" />
@@ -530,6 +553,106 @@
 			<response_entry id="scAcceptSupplies" />
 			<response_entry id="done" />
 		</statement>
+
+		<!-- ================================================================================================================
+		     Round FV3 (2026-12-11): the favors after the yes (ScFavorRoll; research favors_v2 DESIGN.md 2.7, section 3 A-C). A favor
+		     rolled by FV3's rules (ScFavorRules new) - an older roll keeps the rows above (D17):
+		       clear     "Mark it. Come with me." - the quest, and she comes along (the escort from the home, favour.start's
+		                 escort argument; 0-XNPCCore's party full: the same row, she waits). "Mark it. I'll handle it myself." -
+		                 the quest, she waits at home. Both only while nobody leads her (ScEscortLed not). "Actually, I've already
+		                 cleared that." stays (D31). Taken on, her quest in the talker's journal: "Change of plans - come with me."
+		                 at the root picks her up again; "Wait here. I'll handle it myself." sends her back to waiting.
+		       skill     (T2, T3) one ask line, the items in the tooltip and the quest: "Sure, I'll see what I can find." (the
+		                 supplies' quest) or the hand-over at once ("Here's the gear you asked for. Come join my community.").
+		       supplies  (T1) the rows above.
+		     AWAITING APPROVAL (round FV3): the words of every row and line below are Localization.csv's pending rows.
+		     ================================================================================================================ -->
+		<response id="scFavorPoiCome" text="scStartPoiEscort" nextstatementid="scEscortGo">
+			<requirement type="ScFavorRules, SurvivorCommunity" requirementtype="Hide" value="new" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourPoiCleared, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartPoiQuest, SurvivorCommunity" value="escort" />
+		</response>
+		<response id="scFavorPoiComeFull" text="scStartPoiEscort" nextstatementid="scEscortFull">
+			<requirement type="ScFavorRules, SurvivorCommunity" requirementtype="Hide" value="new" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourPoiCleared, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartPoiQuest, SurvivorCommunity" />
+		</response>
+		<response id="scFavorPoiAlone" text="scStartPoi" nextstatementid="scEscortAlone">
+			<requirement type="ScFavorRules, SurvivorCommunity" requirementtype="Hide" value="new" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourPoiCleared, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<action type="ScStartPoiQuest, SurvivorCommunity" />
+		</response>
+		<statement id="scEscortGo" text="scEscortGo_text">
+			<response_entry id="done" />
+		</statement>
+		<statement id="scEscortAlone" text="scEscortAlone_text">
+			<response_entry id="done" />
+		</statement>
+		<!-- taken on, her quest in the talker's journal, nobody leads her: she comes along again (escort.start; ScVisit.Resume) -->
+		<response id="scFavorResume" text="scEscortResume" nextstatementid="scEscortGo">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavorEscort, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScHired, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScEscortStart, SurvivorCommunity" />
+		</response>
+		<response id="scFavorResumeFull" text="scEscortResume" nextstatementid="scEscortFull">
+			<requirement type="ScVisitOk, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavorEscort, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScEscortLed, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScHired, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScEscortRoom, SurvivorCommunity" requirementtype="Hide" value="not" />
+		</response>
+
+		<!-- the skill ask (D32): one line for every specialty; the items are the tooltip's ("Go on.") and the quest's -->
+		<statement id="scVisitFavourSkill" text="scFavourSkill_text">
+			<response_entry id="scGiveSkillNow" />
+			<response_entry id="scAcceptSupplies" />
+			<response_entry id="done" />
+		</statement>
+		<!-- the hand-over (ScTakeFavourItems: every item by name): at the root once taken on and carried, or in the answer itself
+		     when already carried; then the join, as the supplies' -->
+		<response id="scGiveSkill" text="scGiveSkill">
+			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScHasFavourItems, SurvivorCommunity" requirementtype="Hide" />
+			<action type="ScTakeFavourItems, SurvivorCommunity" />
+			<action type="ScJoin, SurvivorCommunity" />
+		</response>
+		<response id="scGiveSkillNow" text="scGiveSkill">
+			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
+			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="guest" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="skill" />
+			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScHasFavourItems, SurvivorCommunity" requirementtype="Hide" value="any" />
+			<action type="ScTakeFavourItems, SurvivorCommunity" value="any" />
+			<action type="ScJoin, SurvivorCommunity" />
+		</response>
 
 		<!-- refused (D13): she stays VisitRefusedDays; "Take another look." judges again at that moment, any number of times -->
 		<response id="scVisitRefusedAsk" text="scJoinPoi" nextstatementid="scGuestStill">
@@ -591,17 +714,24 @@
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<action type="ScFavourBrief, SurvivorCommunity" />
 		</response>
+		<!-- round FV3: a clear of FV3's rules asks its two "Mark it" rows here too (until its quest is in the talker's journal: then
+		     "Change of plans - come with me." at the root), a skill ask its hand-over -->
 		<statement id="scGuestWaiting" text="scGuestWaiting_text">
+			<response_entry id="scFavorPoiCome" />
+			<response_entry id="scFavorPoiComeFull" />
+			<response_entry id="scFavorPoiAlone" />
 			<response_entry id="scGuestStartPoi" />
 			<response_entry id="scGuestStartPoiCleared" />
 			<response_entry id="scGuestAcceptSupplies" />
 			<response_entry id="scGiveSuppliesNow" />
+			<response_entry id="scGiveSkillNow" />
 			<response_entry id="done" />
 		</statement>
 		<response id="scGuestStartPoi" text="scStartPoi">
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<requirement type="ScFavourPoiCleared, SurvivorCommunity" requirementtype="Hide" value="not" />
+			<requirement type="ScFavorRules, SurvivorCommunity" requirementtype="Hide" value="old" />
 			<action type="ScStartPoiQuest, SurvivorCommunity" />
 		</response>
 		<response id="scGuestStartPoiCleared" text="scStartPoi" nextstatementid="scPoiMarked">
@@ -611,7 +741,7 @@
 			<action type="ScStartPoiQuest, SurvivorCommunity" />
 		</response>
 		<response id="scGuestAcceptSupplies" text="scAcceptSupplies">
-			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies" />
+			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies skill" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<requirement type="ScFavourQuestOpen, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<action type="ScStartSuppliesQuest, SurvivorCommunity" />

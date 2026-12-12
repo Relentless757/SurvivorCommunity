@@ -716,5 +716,11 @@
     <Compile Include="DialogOpsVisit.cs" />
     <Compile Include="ScConfigVisit.cs" />
   </ItemGroup>
+  <!-- round FV3 (2026-12-11): the favors after the yes - the roll by her tier (a tiered building around your base, supplies
+       for tier 1, skill asks for tiers 2 and 3) and the skill asks' items (ScFavorRoll), its config keys (ScConfigFavor) -->
+  <ItemGroup>
+    <Compile Include="ScFavorRoll.cs" />
+    <Compile Include="ScConfigFavor.cs" />
+  </ItemGroup>
 
 </Project>

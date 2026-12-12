@@ -1787,6 +1787,7 @@ namespace SurvivorCommunity
             ResetTraits();                         // round m1t (ScConfigTraits.cs): life-skill roll weights and effects
 #endif
             ResetVisit();                          // round FV2 (ScConfigVisit.cs): the home visit, the verdict, guests, the escort
+            ResetFavor();                          // round FV3 (ScConfigFavor.cs): the favors after the yes
             XnpcSurvivorClasses.Clear();
             XnpcSurvivorClasses.AddRange(ScXnpc.DefaultClasses);
             XnpcBodyGetUp = true;
@@ -3041,6 +3042,7 @@ namespace SurvivorCommunity
                 ParseTraits(p);                    // round m1t (ScConfigTraits.cs): life-skill roll weights and effects
 #endif
                 ParseVisit(p);                     // round FV2 (ScConfigVisit.cs): the home visit, the verdict, guests, the escort
+                ParseFavor(p);                     // round FV3 (ScConfigFavor.cs): the favors after the yes
                 bool xnpcGetUp = XnpcBodyGetUp;
                 if (p.Values.ContainsKey("XnpcBodyGetUp")) p.ParseBool("XnpcBodyGetUp", ref xnpcGetUp);
                 XnpcBodyGetUp = xnpcGetUp;
@@ -3378,6 +3380,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: 0-XNPCCore 3.4.06 " + Npc306Line());   // rounds U4-U6 (ScConfigNpc306.cs)
 #endif
                 ScLog.Out("config: home visit FV2 " + VisitLine());   // round FV2 (ScConfigVisit.cs)
+                ScLog.Out("config: favors FV3 " + FavorLine());       // round FV3 (ScConfigFavor.cs)
             }
             catch (Exception e)
             {

@@ -10,7 +10,8 @@ scJoinSupplies,Dialog,Response,,,,I could use someone like you in my community.
 scFavourPoi_text,Dialog,Statement,,,,"Maybe. There's a place near here crawling with them - clear it out and I'll know you can keep people safe. Say the word and I'll mark it on your map."
 scNoHomeReply_text,Dialog,Statement,,,,"Join what, exactly? Your people don't have a home right now. Ask me again once you do."
 scFavourSupplies_text,Dialog,Statement,,,,"Maybe. I'm not walking into a place that can't feed me. Bring me some supplies first and I'll come."
-scStartPoi,Dialog,Response,,,,Mark it. I'll take care of it.
+# round FV3 - the row below changed (was: Mark it. I'll take care of it.): the alone row beside "Mark it. Come with me." (an older favor's single row says it too) <!-- AWAITING APPROVAL (round FV3) -->
+scStartPoi,Dialog,Response,,,,Mark it. I'll handle it myself.
 scPoiDone,Dialog,Response,,,,That place is clear now. Come join my community.
 scGiveSupplies,Dialog,Response,,,,Here are the supplies you asked for. Come join my community.
 scCommunity,Dialog,Response,,,,Let's talk about the community.
@@ -87,7 +88,8 @@ scQuestSecureNameFmt,UI,Quest,,,,"Secure {0}"
 # round FV2 - the row below changed: D39: favor in American spelling (the key stays)
 scQuestSecureSubtitle,UI,Quest,,,,Community favor
 # round FV2 - the row below changed: the home visit: the survivor who asked waits at your home now (an older favor: where you left them)
-scQuestSecureDesc,UI,Quest,,,,"Clear every sleeper in the marked building, then return to the survivor who asked - they wait at your home, or where you left them, and will join your community."
+# round FV3 - the row below changed (was: ...then return to the survivor who asked - they wait at your home, or where you left them, and will join your community.): she may come along <!-- AWAITING APPROVAL (round FV3) -->
+scQuestSecureDesc,UI,Quest,,,,"Clear every sleeper in the marked building, then talk to the survivor who asked - they fight beside you if you asked them along, or wait at your home or where you left them, and will join your community."
 scQuestSecureOffer,UI,Quest,,,,Clear this building and they will join you.
 scQuestSecureCompletion,UI,Quest,,,,The area is secure and the survivor will join your community.
 scResFood,UI,Resource,,,,food
@@ -3501,3 +3503,15 @@ scSnapBarMorale,UI,Menu,,,,Morale {0}+
 scSnapBarDesperate,UI,Menu,,,,Desperate
 # round FV2 - the review's follow-up (N1): the verdict row grayed outside the land claim ({0} her name)
 scVisitAtHome,UI,Tooltip,,,,{0} will tell you what they think at your home.
+# round FV3 - the favors after the yes: her lines (not recorded yet: the captions meanwhile) <!-- AWAITING APPROVAL (round FV3) -->
+scFavourSkill_text,Dialog,Statement,,,,"I'm good at what I do, but I can't do it with my bare hands. Find me the right gear and you'll see what I'm worth."
+scEscortGo_text,Dialog,Statement,,,,Good. Lead the way - I'll watch your back.
+scEscortAlone_text,Dialog,Statement,,,,Suit yourself. I'll be right here when you're done.
+# round FV3 - the favors after the yes: the player's rows <!-- AWAITING APPROVAL (round FV3) -->
+scStartPoiEscort,Dialog,Response,,,,Mark it. Come with me.
+scGiveSkill,Dialog,Response,,,,Here's the gear you asked for. Come join my community.
+# round FV3 - the favors after the yes: tooltips and the quest ({0} the building, {1} its tier; {0} the items; {0} a count, {1} an item; {0} her name) <!-- AWAITING APPROVAL (round FV3) -->
+scFavorPoiTierText,UI,Tooltip,,,,"Favor: secure {0} (tier {1})."
+scFavorSkillText,UI,Tooltip,,,,"Favor: bring {0}."
+scFavorSkillItem,UI,Tooltip,,,,{0}x {1}
+scEscortFavorGone,UI,Tooltip,,,,{0} stopped coming with you - their favor is no longer in your journal.

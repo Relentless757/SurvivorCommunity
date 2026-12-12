@@ -234,6 +234,10 @@ namespace SurvivorCommunity
                     if (player is EntityPlayerLocal) ScQuests.CloseFavour(player, pr.Id, pr.Done);
                     // round MP2 (the E 4.4 decision): the favour was shared - anyone else who took it on loses their copy
                     ScTalkContext.CloseFavourForOthers(pr.Id, false, player);
+                    // round FV3 (D30): her clear was done with her at her leader's side - a blood moon's worth of Bond (the queue's:
+                    // ScBond's tick writes it; MemberBond off: none). Influence and the leadership count are the favor's own, as ever
+                    if (pr.ClearedTogether && ScConfig.EscortBondBonus != 0)
+                        ScBond.Note(m.Id, ScConfig.EscortBondBonus, ScBond.SigFavor, "cleared " + (pr.PoiName ?? "her building") + " together with " + (player != null ? player.PlayerDisplayName : "you") + " before she joined");
                 }
                 // round MP6 (core fix): every community's favour for them closes with the join (the user's decision 2: whoever finishes
                 // first recruits) - GetProspect above is global, the scope's table could miss it (review C-M2)

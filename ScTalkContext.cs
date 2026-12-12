@@ -105,6 +105,12 @@ namespace SurvivorCommunity
         /// <summary>Round FV2: her verdict for the talker now (Seen or Refused: ScVisit.Verdict*), 0 none.</summary>
         public int Verdict;
 
+        // ---- round FV3: the favors after the yes (ScFavorRoll; NetPackageScTalkContext version 5) ----
+
+        /// <summary>Round FV3: Prospect.FavorRound (0: an older roll's rows), PoiTier and SkillItems ("name:count,...").</summary>
+        public int FavorRound, PoiTier;
+        public string SkillItems = "";
+
         public bool Enc(int bit) { return (EncFlags & bit) != 0; }       // round MP5 (part E)
 
         public ScTalkFacts Copy() { return (ScTalkFacts)MemberwiseClone(); }
@@ -304,6 +310,9 @@ namespace SurvivorCommunity
                 v.Desperate = mp.Desperate;
                 v.Held = mp.Held;
                 v.RefusedUntil = mp.RefusedUntil;
+                v.FavorRound = mp.FavorRound;           // round FV3
+                v.PoiTier = mp.PoiTier;
+                v.SkillItems = mp.SkillItems ?? "";
             }
             else
             {
@@ -316,6 +325,9 @@ namespace SurvivorCommunity
                 v.ItemCategory = (Resource)Math.Max(0, Math.Min(ScNames.ResourceCount - 1, f.ItemCategory));
                 v.ItemCount = f.ItemCount;
                 v.EncPersonId = f.EncPerson;
+                v.FavorRound = f.FavorRound;            // round FV3
+                v.PoiTier = f.PoiTier;
+                v.SkillItems = f.SkillItems ?? "";
             }
             // round FV2: the facts were sent for this talk (and again after each of its ops): their stage leads the copy's
             if (f != null && f.VisitStage != ScTalkFacts.NoStage)
@@ -324,10 +336,19 @@ namespace SurvivorCommunity
                 v.Tier = f.VisitTier;
                 v.Desperate = f.VisitDesperate;
                 v.Held = f.VisitHeld;
-                if (f.Favour != (int)FavourKind.None && v.Favour == FavourKind.None)
+                // round FV3: also a favor rolled again since the copy's push (ScFavorRoll.Refresh at this talk's open: another task took
+                // her building) - the facts lead the copy's until its push
+                if (f.Favour != (int)FavourKind.None && (v.Favour == FavourKind.None || (int)v.Favour != f.Favour || v.FavorRound != f.FavorRound
+                                                         || (f.Favour == (int)FavourKind.Poi && v.PoiPos != f.PoiPos)
+                                                         || (f.Favour == (int)FavourKind.Skill && v.SkillItems != (f.SkillItems ?? ""))))
                 {
                     // the favor rolled when she had seen the home: the facts' before the copy's push
                     v.Favour = (FavourKind)f.Favour;
+                    v.FavorRound = f.FavorRound;
+                    v.PoiTier = f.PoiTier;
+                    v.SkillItems = f.SkillItems ?? "";
+                    v.Started = f.Started;              // round FV3: the facts' favor's own (a roll again is never taken on yet)
+                    v.Done = f.Done;
                     v.PoiPos = f.PoiPos;
                     v.PoiName = f.PoiName ?? "";
                     v.PoiWidth = f.PoiWidth;
@@ -1062,6 +1083,9 @@ namespace SurvivorCommunity
                 f.ItemCategory = (int)pr.ItemCategory;
                 f.ItemCount = pr.ItemCount;
                 f.EncPerson = pr.EncPersonId;
+                f.FavorRound = pr.FavorRound;           // round FV3
+                f.PoiTier = pr.PoiTier;
+                f.SkillItems = pr.SkillItems ?? "";
                 if (pr.Favour == FavourKind.Poi && !pr.Done)
                 {
                     string poiWhy;

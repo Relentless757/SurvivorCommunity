@@ -39,6 +39,8 @@ namespace SurvivorCommunity
     public static class ScBond
     {
         public const string SigGift = "gift", SigRevive = "revive", SigDown = "down", SigBloodMoon = "bloodmoon", SigKill = "kill", SigConsole = "console";
+        /// <summary>Round FV3 (D30): she joined after her clear was done together (ScCommunity.Admit, EscortBondBonus).</summary>
+        public const string SigFavor = "favor";
 
         private struct Pending
         {

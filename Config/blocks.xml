@@ -715,6 +715,42 @@
 			     farther than this from you for this many seconds in a row. -->
 			<property name="EscortLeashMeters" value="150" />
 			<property name="EscortLeashSeconds" value="60" />
+			<!-- AWAITING APPROVAL (round FV3): the comments of the five favor keys below -->
+			<!-- THE FAVORS AFTER THE YES (round FV3). Once a survivor says yes she asks one favor, picked by her tier.
+			     FavorKindWeights: each tier's chance of each kind, as tier:kind=weight,kind=weight split by |. The kinds are clear
+			     (a building around your home), supplies, skill (items of her specialty, below), keepsake, raiders, partner and
+			     debt; the last four are not in the game yet and are skipped, so their weights wait here for the update that adds
+			     them. A kind she cannot ask here is skipped too (no building of her tiers in range: no clear). A tier you leave
+			     out keeps its own weights. -->
+			<property name="FavorKindWeights" value="1:clear=35,supplies=25,keepsake=20,raiders=10,partner=5,debt=5|2:clear=30,skill=25,keepsake=15,raiders=15,partner=10,debt=5|3:clear=30,skill=25,keepsake=15,raiders=15,partner=10,debt=5" />
+			<!-- FavorPoiTiers: the building tiers each survivor tier sends you to clear (tier:min-max split by |).
+			     PoiFavorMaxRange: the building is the nearest one of those tiers with sleepers around your home, looked for
+			     within PoiFavourRange, then twice that, then this far (meters); a building another task holds, an outpost's, an
+			     enclave's or one already cleared is never picked. -->
+			<property name="FavorPoiTiers" value="1:1-2|2:3-4|3:4-5" />
+			<property name="PoiFavorMaxRange" value="1000" />
+			<!-- EscortBondBonus: her Bond when she joins after you cleared her building together (she came with you, and was
+			     within 60 m of you when it was done). -->
+			<property name="EscortBondBonus" value="4" />
+			<!-- SkillFavors: what a tier 2 or 3 survivor asks by her specialty - vanilla item names with a count. A tier 2
+			     survivor asks two of her row's items, a tier 3 three, picked at random among those your game has. A specialty
+			     with no row here (or too few of its items in your game, as with an overhaul that renames them) asks for supplies
+			     instead. This table replaces the built-in one as a whole. -->
+			<property class="SkillFavors">
+				<property name="Medicine" value="drugAntibiotics:2,medicalFirstAidKit:2,medicalSplint:2,drugPainkillers:3,medicalBloodBag:2" />
+				<property name="Cooking" value="toolCookingPot:1,toolCookingGrill:1,resourceAnimalFat:6,foodHoney:3,drinkJarEmpty:5" />
+				<property name="Mechanics" value="smallEngine:1,carBattery:1,resourceMechanicalParts:10,resourceElectricParts:8,resourceHeadlight:1" />
+				<property name="Gardening" value="plantedCorn1:5,plantedPotato1:5,plantedBlueberry1:5,plantedPumpkin1:4,plantedMushroom1:4" />
+				<property name="Chemistry" value="toolBeaker:1,resourceAcid:2,resourcePotassiumNitratePowder:20,resourceCoal:20" />
+				<property name="Craftsmanship" value="toolAnvil:1,toolBellows:1,toolForgeCrucible:1,resourceRepairKit:3" />
+				<property name="Construction" value="meleeToolRepairT1ClawHammer:1,resourceNail:40,resourceConcreteMix:20,resourceForgedIron:20" />
+				<property name="Logistics" value="resourceDuctTape:4,resourceGlue:4,resourcePaper:20,resourceCloth:20" />
+				<property name="Bartering" value="resourceSilverNugget:5,resourceGoldNugget:3,resourceRawDiamond:1,casinoCoin:200" />
+				<property name="Recon" value="modGunScopeMedium:1,resourceScopeLens:2,meleeToolFlashlight02:1,drinkJarCoffee:3" />
+				<property name="Fitness" value="drugVitamins:2,drugSteroids:1,drinkJarPureMineralWater:4,foodBaconAndEggs:2" />
+				<property name="FirearmsInstructor" value="resourceGunPowder:30,resourceBulletCasing:30,resourceBulletTip:30,gunHandgunT1PistolParts:3" />
+				<property name="Entertainment" value="drinkJarBeer:3,drinkJarGrandpasMoonshine:2,candle:3,drinkCanMegaCrush:2" />
+			</property>
 			<!-- Round fx1: a cleared POI stays clear when zombies or animals wander in (outposts, favors, sc poi). Its own
 			     sleepers, raiders and hostile survivors still count. false = anything hostile inside counts. -->
 			<property name="PoiClearIgnoresWanderers" value="true" />

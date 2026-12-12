@@ -693,6 +693,56 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 - With `DebugLogging`, a client's talk facts line adds `, visit <Stage> tier N [desperate] [held] [in zone] [escort
   <id>] [verdict <word>] [guests full] [party full] [hired]`.
 
+## The favors after the yes *(round FV3)*
+
+<!-- AWAITING APPROVAL (round FV3): the console replies quoted in this section -->
+- **`sc favor`** (server): one line per prospect, `<id> <name> - <stage> tier N: <favor> (FV3 rules|older rules)[, taken
+  on][, done][, held][, cleared together]`, the favor `clear <building> at x, y, z (tier N)`, `supplies N <Resource>`,
+  `skill name:count,...` or `none yet`; then `favors (round FV3): rolled N (clear N, supplies N, skill N), rolled again
+  at a talk's open N, no building N, no skill items N` and the config line. `sc members` adds the same marks to each
+  prospect's line and the same count line.
+- **`sc favor pick [1-3]`**: `tier T (buildings A-B): <building> (<prefab>, tier N, S sleeper volumes) at x, y, z, D m
+  from home - the R m ring`, or `clear: no building of tiers A-B within M m (K near: a other tiers, b no sleepers, c
+  taken, d excluded, e cleared)` (also `no home`, `no POI index`).
+- **`sc favor items`**: `<Specialty>: H of N here (T2 needs 2, T3 3) - name xC (<localized name>), ...` (`(MISSING)` for
+  a name this game does not have), or `<Specialty>: no row - the supplies favor instead`.
+- **`sc favor <id|name> roll [clear|supplies|skill] [as <Specialty>]`**: `<name>: tier T - <how>` and her new line;
+  refusals: `<name>'s favor stays as it is (the old flow|held|done|taken on|an enclave person's)`, `<name> has not seen
+  your home yet - her favor is rolled when she has (<stage>)`, `no prospect '<key>' in this community - sc favor lists
+  them`, the usage line.
+- The config line: `config: favors FV3 T1 clear=35,supplies=25,keepsake=20(later),... buildings 1-2 | T2 ... buildings
+  3-4 | T3 ... buildings 4-5; search 300/600/1000 m; together Bond +4; skill rows 13`; warnings `config
+  FavorKindWeights: cannot parse '<part>' ...`, `config FavorPoiTiers: cannot parse '<part>' (tier:min-max, tier 1 to
+  3)`, `config SkillFavors: '<name>' is no specialty (...)`, `config SkillFavors <Specialty>: cannot parse '<part>'
+  (item:count)`.
+- The log, in order of a favor (`<how>` is `tier T - ` and what was rolled: `clear: <building> (tier N, D m from home,
+  the R m ring)`, `supplies: N <Resource>`, `(<Specialty>) skill: name:count,...`, after any kind that was not possible
+  here, e.g. `clear: no building of tiers ...; ` or `skill: no SkillFavors row for <Specialty>; `):
+  - the look: FV2's line ends `today's favor: <favor> (round FV3's roll: <how>) (round FV2)`; at the yes, when none was
+    rolled: `<name>'s favor at her yes: <how> (round FV3)`;
+  - a talk's open: `<name>'s favor rolled again at a talk's open (<why>, was: <favor>): <how> (round FV3)`, the why
+    `another task took her building`, `her building is an outpost's, an enclave's or by a home now` or `her building
+    reads cleared since her look`;
+  - a skill ask with names this game lacks, once per specialty: `favors: SkillFavors <Specialty> names item(s) this game
+    does not have: <names> (round FV3)`;
+  - "Mark it. Come with me.": `<name> comes with <player> to clear <building> (tier N) for her favor (round FV3)`, or
+    `<name> would come with <player> to <building>, but 0-XNPCCore's party is full - she waits (round FV3)`, or for the
+    player's own paid companion `<name> comes along to <building> as <player>'s hired companion already (no escort;
+    round FV3)`; "Change of plans": `<name> comes with <player> again (for her favor, <building>; round FV3)`;
+  - the escort's end adds the why `her favor's quest has not been in <player>'s journal for 15 s` (the player is told
+    `<name> stopped coming with you - their favor is no longer in your journal.`), and while she is down `... is down -
+    her escort is kept while she is down (her favor's quest left her leader's journal) ...`;
+  - the clear: `<name> cleared <building> together with <player> (D m apart) - she joins with +4 Bond (round FV3, D30)`,
+    or `<name>'s clear was done by <player> with her D m away (more than 60 m) - not together (round FV3)`, or `<name>'s
+    clear was done by <player> - not with her at his side (she came with someone else|her body is not loaded; round
+    FV3)`;
+  - the join: `<name>'s Bond: cleared <building> together with <player> before she joined +4: 0 -> +4`;
+  - a skill ask: `skill favor quest started: name:count,... for <name> (round FV3)`, `<name> received the gear she asked
+    for: name:count,... (N item(s); round FV3)`, and a warning if the inventory gave fewer than asked: `skill favor:
+    asked to remove N <item> but removed M (round FV3)`.
+- `sc members`' home-visit count line ends `; favor escorts (round FV3) started N, cleared together N, ended with the
+  quest gone N`.
+
 ---
 
 ## Not SC, but useful alongside it

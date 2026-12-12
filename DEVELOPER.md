@@ -10304,7 +10304,7 @@ bar), `ConsoleCmdSc.cs` (`sc members`), `ScConfig.cs` (the hooks), `Config/dialo
 - **Known / not done:** a refused survivor leaves only once her body is loaded at the deadline; a verdict on a client
   shows her line at once and the "Go on." / join rows settle a moment later; the talk card's bar is the short "Morale
   50+" / "Desperate" (the label is 112 px at font 16); FV3's escort on the clear favor and its lines (`scEscortGo_text`,
-  `scEscortAlone_text`) are not in. The review's N8: `visit.verdict` applies the row's verdict when it is the verdict
+  `scEscortAlone_text`) are in FV3. The review's N8: `visit.verdict` applies the row's verdict when it is the verdict
   now or was noted for that player within 120 s (`VerdictShownSeconds`; the facts note it when they are built - at the
   talk's open and after each op); a client that picks the row more than 120 s after its facts, with the verdict changed
   meanwhile (the morale moved), has already shown her line, and the server refuses silently - the facts that follow put
@@ -10314,6 +10314,81 @@ bar), `ConsoleCmdSc.cs` (`sc members`), `ScConfig.cs` (the hooks), `Config/dialo
   (`ScActions.PersonalOps`), so a leader who received her record in a Separate disband (the owner: a visitor holds no
   favor quest yet) can still send her to wait; any other leader then is refused silently and she follows until the leash
   (older than FV2; a later fix could fall back to the session escort's record).
+
+## The favors after the yes: the tiered clear, supplies, skill asks (round FV3)
+
+Round FV3 (2026-12-11; the favors design study, sections 2.7, 3 A-C, 5 and 6, decisions D25-D37). No new Harmony target
+(310), no new reflection. **Protocol 29** (ScNet's history line): `NetPackageScTalkContext` version 5 (the facts' favor
+block: `FavorRound`, `PoiTier`, `SkillItems`, read only from version 5), `favour.start`'s third argument (escort),
+`favour.items`' `fitems=` hint and `favour.given`'s `res -1` for a skill ask, and `FavourKind.Skill` (4) in the facts.
+**Save change:** four new prospect keys (`favorRound=`, `poiTier=`, `skill=`, `clearedTogether=1`; written only when
+set) and `favour=skill`; an older build reads a skill ask as no favor.
+
+New files: `ScFavorRoll.cs` (the roll, the building pick, the skill ask's items, `sc favor`), `ScConfigFavor.cs` (five
+keys: `FavorKindWeights`, `FavorPoiTiers`, `PoiFavorMaxRange`, `EscortBondBonus`, the `SkillFavors` class). Changed:
+`ScModels.cs` (`FavourKind.Skill`; `Prospect.FavorRound`, `PoiTier`, `SkillItems`, `ClearedTogether`), `ScRegistry.cs`
+(parse and write), `ScTalkContext.cs` / `NetPackageScTalkContext.cs` (the facts; `View` takes a favor rolled again since
+the copy's push), `ScVisit.cs` (the roll's call sites, `FavorEscortable`, `StartFavor`, `OnFavorDone`, the quest-gone
+end, `Resume` for a guest), `DialogOps.cs` (`ScFavours.Describe`, `MarkDone`, the skill hand-over, `ScFavorRules`,
+`ScFavorEscort`), `ScActionsMembers.cs` (`favour.start` escort, `favour.items`, `favour.given`), `ScQuests.cs` (the
+supplies quest carries a skill ask), `ScQuestNet.cs` (`HoldsFavour`), `ScCommunity.cs` (`Admit`: the Bond),
+`ScBond.cs` (`SigFavor`), `ScSecurity.cs` (`FavorExcluded`, shared by `NearestRealPoi` and the pick),
+`ConsoleCmdSc.cs` (`sc favor`, `sc members`), `ScConfig.cs` (the hooks), `ScNet.cs`, `Config/dialogs.xml`,
+`Config/Localization.csv`, `Config/blocks.xml`.
+
+- **Which rules (D17).** `Prospect.FavorRound` is `ScFavorRoll.Round` (3) for a favor rolled by FV3's rules, 0 for an
+  older one. Everything new is gated on it (`ScFavorRoll.IsNew`; the rows' `ScFavorRules new|old`): an FV2 guest's favor
+  rolled at her look before this update keeps the old rows (`scStartPoi`, `scGuestStartPoi`: no escort, no Bond), a D38
+  held favor too. The roll's call sites are FV2's: `ScVisit.TickLook` (Seen, none rolled yet) and `Judge` (the yes:
+  `ScFavorRoll.AtYes`, only when none was rolled - never re-rolled at the yes, so a client's "Go on." rows, chosen from
+  the facts at the talk's open, stay right).
+- **The roll** (`ScFavorRoll.Roll`, host only): her tier's `FavorKindWeights` row, only kinds that are built (`clear`,
+  `supplies`, `skill`; `keepsake`, `raiders`, `partner`, `debt` keep their weights for later rounds) with a weight above
+  0, picked by weight without replacement: a clear with no building is dropped (the next pick), a skill ask with no row
+  or too few items adds its weight to supplies (D32); nothing possible: supplies. `sc favor <id> roll [kind] [as
+  <Specialty>]` forces a kind or a specialty (a forced clear with no building falls back to supplies).
+- **The building** (`PickPoi`, D26/D27): `ScPoiIndex.Near` around the home (`ScZone.Home`) within `PoiFavorMaxRange`,
+  nearest first; kept: a prefab `DifficultyTier` within `FavorPoiTierMin/Max` for her tier, sleeper volumes, not in
+  `ScGates.AddTakenPois` (contacts, other prospects' favors, physical runs, scouts), not `ScSecurity.FavorExcluded`
+  (outposts, enclaves, a home: the same test `NearestRealPoi` uses), not known cleared (`QuestWouldClear`, or
+  `IsCleared` from the persisted sleeper volumes). The ring reported (`RingsOf`: `PoiFavourRange`, twice it,
+  `PoiFavorMaxRange`) is where the nearest one fell: one sorted pass gives the same answer as three widening searches.
+- **A stale building** (`ScFavorRoll.Refresh`, from `ScVisit.Touch` at the server's talk open, throttled to once per 3 s
+  per survivor): an FV3 clear not taken on whose building another task now holds or is excluded, or (before her yes)
+  reads cleared, is rolled again; Guest keeps a cleared one so "Actually, I've already cleared that." works (D31). The
+  facts are built after `Touch`, so a client's rows follow the new roll; `View` prefers the facts' favor when it differs
+  from the copy's (kind, round, building or items).
+- **The escort for the clear** (D29): `scFavorPoiCome` sends `favour.start` with escort 1; the server marks the favor
+  taken on, then `ScVisit.StartFavor` hires her as FV2's escort (`FavorEscortable`: Guest, FV3 rules, a clear, taken on,
+  not done). The rows hide while anyone leads her (`ScEscortLed not`). `scFavorResume` ("Change of plans - come with
+  me.", the root) uses `escort.start` -> `Resume`, which now accepts `FavorEscortable`; it needs the favor's quest in
+  the talker's journal (`ScFavourQuestOpen`). FV2's end rules hold; `TickEscort` adds one: a Guest's escort whose favor
+  is not done ends when `ScQuestNet.HoldsFavour` has said "not held" for `QuestGoneSeconds` (15; a remote player's
+  journal report; no report yet counts as held) - kept while she is down (N5). A done favor's escort goes on until she
+  joins (`Admit` -> `OnJoined`).
+- **Together** (D30): `ScFavours.MarkDone` -> `ScVisit.OnFavorDone(p, npc, by)` - FV3 clear only; the leader is the
+  session escort's, else the body's `Leader`, else her paid hirer (D9); together when `by` is that player and her body
+  is alive within `TogetherMeters` (60, XZ) of him. `ClearedTogether` is saved; `Admit` queues `EscortBondBonus` as a
+  `favor` Bond event (`ScBond.Note`, written by the Bond tick). MarkDone runs when the journal shows the clearing
+  (`ScQuests` for the host's own player, `ScQuestNet.FavoursDone` for a remote one) or at the talk's open, so "together"
+  is judged as the last sleeper falls. Influence and Leadership are unchanged (MarkDone's).
+- **The skill ask** (D32): `SkillFavors` (code default in `ScConfigFavor.cs`, replaced as a whole by the XML class) maps
+  a `Specialty` to vanilla item names with counts; `PickSkill` resolves each name (`ItemClass.GetItemClass`, exact, then
+  case-insensitive), warns once per specialty about missing names, and picks 2 (T2) or 3 (T3) distinct items at random,
+  kept in table order, saved as `skill=name:count,...`. The hand-over is the supplies one: `ScTakeFavourItems` asks
+  `favour.items`, whose reply carries `fitems=`; `StepSkill` checks `HasAll` (bag and belt, exact names, modded items
+  excluded - as `Bag.DecItem` skips them), takes them with `XUiM_PlayerInventory.RemoveItems` inside
+  `ScCraftFromBase.SuppressContainers`, and sends `favour.given` with `res -1`. The quest is the supplies quest
+  (`ScQuests.StartSupplies`), its variable the localized item list.
+- **Multiplayer.** The roll, the pick and `Refresh` run on the server; a client reads the facts (`FavorRound`,
+  `PoiTier`, `SkillItems`) and its own inventory and journal. `favour.start` (with its escort) and `escort.start` find
+  her body within the talk's reach (`TalkNpc`; `favour.start` also `FavourInReach`) and send the facts before their
+  answer (`SendFactsAfter`).
+- **Known / not done:** three new survivor lines are not recorded (`scVisitFavourSkill`, `scEscortGo`, `scEscortAlone`);
+  the done tell still says "go back to <name>" while she stands beside you; the enclave recruit row (`scEncRecruitPoi`)
+  needs a favor and Allied standing, so `scFavourPoi_text` (the old "Maybe..." clear ask) is only reached by Legacy
+  prospects; vanilla counts any killer's sleeper deaths toward the clear (hers included), but sleeper volumes still need
+  a player to wake them.
 
 ## How it hangs together (for modders)
 

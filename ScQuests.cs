@@ -296,14 +296,15 @@ namespace SurvivorCommunity
         /// <summary>
         /// Starts the supplies favour's quest: "Supplies for &lt;name&gt;", one objective ("Bring 15 food items to
         /// &lt;name&gt;") that never completes on its own - the hand-over (DialogActionScTakeFavourItems) closes it. Its
-        /// marker is the survivor (EnsureMapObject / TickMarkers).
+        /// marker is the survivor (EnsureMapObject / TickMarkers). Round FV3: a skill ask's quest too - the same quest, its
+        /// objective naming the items ("Bring 2x Antibiotics, 2x First Aid Kit to &lt;name&gt;", in the starting player's language).
         /// </summary>
         public static bool StartSupplies(EntityPlayerLocal player, Prospect p, out string error)
         {
             error = null;
             try
             {
-                if (player == null || p == null || p.Favour != FavourKind.Supplies) { error = "scInternal"; return false; }
+                if (player == null || p == null || (p.Favour != FavourKind.Supplies && p.Favour != FavourKind.Skill)) { error = "scInternal"; return false; }
                 if (QuestClass.s_Quests == null || !QuestClass.s_Quests.ContainsKey(SuppliesQuestId))
                 {
                     error = "scQuestUnavailable";
@@ -316,8 +317,8 @@ namespace SurvivorCommunity
                 string name = SafeName(p.Name ?? "");
                 q.DataVariables[ObjectiveScTalkToSurvivor.NameVar] = name;
                 q.DataVariables[TitleVar] = string.Format(Localization.Get("scQuestSuppliesNameFmt"), name);
-                q.DataVariables[SuppliesVar] = SafeName(string.Format(Localization.Get("scQuestSuppliesWhat"), p.ItemCount,
-                    Localization.Get(ScNames.LocKey(p.ItemCategory))));
+                q.DataVariables[SuppliesVar] = SafeName(p.Favour == FavourKind.Skill ? ScFavorRoll.ItemsText(p.SkillItems)
+                    : string.Format(Localization.Get("scQuestSuppliesWhat"), p.ItemCount, Localization.Get(ScNames.LocKey(p.ItemCategory))));
                 q.QuestGiverID = p.Id;
                 if (p.EncPersonId > 0) q.DataVariables[EncPersonVar] = p.EncPersonId.ToString();   // E3: the giver follows the person
                 q.SetPositionData(Quest.PositionDataTypes.QuestGiver, GiverPosition(p));
@@ -333,7 +334,8 @@ namespace SurvivorCommunity
 #else
                 j.AddQuest(q);
 #endif
-                ScLog.Out("supplies quest started: " + p.ItemCount + " " + p.ItemCategory + " for " + p.Name);
+                if (p.Favour == FavourKind.Skill) ScLog.Out("skill favor quest started: " + p.SkillItems + " for " + p.Name + " (round FV3)");
+                else ScLog.Out("supplies quest started: " + p.ItemCount + " " + p.ItemCategory + " for " + p.Name);
                 return true;
             }
             catch (Exception e)
