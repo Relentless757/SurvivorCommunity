@@ -22,11 +22,15 @@ namespace SurvivorCommunity
     /// panel open with the guard (TalkOpen) - 0-XNPCCore's own public SdcsForceChatDraw ends it: its chat draw
     /// (SdcsHandDraw, which loads the gun's magazine back from its table: SdcsMagBareLoad), the very draw the end of
     /// Voice Control's grace makes, only sooner. HoldHand's rules then run on the hand as usual (the gun drawn if her
-    /// melee weapon came back). Any other stow (Voice Control's "put it away" order, SdcsHolsterStow; a station) is
-    /// waited out as before. A stow that comes back within ReturnSeconds of an end, StowReturns times in one shift, is
-    /// left alone for the rest of that shift. Host only (HoldHand runs there), main thread.  Logged once per shift per
-    /// guard: the first stow ended, the first wait and its reason, how long a waited-out stow lasted. Counters:
-    /// wg3-watch-stow-ended, wg3-watch-stow-wait, wg3-watch-stow-back, wg3-watch-stow-gave-up.
+    /// melee weapon came back). An order to put it away (Voice Control's holster order: 0-XNPCCore's SdcsHolsterStow,
+    /// its private sdcsHolsterSpike until SdcsHolsterOff - set even when the order lands on a hand a talk already
+    /// stowed, review SF1) and any other stow are waited out as before. A stow that comes back within ReturnSeconds of
+    /// an end with no talk open (a new talk is not a return: review SF3), StowReturns times in one shift, is left alone
+    /// for the rest of that shift. Host only (HoldHand runs there), main thread. The log cannot say what stowed the
+    /// hand (the user's test: a talk is likely, 0-XNPCCore's loot pose or a clip fit too), so the lines name what this
+    /// sees: logged once per shift per guard, the first stow ended (and whether a talk was open during it), the first
+    /// wait and its reason, how long a waited-out stow lasted and its last reason. Counters: wg3-watch-stow-ended,
+    /// wg3-watch-stow-wait, wg3-watch-stow-back, wg3-watch-stow-gave-up.
     /// </summary>
     internal static class ScWatchStow
     {
@@ -41,7 +45,7 @@ namespace SurvivorCommunity
             public float EndedAt = -1f;
             public float StowSince = -1f;
             public int Ended, Back;
-            public bool GaveUp, LoggedEnd, LoggedWait, LoggedLasted;
+            public bool GaveUp, LoggedEnd, LoggedWait, LoggedLasted, TalkSeen;
             public string WaitWhy;
         }
 
@@ -49,6 +53,7 @@ namespace SurvivorCommunity
 
         private static bool bindTried, bindOk;
         private static MethodInfo chatStowed, stationHolds, lootHolds, clipHolds;
+        private static FieldInfo holsterOrder;
         private static bool vcTried;
         private static MethodInfo vcTryGet, vcPause;
 
@@ -80,11 +85,23 @@ namespace SurvivorCommunity
             {
                 if (c == null || e == null || e.isEntityRemote) return false;
                 State s = StateOf(e, shift);
-                if (s.StowSince < 0f) s.StowSince = now;
+                if (s.StowSince < 0f)
+                {
+                    s.StowSince = now;
+                    s.TalkSeen = false;
+                }
                 if (now < s.NextAt) return false;
                 s.NextAt = now + TrySeconds;
-                // the stow came back soon after an end of ours (Voice Control again, or a rule we do not see)
-                if (s.EndedAt >= 0f)
+                // review SF3: a talk or panel open now is a new stow of its own, not ours coming back
+                string talk = TalkOpen(e);
+                if (talk != null)
+                {
+                    s.TalkSeen = true;
+                    s.EndedAt = -1f;
+                }
+                // the stow came back soon after an end of ours with no talk open (Voice Control again, or a rule we do
+                // not see)
+                else if (s.EndedAt >= 0f)
                 {
                     bool back = now - s.EndedAt <= ReturnSeconds;
                     s.EndedAt = -1f;
@@ -101,7 +118,7 @@ namespace SurvivorCommunity
                         }
                     }
                 }
-                string why = WaitWhy(c, e, s);
+                string why = WaitWhy(c, e, s, talk);
                 if (why != null)
                 {
                     Patches_Xnpc.Count("wg3-watch-stow-wait");
@@ -124,8 +141,11 @@ namespace SurvivorCommunity
                 if (!s.LoggedEnd)
                 {
                     s.LoggedEnd = true;
-                    ScLog.Out(ScRetreat.Name(e) + " is on watch: " + ScRetreat.Her(e) + " weapon was put away for a talk - "
-                              + ScRetreat.She(e) + " takes it back out now that the talk is over, not when Voice Control's grace ends (round wg3)");
+                    // review nit: say what was seen - a talk open during this stow, or not (then Voice Control's grace
+                    // after an earlier talk, or another 0-XNPCCore chat stow nothing holds any more)
+                    ScLog.Out(ScRetreat.Name(e) + " is on watch: " + ScRetreat.Her(e) + " weapon was put away ("
+                              + (s.TalkSeen ? "for a talk, now over" : "0-XNPCCore's talk stow with no talk open since " + ScRetreat.She(e) + " went on watch, and no station, loot pose or clip holding it")
+                              + ") - " + ScRetreat.She(e) + " takes it back out now, not when Voice Control's grace ends (round wg3)");
                 }
                 return true;
             }
@@ -159,21 +179,20 @@ namespace SurvivorCommunity
             if (s.LoggedLasted || !s.LoggedWait) return;
             s.LoggedLasted = true;
             ScLog.Out(ScRetreat.Name(e) + " is on watch: " + ScRetreat.Her(e) + " weapon is out again after "
-                      + lasted.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " s put away (round wg3)");
+                      + lasted.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " s put away (the last reason: " + (s.WaitWhy ?? "?") + ") (round wg3)");
         }
 
         /// <summary>Why the stow must stand, or null when 0-XNPCCore's chat stow may end now.</summary>
-        private static string WaitWhy(AvatarSdcsNpcController c, EntityAlive e, State s)
+        private static string WaitWhy(AvatarSdcsNpcController c, EntityAlive e, State s, string talk)
         {
             if (s.GaveUp) return "it came back " + s.Back + " times this shift";
             if (!Bind()) return "SC cannot read 0-XNPCCore's stow state";
-            if (!Flag(chatStowed, c)) return "not a talk's stow: an order to put it away, or 0-XNPCCore's own";
+            if (holsterOrder.GetValue(c) is bool && (bool)holsterOrder.GetValue(c)) return "an order to put it away";      // review SF1
+            if (!Flag(chatStowed, c)) return "not a talk's stow: 0-XNPCCore's own";
             if (Flag(stationHolds, c)) return "0-XNPCCore's station stow";
             if (Flag(lootHolds, c)) return "0-XNPCCore's loot pose";
             if (Flag(clipHolds, c)) return "a clip plays on " + ScRetreat.Her(e) + " hands";
-            string talk = TalkOpen(e);
-            if (talk != null) return talk;
-            return null;
+            return talk;
         }
 
         /// <summary>
@@ -206,7 +225,11 @@ namespace SurvivorCommunity
                 {
                     Type mgr = ScTypes.Find("XNPCVoiceControl.Core.ChatComponentManager");
                     Type comp = ScTypes.Find("XNPCVoiceControl.NPCChatComponent");
-                    if (mgr != null && comp != null)
+                    if (mgr == null || comp == null)
+                        ScLog.Out("watch (round wg3): Voice Control's ChatComponentManager or NPCChatComponent is not there (not installed, or "
+                                  + "renamed) - a guard's talk stow is ended without Voice Control's talk hold check (the dialog and the "
+                                  + "member panel still count)");
+                    else
                     {
                         vcTryGet = AccessTools.DeclaredMethod(mgr, "TryGet", new[] { typeof(int), comp.MakeByRefType() });
                         vcPause = AccessTools.PropertyGetter(comp, "ChatPauseActive");
@@ -244,7 +267,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// 0-XNPCCore's four internal stow getters on AvatarSdcsNpcController (bool properties), bound once; any
+        /// 0-XNPCCore's four internal stow getters on AvatarSdcsNpcController (bool properties) and its private
+        /// holster-order flag (sdcsHolsterSpike, review SF1), bound once; any
         /// missing turns the early end off with one error line (the guard then waits as in round wg1).
         /// </summary>
         private static bool Bind()
@@ -258,11 +282,13 @@ namespace SurvivorCommunity
                 stationHolds = AccessTools.PropertyGetter(t, "SdcsStationStowHolds");
                 lootHolds = AccessTools.PropertyGetter(t, "SdcsLootStowHolds");
                 clipHolds = AccessTools.PropertyGetter(t, "SdcsClipHoldsHand");
+                holsterOrder = AccessTools.DeclaredField(t, "sdcsHolsterSpike");
                 List<string> missing = new List<string>();
                 if (chatStowed == null || chatStowed.ReturnType != typeof(bool)) missing.Add("SdcsChatHolsterStowed");
                 if (stationHolds == null || stationHolds.ReturnType != typeof(bool)) missing.Add("SdcsStationStowHolds");
                 if (lootHolds == null || lootHolds.ReturnType != typeof(bool)) missing.Add("SdcsLootStowHolds");
                 if (clipHolds == null || clipHolds.ReturnType != typeof(bool)) missing.Add("SdcsClipHoldsHand");
+                if (holsterOrder == null || holsterOrder.FieldType != typeof(bool)) missing.Add("sdcsHolsterSpike");
                 bindOk = missing.Count == 0;
                 if (!bindOk)
                     ScLog.Err("watch (round wg3): 0-XNPCCore's " + string.Join(", ", missing.ToArray()) + " not found (0-XNPCCore update?) - "

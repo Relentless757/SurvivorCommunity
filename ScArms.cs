@@ -2208,6 +2208,9 @@ namespace SurvivorCommunity
             bool other;
             string gun = ScTraining.BackChoice(back, l.HasRanged ? l.Ranged : null, out other);
             if (gun == null) { ScTraining.BackDone(m, "the " + back + " is not in her weapon pair now, and the pair has no gun"); return false; }
+            // round wg3 (review SF2): a stowed hand waits for its end (DrawGun refuses under it) - not a refused equip
+            // toward GymBackTries, which ended the way back while a talk and its 20 s grace lasted
+            if (e.Hand != null && e.Hand.IsHolstered) return false;
             if (now < st.GunBackoffUntil) return false;
             if (!ScPosture.HandClockAllows(e, now)) { ScPosture.NoteHeld(e); return false; }
             if (!DrawGun(c, e, l, st, now))

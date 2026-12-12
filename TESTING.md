@@ -201,38 +201,47 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Round wg3 (2026-12-12): a guard on watch takes the weapon out right after a talk
 
 From the user's test of round wg2 (2026-12-12): Mike, put on watch with a shotgun, took a while to take it out. The log
-has no watch draw for him at all, and two minutes before his shift "the gun draw equipped the gunm870 but she holds
-meleeHandPlayer": his hand was stowed (bare). Voice Control puts a member's weapon away while a talk or the member panel
-is open and for 20 s after; 0-XNPCCore draws it again when that grace ends, or at once for a target, but a bare-handed
-guard picks no target at range, and round wg1's watch draw waits under any stowed hand (an equip under the stow can lose
-the gun's loaded rounds). What changed: a guard on watch whose weapon was put away for a talk takes it back out
-(0-XNPCCore's own draw, the one the grace's end makes) within about 2 s of the talk or panel closing; while a talk, a
-member panel or Voice Control's talk hold is open, and for any other stow (an order to put it away, a crafting station),
-the guard waits as before, and the log says why once per shift. And no member's gun is equipped under a stowed hand any
-more (the warning above, then a 10 s back-off). Built on 6d01cd1f (round wg2, deployed): DLL
-`701802f3d445d1bc673d4930d8680481` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
-install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). No new Harmony target (316),
-no wire or save change. The CHANGELOG entry was approved by the user. **NOT deployed.**
+has no watch draw for him at all, and two minutes before his shift, 5 s after his last shot, "the gun draw equipped the
+gunm870 but she holds meleeHandPlayer": his hand was stowed (bare). What stowed it the log does not say (0-XNPCCore logs
+its stows only with its verbose logging on). Most likely a talk: Voice Control puts a member's weapon away while a talk
+or the member panel is open and for 20 s after, and 0-XNPCCore draws it again when that grace ends, or at once for a
+target - but a bare-handed guard picks no target at range, and round wg1's watch draw waits under any stowed hand (an
+equip under the stow can lose the gun's loaded rounds). 0-XNPCCore's loot pose after a fight, or a clip on the hands,
+fit the timing too. What changed: a guard on watch whose weapon is in 0-XNPCCore's talk stow, with no talk, member panel
+or Voice Control talk hold open and nothing else holding it (an order to put it away, a station, the loot pose, a clip),
+takes it back out within about 2 s (0-XNPCCore's own draw, the one the grace's end makes); anything else is waited out
+as before, and the log names what it waits for, once per shift - so this test also tells what stowed the hand. And no
+member's gun is equipped under a stowed hand any more (the warning above, then a 10 s back-off; a member's way back to
+the gun after the gym now waits for the stow instead of giving up). Built on 6d01cd1f (round wg2, deployed), with the
+Opus review's fixes: DLL `504be68472c4aee9d90a081429742a74` (two clean builds, the same md5, the known 13 warnings;
+refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). No
+new Harmony target (316), no wire or save change. The CHANGELOG entry was approved by the user. **NOT deployed.**
 
 - [ ] **Start-up:** "patch verification: all 316 targets patched"; no "watch (round wg3): ... not found" error line.
-- [ ] **The case from the test:** talk to a member (or open their member panel), put them on watch, close the talk.
-      Within about 2 s of the close (and their walk to the post) they hold their weapon - the gun, or their melee weapon
-      first and then the gun at once - and "<name> (id N) is on watch: his weapon was put away for a talk - he takes it
-      back out now that the talk is over, not when Voice Control's grace ends (round wg3)" once per shift;
-      `wg3-watch-stow-ended` in `sc xnpc`.
-- [ ] **While you talk:** with the talk (or the panel) still open on a guard, the weapon stays away: "<name> (id N) is
-      on watch with his weapon put away (you are talking with him / his member panel is open / Voice Control holds him
-      for a talk) - he takes it out when that ends (round wg3)" once per shift; `wg3-watch-stow-wait` rises. If, after
-      you closed the talk, it still waits for "Voice Control holds him for a talk" and then "his weapon is out again
-      after N s put away (round wg3)" shows about 20 s, Voice Control's hold covers its grace too: say so.
-- [ ] **An order stands:** tell a guard to put the weapon away (Voice Control's holster order): it stays away; the wait
-      line says "not a talk's stow: an order to put it away, or 0-XNPCCore's own". (It comes out for a target through
-      0-XNPCCore's own rule, as before.)
-- [ ] **No back-and-forth:** the weapon comes out once and stays out; no flicker between the bare hand and the gun. If
-      "his weapon was put away again 3 times right after he took it out" appears, say so (`wg3-watch-stow-back`).
+- [ ] **The case from the test (it also tells what stowed the hand):** put a member on watch as you did Mike, then watch
+      them. Either they hold their weapon within about 2 s of reaching it (no talk open) and the log has "<name> (id N)
+      is on watch: his weapon was put away (for a talk, now over / 0-XNPCCore's talk stow with no talk open since he
+      went on watch, and no station, loot pose or clip holding it) - he takes it back out now, not when Voice Control's
+      grace ends (round wg3)" (`wg3-watch-stow-ended`); or they wait and the log says why: "<name> (id N) is on watch
+      with his weapon put away (<reason>) - he takes it out when that ends (round wg3)", then "his weapon is out again
+      after N s put away (the last reason: <reason>) (round wg3)". Send those lines: "0-XNPCCore's loot pose" or "a clip
+      plays on his hands" means it was not a talk, and the next round handles that stow.
+- [ ] **While you talk:** with the talk (or the panel) still open on a guard, the weapon stays away: the wait line names
+      "you are talking with him", "his member panel is open" or "Voice Control holds him for a talk";
+      `wg3-watch-stow-wait` rises. Close it: the weapon comes out within about 2 s. If after you closed it the wait line
+      keeps naming Voice Control's hold and the "out again" line shows about 20 s, Voice Control's hold covers its grace
+      too: say so.
+- [ ] **An order stands:** tell a guard on watch to put the weapon away (Voice Control's holster order), both with no
+      talk open and in the middle of a talk: it stays away after the talk closes; the wait line says "an order to put it
+      away". (It comes out for a target through 0-XNPCCore's own rule, as before.)
+- [ ] **No back-and-forth:** the weapon comes out once and stays out, no flicker between the bare hand and the gun.
+      Opening a guard's panel again (twice within half a minute, say) is a new talk, not a return: no "put away again"
+      line for it. If "his weapon was put away again 3 times right after he took it out" appears anyway, say so
+      (`wg3-watch-stow-back`).
 - [ ] **Other members:** no more "the gun draw equipped the <gun> but he holds meleeHandPlayer" warnings after a talk;
       `wg3-draw-gun-stowed` counts those tries instead, and the member takes the gun out once the stow ends, as before.
-      (That warning now says he/him or she/her by the member.)
+      A member back from the gym bag with a talk open gets the gun back after it (no "the equip refused the <gun> 3
+      times" line). (That warning now says he/him or she/her by the member.)
 
 ## Round wg2 (2026-12-12): a guard's rounds are counted and kept; EFTX automatics fire bursts
 
