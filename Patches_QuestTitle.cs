@@ -134,6 +134,37 @@ namespace SurvivorCommunity
         }
     }
 
+    /// <summary>
+    /// The HUD quest tracker missed a quest that ends while a talk is open. The talk's window group closes the
+    /// "toolbelt" group, which holds the tracker window, and the window's OnClose unsubscribes from the tracked-quest
+    /// event. A favor done in the talk closes its quest there: Quest.CloseQuest clears the tracked quest and the closed
+    /// window never hears it. When the talk ends the group reopens, and vanilla's OnOpen sets CurrentQuest only when a
+    /// quest is tracked (or the challenge, when one is), so the finished quest's objectives stayed on the HUD until
+    /// another quest was tracked. This postfix does what the missed event would have done: with no quest and no
+    /// challenge tracked, the window shows no quest. Its own class: a failure here never takes the title patches above
+    /// with it.
+    /// </summary>
+    [HarmonyPatch(typeof(XUiC_QuestTrackerWindow), "OnOpen", new Type[0])]
+    public static class Patches_ScQuestTrackerOpen
+    {
+        [HarmonyPostfix]
+        public static void Postfix(XUiC_QuestTrackerWindow __instance)
+        {
+            try
+            {
+                XUiM_Quest tracker = __instance != null && __instance.xui != null ? __instance.xui.QuestTracker : null;
+                if (tracker == null || tracker.TrackedQuest != null || tracker.TrackedChallenge != null) return;
+                if (__instance.CurrentQuest == null) return;
+                __instance.CurrentQuest = null;
+                __instance.IsDirty = true;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("quest-tracker-open", e);
+            }
+        }
+    }
+
 #if SC_V34
     /// <summary>
     /// Round n11b: the player file must always save. 3.4's Quest.Write writes QuestUniqueId for every quest in progress and

@@ -221,18 +221,21 @@ Built on branch `fv6`, on rounds FV4 and FV5's final build `bf1d83cd` (branch `f
 fixes, the user's words, round vo16 and the final check's notes; deployed, with TESTING's deployed note `cda68d91`): one
 commit holding 68f2de84, its review fix round and SF1 ("Review fixes" below), brought onto that build ("With rounds FV4
 and FV5" below), with the final check's NIT-2 and the delta review's SF1 and NIT 1-3 fixed, and SF1's scope given to
-FV2's, FV3's and FV4's favor closes too ("Delta review fixes" below): DLL `3de9f7c760ac0401196f5d77d2f8b5d4` (two clean
-builds, the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0
-unresolved each; the voice check passes; SC's dialogs, quests, items and blocks patches replayed on the vanilla 3.5
-Config after 0-SCore's and 0-XNPCCore's: every patch matches, the new ones too). **Not deployed.** No new Harmony target
-(316), no new reflection. **Protocol 31** (FV4 and FV5's is 30; this round ships after them): the server and every
-client need this build (the new kind in the talk facts and the mirror, one new op). **Save change:** new prospect keys
-(`partnerClass=`, `partnerName=`, `partnerId=`, `partnerFound=1`, `partnerOf=`) and `favour=partner`; an older SC build
-reads the kind as no favor (and rolls her another at a talk's open) and the partner as a plain guest. Config:
-`quests.xml` (one quest), `dialogs.xml`, `Localization.csv`, `blocks.xml` (the `FavorKindWeights` comment) - deploy the
-Config folder with the DLL. **The words were approved by the user on 2026-12-12.** Its three voiced lines (her
-`scFavourPartner` and `scPartnerHome`, the partner's `scPartnerFound`) are recorded in all 16 voices: round vo17, above.
-Nothing in this round is tested in game.
+FV2's, FV3's and FV4's favor closes too ("Delta review fixes" below), and the HUD quest tracker cleared after a favor
+done in a talk ("HUD quest tracker" below): DLL `8862d697d9445cf4729018349a2a8675` (two clean builds, the same md5, the
+known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice
+check passes; SC's dialogs, quests, items and blocks patches replayed on the vanilla 3.5 Config after 0-SCore's and
+0-XNPCCore's: every patch matches, the new ones too). **Not deployed.** One new Harmony target (317:
+`XUiC_QuestTrackerWindow::OnOpen`, the HUD quest tracker fix), no new reflection. **Protocol 31** (FV4 and FV5's is 30;
+this round ships after them): the server and every client need this build (the new kind in the talk facts and the
+mirror, one new op). **Save change:** new prospect keys (`partnerClass=`, `partnerName=`, `partnerId=`,
+`partnerFound=1`, `partnerOf=`) and `favour=partner`; an older SC build reads the kind as no favor (and rolls her
+another at a talk's open) and the partner as a plain guest. Config: `quests.xml` (one quest), `dialogs.xml`,
+`Localization.csv`, `blocks.xml` (the `FavorKindWeights` comment) - deploy the Config folder with the DLL. **The words
+were approved by the user on 2026-12-12.** Its three voiced lines (her `scFavourPartner` and `scPartnerHome`, the
+partner's `scPartnerFound`) are recorded in all 16 voices: round vo17, above. The CHANGELOG's two "Fixed" lines below
+this round's entry (the HUD quest tracker, one community's favor) are new and await the user's approval (`AWAITING
+APPROVAL (round FV6)`). Nothing in this round is tested in game.
 
 What changed (the favors design study, section 3G; decisions D26, D28, D29, D36, D22):
 - **The roll:** `partner` joins FV3's roll with the weights `FavorKindWeights` already had (T1 5, T2 and T3 10). Skipped
@@ -279,6 +282,9 @@ What changed (the favors design study, section 3G; decisions D26, D28, D29, D36,
   and now close it in her own community's only: a survivor who said no leaving when her days are over (FV2), a favor an
   older build dropped rolled again at a talk's open (FV3), and a debt withdrawn when its enclave turned hostile or went
   (FV4). Another community's favor for the same survivor goes on. With one community nothing changes.
+- **The HUD quest tracker (fixed here; the user's report, older than this round):** a quest that ended while a talk was
+  open - a favor done in the talk - kept its objectives on the HUD tracker until another quest was tracked. The tracker
+  is now empty when the talk closes; a tracked quest or challenge shows as before. One new Harmony target.
 
 **Setup for the steps below** (FV2's to FV5's setups apply too): `sc spawn T1` / `T2` / `T3`, ask her to join and do the
 visit ("Come with me. I'll show you.", 20 s inside the claim), `sc morale 85` for a yes. Before the yes, **`sc favor
@@ -290,8 +296,8 @@ for the building and the partner, brings the partner beside you, marks them foun
 vehicle: the creative menu (or `giveself` a vehicle placeable) - vanilla.
 
 Single player:
-- [ ] **Start-up:** "patch verification: all 316 targets patched"; no "quest class quest_scPartner is not loaded" line.
-      `sc favor partner` ends with a line starting `round FV6: partners rolled 0 ...`.
+- [ ] **Start-up:** "patch verification: all 317 targets patched" (316 before); no "quest class quest_scPartner is not
+      loaded" line. `sc favor partner` ends with a line starting `round FV6: partners rolled 0 ...`.
 - [ ] **The roll by weight:** with `FavorKindWeights` set to `1:partner=100|2:partner=100|3:partner=100` (then a
       restart), every new survivor who has seen your home asks you to find their partner (`sc favor`). Put the setting
       back.
@@ -411,6 +417,18 @@ Delta review fixes (on 817b4ea1; the Opus delta review's SF1 and NIT 1-3), singl
       and "Change of plans - come with me." picks them up; no `was made again` line. Go to the building: nobody is made
       there.
 
+HUD quest tracker (the user's report on 3.5, older than this round), single player:
+- [ ] **A favor done in a talk:** `sc favor <id> roll supplies` (or `roll skill`) before the yes, then the yes and
+      "Sure, I'll see what I can find." - the quest in your journal. Track it in the journal: its objectives show on the
+      HUD. Bring the items and hand them over in her talk ("Here are the supplies you asked for." or "Here's the gear
+      you asked for. Come join my community."): when the talk closes, the HUD tracker is empty - none of the finished
+      quest's objectives, and no new quest needed to clear it. Before this build they stayed until another quest was
+      tracked.
+- [ ] **Vanilla tracking unchanged:** take a trader quest and track it: it shows on the HUD. Talk to anyone and close
+      the talk: it still shows. Untrack it in the journal: gone; track it again: back. Finish it and turn it in at the
+      trader: the tracker clears as before. Track a challenge (the journal's challenges) and talk to someone: after the
+      talk it still shows.
+
 Listen host and a client, two communities (the delta review's SF1; `CommunityMode` PerPlayer, one community each, each
 with a home):
 - [ ] **SF1, the arrival:** one survivor both communities court. The client first: his visit and yes, `sc favor <id>
@@ -496,6 +514,10 @@ Known gaps (not bugs of this round's steps; say if one bites):
 - Not stepped here: SF1's scope for FV3's roll again (only a favor an older build dropped, from such a save, reaches it)
   and for FV4's withdrawn debt with two communities; both go through the same close as the leave's step
   (`ScTrust.CloseFavourOfRecord`).
+- A crash of the game or server (not a clean shutdown, which ends every escort first) while a partner comes with a
+  player and their body is not loaded: where they were last seen is not saved (the final check's NIT B), so after the
+  restart they can be made again where they waited before the escort (the building, for a first escort) once a player
+  gets there first; the body left out where they were seen is then removed when it loads.
 
 ## Round vo16 (2026-12-12): the keepsake, debt and raider lines are voiced
 

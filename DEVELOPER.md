@@ -10778,17 +10778,17 @@ new Harmony target (316). What the merge settled:
 
 ## Find my partner (round FV6)
 
-Round FV6 (2026-12-12; the favors design study, section 3G, decisions D26, D28, D29, D36, D22), built on rounds FV4
-and FV5's merged build (protocol 30) and shipped after it. No new Harmony target (316), no new reflection. **Protocol
-31** (ScNet's history line, after FV4 and FV5's): `FavourKind.Partner` (6, the slot FV4 and FV5 left; 7 stays the
-raiders kind's)
-in the talk facts' favor byte and the mirror; the facts' skill text carries the FV6 state (`ScFavorPartner.FactsText`:
-`p|partnerId|found|name|class` on her, `q|herId|found` on the partner; no package change, `ViewFill` never keeps the
-encoded text); `favour.start` takes kind 6 (her escort argument as a clear's); one new op, `favor.partner` (verb 1 the
-rescue, verb 2 both join). **Save change:** `favour=partner` and the prospect keys `partnerClass=`, `partnerName=`,
-`partnerId=` (on her), `partnerOf=` (on the partner's own record), `partnerFound=1` (both); her building is the clear's
-`poi=`, `poiname=`, `poisize=`, `poiTier=`. An older build skips the keys and reads `partner` as no favor (FV3's N6
-then rolls her another; the partner's record is a plain guest's there).
+Round FV6 (2026-12-12; the favors design study, section 3G, decisions D26, D28, D29, D36, D22), built on rounds FV4 and
+FV5's merged build (protocol 30) and shipped after it. One new Harmony target (317: `XUiC_QuestTrackerWindow::OnOpen`,
+the HUD quest tracker fix below), no new reflection. **Protocol 31** (ScNet's history line, after FV4 and FV5's):
+`FavourKind.Partner` (6, the slot FV4 and FV5 left; 7 stays the raiders kind's) in the talk facts' favor byte and the
+mirror; the facts' skill text carries the FV6 state (`ScFavorPartner.FactsText`: `p|partnerId|found|name|class` on her,
+`q|herId|found` on the partner; no package change, `ViewFill` never keeps the encoded text); `favour.start` takes kind 6
+(her escort argument as a clear's); one new op, `favor.partner` (verb 1 the rescue, verb 2 both join). **Save change:**
+`favour=partner` and the prospect keys `partnerClass=`, `partnerName=`, `partnerId=` (on her), `partnerOf=` (on the
+partner's own record), `partnerFound=1` (both); her building is the clear's `poi=`, `poiname=`, `poisize=`, `poiTier=`.
+An older build skips the keys and reads `partner` as no favor (FV3's N6 then rolls her another; the partner's record is
+a plain guest's there).
 
 New files: `ScFavorPartner.cs` (the roll, the registry keys, the facts and the view, the server's tick - the partner
 made, the arrival, the body remade, orphans released -, D36, the op, the journal quest and its marker, every machine's
@@ -10932,11 +10932,29 @@ partner), `ScNet.cs`, `SurvivorCommunity.csproj`, `Config/dialogs.xml`, `quests.
   `ScEnclaveDeals.DropFavour`) end every community's favor for her and drop every community's record with it
   (`RemoveProspectEverywhere`, or a loop over every community). The rest close one player's own journal (a refused
   start, a client's reply, the mover's quests at a membership move, `ScQuestNet`'s reconcile).
+- **The HUD quest tracker after a talk (fixed in this round; the user's report on 3.5, older than FV6).** A quest that
+  ended while a talk was open (a favor done in the talk, any join or close of SC's there) left its objectives on the HUD
+  until another quest was tracked. Vanilla: `XUiC_DialogWindowGroup.OnOpen` closes the `toolbelt` window group, which
+  holds `windowQuestTracker`, and `XUiC_QuestTrackerWindow.OnClose` unsubscribes from
+  `XUiM_Quest.OnTrackedQuestChanged`. `Quest.CloseQuest` then sets `QuestJournal.TrackedQuest = null`, which the closed
+  window never hears; the talk's `OnClose` reopens the group, and the window's `OnOpen` (after `RefreshTracked`) sets
+  `CurrentQuest` only when a quest is tracked, else `CurrentChallenge` when a challenge is, and never clears it, so
+  `Update` kept handing the finished quest to the objective list. `Patches_ScQuestTrackerOpen` (Patches_QuestTitle.cs,
+  its own patch class) is a postfix on that `OnOpen`: no quest and no challenge tracked and a `CurrentQuest` still set
+  -> `CurrentQuest = null` and `IsDirty`, what the missed event would have done. Any quest that ends in a talk is
+  covered, a vanilla one too; a tracked quest or challenge is left to vanilla. `ExpectedTargets` lists
+  `XUiC_QuestTrackerWindow::OnOpen` beside the tracker's `GetBindingValueInternal` (317 targets).
 - **Known gaps.** The arrival needs a leading player: a found partner brought into the claim by `sc favor partner tp`
   counts once a player leads them ("Change of plans - come with me."). The together log line is FV3's ("cleared"). A
   client's `ScPartner not` reads the synced cvar: a body loaded before the host's first tick of it may show the vanilla
-  Hire for a moment. A favor taken on whose building a claim overlaps since waits with no partner (as a keepsake's
-  box does), and a partner whose body is gone at a spot claimed since is not made again there, until the claim goes.
+  Hire for a moment. A favor taken on whose building a claim overlaps since waits with no partner (as a keepsake's box
+  does), and a partner whose body is gone at a spot claimed since is not made again there, until the claim goes. The
+  final check's NIT B, crash only: `Escort.LastAt` is session state and never saved. A clean shutdown is covered
+  (`ScVisit.OnWorldShuttingDown` runs `Stop` for every escort, which writes where they stand, or `LastAt` with no body,
+  to `NpcPos`, and saves the registry before the world is saved), but after a crash during a partner's escort with the
+  body not loaded, `NpcPos` is still the spot before the escort (the building, for a first escort) and `TickLost` can
+  make the partner again there once a player gets there first; the body left out where they were last seen is then
+  `Doomed` and goes when it loads.
 
 ## A guard on watch takes her gun out (round wg1)
 

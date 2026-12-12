@@ -577,6 +577,8 @@ namespace SurvivorCommunity
             Type[] binding = { typeof(string).MakeByRefType(), typeof(string) };
             Add(t, "XUiC_QuestEntry::GetBindingValueInternal", AccessTools.Method(typeof(XUiC_QuestEntry), "GetBindingValueInternal", binding));
             Add(t, "XUiC_QuestTrackerWindow::GetBindingValueInternal", AccessTools.Method(typeof(XUiC_QuestTrackerWindow), "GetBindingValueInternal", binding));
+            // round FV6: the HUD tracker drops a quest that ended during a talk (Patches_ScQuestTrackerOpen)
+            Add(t, "XUiC_QuestTrackerWindow::OnOpen", AccessTools.DeclaredMethod(typeof(XUiC_QuestTrackerWindow), "OnOpen", new Type[0]));
             Add(t, "XUiC_QuestDescriptionWindow::GetBindingValueInternal", AccessTools.Method(typeof(XUiC_QuestDescriptionWindow), "GetBindingValueInternal", binding));
             Add(t, "XUiC_QuestObjectivesWindow::GetBindingValueInternal", AccessTools.Method(typeof(XUiC_QuestObjectivesWindow), "GetBindingValueInternal", binding));
 #if SC_V34
