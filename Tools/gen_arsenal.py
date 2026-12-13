@@ -1951,9 +1951,9 @@ BANDIT_VARIANTS_MARKER = ("<!-- AWAITING APPROVAL (round E2/W2): the comment bel
 BANDIT_VARIANTS_HEAD = """\t\t\t<!-- With IZY Classic, EFTX (its Standard or Slow Progress edition, with Stallionsden's NPC Core + KF Fixes)
 \t\t\t     or Weapons of the Apocalypse installed: one list per mix of them, made like the lists above. Next to the
 \t\t\t     vanilla weapons it holds IZY Classic's guns, EFTX's guns (not the three of its Removed Guns add-on) and
-\t\t\t     Weapons of the Apocalypse's melee weapons (never its one-of-a-kind ones), each weighted by tier as for
-\t\t\t     survivors. Each condition names all three mods, so exactly one list applies. A raider drops its weapon,
-\t\t\t     or parts of it, as 0-XNPCCore's bandits do. -->
+\t\t\t     Weapons of the Apocalypse's melee weapons (not its job tools or one-of-a-kind ones), each weighted by tier
+\t\t\t     as for survivors. Each condition names all three mods, so exactly one list applies. A raider drops its
+\t\t\t     weapon, or parts of it, as 0-XNPCCore's bandits do. -->
 """
 BANDIT_VARIANT_NOTE = {"izy": "with IZY Classic", "eftx": "with EFTX", "izyeftx": "with IZY Classic and EFTX",
                        "wota": "with Weapons of the Apocalypse", "izywota": "with IZY Classic and Weapons of the Apocalypse",
