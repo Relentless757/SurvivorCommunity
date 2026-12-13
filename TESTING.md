@@ -214,7 +214,8 @@ every world entry) fell back to its kit. A rolled weapon's first equip worked on
 just before it and SC adds the attachments after. `Patches_Npc.Patch_FindWeaponModdedBag` (a postfix on both SCore
 classes' `FindWeapon`) answers a miss again for SC's own bodies with modded copies counted; other mods' NPCs keep
 SCore's answer. A check after each look apply counts `kw1-hand-not-its-weapon` and logs the first raider per session
-whose hand is not its weapon. **Not deployed yet.**
+whose hand is not its weapon. The CHANGELOG entry was approved by the user on 2026-12-13 as written. **Not deployed
+yet.**
 
 1. `sc spawn hostile T2 WCrowbar`, then `sc xnpc <name>`: `held=bwpCrowbar`, and the raider swings the crowbar. The
    hooks may show `kw1-findweapon-modded-bag`; none show `kw1-hand-not-its-weapon`.

@@ -852,7 +852,6 @@ find.
 - **EFTX automatics fire bursts.** Survivors (members, strangers, enclave people) and raiders with an EFTX gun set to
   full auto (an MP5, an HK416) now fire short bursts instead of one round at a time. Semi-auto and burst modes, and
   other guns, fire as before.
-<!-- AWAITING APPROVAL (round kw1): the entry below -->
 - **Fixed: raiders hold the weapon they carry.** A raider whose weapon had attachments could end up with its
   starting club, bat or machete instead: after fighting up close it never drew its gun again, and a raider band you
   meet again, a raider loaded from a save or one spawned with `sc spawn hostile` naming a weapon could hold its
