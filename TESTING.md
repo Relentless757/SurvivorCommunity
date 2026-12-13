@@ -211,11 +211,11 @@ by name missed a modded copy: a raider given a known weapon (the console's, a ba
 its record) held its kit from the start; a gun raider that 0-XNPCCore swapped to its kit within 3 m
 (`CloseMeleeEnterMetres`) could never swap back beyond 5 m; a raider loaded from a save (the look apply re-equips on
 every world entry) fell back to its kit. A rolled weapon's first equip worked only because 0-XNPCCore seeds a bare copy
-just before it and SC adds the attachments after. `Patches_Npc.Patch_FindWeaponModdedBag` (a postfix on both SCore
-classes' `FindWeapon`) answers a miss again for SC's own bodies with modded copies counted; other mods' NPCs keep
-SCore's answer. A check after each look apply counts `kw1-hand-not-its-weapon` and logs the first raider per session
-whose hand is not its weapon. The CHANGELOG entry was approved by the user on 2026-12-13 as written. **Not deployed
-yet.**
+just before it and SC adds the attachments after. `Patches_Npc.Patch_FindWeaponModdedBag` (a postfix on SCore's
+`FindWeapon` on `EntityAliveSDXV4`) answers a miss again for SC's bandit raiders with modded copies counted; every
+other NPC keeps SCore's answer. A check after each look apply counts `kw1-hand-not-its-weapon` and logs the first
+raider per session whose hand is not its weapon (not for a dead body). The CHANGELOG entry was approved by the user on
+2026-12-13 as written. **Not deployed yet.**
 
 1. `sc spawn hostile T2 WCrowbar`, then `sc xnpc <name>`: `held=bwpCrowbar`, and the raider swings the crowbar. The
    hooks may show `kw1-findweapon-modded-bag`; none show `kw1-hand-not-its-weapon`.
@@ -227,7 +227,12 @@ yet.**
    and quit, load again, and `sc xnpc <name>`: each still holds its own weapon. A `kw1-hand` line in the log names any
    that does not.
 5. A raider band met a second time (its people re-made): each holds the weapon `sc xnpc` names as `weapon=`.
-6. Survivors and members are unchanged: their weapons are on their item list, which SCore checks first.
+6. Survivors and members are unchanged (the patch is for raiders only): their weapons are on their item list, which
+   SCore checks first.
+
+Known gap (the kw1 review's N6, left): an equip by name outside 0-XNPCCore's `SdcsEquipByName` (its bandage replay,
+SCore's swap package, dialog action or MinEvent) now gives a raider a fresh copy of its weapon at a random quality
+(possibly 6) and no attachments until its next equip, where it used to give the kit. Rare for raiders.
 
 ## Round E2 + W2 (2026-12-13): raiders carry EFTX's guns and Weapons of the Apocalypse's melee weapons
 

@@ -333,7 +333,7 @@ namespace SurvivorCommunity
                 {
                     string w = l[i - 1];
                     ItemValue iv = ItemClass.GetItem(w, false);
-                    if (e.bag != null && iv != null && !iv.IsEmpty() && e.bag.GetItemCount(iv, -1, -1, true) <= 0) e.bag.AddItem(new ItemStack(iv, 1));
+                    if (e.bag != null && iv != null && !iv.IsEmpty() && e.bag.GetItemCount(iv, -1, -1, false) <= 0) e.bag.AddItem(new ItemStack(iv, 1));   // round kw1: a modded copy counts
                     ScLoadout.TierBag(e);                   // round GE1: that copy at the raider's tier quality, never 6
                     int n = GrantSpawnAmmo(e, w, true);
                     Patches_Xnpc.Count("r1-known-weapon-seeded");
@@ -536,7 +536,7 @@ namespace SurvivorCommunity
             e.Buffs.SetCustomVar(WeaponCvar, idx);
             e.Buffs.SetCustomVar(RolledHashCvar, ScLoadout.HashOf(item));
             ItemValue iv = ItemClass.GetItem(item, false);
-            if (e.bag != null && iv != null && !iv.IsEmpty() && e.bag.GetItemCount(iv, -1, -1, true) <= 0) e.bag.AddItem(new ItemStack(iv, 1));
+            if (e.bag != null && iv != null && !iv.IsEmpty() && e.bag.GetItemCount(iv, -1, -1, false) <= 0) e.bag.AddItem(new ItemStack(iv, 1));   // round kw1: a modded copy counts
             ScLoadout.TierBag(e);                           // round GE1: the bag copy at the raider's tier quality before the hand clones it
             if (freshAmmo) GrantSpawnAmmo(e, item, true);
             ItemValue hand = Carried(e, item);
@@ -809,6 +809,8 @@ namespace SurvivorCommunity
             /// </summary>
             private static void CheckHand(EntityAlive e, string w)
             {
+                // the kw1 review's S1: 0-XNPCCore does not equip a dead body (SdcsAliveRules.IsUsable), but After runs
+                if (e.IsDead() || e.Health <= 0) return;
                 ItemClass wc = ItemClass.GetItemClass(w, true);
                 if (wc == null || e.inventory == null) return;
                 ItemValue held = e.inventory.holdingItemItemValue;

@@ -375,38 +375,32 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// A physical runner is never written into a chunk: the registry snapshot is its only persistent copy (the
-        /// way vanilla keeps vehicles and drones out of chunk saves). Chunk saves run on the save thread too - this
-        /// reads one immutable set and nothing else. Both classes' IsSavedToFile apply the same rule (saved when the
-        /// Leader or Persist cvar exists, else not for Dynamic or Biome spawns), so the veto is the same on both.
-        /// The M11 fix: a reference test on __instance (was Unity's != null). The body of an unloaded chunk is written
-        /// after its GameObject was destroyed, so the old test skipped the veto on every unload save and only
-        /// ScRunners.OnEntityUnloaded's Delete-source backstop kept the copy from coming back. ScRunners.VetoChunkSave
-        /// also keeps the verdict for such a body fixed, so Chunk.write's count and write passes agree. E2: an enclave's body
-        /// is vetoed the same way (VetoChunkSave asks ScEnclavePeople.IsEnclaveBody too).
-        /// </summary>
-        /// <summary>
-        /// Round kw1. SCore's FindWeapon (both classes) decides whether an NPC owns the weapon UpdateWeapon is asked to put
-        /// in its hand; on a miss UpdateWeapon puts the class's default weapon (its first itemsOnEnterGame item) there
-        /// instead. Its bag test is <c>bag.GetItemCount(item)</c>, whose default <c>_ignoreModdedItems = true</c> skips every
-        /// copy that carries an attachment. A bandit raider's weapon lives only in its bag, and SC gives that copy its
-        /// attachments (ScLoadout.TierBag, RaiderWeaponModChance), so each equip by name missed it and the raider held its
-        /// kit club, bat or machete: one spawned with a named weapon (sc spawn hostile, a band's or den's raider re-made from
-        /// its record), a gun raider after 0-XNPCCore's close-range swap to the kit (it never drew its gun again), and a
-        /// raider loaded from a save. The user's test, 2026-12-13: held=meleeWpnClubT1BaseballBat, _currentWeapon=bwpCrowbar.
-        /// For one of SC's bodies a miss is answered again with modded copies counted; an owned copy is owned, mods or not.
-        /// Other mods' NPCs keep SCore's answer.
+        /// Round kw1. SCore's FindWeapon decides whether an NPC owns the weapon UpdateWeapon is asked to put in its hand; on
+        /// a miss UpdateWeapon puts the class's default weapon (its first itemsOnEnterGame item) there instead. Its bag test
+        /// is <c>bag.GetItemCount(item)</c>, whose default <c>_ignoreModdedItems = true</c> skips every copy that carries an
+        /// attachment. A bandit raider's weapon lives only in its bag, and SC gives that copy its attachments
+        /// (ScLoadout.TierBag, RaiderWeaponModChance), so each equip by name missed it and the raider held its kit club, bat
+        /// or machete: one spawned with a named weapon (sc spawn hostile, a band's or den's raider re-made from its record),
+        /// a gun raider after 0-XNPCCore's close-range swap to the kit (it never drew its gun again), and a raider loaded
+        /// from a save. The user's test, 2026-12-13: held=meleeWpnClubT1BaseballBat, _currentWeapon=bwpCrowbar.
+        /// For SC's bandit raiders a miss is answered again with modded copies counted: an owned copy is owned, mods or not.
+        /// Every other NPC keeps SCore's answer - a survivor's or member's weapons are on its item list, which SCore checks
+        /// first, and a modded item the player put in a member's bag stays out of 0-XNPCCore's by-name draws as before (the
+        /// kw1 review's S2). EntityAliveSDXV4 only: SC's raiders are always one (ScXnpc.IsBody).
         /// </summary>
         [HarmonyPatch]
         public static class Patch_FindWeaponModdedBag
         {
-            private static readonly Type[] StringArg = { typeof(string) };
+            internal static MethodBase Target()
+            {
+                return AccessTools.DeclaredMethod(typeof(EntityAliveSDXV4), "FindWeapon", new[] { typeof(string) });
+            }
 
             [HarmonyPrepare]
-            public static bool Prepare() { return ScNpc.Declared("FindWeapon", StringArg).Count > 0; }
+            public static bool Prepare() { return Target() != null; }
 
-            [HarmonyTargetMethods]
-            public static IEnumerable<MethodBase> TargetMethods() { return ScNpc.Declared("FindWeapon", StringArg); }
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return Target(); }
 
             [HarmonyPostfix]
             public static void Postfix(EntityAlive __instance, string __0, ref bool __result)
@@ -414,7 +408,7 @@ namespace SurvivorCommunity
                 if (__result) return;
                 try
                 {
-                    if ((object)__instance == null || __instance.bag == null || string.IsNullOrEmpty(__0) || !ScXnpc.IsBody(__instance)) return;
+                    if ((object)__instance == null || __instance.bag == null || string.IsNullOrEmpty(__0) || !ScXnpc.IsBanditRaider(__instance)) return;
                     ItemValue iv = ItemClass.GetItem(__0, false);
                     if (iv == null || iv.IsEmpty()) return;
                     if (__instance.bag.GetItemCount(iv, -1, -1, false) <= 0) return;
@@ -428,6 +422,17 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// A physical runner is never written into a chunk: the registry snapshot is its only persistent copy (the
+        /// way vanilla keeps vehicles and drones out of chunk saves). Chunk saves run on the save thread too - this
+        /// reads one immutable set and nothing else. Both classes' IsSavedToFile apply the same rule (saved when the
+        /// Leader or Persist cvar exists, else not for Dynamic or Biome spawns), so the veto is the same on both.
+        /// The M11 fix: a reference test on __instance (was Unity's != null). The body of an unloaded chunk is written
+        /// after its GameObject was destroyed, so the old test skipped the veto on every unload save and only
+        /// ScRunners.OnEntityUnloaded's Delete-source backstop kept the copy from coming back. ScRunners.VetoChunkSave
+        /// also keeps the verdict for such a body fixed, so Chunk.write's count and write passes agree. E2: an enclave's body
+        /// is vetoed the same way (VetoChunkSave asks ScEnclavePeople.IsEnclaveBody too).
+        /// </summary>
         [HarmonyPatch]
         public static class Patch_IsSavedToFile
         {
