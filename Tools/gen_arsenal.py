@@ -1072,7 +1072,7 @@ WOTA_UNIQUE_BELOW = 0.0076                                       # D4: container
 WOTA_T3_RULE = 4                                                 # D7: WotA T3 on the T4 rule (TIER_BANDS[4], 0/0/0.4)
 WOTA_NPC_HOLDS = {2, 17, 33, 36, 47, 61, 65, 80}                 # the holds SC's vanilla melee rows already put on a body
 # round W1, then E2/W2: until the user approves the wording of the comment written into blocks.xml; "" once approved
-WOTA_WORDING_MARKER = "<!-- AWAITING APPROVAL (round E2/W2): the sentence on raiders in the comment below -->"
+WOTA_WORDING_MARKER = ""
 WOTA_WEAPONS = [   # (item, alias, WotA tier, rarity, WotA's name)
     ("bwp1hbStkW", "WLongStick", 0, "common", "Long Stick"),
     ("bwpRustyPipe", "WRustyPipe", 0, "common", "Rusty Pipe"),
@@ -1360,7 +1360,7 @@ EFTX_REFUSED_TAGS = {"launcher", "perkDemolitionsExpert"}   # ScLoadout.Explosiv
 EFTX_DUAL_HOLD = 67                                 # ScLoadout.DualHoldType
 EFTX_ROW_FLAGS = "warm=no,pack=EFTX"                # decision 10 (round E1b) and the sim's own count
 # round E1, then E2/W2: until the user approves the wording of the comment written into blocks.xml; "" once approved
-EFTX_WORDING_MARKER = "<!-- AWAITING APPROVAL (round E2/W2): the sentence on raiders in the comment below -->"
+EFTX_WORDING_MARKER = ""
 # (item, family, alias, EFTX trader tier, Z0 or Z8, kind and hold type) - the kind from EFTX's category tags
 EFTX_WEAPONS = [
     ("gunstar15", "firearm", "star15", 0, "Z8", "rifle, hold 77"),
@@ -1945,9 +1945,8 @@ BANDIT_HEAD = """
 """
 # round E2 + W2: until the user approves the words of the changed and new comments of the raider lists; "" once
 # approved. The first goes above BANDIT_HEAD's comment, the second above BANDIT_VARIANTS_HEAD.
-BANDIT_WORDING_MARKER = "<!-- AWAITING APPROVAL (round E2/W2): the last sentence of the comment below -->"
-BANDIT_VARIANTS_MARKER = ("<!-- AWAITING APPROVAL (round E2/W2): the comment below and the notes on the conditional's"
-                          " branches -->")
+BANDIT_WORDING_MARKER = ""
+BANDIT_VARIANTS_MARKER = ""
 BANDIT_VARIANTS_HEAD = """\t\t\t<!-- With IZY Classic, EFTX (its Standard or Slow Progress edition, with Stallionsden's NPC Core + KF Fixes)
 \t\t\t     or Weapons of the Apocalypse installed: one list per mix of them, made like the lists above. Next to the
 \t\t\t     vanilla weapons it holds IZY Classic's guns, EFTX's guns (not the three of its Removed Guns add-on) and

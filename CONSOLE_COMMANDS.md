@@ -920,7 +920,6 @@ many of each of EFTX's trader tiers (`sc loadout sim 1000 T3`: `EFTX guns 726 (8
 tier 0/1/2/3/4/5: 0/0/0/371/316/39`). With EFTX's No Vanilla Ammo option it also says how many guns are left out of the
 rolls because their ammo cannot be had (`; N gun(s) left out of the rolls: Z5_EFTX_No_Vanilla_Ammo takes their ammo`).
 
-<!-- AWAITING APPROVAL (round E2/W2): the raider paragraph below -->
 With 0-XNPCCore's bandits, `sc loadout sim hostile` prints a line per raider class: its list's entries, the melee, bow
 and firearm shares, and how many of the entries come from IZY Classic, EFTX and Weapons of the Apocalypse (0 for a mod
 that is not installed). With EFTX and Weapons of the Apocalypse but not IZY Classic: `scRaiderMaleT3: 379 entries,

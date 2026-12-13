@@ -4539,7 +4539,6 @@
 	</conditional>
 	<!-- END GENERATED: XnpcWeapons IZY Classic -->
 	<!-- BEGIN GENERATED: XnpcWeapons Weapons of the Apocalypse (Tools/gen_arsenal.py) -->
-	<!-- AWAITING APPROVAL (round E2/W2): the sentence on raiders in the comment below -->
 	<!-- Weapons of the Apocalypse's melee weapons for survivors, only while that mod is installed. Together they are
 	     40% of the melee weight at every tier, so about 4 in 10 survivors carry one; the vanilla weapons keep their odds
 	     among themselves. By the mod's own tiers and the same tier rule as every weapon (XnpcWeapons): T1 survivors carry
@@ -4635,7 +4634,6 @@
 	</conditional>
 	<!-- END GENERATED: XnpcWeapons Weapons of the Apocalypse -->
 	<!-- BEGIN GENERATED: XnpcWeapons EFTX (Tools/gen_arsenal.py) -->
-	<!-- AWAITING APPROVAL (round E2/W2): the sentence on raiders in the comment below -->
 	<!-- EFTX's guns for survivors, only while EFTX is installed with its guns (the Standard or the Slow Progress
 	     edition) and Stallionsden's NPC fix (Stallionsdens_NpcCoreKfFixes). By EFTX's own trader tier and the same tier
 	     rule as every weapon (XnpcWeapons): T1 survivors carry its tier 0-2 guns (1 and 2 a little rarer), T2 survivors

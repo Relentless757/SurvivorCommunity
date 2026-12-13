@@ -47,7 +47,6 @@ find.
   distance like any voice, so you can tell where a raider is. Members talk while they train or clean, gesture with what
   they say, and in single player pausing the game pauses the voices. 884 recorded lines in each of the 16 survivor
   voices (776 in pre-release 5; section 16).
-<!-- AWAITING APPROVAL (round E2/W2): the changed words of the entry below (raiders carry them; the bursts) -->
 - **NPC gear by tier.** An NPC's weapons follow their tier in quality, and no NPC spawns with a quality 6 item; daytime
   spawns follow your gamestage, and early raiders carry guns more often. With Weapons of the Apocalypse survivors and
   raiders also carry its melee weapons and with EFTX its guns, and an EFTX automatic set to full auto fires short bursts
@@ -830,7 +829,6 @@ find.
   light armor sets are: a late survivor in a mod outfit wears a light one about 1 time in 6 (was about 1 in 3;
   `OutfitTierWeights`). Early raiders in a mod outfit now wear one of three (Coyote, Casual Guy or Daryl) instead of
   always Coyote.
-<!-- AWAITING APPROVAL (round E2/W2): the sentence on raiders in the entry below -->
 - **Weapons of the Apocalypse:** with it installed, survivors also spawn with its melee weapons: about 4 in 10 of their
   melee weapons at every tier come from it, each at that mod's own tier (its strongest only on late-game survivors, and
   rarely), its rarer weapons a quarter as often as its common ones. Its job tools (the pickaxes, the shovel, the wrench
@@ -840,7 +838,6 @@ find.
   one), and a raider can drop one when killed. The axes among them can now be handed to a member, as the fire axe can.
   `sc weapons` lists its weapons (short names starting with `W`, such as `WCrowbar`), and `sc loadout sim` counts them
   by that mod's tier. Without the mod nothing changes.
-<!-- AWAITING APPROVAL (round E2/W2): the sentences on raiders and on No Vanilla Ammo in the entry below -->
 - **EFTX's guns:** with EFTX (its Standard or Slow Progress edition) and Stallionsden's NPC Core + KF Fixes installed,
   survivors also spawn with EFTX's guns, 105 of them (108 with its Removed Guns add-on), each at EFTX's own trader tier:
   early survivors carry its tier 0-2 guns, middle ones tier 1-3, late ones tier 3-5. About 85% of the survivors' guns
@@ -852,7 +849,6 @@ find.
   it spawns at when Influence weighs a member's weapon change and when an enclave asks you for a gun (its tier 0 like a
   vanilla tier 0 gun, 1-2 like tier 1, 3 like tier 2, 4 like tier 3, and 5 above tier 3). `sc weapons` lists them, and
   `sc loadout sim` counts them by EFTX's trader tier. Without EFTX nothing changes.
-<!-- AWAITING APPROVAL (round E2/W2): the entry below -->
 - **EFTX automatics fire bursts.** Survivors (members, strangers, enclave people) and raiders with an EFTX gun set to
   full auto (an MP5, an HK416) now fire short bursts instead of one round at a time. Semi-auto and burst modes, and
   other guns, fire as before.

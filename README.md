@@ -68,7 +68,6 @@ This is a test build. Expect bugs, and please play it on a new save made for tes
   voices and hair colors (sections 15 and 16).
 - **WalkerSim2:** wild raiders still spawn while WalkerSim2 handles the zombies.
 - **IZY Classic** (with its Combat Sandbox): its guns show up in NPC weapon rolls.
-<!-- AWAITING APPROVAL (round E2/W2): the Weapons of the Apocalypse and EFTX lines below -->
 - **Weapons of the Apocalypse:** with it installed, survivors and raiders also spawn with its melee weapons, about 4 in
   10 of them, from scrap clubs to military machetes, and a raider can drop one when killed. Its one-of-a-kind weapons
   stay yours to find.
@@ -2619,7 +2618,6 @@ SC's **raiders** spawn in the wild in every biome, as SC's survivors do, and als
   "target enemies" on. A motion sensor set to "target zombies" trips on them.
 - A dead raider drops a loot bag by tier, and now and then a handheld radio in a backpack of its own.
 - Killing one pays more XP the better their weapon.
-<!-- AWAITING APPROVAL (round E2/W2): the next entry -->
 - **With EFTX or Weapons of the Apocalypse:** their guns and melee weapons are in the raiders' rolls too, each about as
   common among the raiders' weapons as among the survivors' (never EFTX's Removed Guns or that mod's one-of-a-kind
   weapons), and a raider can drop one when killed. A raider's EFTX automatic set to full auto fires short bursts, as a
@@ -2666,7 +2664,6 @@ catalog, and real armor pieces in their equipment slots.
   mostly bows and crossbows; firearms are rarer early and common late.
 - **Better gear later:** the time and place a survivor turns up, and your gamestage, decide their tier. Weapons and armor
   follow that tier.
-<!-- AWAITING APPROVAL (round E2/W2): the EFTX entry below (its sentences on raiders and on bursts) -->
 - **EFTX's guns:** with EFTX (its Standard or Slow Progress edition) and Stallionsden's NPC Core + KF Fixes installed,
   survivors also spawn with EFTX's guns, 105 of them (108 with its Removed Guns add-on), each at EFTX's own trader tier:
   early survivors carry its tier 0-2 guns, middle ones tier 1-3, late ones tier 3-5 (tier 5 rarely). About 85% of the

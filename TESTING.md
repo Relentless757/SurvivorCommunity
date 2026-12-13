@@ -224,8 +224,7 @@ Classic, EFTX Standard, WotA, EFTX + WotA, all with Z8, Slow_Progress + Z8, EFTX
 IZY + Slow_Progress - the known duplicate-key check reading two FV2 comment rows of `Config/Localization.csv`). No new
 Harmony target, no new reflection, no wire or save change (protocol stays 31). **Not deployed.** The new player-facing
 words (README, CHANGELOG, CONSOLE_COMMANDS, the generated comments in `Config/blocks.xml` and
-`Config/entityclasses.xml`) are marked `AWAITING APPROVAL (round E2/W2)` and listed verbatim in the round's wording
-file.
+`Config/entityclasses.xml`) were approved by the user on 2026-12-13 as written.
 
 The lists (entries; both sexes share one): T1 / T2 / T3 `vanilla` 334 / 384 / 314, `izy` 394 / 594 / 1216 (unchanged),
 `eftx` 519 / 520 / 226, `izyeftx` 632 / 644 / 421, `wota` 200 / 253 / 301, `izywota` 200 / 489 / 375, `eftxwota` 519 /
