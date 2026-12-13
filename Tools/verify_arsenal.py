@@ -1020,9 +1020,15 @@ else:
 # the generated list in Tools/raider_weapon_lists.txt (a saved raider keeps its entry's index: lists only grow at the end,
 # which gen_arsenal.py enforces against that file), hold only items that exist and that 0-XNPCCore's spawn-ammo table knows
 # (IZY's guns excepted: the DLL grants theirs), carry the kit melee, and come within a point of SC's family shares.
+# Round E2 + W2: one list per mix of IZY Classic, EFTX and WotA (gen_arsenal.py BANDIT_VARIANTS), set by one conditional
+# after the classes whose branches each name all three gates. Checked here: that conditional's shape; for each of the
+# 128 mixes of the gates' seven mods exactly the one branch the mix wants is true (none without a pack), the mix read
+# here on its own from the gates' mods, not from the conds; every variant's lists in the XML are its snapshot lines; for
+# every variant, whatever SC_VERIFY_MODS loads, each list's items are rows of that variant at that tier (never a Z8 gun
+# or a WotA job tool or unique), with the kit, every weapon at least once, the family shares, each pack's share and each
+# weapon's share within tolerance (EFTX's and WotA's weapons exempt from 0-XNPCCore's ammo table and melee set, as IZY's
+# are); and the replay as SC_VERIFY_MODS loads it gives each class its variant's list.
 if bandit_mode:
-    print("raider weapon lists (round R1, %s)" % ("with IZY Classic" if {"IGP_Classic", "Combat_Sandbox_FLTR"} <= LOADED_MODS else "vanilla"))
-    variant = "izy" if {"IGP_Classic", "Combat_Sandbox_FLTR"} <= LOADED_MODS else "vanilla"
     snap_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raider_weapon_lists.txt")
     snap = {}
     if os.path.isfile(snap_path):
@@ -1035,47 +1041,152 @@ if bandit_mode:
     ranged_share = _gen_const("BANDIT_RANGED_SHARE") or ()
     fire_share = _gen_const("BANDIT_FIREARM_SHARE") or ()
     kits = _gen_const("BANDIT_KIT") or {}
-    fam_of = dict((c[0], c[1]) for c in cat)
-    izy_fams = dict((r[0], r[1]) for r in (rows if mb else []))
+    size = _gen_const("BANDIT_LIST_SIZE") or 200
+    tol = _gen_const("BANDIT_ITEM_TOLERANCE")
+    variants = _gen_const("BANDIT_VARIANTS") or ()
+    # the three gates, read here from the mods (E1's EFTX gate, W1's WotA gate, IZY Classic's), not from the conds
+    G_IZY = ("IGP_Classic", "Combat_Sandbox_FLTR")
+    G_EFTX, G_EDITIONS = ("EFTX_Pack_Core", "Stallionsdens_NpcCoreKfFixes"), ("Z0_EFTX_Pack_Standard", "Z0_EFTX_Pack_Slow_Progress")
+    G_WOTA = "WeaponsOfTheApocalypse"
+    GATE_MODS = G_IZY + G_EFTX + G_EDITIONS + (G_WOTA,)
+    def mix_of(mods):
+        return (set(G_IZY) <= mods, set(G_EFTX) <= mods and bool(set(G_EDITIONS) & mods), G_WOTA in mods)
+    var_of = dict(((v[1], v[2], v[3]), v[0]) for v in variants)
+    if len(variants) != 8 or len(var_of) != 8: errors.append("gen_arsenal.py BANDIT_VARIANTS: want the 8 mixes of IZY, EFTX and WotA, got %d" % len(variants))
+    # each pack's rows as the XML gives them: (item, family, band weights)
+    van_r = [(r[0], r[1], r[4]) for r in base_rows]
+    izy_r = [(r[0], r[1], r[4]) for r in ((globals().get("rows") or []) if mb else [])]
+    eftx_r = [(r[0], "firearm", r[2]) for r in (globals().get("erows") or []) if not r[3]]
+    wota_r = [(r[0], "melee", r[2]) for r in (globals().get("wrows") or [])]
+    z8_items = set(x[0] for x in (globals().get("eftx_table") or []) if x[4] == "Z8")
+    wota_out = dict(globals().get("wota_left") or {})
+    if not (izy_r and eftx_r and wota_r and z8_items and wota_out): errors.append("raider lists: a pack's rows are missing (IZY %d, EFTX %d, WotA %d, Z8 %d, WotA left out %d)" % (len(izy_r), len(eftx_r), len(wota_r), len(z8_items), len(wota_out)))
+    pack_items = {"IZY": set(r[0] for r in izy_r), "EFTX": set(r[0] for r in eftx_r), "WotA": set(r[0] for r in wota_r)}
+    _eitems, _witems = globals().get("eitems") or {}, globals().get("witems") or {}
+    # the conditional as written (SC's own entityclasses.xml, not replayed)
+    sc_ec = ET.parse(os.path.join(SC, "entityclasses.xml")).getroot()
+    outer = [c for c in sc_ec.xpath("/*/conditional") if c.xpath("if/remove[contains(@xpath, 'scRaider')]")]
+    branch_var, xml_lists = {}, {}
+    if len(outer) != 1: errors.append("entityclasses.xml: want one conditional with the raider classes, found %d" % len(outer))
+    else:
+        oif = outer[0].xpath("if")[0]
+        for n in raiders:
+            pv = oif.xpath("append/entity_class[@name=$n]/property[@name='SdcsWeapons']/@value", n=n)
+            if len(pv) != 1: errors.append("entityclasses.xml: %s has %d SdcsWeapons in the raider block" % (n, len(pv)))
+            else: xml_lists[(n, "vanilla")] = pv[0].split(",")
+        inner = oif.xpath("conditional")
+        if len(inner) != 1: errors.append("entityclasses.xml: want one conditional of raider lists after the classes, found %d" % len(inner))
+        else:
+            kids = [c for c in inner[0] if isinstance(c.tag, str)]
+            if [c.tag for c in kids] != ["if"] * (len(variants) - 1):
+                errors.append("entityclasses.xml: the raider list conditional holds %s, want %d <if> and no <else>" % ([c.tag for c in kids], len(variants) - 1))
+            brs = [c for c in kids if c.tag == "if"]
+            keep = LOADED_MODS
+            try:
+                hits = Counter()
+                for k in range(1 << len(GATE_MODS)):
+                    mods = set(m for i, m in enumerate(GATE_MODS) if k >> i & 1)
+                    LOADED_MODS = mods | {"0-SCore", "0-XNPCCore", "SurvivorCommunity"}
+                    want = var_of.get(mix_of(mods))
+                    true_ = [i for i, br in enumerate(brs) if cond_true(sc_ec, br.get("cond") or "")]
+                    if len(true_) > 1: errors.append("raider lists: with %s %d branches are true (want at most one)" % (sorted(mods) or "no pack", len(true_)))
+                    for i in true_:
+                        if branch_var.setdefault(i, want) != want: errors.append("raider lists: branch %d is true for the %s and the %s mixes" % (i + 1, branch_var[i], want))
+                    if want == "vanilla" and true_: errors.append("raider lists: with %s (no pack) branch %d is true" % (sorted(mods) or "no mods", true_[0] + 1))
+                    if want != "vanilla" and not true_: errors.append("raider lists: with %s no branch is true (want %s)" % (sorted(mods), want))
+                    hits[want] += 1
+            finally:
+                LOADED_MODS = keep
+            if sorted(branch_var.values()) != sorted(v[0] for v in variants if v[0] != "vanilla"):
+                errors.append("raider lists: the branches serve %s, want each of %s once" % (sorted(branch_var.values()), [v[0] for v in variants if v[0] != "vanilla"]))
+            for i, br in enumerate(brs):
+                v_ = branch_var.get(i)
+                sets = br.xpath("set")
+                if len(sets) != len(raiders) or len([c for c in br if isinstance(c.tag, str)]) != len(raiders):
+                    errors.append("raider lists: branch %d (%s) holds %d sets, want one per raider class" % (i + 1, v_, len(sets)))
+                for st in sets:
+                    m_ = re.match(r"^/entity_classes/entity_class\[@name='([^']+)'\]/property\[@name='SdcsWeapons'\]/@value$", st.get("xpath") or "")
+                    if not m_ or m_.group(1) not in raiders: errors.append("raider lists: branch %d sets %s" % (i + 1, st.get("xpath"))); continue
+                    if v_: xml_lists[(m_.group(1), v_)] = (st.text or "").split(",")
+            print("  raider list conditional: %d branches; over the %d mixes of %s exactly the wanted one is true (%s)" % (
+                  len(brs), 1 << len(GATE_MODS), ", ".join(GATE_MODS), ", ".join("%s %d" % (v[0], hits[v[0]]) for v in variants)))
+    # every variant: the XML's lists are the snapshot's, and each list keeps SC's odds for that variant
+    for v_, has_izy, has_eftx, has_wota in variants:
+        vrows = van_r + (izy_r if has_izy else []) + (eftx_r if has_eftx else []) + (wota_r if has_wota else [])
+        packs = [nm for nm, on in (("IZY", has_izy), ("EFTX", has_eftx), ("WotA", has_wota)) if on]
+        famr = dict((r[0], r[1]) for r in vrows)
+        for tier in (1, 2, 3):
+            b = tier - 1
+            first = None
+            for n in raiders:
+                if int(n[-1]) != tier: continue
+                lst, want = xml_lists.get((n, v_)), snap.get((n, v_))
+                if want is None: errors.append("%s: no %s list in raider_weapon_lists.txt" % (n, v_)); continue
+                if lst is None: errors.append("%s: no %s list in entityclasses.xml" % (n, v_)); continue
+                if lst != want: errors.append("%s: its %s list in entityclasses.xml is not its line in raider_weapon_lists.txt - regenerate" % (n, v_))
+                if first is None: first = lst
+                elif lst != first: errors.append("T%d %s: the two sexes' lists differ (they share one)" % (tier, v_))
+                # round GE1: the two lists grow on their own since GE1 and share R1's first BANDIT_LIST_SIZE entries
+                if v_ == "izy" and snap.get((n, "vanilla")) and lst[:size] != snap[(n, "vanilla")][:size]:
+                    errors.append("%s: the IZY list does not start with the vanilla list's first %d entries (an IZY Classic install or removal would move every saved raider's weapon)" % (n, size))
+            if first is None: continue
+            lst = first
+            if kits.get(tier) not in lst: errors.append("T%d %s: its kit melee %s is not in its list" % (tier, v_, kits.get(tier)))
+            cnt = Counter(lst)
+            fams = Counter()
+            for x in cnt:
+                f = famr.get(x)
+                if x in z8_items: errors.append("T%d %s: %s is a Z8_EFTX_Removed_Guns gun (raiders never carry those)" % (tier, v_, x))
+                if x in wota_out: errors.append("T%d %s: %s is %s (never on an NPC)" % (tier, v_, x, wota_out[x]))
+                if f is None: errors.append("T%d %s: list item %s is no row of this variant" % (tier, v_, x)); continue
+                fams[f] += cnt[x]
+                if x in pack_items["IZY"]:
+                    if izy and x not in izy: errors.append("T%d %s: %s is not in IGP_Classic" % (tier, v_, x))
+                elif x in pack_items["EFTX"]:
+                    if _eitems and x not in _eitems: errors.append("T%d %s: %s is not in the installed EFTX" % (tier, v_, x))
+                elif x in pack_items["WotA"]:
+                    if _witems and x not in _witems: errors.append("T%d %s: %s is not in %s" % (tier, v_, x, G_WOTA))
+                else:
+                    if x not in items: errors.append("T%d %s: list item %s does not exist" % (tier, v_, x))
+                    if f == "melee" and x not in npc_melee: errors.append("T%d %s: melee item %s is not in 0-XNPCCore's melee set" % (tier, v_, x))
+                    if f != "melee" and x not in npc_ammo: errors.append("T%d %s: %s is not in 0-XNPCCore's ammo table - it would spawn with no ammo" % (tier, v_, x))
+            if not ranged_share: continue
+            target = {"melee": 1 - ranged_share[b], "bow": ranged_share[b] * (1 - fire_share[b]), "firearm": ranged_share[b] * fire_share[b]}
+            got = {f: fams[f] / float(max(1, len(lst))) for f in ("melee", "bow", "firearm")}
+            off = max(abs(got[f] - target[f]) for f in target)
+            if off > 0.0105: errors.append("T%d %s: family shares %s are more than a point off SC's odds %s" % (tier, v_, got, target))
+            # round GE1: each weapon's share within BANDIT_ITEM_TOLERANCE of its odds (its family's share times its own
+            # band weight over the family's at that band - ScLoadout's per-item weights); round E2 + W2: each pack's
+            # share too
+            wsum = Counter()
+            for r in vrows: wsum[r[1]] += r[2][b]
+            prob = dict((r[0], target[r[1]] * r[2][b] / wsum[r[1]]) for r in vrows if r[2][b] > 0)
+            for x in cnt:
+                if x in famr and x not in prob: errors.append("T%d %s: %s weighs nothing at T%d but is on the list" % (tier, v_, x, tier))
+            missing = sorted(x for x in prob if x not in cnt)
+            if missing: errors.append("T%d %s: %d weapons SC could roll at T%d are not on the list, e.g. %s" % (tier, v_, len(missing), tier, missing[:3]))
+            worst = max(abs(cnt.get(x, 0) / float(len(lst)) - p_) for x, p_ in prob.items())
+            if tol and worst > tol + 0.0005: errors.append("T%d %s: a weapon's share is %.2f points off its odds (want within %.1f)" % (tier, v_, 100 * worst, 100 * tol))
+            pk = []
+            for nm in packs:
+                pt = sum(p_ for x, p_ in prob.items() if x in pack_items[nm])
+                pg = sum(c_ for x, c_ in cnt.items() if x in pack_items[nm]) / float(len(lst))
+                if abs(pg - pt) > 0.0105: errors.append("T%d %s: %s takes %.1f%% of the list, its odds %.1f%%" % (tier, v_, nm, 100 * pg, 100 * pt))
+                pk.append("%s %.1f%% (odds %.1f%%; %d of %d)" % (nm, 100 * pg, 100 * pt, len([x for x in cnt if x in pack_items[nm]]),
+                                                                   len([x for x in prob if x in pack_items[nm]])))
+            print("  T%d %-12s %4d entries: %s (SC's odds %s); weapon off %.2f%s" % (tier, v_, len(lst), " ".join("%s %.1f%%" % (f, 100 * got[f]) for f in ("melee", "bow", "firearm")),
+                  "/".join("%.1f%%" % (100 * target[f]) for f in ("melee", "bow", "firearm")), 100 * worst, ("; " + ", ".join(pk)) if pk else ""))
+    # the replay as SC_VERIFY_MODS loads it: each class has its variant's list
+    _mods = LOADED_MODS - {"0-SCore", "0-XNPCCore", "SurvivorCommunity"}
+    variant = var_of.get(mix_of(LOADED_MODS), "vanilla")
+    print("raider weapon lists as SC_VERIFY_MODS loads them (%s): the %s lists" % (", ".join(sorted(_mods)) or "no mods", variant))
     for n in leaves:
         lst = [x.strip() for x in (resolved(n, "SdcsWeapons") or "").split(",") if x.strip()]
         want = snap.get((n, variant))
         if want is None: errors.append("%s: no %s list in raider_weapon_lists.txt" % (n, variant))
         elif lst[:len(want)] != want: errors.append("%s: its SdcsWeapons does not start with its generated %s list (raider_weapon_lists.txt)" % (n, variant))
         elif lst != want: errors.append("%s: its SdcsWeapons is longer than its generated %s list - regenerate" % (n, variant))
-        # round GE1: the two lists grow on their own since GE1 and share R1's first BANDIT_LIST_SIZE entries
-        size = _gen_const("BANDIT_LIST_SIZE") or 200
-        if variant == "izy" and snap.get((n, "vanilla")) and lst[:size] != snap[(n, "vanilla")][:size]:
-            errors.append("%s: the IZY list does not start with the vanilla list's first %d entries (an IZY Classic install or removal would move every saved raider's weapon)" % (n, size))
-        tier = int(n[-1])
-        if kits.get(tier) not in lst: errors.append("%s: its kit melee %s is not in its list" % (n, kits.get(tier)))
-        fams = Counter()
-        for x in lst:
-            f = fam_of.get(x) or izy_fams.get(x)
-            if f is None: errors.append("%s: list item %s is no XnpcWeapons weapon" % (n, x)); continue
-            fams[f] += 1
-            if x.startswith("IZY"):
-                if izy and x not in izy: errors.append("%s: list item %s is not in IGP_Classic" % (n, x))
-                continue
-            if x not in items: errors.append("%s: list item %s does not exist" % (n, x))
-            if f == "melee" and x not in npc_melee: errors.append("%s: melee item %s is not in 0-XNPCCore's melee set" % (n, x))
-            if f != "melee" and x not in npc_ammo: errors.append("%s: %s is not in 0-XNPCCore's ammo table - it would spawn with no ammo" % (n, x))
-        b = tier - 1
-        target = {"melee": 1 - ranged_share[b], "bow": ranged_share[b] * (1 - fire_share[b]), "firearm": ranged_share[b] * fire_share[b]} if ranged_share else {}
-        got = {f: fams[f] / float(max(1, len(lst))) for f in ("melee", "bow", "firearm")}
-        off = max(abs(got[f] - target[f]) for f in target) if target else 0
-        if off > 0.0105: errors.append("%s: family shares %s are more than a point off SC's odds %s" % (n, got, target))
-        # round GE1: each weapon's share within BANDIT_ITEM_TOLERANCE of its odds (its family's share times its own band
-        # weight over the family's at that band - ScLoadout's per-item weights)
-        tol = _gen_const("BANDIT_ITEM_TOLERANCE")
-        if target and tol:
-            rows_all = base_rows + (rows if (mb and variant == "izy") else [])
-            wsum = Counter()
-            for r in rows_all: wsum[r[1]] += r[4][b]
-            worst = max(abs(lst.count(r[0]) / float(max(1, len(lst))) - target[r[1]] * r[4][b] / wsum[r[1]]) for r in rows_all if r[4][b] > 0)
-            if worst > tol + 0.0005: errors.append("%s: a weapon's share is %.2f points off its odds (want within %.1f)" % (n, 100 * worst, 100 * tol))
-        print("  %-18s %4d entries: %s (SC's odds %s)%s" % (n, len(lst), " ".join("%s %.1f%%" % (f, 100 * got[f]) for f in ("melee", "bow", "firearm")),
-              "/".join("%.1f%%" % (100 * target[f]) for f in ("melee", "bow", "firearm")), ", IZY %d" % sum(1 for x in lst if x.startswith("IZY")) if variant == "izy" else ""))
+        else: print("  %-18s %4d entries: the %s list" % (n, len(lst), variant))
 
 xsc = (cfg.xpath("property[@name='XnpcSurvivorClasses']/@value") if cfg is not None else []) or [""]
 if [x.strip() for x in xsc[0].split(",") if x.strip()] != list(xnpc_survivors):

@@ -198,6 +198,93 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round E2 + W2 (2026-12-13): raiders carry EFTX's guns and Weapons of the Apocalypse's melee weapons
+
+The raider halves of rounds E1 and W1, built together (the user: "build them together, with raiders firing EFTX
+automatics in bursts like survivors"). On 3.5 a raider rolls one entry of its class's `SdcsWeapons` list (0-XNPCCore's
+bandit roll), so `Tools/gen_arsenal.py` now writes a list per mix of the three optional packs (`BANDIT_VARIANTS`):
+`vanilla` and `izy` as before (their lists and snapshot lines unchanged, byte for byte), and new `eftx`, `izyeftx`,
+`wota`, `izywota`, `eftxwota` and `izyeftxwota`. The vanilla lists stay in the classes; one conditional after them in
+`Config/entityclasses.xml` sets the others, one branch per variant, each condition naming all three gates (IZY Classic;
+E1's EFTX gate: `EFTX_Pack_Core`, `Stallionsdens_NpcCoreKfFixes` and either gun edition; W1's `WeaponsOfTheApocalypse`)
+as it is or under `not (...)`, so exactly one branch applies for any mix (checked for all 128 mixes of the seven mods,
+and through the game's own `NCalc.dll`). The new lists are made fresh, R1's way (every weapon of that tier at least
+once, each weapon's share and each family's share within a point, and each pack's share within a point of its odds):
+EFTX's 105 edition guns (never Z8's three) on their E1 tiers, about 83% / 91% / 85% of the T1 / T2 / T3 raiders'
+firearms; WotA's 79 rows at 40% of the melee weight, never a job tool or a unique; the kit melee (wooden club, baseball
+bat, machete) stays vanilla. Every vanilla weapon is on all eight lists, so a saved raider keeps its weapon when a pack
+is added (`FixIndex`'s hash guard) and rolls again only when its weapon's pack is removed. In the DLL: raiders' EFTX
+automatics in a full-auto mode now fire bursts like survivors' (`ScGunRounds.Promote` lost review SF2's raider skip; the
+press pacing follows the promotion, the >255 release already covered every SC body; the ammo ledger and the watch drain
+guard stay members-only), and `sc loadout sim hostile` counts each class's EFTX and WotA entries next to its IZY ones.
+Built on branch `e2` from fb369594 (round E1): DLL `f659cccb3a6bcbd74e8ac22c086b81f7` (two clean builds from the
+archive, the same md5, the known 13 warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0
+unresolved each; the voice check passes; `verify_arsenal.py` ERRORS 1 in each of ten `SC_VERIFY_MODS` mixes - none, IZY
+Classic, EFTX Standard, WotA, EFTX + WotA, all with Z8, Slow_Progress + Z8, EFTX without the NPC fix + WotA, IZY + WotA,
+IZY + Slow_Progress - the known duplicate-key check reading two FV2 comment rows of `Config/Localization.csv`). No new
+Harmony target, no new reflection, no wire or save change (protocol stays 31). **Not deployed.** The new player-facing
+words (README, CHANGELOG, CONSOLE_COMMANDS, the generated comments in `Config/blocks.xml` and
+`Config/entityclasses.xml`) are marked `AWAITING APPROVAL (round E2/W2)` and listed verbatim in the round's wording
+file.
+
+The lists (entries; both sexes share one): T1 / T2 / T3 `vanilla` 334 / 384 / 314, `izy` 394 / 594 / 1216 (unchanged),
+`eftx` 519 / 520 / 226, `izyeftx` 632 / 644 / 421, `wota` 200 / 253 / 301, `izywota` 200 / 489 / 375, `eftxwota` 519 /
+520 / 379, `izyeftxwota` 633 / 644 / 433. The 3.5 test install (EFTX Standard, Z2 Both Ammo, Z8, WotA, no IZY Classic)
+takes `eftxwota`.
+
+On the 3.5 EFTX save (EFTX Standard, Z8, WotA as installed):
+
+- [ ] **Start-up:** no `XML patch` warning for `entityclasses.xml`, no `[SC]` error; `sc loadout sim hostile` prints,
+      per class (both sexes alike): `scRaiderMaleT1: 519 entries, melee 69.4% bow 19.8% firearm 10.8%, IZY 0, EFTX 48,
+      WotA 144`, `scRaiderMaleT2: 520 entries, melee 59.0% bow 25.0% firearm 16.0%, IZY 0, EFTX 75, WotA 122`,
+      `scRaiderMaleT3: 379 entries, melee 50.1% bow 7.4% firearm 42.5%, IZY 0, EFTX 134, WotA 78`, and no "not in the
+      weapon catalogue". (Without EFTX and WotA: 334 / 384 / 314 entries, `IZY 0, EFTX 0, WotA 0`, as before.)
+- [ ] **`sc raiders`:** each live raider's line reads `SdcsWeapon=i/519` (T1), `/520` (T2) or `/379` (T3), `weapon=`
+      its weapon and `hashGuard=ok`.
+- [ ] **The 0-XNPCCore warning:** the first time a raider rolls a WotA weapon, 0-XNPCCore logs one `[SDCS-WEAPON]`
+      warning ending `has no ammo found in the ammo table or the gun's own magazine list - it would be a club. Map it in
+      WeaponRollRules or give the gun a Magazine_items entry.` Expected and harmless (once a session): the weapon is
+      given and swung; only no ammo comes with it. An EFTX gun never logs it (0-XNPCCore reads its magazine list).
+- [ ] **A WotA raider, by hand:** `sc spawn hostile T2 WCrowbar`: the raider holds the crowbar, its kit's baseball bat
+      is still in its kit, and it fights with the crowbar (swings land on you or a zombie; no T-pose, no floating
+      weapon). `sc spawn hostile T1 WLongStick` the same at T1.
+- [ ] **An EFTX raider, by hand:** `sc spawn hostile T2 mp5`, `sc spawn hostile T3 efthk416`, `sc spawn hostile T3
+      svd`: each holds its gun the right way, aims and fires at you or a zombie, and the hits land. The MP5 and the
+      HK416 in full auto fire short bursts (the MP5 about 7 rounds, about 3 s apart), never a whole magazine in one go
+      and never one round at a time; the SVD one round per press. `wg2-auto-promoted` rises in `sc xnpc` (the "EFTX
+      automatic (round wg2): ... fires bursts of ..." line is logged once per gun per session, so it may already have
+      come from a survivor). The first spawn of each gun may hitch while its model loads (warm=no).
+- [ ] **Raider fights at T2 and T3:** find or spawn a raider band (`sc band spawn raiders`) at T2 and at T3 (or
+      `sc spawn hostile T3` about ten times): most gun raiders carry EFTX guns, about 4 in 10 melee raiders a WotA
+      weapon, the rest vanilla. The EFTX automatics fire bursts, the melee raiders swing their WotA weapons, nobody
+      T-poses or stands still holding a weapon. No exception in the log.
+- [ ] **Drops:** kill raiders carrying EFTX guns and WotA weapons. About half the loot bags hold the raider's weapon:
+      for an EFTX gun 1 or 2 of the parts its recipe takes (AK-47 parts, hunting rifle parts, EFTX's SMG parts, pistol
+      or double barrel parts), and 1 time in 10 the whole gun as well; for a WotA weapon the whole weapon (77 of its 79
+      take no parts; the other two drop machete or steel tool parts). Never a Z8 gun, a WotA job tool or a WotA
+      one-of-a-kind weapon. The raider's own rounds are never in the bag (SC empties it); any ammo is the loot bag's.
+- [ ] **Remove and re-add a pack (on a copy of the save):** with raiders spawned around you (some with EFTX guns, some
+      with WotA weapons, some vanilla), save and quit. Turn off WotA only and load: no exception spam; `sc loadout sim
+      hostile` shows 519 / 520 / 226 entries and `WotA 0`; `sc raiders`: the vanilla and EFTX raiders keep their weapons
+      (`hashGuard=ok`), the WotA ones roll again. Save, quit, turn WotA on again, load: no errors; raiders keep what
+      they have. Then the same with the whole EFTX family off (`EFTX_Pack_Core`, its edition, its `Z*_EFTX_*` options;
+      EFTX's own `XML patch ... did not apply` warnings are not SC's): 200 / 253 / 301 entries, the EFTX raiders roll
+      again, the others keep theirs. Turn everything on again on the real save only.
+- [ ] **Survivors unchanged:** `sc loadout sim 1000 T3` gives the same EFTX and WotA counts as round E1 and W1 did.
+
+Known gaps of this round (nothing to tick, left as they are):
+
+1. **No Vanilla Ammo (Z5) and raiders:** the ammo rule is the survivors' only (the DLL weighs their rows; raiders roll
+   from the generated lists, which no ammo option changes). With Z5 a raider can still roll a vanilla gun, fire it
+   (0-XNPCCore grants it vanilla rounds, which Z5 hides but does not delete) and drop it or its parts, which the player
+   cannot feed from EFTX-only loot. The raider's own rounds are never dropped (SC empties its bag). Z5 is not installed
+   in any install here.
+2. **A pack removed mid-save:** a raider whose weapon came from that pack rolls a new one (0-XNPCCore's roll on the new
+   list); its kit is unchanged.
+3. **The 0-XNPCCore warning** above appears once a session with WotA; it is 0-XNPCCore's, not SC's.
+4. **No start-up line counts the raider lists:** the round's plan assumed one; the counts are in `sc loadout sim
+   hostile` only.
+
 ## Round E1 (2026-12-13): EFTX's guns for survivors
 
 The first EFTX gun round, survivors only (the user's go-ahead: "allow survivors to spawn with EFTX guns per the plan").

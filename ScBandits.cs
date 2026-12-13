@@ -578,7 +578,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// sc loadout sim raider, with bandit raiders: each class's list counted (0-XNPCCore's roll is uniform over the
-        /// entries), by family and by the tier in the item's name, against SC's odds.
+        /// entries), by family and by the tier in the item's name, against SC's odds. Round E2 + W2: also its EFTX and
+        /// Weapons of the Apocalypse entries (ScLoadout.PackOf), as its IZY Classic ones.
         /// </summary>
         public static string Simulate()
         {
@@ -589,7 +590,7 @@ namespace SurvivorCommunity
                 if (!ScCommunity.ClassExists(id)) continue;
                 string[] l = List(id);
                 var fam = new Dictionary<string, int>();
-                int izy = 0, unknown = 0;
+                int izy = 0, eftx = 0, wota = 0, unknown = 0;
                 foreach (string w in l)
                 {
                     string f = ScLoadout.FamilyOf(w) ?? "?";
@@ -598,6 +599,9 @@ namespace SurvivorCommunity
                     fam.TryGetValue(f, out n);
                     fam[f] = n + 1;
                     if (w.StartsWith("IZY", StringComparison.Ordinal)) izy++;
+                    string pack = ScLoadout.PackOf(w);
+                    if (pack == "EFTX") eftx++;
+                    else if (pack == "WotA") wota++;
                 }
                 sb.Append("\n[SC]   ").Append(c.Trim()).Append(": ").Append(l.Length).Append(" entries,");
                 foreach (string f in new[] { "melee", "bow", "firearm" })
@@ -606,7 +610,8 @@ namespace SurvivorCommunity
                     fam.TryGetValue(f, out n);
                     sb.Append(' ').Append(f).Append(' ').Append(l.Length > 0 ? (100.0 * n / l.Length).ToString("0.0") : "0").Append('%');
                 }
-                sb.Append(", IZY ").Append(izy).Append(unknown > 0 ? ", " + unknown + " not in the weapon catalogue" : "");
+                sb.Append(", IZY ").Append(izy).Append(", EFTX ").Append(eftx).Append(", WotA ").Append(wota)
+                  .Append(unknown > 0 ? ", " + unknown + " not in the weapon catalogue" : "");
             }
             return sb.ToString();
         }

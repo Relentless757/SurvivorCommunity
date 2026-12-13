@@ -1825,9 +1825,11 @@ vanilla's.
   - **Its axes can be handed over:** `Find` looks in `Catalogue()` before `Extra` (which refuses the `tool` tag), so WotA's 17
     axes on the list, all tagged `tool`, can be handed to a member while the pack is installed, as vanilla's fire axe and
     steel axe already can. Its job tools and Double Trouble are `tool`-tagged and stay refused.
-  - **Raiders carry none of them** (a later round). On 3.5 every SC raider is a child of 0-XNPCCore's bandits and
-    rolls from its class's `SdcsWeapons` list (round R1), never from `XnpcWeapons`. Only the old raider classes'
-    fallback (no bandit classes loaded, not a 3.5 case) would roll them too.
+  - **Raiders carry them since round W2** (built with E2): on 3.5 every SC raider is a child of 0-XNPCCore's bandits
+    and rolls from its class's `SdcsWeapons` list (round R1), never from `XnpcWeapons`; the lists of the variants with
+    WotA (below, round E2 + W2) take its rows at the same 40% of the melee weight, never a job tool or a unique. The
+    kit melee (`BANDIT_KIT`) stays vanilla. 0-XNPCCore logs once a session that a WotA weapon "would be a club" (no
+    ammo in its table, and no magazine): harmless, the weapon is given, only no ammo with it.
   - **Pack checks** (when `SC_GEN_GAME\Mods\WeaponsOfTheApocalypse` exists; the generated XML is the same either way):
     the item, `Action0` and `Action1` both `DynamicMelee`, the hold type, no light-tool property or trigger (0-XNPCCore
     would not fight with it), the `melee` tag, the tier by loot group and crafting level, the rarity, and no unique's
@@ -1879,8 +1881,12 @@ vanilla's.
     `EftxScTier` = `EFTX_TIER`, which `verify_arsenal.py` compares). Without it `ScEncRequests.TierOf` would take the
     catalogue fallback (`LevelOf + 1`): an EFTX T1 gun scored 2 and its T3 and T4 3, the WotA S2 trap again. An EFTX gun
     off the roll list (a launcher, an underbarrel-launcher gun) keeps the fallbacks (its T tags, then its value).
-  - **Raiders carry none of them** (round E2), and no jam handling (decision 13): on 3.5 the raiders roll from the
-    bandit classes' `SdcsWeapons` lists. Locked & Loaded's EFTX magazines are its own business (it gates them on EFTX's
+  - **Raiders carry them since round E2**, the 105 of the edition (never Z8's three, so Z8 does not double the
+    variants): on 3.5 the raiders roll from the bandit classes' `SdcsWeapons` lists, and those of the variants with
+    EFTX (below, round E2 + W2) take its rows by the same bands. 0-XNPCCore grants such a gun its first
+    `Magazine_items` entry (it is not in its ammo table; `ScBandits.GrantSpawnAmmo` leaves it to 0-XNPCCore, one grant).
+    The ammo rule is the survivors' only: with Z5 a raider can still roll a vanilla gun none of whose ammo is EFTX's.
+    No jam handling (decision 13). Locked & Loaded's EFTX magazines are its own business (it gates them on EFTX's
     Slow_Progress edition with EFT-only ammo); with other options SC's bodies load loose rounds, its first ammo, as for
     any gun.
   - **Pack checks** (when the `SC_GEN_GAME` install has an EFTX gun edition; the generated XML is the same either way):
@@ -2241,6 +2247,33 @@ vanilla's.
   IZY) and 14% of T2 (5.0%, 5.7%); T3 unchanged. A raider's saved index keeps its weapon (append-only; `FixIndex`'s hash
   guard covers an index from the other variant). Each weapon's share of a grown list is within one point of its odds
   (`BANDIT_ITEM_TOLERANCE`), which `verify_arsenal.py` checks.
+- **Round E2 + W2: a list per mix of IZY Classic, EFTX and WotA** (`BANDIT_VARIANTS` in `Tools/gen_arsenal.py`; the
+  user: "build them together, with raiders firing EFTX automatics in bursts like survivors"). Eight variants: `vanilla`
+  and `izy` as before (their snapshot lines and lists byte-identical), and `eftx`, `izyeftx`, `wota`, `izywota`,
+  `eftxwota`, `izyeftxwota`. The vanilla list stays in the classes; one conditional after them holds a branch per other
+  variant, each with a `<set>` per class. Each branch's condition names all three gates (`IZY_COND`, E1's `EFTX_COND`,
+  W1's `WOTA_COND`), each as it is or under `not (...)`, so no two can be true and order does not matter;
+  `verify_arsenal.py` checks all 128 mixes of the gates' seven mods against the variant it derives from the mods
+  themselves, and the round also ran the conditions through the game's own `NCalc.dll` with its evaluator's options:
+  exactly one branch for each mix with a pack, none without.
+  - **Each list grows from its own snapshot line** (append-only from the round it is first written). A new variant's
+    first list is made fresh (`bandit_fresh`: R1's way, every weapon at that tier once, then by the largest shortfall,
+    the shortest from 200 entries up that meets GE1's rules plus each pack's share within one point), not as the
+    vanilla list plus a suffix: EFTX takes 83-91% of the firearm odds, so a list that kept vanilla's entries in front
+    would need well over 1000 entries (IZY's T3 list, 1216, is that effect). The next run's `bandit_grow` keeps it
+    exactly (the same rules, from the snapshot), and `BANDIT_VARIANT_MAX` (1000) stops a list that would grow past it.
+  - **Rows:** vanilla's, IZY's, EFTX's 105 Z0 rows (`eftx_rows4`, on their `EFTX_TIER` band rows) and WotA's 79
+    (`wota_rows4`, the weights its block writes), in that order; every pack weighed by `bandit_probs` as before, so EFTX
+    is its catalog share of the firearm family (83% / 91% / 85% at T1 / T2 / T3) and WotA 40% of the melee family.
+  - **Lengths** (both sexes share one): T1 / T2 / T3 `eftx` 519 / 520 / 226, `izyeftx` 632 / 644 / 421, `wota` 200 /
+    253 / 301, `izywota` 200 / 489 / 375, `eftxwota` 519 / 520 / 379, `izyeftxwota` 633 / 644 / 433.
+  - **A saved raider** keeps its weapon when its variant changes if that weapon is on the new list (`FixIndex`'s hash
+    guard; every vanilla weapon is on all eight), and 0-XNPCCore rolls again otherwise (a pack weapon after its pack
+    is removed).
+  - **Bursts:** `ScGunRounds` part C (round wg2) now promotes raiders' EFTX automatics too (review SF2's raider skip is
+    gone); the press pacing follows a promotion, and the >255 release already ran for every SC body. The ledger (part
+    A) and the watch drain guard stay members-only; raiders' ammo is 0-XNPCCore's.
+  - **`sc loadout sim hostile`** counts each class's EFTX and WotA entries next to its IZY ones (`ScLoadout.PackOf`).
 - Their eyes track you like a player's. That needs one repair: the eye shader spins each eyeball about a pivot
   given in head-bone space, while the game re-roots every untagged skinned mesh of a non-player entity onto the
   pelvis - which slid the eyeballs out of the face. The mod tags the generated eye mesh the way vanilla's own

@@ -43,7 +43,9 @@ namespace SurvivorCommunity
     /// mode, the plan is redone as automatic (GunBurstRules.Plan, the gun's RoundsPerMinute); presses come no faster
     /// than the gun's Delay (a press inside it would only start a burst that the release then ends); and a release ends
     /// a burst of more than 255 rounds (curBurstCount is a byte: vanilla never finishes one, so it never resets on
-    /// release). Guns without fire modes, and fire modes that are not full auto, are left alone.
+    /// release). Guns without fire modes, and fire modes that are not full auto, are left alone. Round E2 (the user:
+    /// "with raiders firing EFTX automatics in bursts like survivors"): raiders too, now that they carry EFTX's guns -
+    /// C runs for every SC body, survivor or raider (ScXnpc.IsBody); A's ledger and B's drain guard stay members-only.
     /// </summary>
     internal static class ScGunRounds
     {
@@ -636,7 +638,8 @@ namespace SurvivorCommunity
         {
             if (ctl == null || e == null || ranged == null || e.isEntityRemote || !ScXnpc.IsBody(e) || !burstBound) return;
             promoted.Remove(e.entityId);
-            if (ScXnpc.IsRaiderClass(e.entityClass)) return;    // review SF2: raiders keep 0-XNPCCore's plan (no difficulty change)
+            // round E2: raiders as well (review SF2's raider skip is gone: the user wants raiders' EFTX automatics
+            // in bursts)
             if ((bool)fAutomatic.GetValue(ctl)) return;          // 0-XNPCCore's own automatic: a burst count of 0
             ItemValue iv = e.inventory != null ? e.inventory.holdingItemItemValue : null;
             if (iv == null || iv.IsEmpty() || iv.ItemClass == null) return;

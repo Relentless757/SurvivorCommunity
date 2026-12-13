@@ -4539,12 +4539,14 @@
 	</conditional>
 	<!-- END GENERATED: XnpcWeapons IZY Classic -->
 	<!-- BEGIN GENERATED: XnpcWeapons Weapons of the Apocalypse (Tools/gen_arsenal.py) -->
+	<!-- AWAITING APPROVAL (round E2/W2): the sentence on raiders in the comment below -->
 	<!-- Weapons of the Apocalypse's melee weapons for survivors, only while that mod is installed. Together they are
 	     40% of the melee weight at every tier, so about 4 in 10 survivors carry one; the vanilla weapons keep their odds
 	     among themselves. By the mod's own tiers and the same tier rule as every weapon (XnpcWeapons): T1 survivors carry
 	     its T0/T1 weapons, T2 survivors its T1/T2, T3 survivors its T2 and, rarer, its T3. Its rare weapons turn up a
 	     quarter as often as its common ones. Left out: its job tools (the pickaxes, the shovel, the wrench and the claw
-	     hammer) and its one-of-a-kind weapons. Raiders do not carry them.
+	     hammer) and its one-of-a-kind weapons. Raiders carry them too (their weapon lists are in entityclasses.xml)
+	     and can drop them when killed.
 	     Written by Tools/gen_arsenal.py (WOTA_WEAPONS): edit it there. -->
 	<conditional>
 		<if cond="mod_loaded('WeaponsOfTheApocalypse')">
@@ -4633,13 +4635,15 @@
 	</conditional>
 	<!-- END GENERATED: XnpcWeapons Weapons of the Apocalypse -->
 	<!-- BEGIN GENERATED: XnpcWeapons EFTX (Tools/gen_arsenal.py) -->
+	<!-- AWAITING APPROVAL (round E2/W2): the sentence on raiders in the comment below -->
 	<!-- EFTX's guns for survivors, only while EFTX is installed with its guns (the Standard or the Slow Progress
 	     edition) and Stallionsden's NPC fix (Stallionsdens_NpcCoreKfFixes). By EFTX's own trader tier and the same tier
 	     rule as every weapon (XnpcWeapons): T1 survivors carry its tier 0-2 guns (1 and 2 a little rarer), T2 survivors
 	     its tier 1-3 (3 rarer), T3 survivors its tier 3-5 (5 rarer). The vanilla guns stay in the rolls, unless
 	     Z5_EFTX_No_Vanilla_Ammo takes their ammo (the DLL leaves those out). Left out: its launchers and its guns with an
-	     underbarrel grenade launcher. Raiders do not carry them yet. warm=no: their models load the first time an NPC
-	     holds one, not ahead. The guns of Z8_EFTX_Removed_Guns are in only with that mod. Written by
+	     underbarrel grenade launcher. Raiders carry them too (their weapon lists are in entityclasses.xml), all but
+	     the guns of Z8_EFTX_Removed_Guns, and can drop them when killed. warm=no: their models load the first time an
+	     NPC holds one, not ahead. The guns of Z8_EFTX_Removed_Guns are in only with that mod. Written by
 	     Tools/gen_arsenal.py (EFTX_WEAPONS): edit it there. -->
 	<conditional>
 		<if cond="mod_loaded('EFTX_Pack_Core') and mod_loaded('Stallionsdens_NpcCoreKfFixes') and (mod_loaded('Z0_EFTX_Pack_Standard') or mod_loaded('Z0_EFTX_Pack_Slow_Progress'))">

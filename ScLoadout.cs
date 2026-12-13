@@ -1528,6 +1528,18 @@ namespace SurvivorCommunity
             Weapon w = Find(item);
             return w != null ? w.Family : FamilyOfItem(item);
         }
+
+        /// <summary>
+        /// Round E2 + W2: the optional pack a catalog weapon comes from, for sc loadout sim's raider list count:
+        /// "EFTX" (a pack=EFTX row), "WotA" (a Weapons of the Apocalypse row, WotaTier), else null (IZY Classic's guns
+        /// are counted by their IZY prefix).
+        /// </summary>
+        internal static string PackOf(string item)
+        {
+            Weapon w = Find(item);
+            if (IsEftx(w)) return "EFTX";
+            return WotaTier(w) >= 0 ? "WotA" : null;
+        }
 #endif
 
         /// <summary>

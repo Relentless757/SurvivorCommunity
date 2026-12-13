@@ -1055,8 +1055,9 @@ io.open(bp, "w", encoding="utf-8", newline="\n").write(src)
 #    the DLL reads any float (ScConfig.ParseWeights).
 #  * Aliases: W plus WotA's own name, unique across every row (the console matches item, then alias, then a part), so
 #    WotA's Hunting Knife never takes vanilla's Knife.
-#  * Raiders carry none of them (D8: a later round). On 3.5 a raider is a child of 0-XNPCCore's bandits and rolls from its
-#    class's SdcsWeapons list (R1, below), never from XnpcWeapons.
+#  * Raiders (round W2, with E2): on 3.5 a raider is a child of 0-XNPCCore's bandits and rolls from its class's
+#    SdcsWeapons list (R1, below), never from XnpcWeapons; those lists take these rows (wota_rows4) in the variants with
+#    WotA (BANDIT_VARIANTS), at the same 40% of the melee weight. BANDIT_KIT stays vanilla.
 # Checked against the pack only when it is installed (SC_GEN_GAME\Mods\WeaponsOfTheApocalypse), so the output is the same on
 # any machine: the item, Action0 and Action1 DynamicMelee (the power attack), a hold type in WOTA_NPC_HOLDS, no light-tool
 # property or trigger, the tier, the rarity, and no unique's loot weight.
@@ -1070,8 +1071,8 @@ WOTA_RARE_BELOW = 0.3                                            # D6: rare = un
 WOTA_UNIQUE_BELOW = 0.0076                                       # D4: container loot: uniques <= 0.0073, rares 0.0079
 WOTA_T3_RULE = 4                                                 # D7: WotA T3 on the T4 rule (TIER_BANDS[4], 0/0/0.4)
 WOTA_NPC_HOLDS = {2, 17, 33, 36, 47, 61, 65, 80}                 # the holds SC's vanilla melee rows already put on a body
-# round W1: until the user approves the wording of the comment written into blocks.xml; "" once approved
-WOTA_WORDING_MARKER = ""
+# round W1, then E2/W2: until the user approves the wording of the comment written into blocks.xml; "" once approved
+WOTA_WORDING_MARKER = "<!-- AWAITING APPROVAL (round E2/W2): the sentence on raiders in the comment below -->"
 WOTA_WEAPONS = [   # (item, alias, WotA tier, rarity, WotA's name)
     ("bwp1hbStkW", "WLongStick", 0, "common", "Long Stick"),
     ("bwpRustyPipe", "WRustyPipe", 0, "common", "Rusty Pipe"),
@@ -1299,7 +1300,8 @@ wo += ["\t<!-- Weapons of the Apocalypse's melee weapons for survivors, only whi
        "\t     among themselves. By the mod's own tiers and the same tier rule as every weapon (XnpcWeapons): T1 survivors carry\n"
        "\t     its T0/T1 weapons, T2 survivors its T1/T2, T3 survivors its T2 and, rarer, its T3. Its rare weapons turn up a\n"
        "\t     quarter as often as its common ones. Left out: its job tools (the pickaxes, the shovel, the wrench and the claw\n"
-       "\t     hammer) and its one-of-a-kind weapons. Raiders do not carry them.\n"
+       "\t     hammer) and its one-of-a-kind weapons. Raiders carry them too (their weapon lists are in entityclasses.xml)\n"
+       "\t     and can drop them when killed.\n"
        "\t     Written by Tools/gen_arsenal.py (WOTA_WEAPONS): edit it there. -->\n" % (round(100 * WOTA_SHARE), round(10 * WOTA_SHARE)),
        "\t<conditional>\n", '\t\t<if cond="%s">\n' % WOTA_COND,
        "\t\t\t<append xpath=\"/blocks/block[@name='ConfigSurvivorCommunity']/property[@class='XnpcWeapons']\">\n"]
@@ -1336,8 +1338,9 @@ io.open(bp, "w", encoding="utf-8", newline="\n").write(src)
 #    DLL leaves one out of the rolls only while Z5_EFTX_No_Vanilla_Ammo is loaded and none of its Magazine_items is EFTX
 #    ammo (ScLoadout.MarkNoAmmo): that follows whichever EFTX ammo option is installed, which no conditional here could,
 #    and a row with no weight is still on the list, so a member who carries that gun keeps it.
-#  * No firearm-odds change (decision 7: EFTX guns mostly reach T3 survivors) and survivors only (decision 8): raiders
-#    roll from their own weapon lists (R1, below), so they carry none of these until round E2.
+#  * No firearm-odds change (decision 7: EFTX guns mostly reach T3 survivors). Raiders roll from their own weapon lists
+#    (R1, below); since round E2 those take the Z0 rows (eftx_rows4) in the variants with EFTX (BANDIT_VARIANTS),
+#    weighted by the same bands, and never Z8's three.
 # Checked against EFTX only when it is installed (SC_GEN_GAME\Mods: an edition, Z8_EFTX_Removed_Guns and the Z2 ammo
 # options), so the output is the same on any machine. Each table gun must be defined there (a Z8 row in Z8), with a
 # Ranged Action0 of finite ammo; under every value those files give them: Magazine_items, the "ranged" tag and no
@@ -1356,8 +1359,8 @@ EFTX_TIER = {0: 0, 1: 1, 2: 1, 3: 2, 4: 3, 5: 4}    # decision 4: EFTX trader ti
 EFTX_REFUSED_TAGS = {"launcher", "perkDemolitionsExpert"}   # ScLoadout.ExplosiveTags
 EFTX_DUAL_HOLD = 67                                 # ScLoadout.DualHoldType
 EFTX_ROW_FLAGS = "warm=no,pack=EFTX"                # decision 10 (round E1b) and the sim's own count
-# round E1: until the user approves the wording of the comment written into blocks.xml; "" once approved
-EFTX_WORDING_MARKER = ""
+# round E1, then E2/W2: until the user approves the wording of the comment written into blocks.xml; "" once approved
+EFTX_WORDING_MARKER = "<!-- AWAITING APPROVAL (round E2/W2): the sentence on raiders in the comment below -->"
 # (item, family, alias, EFTX trader tier, Z0 or Z8, kind and hold type) - the kind from EFTX's category tags
 EFTX_WEAPONS = [
     ("gunstar15", "firearm", "star15", 0, "Z8", "rifle, hold 77"),
@@ -1583,8 +1586,9 @@ ex += ["\t<!-- EFTX's guns for survivors, only while EFTX is installed with its 
        "\t     rule as every weapon (XnpcWeapons): T1 survivors carry its tier 0-2 guns (1 and 2 a little rarer), T2 survivors\n"
        "\t     its tier 1-3 (3 rarer), T3 survivors its tier 3-5 (5 rarer). The vanilla guns stay in the rolls, unless\n"
        "\t     Z5_EFTX_No_Vanilla_Ammo takes their ammo (the DLL leaves those out). Left out: its launchers and its guns with an\n"
-       "\t     underbarrel grenade launcher. Raiders do not carry them yet. warm=no: their models load the first time an NPC\n"
-       "\t     holds one, not ahead. The guns of Z8_EFTX_Removed_Guns are in only with that mod. Written by\n"
+       "\t     underbarrel grenade launcher. Raiders carry them too (their weapon lists are in entityclasses.xml), all but\n"
+       "\t     the guns of Z8_EFTX_Removed_Guns, and can drop them when killed. warm=no: their models load the first time an\n"
+       "\t     NPC holds one, not ahead. The guns of Z8_EFTX_Removed_Guns are in only with that mod. Written by\n"
        "\t     Tools/gen_arsenal.py (EFTX_WEAPONS): edit it there. -->\n",
        "\t<conditional>\n", '\t\t<if cond="%s">\n' % EFTX_COND, "\t\t\t" + XW_APPEND]
 for item, value, t, pack in eftx_rows:
@@ -1649,6 +1653,14 @@ BANDIT_FIREARM_SHARE = (0.3333333333333333, 0.375, 0.85)        # a literal: ver
 BANDIT_LIST_SIZE = 200
 BANDIT_ITEM_TOLERANCE = 0.01       # GE1: each weapon's share of a grown list within one point of its odds
 BANDIT_SNAPSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "raider_weapon_lists.txt")
+# Round E2 + W2 (the user: "build them together, with raiders firing EFTX automatics in bursts like survivors"): one
+# list per mix of the three optional packs - IZY Classic (IZY_COND), EFTX (EFTX_COND, Z8's guns left out) and Weapons of
+# the Apocalypse (WOTA_COND) - set by conditions that exclude each other (bandit_variant_cond). Each entry is
+# (variant, IZY, EFTX, WotA):
+BANDIT_VARIANTS = (("vanilla", False, False, False), ("izy", True, False, False), ("eftx", False, True, False),
+                   ("izyeftx", True, True, False), ("wota", False, False, True), ("izywota", True, False, True),
+                   ("eftxwota", False, True, True), ("izyeftxwota", True, True, True))
+BANDIT_VARIANT_MAX = 1000          # a new variant's list longer than this stops the run (the round's brief: curate first)
 BANDIT_ARMOR_GROUP = "SurvivorCommunity raider worn armor scale"
 # 0-XNPCCore 3.4.02's own weapon table (NPCSdcsCharacters.Pure.WeaponRollRules..cctor, read from its IL: s_ammoByWeapon and
 # s_meleeWeapons). A gun it names gets SdcsSpawnAmmoCount rounds of that ammo when it is rolled; a melee weapon needs none.
@@ -1710,21 +1722,42 @@ def bandit_item_error(c, p):
     tot = float(sum(c.values()))
     return max(abs(c.get(k, 0) / tot - p[k]) for k in p)
 
-def bandit_grow(p, start, band, izy_target=None, limit=None):
+def bandit_pack_error(c, packs):
+    """Round E2 + W2: the largest gap between a pack's share of the list and its odds; packs: (its items, its odds)."""
+    tot = float(sum(c.values()))
+    return max([abs(sum(v for k, v in c.items() if k in items) / tot - t) for items, t in packs] or [0.0])
+
+def bandit_meets(c, p, band, packs):
+    """GE1's rules for a list's counts (round E2 + W2: with packs, each pack's share within one point too)."""
+    if min(c[k] for k in p) < 1: return False                # every weapon SC could roll at that tier at least once
+    if bandit_family_error(c, fam_of, band) > 0.01 or bandit_item_error(c, p) > BANDIT_ITEM_TOLERANCE: return False
+    return not packs or bandit_pack_error(c, packs) <= 0.01
+
+def bandit_grow(p, start, band, izy_target=None, limit=None, packs=None):
     """Round GE1: the shortest list that keeps start (a snapshot list: its entries, in order) and brings every family's
     share, every weapon's share (BANDIT_ITEM_TOLERANCE) and, given izy_target, the IZY guns' share within one point of p;
-    counts by weapon. A weapon start holds that p no longer weighs keeps its entries (it can never be taken out)."""
+    counts by weapon. A weapon start holds that p no longer weighs keeps its entries (it can never be taken out).
+    Round E2 + W2: packs, (items, odds) pairs, holds each of those packs' share within one point the same way."""
     s = {}
     for k in start: s[k] = s.get(k, 0) + 1
     for k in s:
         if k not in p: raise SystemExit("GE1: %s is in a raider list snapshot but no longer weighs anything at T%d" % (k, band + 1))
     for m_ in range(len(start), limit or 12 * max(len(start), BANDIT_LIST_SIZE)):
         c = bandit_counts(p, m_, s)
-        if min(c[k] for k in p) < 1: continue            # every weapon SC could roll at that tier at least once
-        if bandit_family_error(c, fam_of, band) > 0.01 or bandit_item_error(c, p) > BANDIT_ITEM_TOLERANCE: continue
+        if not bandit_meets(c, p, band, packs): continue
         if izy_target is not None and abs(sum(v for k, v in c.items() if k.startswith("IZY")) / float(m_) - izy_target) > 0.01: continue
         return c, s
     raise SystemExit("GE1: no raider list up to %d entries meets the odds at T%d" % (limit or 12 * max(len(start), BANDIT_LIST_SIZE), band + 1))
+
+def bandit_fresh(p, band, packs):
+    """Round E2 + W2: the first list of a variant with no snapshot line yet: R1's way (every weapon at least once, the
+    rest by the largest shortfall), the shortest of at least BANDIT_LIST_SIZE entries that meets bandit_grow's rules,
+    so the next run's bandit_grow keeps it exactly as it is."""
+    for m_ in range(BANDIT_LIST_SIZE, 12 * BANDIT_LIST_SIZE):
+        if sum(max(1, int(p[k] * m_)) for k in p) > m_: continue
+        c = bandit_counts(p, m_)
+        if bandit_meets(c, p, band, packs): return c
+    raise SystemExit("E2/W2: no new raider list up to %d entries meets the odds at T%d" % (12 * BANDIT_LIST_SIZE, band + 1))
 
 def bandit_entries(c, order, minus=None):
     out = []
@@ -1735,8 +1768,17 @@ def bandit_entries(c, order, minus=None):
 van_rows = [(item, fam, list(TIER_BANDS[name_tier(item)]), "T%d" % name_tier(item)) for item, fam, tier, token in XNPC_WEAPONS]
 izy_fam = dict((x[0], x[1]) for x in IZY_WEAPONS)
 izy_rows4 = [(item, izy_fam[item], list(IZY_BANDS[t]), "T%d" % t) for item, value, t in izy_rows]
-fam_of = dict((r[0], r[1]) for r in van_rows + izy_rows4)
-for item, fam, bands, grp in van_rows:                   # 0-XNPCCore grants spawn ammo by its own table (Q5)
+# round E2 + W2: E1's EFTX rows from the edition only (Z8_EFTX_Removed_Guns' three stay off raider lists, so Z8 does not
+# double the variants), each on its EFTX_TIER band row; W1's WotA rows with the weights the WotA block writes (40% of
+# the melee weight at every band; never a unique)
+eftx_rows4 = [(item, "firearm", list(TIER_BANDS[t]), "T%d" % t) for item, value, t, pack in eftx_rows if pack == "Z0"]
+wota_rows4 = [(item, "melee", list(w), "W%d" % t) for item, value, t, rarity, w in wota_rows]
+fam_of = dict((r[0], r[1]) for r in van_rows + izy_rows4 + eftx_rows4 + wota_rows4)
+# 0-XNPCCore grants spawn ammo by its own table (Q5): every vanilla list item must be in it or be melee. Round E2 + W2:
+# the EFTX and WotA rows are exempt, as IZY's are (0-XNPCCore 3.5 grants a gun it does not know its first Magazine_items
+# entry; a WotA melee weapon needs none, and 0-XNPCCore logs once a session that it "would be a club" - harmless: the
+# weapon is still given, only no ammo with it)
+for item, fam, bands, grp in van_rows:
     if fam == "melee" and item not in NPCCORE_MELEE: raise SystemExit("R1: melee weapon %s is not in 0-XNPCCore's melee set" % item)
     if fam != "melee" and item not in NPCCORE_WEAPON_AMMO: raise SystemExit("R1: %s is not in 0-XNPCCore's ammo table - it would roll with no ammo" % item)
     if fam != "melee" and NPCCORE_WEAPON_AMMO[item] != (vprop(vitem(item), "Magazine_items", "Action0") or "").split(",")[0].strip():
@@ -1787,6 +1829,45 @@ for tier in (1, 2, 3):
         bandit_lists[(n, "vanilla")] = vlist
         bandit_lists[(n, "izy")] = ilist
 
+# Round E2 + W2: the other six variants, one per mix of IZY Classic, EFTX and WotA (BANDIT_VARIANTS). Each is its own
+# list: vanilla's rows plus those of its packs, by bandit_probs, each pack's share within one point of its odds (its
+# share of its family: EFTX of the firearms, WotA of the melee weapons, IZY of the firearms and bows). A variant with a
+# snapshot line grows from it (bandit_grow, as GE1's two); one without gets a fresh list (bandit_fresh), not the vanilla
+# list plus a suffix: EFTX takes about 85% of the firearm odds, so a list that kept vanilla's entries in front would
+# have to run past 1000 entries to bring the vanilla guns down to their share (IZY's T3 list, 1216 entries, is that
+# effect). A saved raider whose variant switches keeps its weapon through the DLL's sc_rWeapon guard
+# (ScBandits.FixIndex) whenever that weapon is on the new list - every vanilla weapon is on all eight - and 0-XNPCCore
+# rolls again otherwise.
+izy_items_set = set(r[0] for r in izy_rows4)
+eftx_items_set = set(r[0] for r in eftx_rows4)
+wota_items_set = set(r[0] for r in wota_rows4)
+bandit_variant_stats = {}
+for tier in (1, 2, 3):
+    band = tier - 1
+    for variant, has_izy, has_eftx, has_wota in BANDIT_VARIANTS:
+        if variant in ("vanilla", "izy"): continue           # R1 and GE1's two, above
+        rows = van_rows + (izy_rows4 if has_izy else []) + (eftx_rows4 if has_eftx else []) + (wota_rows4 if has_wota else [])
+        p = bandit_probs(rows, band)
+        packs = [(items, sum(v for k, v in p.items() if k in items)) for on, items in
+                 ((has_izy, izy_items_set), (has_eftx, eftx_items_set), (has_wota, wota_items_set)) if on]
+        old = bandit_old.get((raider(True, tier), variant))
+        if bandit_old.get((raider(False, tier), variant)) != old:
+            raise SystemExit("E2/W2: the T%d %s raider lists differ by sex in %s - both sexes share one list" % (tier, variant, BANDIT_SNAPSHOT))
+        order = [r[0] for r in rows]
+        if old:
+            c, s = bandit_grow(p, old, band, packs=packs)
+            lst = old + bandit_entries(c, order, s)
+        else:
+            c = bandit_fresh(p, band, packs)
+            lst = bandit_entries(c, order)
+        if BANDIT_KIT[tier] not in lst: raise SystemExit("E2/W2: the T%d kit %s is not in the T%d %s list" % (tier, BANDIT_KIT[tier], tier, variant))
+        if len(lst) > BANDIT_VARIANT_MAX:
+            raise SystemExit("E2/W2: the T%d %s raider list would have %d entries, over BANDIT_VARIANT_MAX %d - curate before raising it"
+                             % (tier, variant, len(lst), BANDIT_VARIANT_MAX))
+        bandit_variant_stats[(tier, variant)] = (c, p, packs)
+        for male in (True, False):
+            bandit_lists[(raider(male, tier), variant)] = lst
+
 def bandit_snapshot(lists):
     """The append-only rule against BANDIT_SNAPSHOT (class, variant, list per line); writes the file when a list is new or longer."""
     old = {}
@@ -1808,7 +1889,8 @@ def bandit_snapshot(lists):
         head = ("# Tools/gen_arsenal.py (round R1): the raiders' SdcsWeapons lists as generated. A saved raider keeps the 1-based index\n"
                 "# of its weapon in its class's list (0-XNPCCore's SdcsWeapon cvar), so these lists may only grow at their end: the\n"
                 "# generator stops when a list it makes does not start with the one here. class, variant (vanilla; izy = with IZY\n"
-                "# Classic), entries; tab-separated.\n")
+                "# Classic; round E2 + W2: eftx = with EFTX, wota = with Weapons of the Apocalypse, and their mixes izyeftx,\n"
+                "# izywota, eftxwota, izyeftxwota), entries; tab-separated.\n")
         io.open(BANDIT_SNAPSHOT, "w", encoding="utf-8", newline="\n").write(
             head + "".join("%s\t%s\t%s\n" % (k[0], k[1], ",".join(v)) for k, v in sorted(lists.items())))
         return "written"
@@ -1835,7 +1917,7 @@ for kit in BANDIT_KIT.values():
     if vitem(kit) is None: raise SystemExit("R1: kit melee %s is not a vanilla item" % kit)
 
 BANDIT_HEAD = """
-\t<!-- GENERATED by Tools/gen_arsenal.py (round R1, bandit_block): edit it there, not here.
+%(wmark)s\t<!-- GENERATED by Tools/gen_arsenal.py (round R1, bandit_block): edit it there, not here.
 
 \t     With 0-XNPCCore's bandits (3.4.02 and later; never on game 3.2), SurvivorCommunity's raiders are thin children of
 \t     them: the six raider classes above go and come back with the same names on a template per sex,
@@ -1853,13 +1935,29 @@ BANDIT_HEAD = """
 \t     and the weapon list 0-XNPCCore rolls one entry of. Duplicates are the weights: SC's raider odds, ranged
 \t     %(ranged)s by tier, of those firearms %(fire)s, else bows and crossbows, the rest melee (the lists' own
 \t     shares in whole entries; they aim at ranged %(ranged_aim)s, firearms %(fire_aim)s). A saved raider keeps
-\t     its entry's index, so these lists only ever grow at their end (Tools/raider_weapon_lists.txt). With IZY Classic
-\t     the same lists continue with its guns (and the entries that keep the shares). -->
+\t     its entry's index, so these lists only ever grow at their end (Tools/raider_weapon_lists.txt). With IZY Classic,
+\t     EFTX or Weapons of the Apocalypse installed, each class takes the list made for that mix of them instead (the
+\t     conditional after the classes). -->
 \t<conditional>
 \t\t<if cond="%(cond)s">
 \t\t\t<remove xpath="/entity_classes/entity_class[%(old)s]"/>
 \t\t\t<append xpath="/entity_classes">
 """
+# round E2 + W2: until the user approves the words of the changed and new comments of the raider lists; "" once
+# approved. The first goes above BANDIT_HEAD's comment, the second above BANDIT_VARIANTS_HEAD.
+BANDIT_WORDING_MARKER = "<!-- AWAITING APPROVAL (round E2/W2): the last sentence of the comment below -->"
+BANDIT_VARIANTS_MARKER = ("<!-- AWAITING APPROVAL (round E2/W2): the comment below and the notes on the conditional's"
+                          " branches -->")
+BANDIT_VARIANTS_HEAD = """\t\t\t<!-- With IZY Classic, EFTX (its Standard or Slow Progress edition, with Stallionsden's NPC Core + KF Fixes)
+\t\t\t     or Weapons of the Apocalypse installed: one list per mix of them, made like the lists above. Next to the
+\t\t\t     vanilla weapons it holds IZY Classic's guns, EFTX's guns (not the three of its Removed Guns add-on) and
+\t\t\t     Weapons of the Apocalypse's melee weapons (never its one-of-a-kind ones), each weighted by tier as for
+\t\t\t     survivors. Each condition names all three mods, so exactly one list applies. A raider drops its weapon,
+\t\t\t     or parts of it, as 0-XNPCCore's bandits do. -->
+"""
+BANDIT_VARIANT_NOTE = {"izy": "with IZY Classic", "eftx": "with EFTX", "izyeftx": "with IZY Classic and EFTX",
+                       "wota": "with Weapons of the Apocalypse", "izywota": "with IZY Classic and Weapons of the Apocalypse",
+                       "eftxwota": "with EFTX and Weapons of the Apocalypse", "izyeftxwota": "with all three"}
 BANDIT_TEMPLATE_XML = """\t\t\t\t<entity_class name="%(name)s" extends="%(base)s">
 \t\t\t\t\t<property name="UserSpawnType" value="None"/>
 \t\t\t\t\t<property name="%(marker)s" value="true"/>
@@ -1914,7 +2012,8 @@ def bandit_block():
                           "fire": "/".join("%.0f%%" % (100 * bandit_list_shares(t)[1]) for t in (1, 2, 3)),
                           "ranged_aim": "/".join("%g%%" % (100 * x) for x in BANDIT_RANGED_SHARE),
                           "fire_aim": "/".join("%.3g%%" % (100 * x) for x in BANDIT_FIREARM_SHARE),
-                          "cond": "xpath('%s') != null and xpath('%s') != null" % (q(xp_m), q(xp_f))}]
+                          "cond": "xpath('%s') != null and xpath('%s') != null" % (q(xp_m), q(xp_f)),
+                          "wmark": "\t" + BANDIT_WORDING_MARKER + "\n" if BANDIT_WORDING_MARKER else ""}]
     for male in (True, False):
         out.append(BANDIT_TEMPLATE_XML % {"name": BANDIT_TEMPLATE[male], "base": BANDIT_PARENT[male], "marker": BANDIT_MARKER,
                                           "nav": RAIDER_NAV_OBJECT, "armor_group": BANDIT_ARMOR_GROUP,
@@ -1927,15 +2026,27 @@ def bandit_block():
                                           "loot": ('\t\t\t\t\t<property name="LootDropEntityClass" value="%s"/>\n' % bag) if bag else "",
                                           "drop": ('\t\t\t\t\t<property name="SdcsDropQuality" value="%s"/>\n' % DROP_QUALITY[tier]) if DROP_QUALITY[tier] else ""})
     out.append("\t\t\t</append>\n")
-    out.append("\t\t\t<!-- with IZY Classic: the same lists, its guns (and the entries that keep the shares) at the end -->\n")
-    out.append('\t\t\t<conditional>\n\t\t\t\t<if cond="%s">\n' % IZY_COND)
-    for male in (True, False):
-        for tier in (1, 2, 3):
-            n = raider(male, tier)
-            out.append("\t\t\t\t\t<set xpath=\"/entity_classes/entity_class[@name='%s']/property[@name='SdcsWeapons']/@value\">%s</set>\n"
-                       % (n, ",".join(bandit_lists[(n, "izy")])))
-    out.append("\t\t\t\t</if>\n\t\t\t</conditional>\n\t\t</if>\n\t</conditional>\n")
+    if BANDIT_VARIANTS_MARKER: out.append("\t\t\t" + BANDIT_VARIANTS_MARKER + "\n")
+    out.append(BANDIT_VARIANTS_HEAD)
+    out.append("\t\t\t<conditional>\n")
+    for variant, has_izy, has_eftx, has_wota in BANDIT_VARIANTS:
+        if variant == "vanilla": continue                    # the lists above
+        out.append("\t\t\t\t<!-- %s -->\n" % BANDIT_VARIANT_NOTE[variant])
+        out.append('\t\t\t\t<if cond="%s">\n' % bandit_variant_cond(has_izy, has_eftx, has_wota))
+        for male in (True, False):
+            for tier in (1, 2, 3):
+                n = raider(male, tier)
+                out.append("\t\t\t\t\t<set xpath=\"/entity_classes/entity_class[@name='%s']/property[@name='SdcsWeapons']/@value\">%s</set>\n"
+                           % (n, ",".join(bandit_lists[(n, variant)])))
+        out.append("\t\t\t\t</if>\n")
+    out.append("\t\t\t</conditional>\n\t\t</if>\n\t</conditional>\n")
     return "".join(out)
+
+def bandit_variant_cond(has_izy, has_eftx, has_wota):
+    """Round E2 + W2: a variant's condition - every pack gate, each as it is or negated, so no two variants' conditions
+    can both be true (verify_arsenal.py checks it for every mix of the gates' mods). Brackets around each gate: EFTX's
+    has an 'or' inside."""
+    return " and ".join(("(%s)" if on else "not (%s)") % cond for on, cond in ((has_izy, IZY_COND), (has_eftx, EFTX_COND), (has_wota, WOTA_COND)))
 
 ec_out.append(bandit_block())
 ec_out.append(enclave_drop_classes())
@@ -1982,6 +2093,17 @@ for tier in (1, 2, 3):
     cv, ca, izy_target, pv, pa = bandit_stats[tier]
     print("GE1: T%d raider lists, largest weapon share off its odds: %.2f points (vanilla), %.2f (with IZY Classic)"
           % (tier, 100 * bandit_item_error(cv, pv), 100 * bandit_item_error(ca, pa)))
+for tier in (1, 2, 3):
+    parts = []
+    for variant, has_izy, has_eftx, has_wota in BANDIT_VARIANTS:
+        if (tier, variant) not in bandit_variant_stats: continue
+        c, p, packs = bandit_variant_stats[(tier, variant)]
+        tot = float(sum(c.values()))
+        parts.append("%s %d (%s; weapon off %.2f)" % (variant, sum(c.values()), ", ".join(
+            "%s %.1f%% of %.1f%%" % (nm, 100 * sum(v for k, v in c.items() if k in items) / tot, 100 * t)
+            for nm, (items, t) in zip([n for n, on in (("IZY", has_izy), ("EFTX", has_eftx), ("WotA", has_wota)) if on], packs)),
+            100 * bandit_item_error(c, p)))
+    print("E2/W2: T%d raider lists: %s" % (tier, "; ".join(parts)))
 print("survivor weapons (XnpcWeapons): %d (%s)" % (len(XNPC_WEAPONS), ", ".join(
     "%s %d" % (f, sum(1 for x in XNPC_WEAPONS if x[1] == f)) for f in ("melee", "bow", "firearm"))))
 print("IZY Classic weapons (optional block): %d (%s)%s" % (len(izy_rows), ", ".join("T%d %d" % (k, sum(1 for r in izy_rows if r[2] == k)) for k in sorted(IZY_BANDS)),
