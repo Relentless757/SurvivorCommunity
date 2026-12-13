@@ -385,6 +385,49 @@ namespace SurvivorCommunity
         /// also keeps the verdict for such a body fixed, so Chunk.write's count and write passes agree. E2: an enclave's body
         /// is vetoed the same way (VetoChunkSave asks ScEnclavePeople.IsEnclaveBody too).
         /// </summary>
+        /// <summary>
+        /// Round kw1. SCore's FindWeapon (both classes) decides whether an NPC owns the weapon UpdateWeapon is asked to put
+        /// in its hand; on a miss UpdateWeapon puts the class's default weapon (its first itemsOnEnterGame item) there
+        /// instead. Its bag test is <c>bag.GetItemCount(item)</c>, whose default <c>_ignoreModdedItems = true</c> skips every
+        /// copy that carries an attachment. A bandit raider's weapon lives only in its bag, and SC gives that copy its
+        /// attachments (ScLoadout.TierBag, RaiderWeaponModChance), so each equip by name missed it and the raider held its
+        /// kit club, bat or machete: one spawned with a named weapon (sc spawn hostile, a band's or den's raider re-made from
+        /// its record), a gun raider after 0-XNPCCore's close-range swap to the kit (it never drew its gun again), and a
+        /// raider loaded from a save. The user's test, 2026-12-13: held=meleeWpnClubT1BaseballBat, _currentWeapon=bwpCrowbar.
+        /// For one of SC's bodies a miss is answered again with modded copies counted; an owned copy is owned, mods or not.
+        /// Other mods' NPCs keep SCore's answer.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_FindWeaponModdedBag
+        {
+            private static readonly Type[] StringArg = { typeof(string) };
+
+            [HarmonyPrepare]
+            public static bool Prepare() { return ScNpc.Declared("FindWeapon", StringArg).Count > 0; }
+
+            [HarmonyTargetMethods]
+            public static IEnumerable<MethodBase> TargetMethods() { return ScNpc.Declared("FindWeapon", StringArg); }
+
+            [HarmonyPostfix]
+            public static void Postfix(EntityAlive __instance, string __0, ref bool __result)
+            {
+                if (__result) return;
+                try
+                {
+                    if ((object)__instance == null || __instance.bag == null || string.IsNullOrEmpty(__0) || !ScXnpc.IsBody(__instance)) return;
+                    ItemValue iv = ItemClass.GetItem(__0, false);
+                    if (iv == null || iv.IsEmpty()) return;
+                    if (__instance.bag.GetItemCount(iv, -1, -1, false) <= 0) return;
+                    __result = true;
+                    Patches_Xnpc.Count("kw1-findweapon-modded-bag");
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("kw1-findweapon", ex);
+                }
+            }
+        }
+
         [HarmonyPatch]
         public static class Patch_IsSavedToFile
         {

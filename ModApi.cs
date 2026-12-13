@@ -549,6 +549,9 @@ namespace SurvivorCommunity
             Add(t, "EntityAliveSDXV4::SetDead", AccessTools.DeclaredMethod(typeof(EntityAliveSDXV4), "SetDead", new Type[0]));
             Add(t, "EntityAliveSDXV4::PostInit", AccessTools.DeclaredMethod(typeof(EntityAliveSDXV4), "PostInit", new Type[0]));
             Add(t, "EntityAliveSDXV4::IsSavedToFile", AccessTools.DeclaredMethod(typeof(EntityAliveSDXV4), "IsSavedToFile", new Type[0]));
+            // round kw1: an owned bag copy counts with its attachments (Patch_FindWeaponModdedBag)
+            Add(t, "EntityAliveSDX::FindWeapon", AccessTools.DeclaredMethod(typeof(EntityAliveSDX), "FindWeapon", new[] { typeof(string) }));
+            Add(t, "EntityAliveSDXV4::FindWeapon", AccessTools.DeclaredMethod(typeof(EntityAliveSDXV4), "FindWeapon", new[] { typeof(string) }));
             // ScDoors.cs - members open (and shut) doors
             Add(t, "EntityMoveHelper::CheckForDoorAndOpen", AccessTools.Method(typeof(EntityMoveHelper), "CheckForDoorAndOpen", new Type[0]));
             // round lk1 (ScFallingTrees.cs): a falling tree spares friendly survivors unless FallingTreesHurtSurvivors (both games)

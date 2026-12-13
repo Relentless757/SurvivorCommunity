@@ -198,30 +198,35 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
-## Round kw1 (2026-12-13): a raider given its weapon holds it
+## Round kw1 (2026-12-13): a raider holds the weapon it carries
 
-The user's E2 test: `sc spawn hostile T2 WCrowbar` spawned a raider holding the kit's baseball bat (`sc xnpc`:
-`held=meleeWpnClubT1BaseballBat _currentWeapon=bwpCrowbar _defaultWeapon=meleeWpnClubT1BaseballBat`), and the MP5 one
-drew its gun only later. A raider given a known weapon (the console's, or a band's or den's person re-made from its
-record) got its weapon's copy in the bag at PostInit, and the tier pass gave that copy its attachments at once
-(`TierBag`, `RaiderWeaponModChance` 0.5 a slot). The game's `Bag.GetItemCount` skips a copy with mods by default, so
-SCore's `FindWeapon` did not see it, and the equip by name fell back to the class's default weapon, the kit. A weapon
-0-XNPCCore rolls never hit this: it puts a bare copy in the bag right before it equips it, and SC tiers it after.
-Now the known weapon's bare copy goes in at that same moment (`ScBandits.SeedKnown`, from X1c's prefix; the ammo stays
-at PostInit), and its quality and attachments come after the equip. `sc loadout` on a raider puts the bare copy in the
-hand before tiering too. A new check logs the first raider per session whose hand is not its weapon right after
-0-XNPCCore's equip (`kw1-hand-not-its-weapon` in `sc xnpc`'s hooks), for the case still open: a raider loaded from a
-save, whose bag copy carries its attachments. **Not deployed yet.**
+The user's E2 tests: `sc spawn hostile T2 WCrowbar` spawned a raider holding the kit's baseball bat (`sc xnpc`:
+`held=meleeWpnClubT1BaseballBat _currentWeapon=bwpCrowbar _defaultWeapon=meleeWpnClubT1BaseballBat`), and gun raiders
+spawned close by were never seen with their gun out. SCore's `FindWeapon` (its source ships in `Mods/0-SCore`;
+`Features/NPCv4/Scripts/EntityAliveSDXV4.Weapons.cs`, the same in the shipped DLL) tests the bag with
+`bag.GetItemCount(item)`, and the game's default `_ignoreModdedItems = true` skips every copy with an attachment. On a
+miss `UpdateWeapon` puts the class's default weapon in the hand: the kit. A bandit raider's weapon lives only in its
+bag, and SC gives that copy its attachments (`ScLoadout.TierBag`, `RaiderWeaponModChance` 0.5 a slot), so every equip
+by name missed a modded copy: a raider given a known weapon (the console's, a band's or den's person re-made from
+its record) held its kit from the start; a gun raider that 0-XNPCCore swapped to its kit within 3 m
+(`CloseMeleeEnterMetres`) could never swap back beyond 5 m; a raider loaded from a save (the look apply re-equips on
+every world entry) fell back to its kit. A rolled weapon's first equip worked only because 0-XNPCCore seeds a bare copy
+just before it and SC adds the attachments after. `Patches_Npc.Patch_FindWeaponModdedBag` (a postfix on both SCore
+classes' `FindWeapon`) answers a miss again for SC's own bodies with modded copies counted; other mods' NPCs keep
+SCore's answer. A check after each look apply counts `kw1-hand-not-its-weapon` and logs the first raider per session
+whose hand is not its weapon. **Not deployed yet.**
 
 1. `sc spawn hostile T2 WCrowbar`, then `sc xnpc <name>`: `held=bwpCrowbar`, and the raider swings the crowbar. The
-   hooks show `kw1-known-weapon-bagged` and no `kw1-hand-not-its-weapon`.
-2. `sc spawn hostile T2 mp5` about 20 m away: the raider has the MP5 in hand at once and fires it.
+   hooks may show `kw1-findweapon-modded-bag`; none show `kw1-hand-not-its-weapon`.
+2. `sc spawn hostile T2 mp5`, let it come within 3 m (it swaps to its bat), then back off past 5 m: it draws the MP5
+   again and fires. The same with `sc spawn hostile T3 efthk416`.
 3. A vanilla melee weapon too: `sc spawn hostile T3 meleeToolAxeT2SteelAxe` (or any melee entry `sc raiders` lists):
    it holds that weapon, not the machete.
-4. Reload: with a raider holding a WotA melee weapon alive and near (spawned with `Persist`, as `sc spawn hostile` does),
-   save and quit, load again, and `sc xnpc <name>`: it still holds that weapon. If it holds its kit instead, the log has
-   a `kw1-hand` line naming it (bag copies with attachments): report it - that is the case this round does not fix.
+4. Reload: with raiders holding a WotA melee weapon and a gun alive and near (`sc spawn hostile` sets `Persist`), save
+   and quit, load again, and `sc xnpc <name>`: each still holds its own weapon. A `kw1-hand` line in the log names any
+   that does not.
 5. A raider band met a second time (its people re-made): each holds the weapon `sc xnpc` names as `weapon=`.
+6. Survivors and members are unchanged: their weapons are on their item list, which SCore checks first.
 
 ## Round E2 + W2 (2026-12-13): raiders carry EFTX's guns and Weapons of the Apocalypse's melee weapons
 

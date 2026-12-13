@@ -853,9 +853,10 @@ find.
   full auto (an MP5, an HK416) now fire short bursts instead of one round at a time. Semi-auto and burst modes, and
   other guns, fire as before.
 <!-- AWAITING APPROVAL (round kw1): the entry below -->
-- **Fixed: raiders hold their own melee weapon.** A raider band you meet again, or a raider spawned with a melee
-  weapon named in `sc spawn hostile`, could hold its starting club, bat or machete instead of the melee weapon it
-  carries.
+- **Fixed: raiders hold the weapon they carry.** A raider whose weapon had attachments could end up with its
+  starting club, bat or machete instead: after fighting up close it never drew its gun again, and a raider band you
+  meet again, a raider loaded from a save or one spawned with `sc spawn hostile` naming a weapon could hold its
+  starting weapon from the start.
 - **Fixed: a reload no longer throws rounds away.** If a member's gun left their hand partway through a reload (swapped
   for their melee weapon, or put away for a talk), the reload could finish into whatever was then in that slot, and the
   rounds were lost. Now that reload stops and the rounds stay in their bag.
