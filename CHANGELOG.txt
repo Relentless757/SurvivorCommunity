@@ -1,68 +1,124 @@
-Unreleased
-==========
+Survivor Community 0.1.0 pre-release 6
+======================================
 
-- A new favor: find their partner. A survivor may now tell you their partner went into a building near where you met
-  them and never came back. "Come with me." and they come along to look, or "I'll handle it myself." and they wait at
-  your home. Once you have taken it on, the partner waits inside the building, with a marker once you are inside: "Your
-  partner sent me. Let's get you out of here." and they come with you. Bring them into your home's land claim, then tell
-  the survivor "You're both home. Come join my community." and both join (+4 Bond if the survivor came along); a partner
-  who wandered off follows you again with "Change of plans - come with me.". If the partner dies or can no longer join
-  with them, the favor fails and the survivor leaves; if the survivor dies, the partner leaves. Asked only when your
-  community has room for two more. Multiplayer: the server and every client need this version (the protocol is now 31).
-- Fixed: the quest tracker clears when a favor is done. The quest tracker on the HUD no longer keeps showing a favor's
-  objectives after the favor is done in a talk.
-- Fixed: one community's favor no longer ends another's. With several communities, a favor that ends in one community no
-  longer closes another community's journal quest for the same survivor; theirs goes on.
-- Two more favors: a keepsake and a debt. A survivor may now ask you to find a keepsake they left behind (one of
-  thirteen, each with its own icon: a faded photograph, a wedding ring, a pocket watch, a teddy bear and more) in a
-  building near where you met them: "Come with me." and they come along, or "I'll handle it myself." and they wait at
-  your home. Once you have taken it on, a small box waits in a room of the building, with a marker once you are inside;
-  search it, bring the item back ("I found this in your old place.") and they join, with +4 Bond if they were at your
-  side when you found it. If the item leaves everyone's hands for half a minute, it goes back in its box. Or they owe a
-  known enclave near your home a bundle of one resource: pay it to the enclave's leader ("I'm here to settle <name>'s
-  debt."; the enclave's standing does not change), tell them "Your debt's settled." and they join. If that enclave turns
-  hostile to you or is gone first, they ask another favor instead. Favors no longer send you to a building inside
-  anyone's land claim (a building to secure included). New settings: "DebtEnclaveRange" (3000) and "KeepsakeItems".
-- A new favor: raider trouble. After their yes, a survivor may ask you to deal with a raider crew holed up in a building
-  around your home (3, 4 or 5 raiders by the survivor's tier, at least 180 m from your home and from any other
-  community's). "Come with me." and they come along to fight beside you; "I'll handle it myself." and they wait at your
-  home. Either way the crew is marked on your map in red from then on. The raiders shoot on sight and hold their
-  building: they give up the chase about 100 m from it and go back, and they don't come into any community's home.
-  Saving and loading keeps them, and the ones you killed stay dead. Once the last of them is dead, "Those raiders won't
-  bother anyone again." and the survivor joins, with +4 Bond if they were at your side. If the crew is gone some other
-  way (an admin's console command, or bands turned off), you are told and the survivor asks for another favor; if the
-  survivor dies, the crew is gone once no player is looking its way, never in front of you. New setting:
-  "RaiderTroubleSize" (3 / 4 / 5). Multiplayer: the server and every client need this version (the protocol is now 30).
-- Fixed: a guard on watch takes their weapon out right after a talk. Talking to a member, or opening their member panel,
-  puts their weapon away until 20 s after it closes. A guard on watch now takes theirs back out as soon as the talk or
-  panel is closed, instead of standing bare-handed through the wait. An order to put the weapon away still stands.
-- Fixed: a reload no longer throws rounds away. If a member's gun left their hand partway through a reload (swapped for
-  their melee weapon, or put away for a talk), the reload could finish into whatever was then in that slot, and the
-  rounds were lost. Now that reload stops and the rounds stay in their bag.
-- Guards on watch: their ammo is accounted for. Each resupply now notes in the log what happened to the previous one
-  (rounds fired, reloaded, lost). A guard whose resupplied ammo keeps vanishing without being fired gets no more of it
-  for that gun for the rest of the shift, so the shift's ammo isn't drained (once anyone, you included, has fired that
-  kind of gun this session).
-- EFTX automatics fire bursts. Survivors (members, strangers, enclave people) with an EFTX gun set to full auto (an MP5,
-  an HK416) now fire short bursts instead of one round at a time. Semi-auto and burst modes, other guns, and raiders
-  fire as before.
-- Fixed: guards on watch take their gun out. A guard who had their melee weapon in hand when their shift started (say,
-  after their gun ran dry) kept it all shift, even once the stockpile refilled the gun: they didn't shoot at zombies in
-  range, and on a raised post couldn't hit one below them either. Now they take the gun out as soon as it has rounds,
-  unless you told them to use their melee weapon.
-- The favor after the yes depends on who asks: an ordinary survivor asks you to secure a building or bring supplies, a
-  skilled one (tier 2 or 3) to secure a building or bring two or three items that fit their specialty (a medic asks for
-  antibiotics or first aid kits, a cook for a cooking pot or honey; "Here's the gear you asked for. Come join my
-  community." hands them over). The building is now the nearest one around your home of the right difficulty (tier 1-2,
-  3-4 or 4-5 by the survivor's tier), looked for within 300 m, then 600 m, then 1,000 m. "Mark it. Come with me." and
-  they come along to clear it with you, on foot or in your vehicle, and join on the spot with +4 Bond if they were at
-  your side when it was cleared ("We did it. Come join my community."); "Mark it. I'll handle it myself." and they wait
-  at your home. Each specialty asks for its gear in its own words, and the gear is taken the lowest quality first; of
-  equal quality, the backpack before the toolbelt; the item in your hand only when nothing else will do: plain items
-  only (no mods, no cosmetics). Guests waiting at your home now and then say something as you pass by. A favor asked
-  before this update stays as it was; one not asked yet is asked again by these rules. New settings: "FavorKindWeights",
-  "FavorPoiTiers" (1-2 / 3-4 / 4-5), "PoiFavorMaxRange" (1000), "EscortBondBonus" (4) and "SkillFavors" (the items by
-  specialty). Multiplayer: the server and every client need this version (the protocol is now 29).
+Everything that changed since pre-release 5. This is the first build for 7 Days to Die 3.5, and for 3.5 only
+(pre-release 5 was for 3.4); section numbers refer to the included "README.txt". The newest favors have been tested in
+play, but most of the rest has had only limited play-testing so far, multiplayer above all, so please report what you
+find.
+
+
+Highlights
+----------
+- For 7 Days to Die 3.5. This build needs game 3.5, 0-SCore 3.5.8.1508 or newer and 0-XNPCCore 3.5.00 with its Voice
+  Control 3.5.00. SC's people live on the stockpile alone, followers can drive your vehicles, and a resident's home jobs
+  open from SC's own Jobs... row.
+- Recruiting starts with a home visit. Every survivor you ask first comes to see your home, and says yes or no by your
+  community's morale: an ordinary survivor at 50 or more, a skilled one at 80 or more, a desperate one at any morale
+  (section 3).
+- Favors by who asks, and four new ones. An ordinary survivor asks you to secure the nearest building of the right
+  difficulty or to bring supplies, a skilled one to secure a building or bring gear that fits their specialty. Any of
+  them may instead ask you to deal with a raider crew holed up near your home, find a keepsake, settle a debt with an
+  enclave or find their missing partner, who then joins too. For most favors "Come with me." brings the survivor along,
+  and they join with +4 Bond if they were at your side (section 3).
+- New facilities at home. A lounge with game night, the pool tournament and card night; a kitchen of working stoves
+  where food cooks faster; an infirmary that treats members for free each morning, where patients lie in bed and a medic
+  does her rounds; and latrines, which a community of 4 or more needs and a resident cleans (section 4).
+- The gym and the range. Weight bars, bench presses, treadmills and a punching bag make a gym, and targets with a clear
+  lane make a range. Your residents train there each day, and Assign sends one to train now. While the gym and the range
+  work, they also give your members and every player in the community more XP (the gym more health too; section 4).
+- Facilities cost to run. The Facilities tab's buttons cost the player who presses one Influence, with the price on each
+  button (Repair and Edit area are free). From level 2, the kitchen, the infirmary, the lounge, the gym, the range, the
+  wells and the dew collectors each take 1 Materials a day in upkeep, and one the stockpile can't pay stops until you
+  Repair it (section 4).
+- Areas you set. Edit area sets which blocks count as a facility, where your residents roam by day and the safe area
+  where they take cover; Everyone to the safe area sends every resident at home there until All clear. You set an area
+  with the numpad while you walk around (section 4).
+- Farming. Only the crops you grow count, medicinal crops give medical while a medic is at home, and Boost Yields
+  doubles a day's harvest while a gardener is at home, for 5 Bags of Fertilizer (made at the new Compost Bin) and 35
+  Influence (section 4).
+- Bigger bundles by default. A Small, Medium and Large bundle hold 3, 5 and 7 units (luxuries 2, 3 and 4), each resource
+  can have its own sizes, and depositing earns 2 Influence a unit (4 for medical, ammo and luxuries; section 5).
+- Linked storage shows pages, a screen's worth at a time, so the game no longer draws every slot at once. The search,
+  Sort, Take All and the stash buttons still work on the whole storage, and so do AshfallUI's loot tabs (section 5).
+- Supply runs in a lent vehicle. With 0-XNPCCore 3.5.00, lend a car or truck to supply runs, and a supply or mining
+  runner drives it to the site and back, up to 1500 m away, for up to twice the loot. A runner near you now clears her
+  site room by room and brings home what she loots (section 8).
+- Voices and gestures. Raiders have eight voices of their own, with 112 taunts in each, and a taunt fades with distance
+  like any voice, so you can tell where a raider is. Members talk while they train or clean, gesture with what they say,
+  and in single player pausing the game pauses the voices. 884 recorded lines in each of the 16 survivor voices (776 in
+  pre-release 5; section 16).
+- NPC gear by tier. An NPC's weapons follow their tier in quality, and no NPC spawns with a quality 6 item; daytime
+  spawns follow your gamestage, and early raiders carry guns more often. With Weapons of the Apocalypse survivors also
+  carry its melee weapons, and survivors with an EFTX automatic set to full auto fire short bursts (section 15).
+- Your members. Each resident shows on your map and compass with their name, no trap hurts your members, Cowardly
+  members shelter only when something is after them, and about one new recruit in three joins with a hidden trait you
+  learn in time (section 4).
+
+
+Requirements and updating
+-------------------------
+
+- 7 Days to Die 3.5 only. This is the first SC build for game 3.5; the build for 3.4 is no longer updated.
+- 0-SCore and 0-XNPCCore. 0-SCore 3.5.8.1508 or newer, and 0-XNPCCore 3.5.00 with its Voice Control 3.5.00 (the Voice
+  Control DLL is included in the 0-XNPCCore folder). Easy Anti-Cheat must be off (SC is a Harmony mod).
+- Multiplayer: every player needs this same build. SC's network protocol is now 31 (13 in pre-release 5). A player on
+  another SC build is told the versions differ when they join, and SC's windows stay empty for them until they update.
+- LandClaimUpgrade 1.6.2. The bundled LandClaimUpgrade is now 1.6.2 (1.6.0 in pre-release 5). 1.6.1 fixed a cleared POI
+  that a despawned ambush sleeper still blocked, and 1.6.2 is its build for game 3.5, which changed how buffs are added:
+  the "Your Land Claim" buff works there. Its own network protocol is still 4. In multiplayer put 1.6.2 on the server
+  and in every player's game; a player without LandClaimUpgrade can't join. In single player it stays optional (section
+  19).
+- The server's settings count. The game sends the server's "Config/blocks.xml" to every player, so the limits, the
+  prices and the bundle sizes are the server's (section 21).
+- Your edited settings. Many defaults changed (the bundle sizes, the Influence a deposited unit earns, how far raiders'
+  taunts carry) and many settings are new. If you changed settings, make the same changes in this build's
+  "Config/blocks.xml"; "GameNightHours", "PoolHours" and "CardNightHours" are now "GameNightMinutes", "PoolMinutes" and
+  "CardNightMinutes".
+- Saves. Start a new game (section 1). Pre-release 5 was a build for game 3.4.
+- Updating. Coming from an earlier pre-release, delete the old "Mods\SurvivorCommunity" and "Mods\LandClaimUpgrade"
+  folders before you extract the zip, so no old files are left behind.
+
+
+Game 3.5, 0-SCore 3.5.8.1508 and 0-XNPCCore 3.5.00
+--------------------------------------------------
+
+- For 7 Days to Die 3.5: this build needs game 3.5, 0-SCore 3.5.8.1508 or newer and 0-XNPCCore 3.5.00 with its Voice
+  Control 3.5.00; the build for 3.4 is no longer updated. What 3.5 broke is fixed: buffs SC gives or blocks (the game's
+  buff call changed), gifts to SC's people (0-XNPCCore's gift call changed), and the talk's hide rows for "Jobs and
+  orders", a row 0-XNPCCore 3.5.00 no longer has (they logged a failed patch).
+- SC's people live on the stockpile alone (with 0-XNPCCore 3.5.00): members, outpost stand-ins and the enclave people
+  you enlisted get no hunger or thirst from SCore, no needs warning from Voice Control and never leave you over neglect,
+  and 0-XNPCCore never takes food or drink from your chests for them; the community's stockpile feeds them, as before. A
+  companion you hired and pay keeps 0-XNPCCore's needs.
+- Food and drink as gifts are refused: given to a member or a stand-in, they come back with "Dana eats from the
+  community's stockpile: pack food and drink at a packing station instead.", as coins are refused. 0-XNPCCore 3.5.00
+  takes food and drink as gifts from nobody, so an enclave person you enlisted refuses them with its own line. Setting:
+  "MemberRefuseFood" (true); false: members and stand-ins answer with 0-XNPCCore's line too.
+- For 0-XNPCCore's public 3.5.00: a member you lead says a line when you put things into or take things out of their
+  pack in the member panel (0-XNPCCore's backpack reply), on the host too; a supply runner no longer says "I've got no
+  gas cans or repair kits." before setting off and after parking; and the log's "voice capture:" lines name each line
+  Voice Control speaks for SC's people that has no recording in SC's voices yet (once per line).
+- SC's raiders keep their aim and armor as before: 0-XNPCCore 3.5.00's bandit aim roll (a shot missed on purpose) is off
+  for SC's raiders (wild, in raider bands and in raider enclaves) while their Shooting stars aim them ("ShootingSkill"),
+  and its flat tier armor bonus is off for all of SC's people: only the armor they wear protects them
+  ("RaiderArmorResist", "SurvivorArmorResist"). Their aim delay and their tier's damage stay.
+- No footwork while holding ground: a member on watch, one told to stay, or one sheltering doesn't sidestep or roll away
+  in a melee fight (0-XNPCCore 3.5.00's footwork); she fights where she stands.
+- The talk's Jobs... row: 0-XNPCCore 3.5.00 dropped "Jobs and orders", a resident's way to her home jobs. SC's own
+  Jobs... row on a resident of yours at home opens 0-XNPCCore's order wheel on her Jobs page once the talk closes: wood,
+  plants, crops, Butcher, Base Repair and Combat Repair. Followers keep the Jobs page on the hold-E ring.
+- A Character button in the member panel: the figure beside the panel's close button opens 0-XNPCCore 3.5.00's character
+  sheet for that member (vitals, armor, stance, trust and progress). The sheet only shows their gear: change it in the
+  panel. Character... in the talk still opens SC's panel, and 0-XNPCCore's new Open backpack row doesn't show on
+  members, stand-ins, enclave or band people (it would open the same panel).
+- Smaller fixes for 0-XNPCCore 3.5.00: the Read page's magazine rows keep the read count 0-XNPCCore shows on them; a
+  member and a player no longer greet each other while either rides a vehicle (the greeting waits for the ride's end);
+  "sc xnpc" counts all of the above. The guide, the README and the console help name 0-XNPCCore 3.5.00's rows
+  (Character..., Radial menu, Jobs...). Nothing new is saved, and the multiplayer protocol stays 25.
+
+
+Recruiting and favors (section 3)
+---------------------------------
 
 - Recruiting starts with a home visit: every survivor you ask first wants to see your home. "Come with me. I'll show
   you." and they come with you (on foot or in your vehicle, free, toward the party size of 8 and not toward your
@@ -76,332 +132,84 @@ Unreleased
   "VisitMoraleT1" (50), "VisitMoraleSkilled" (80), "DesperateChance" (70% / 15% / 10% by tier), "VisitLookSeconds" (20),
   "VisitRefusedDays" (2), "MaxGuests" (3), "EscortLeashMeters" (150) and "EscortLeashSeconds" (60). The favor texts now
   say "favor". Multiplayer: the server and every client need this version (the protocol is now 28).
+- The favor after the yes depends on who asks: an ordinary survivor asks you to secure a building or bring supplies, a
+  skilled one (tier 2 or 3) to secure a building or bring two or three items that fit their specialty (a medic asks for
+  antibiotics or first aid kits, a cook for a cooking pot or honey; "Here's the gear you asked for. Come join my
+  community." hands them over). The building is now the nearest one around your home of the right difficulty (tier 1-2,
+  3-4 or 4-5 by the survivor's tier), looked for within 300 m, then 600 m, then 1,000 m. "Mark it. Come with me." and
+  they come along to clear it with you, on foot or in your vehicle, and join on the spot with +4 Bond if they were at
+  your side when it was cleared ("We did it. Come join my community."); "Mark it. I'll handle it myself." and they wait
+  at your home. Each specialty asks for its gear in its own words, and the gear is taken the lowest quality first; of
+  equal quality, the backpack before the toolbelt; the item in your hand only when nothing else will do: plain items
+  only (no mods, no cosmetics). Guests waiting at your home now and then say something as you pass by. A favor asked
+  before this update stays as it was; one not asked yet is asked again by these rules. New settings: "FavorKindWeights",
+  "FavorPoiTiers" (1-2 / 3-4 / 4-5), "PoiFavorMaxRange" (1000), "EscortBondBonus" (4) and "SkillFavors" (the items by
+  specialty). Multiplayer: the server and every client need this version (the protocol is now 29).
+- A new favor: raider trouble. After their yes, a survivor may ask you to deal with a raider crew holed up in a building
+  around your home (3, 4 or 5 raiders by the survivor's tier, at least 180 m from your home and from any other
+  community's). "Come with me." and they come along to fight beside you; "I'll handle it myself." and they wait at your
+  home. Either way the crew is marked on your map in red from then on. The raiders shoot on sight and hold their
+  building: they give up the chase about 100 m from it and go back, and they don't come into any community's home.
+  Saving and loading keeps them, and the ones you killed stay dead. Once the last of them is dead, "Those raiders won't
+  bother anyone again." and the survivor joins, with +4 Bond if they were at your side. If the crew is gone some other
+  way (an admin's console command, or bands turned off), you are told and the survivor asks for another favor; if the
+  survivor dies, the crew is gone once no player is looking its way, never in front of you. New setting:
+  "RaiderTroubleSize" (3 / 4 / 5). Multiplayer: the server and every client need this version (the protocol is now 30).
+- Two more favors: a keepsake and a debt. A survivor may now ask you to find a keepsake they left behind (one of
+  thirteen, each with its own icon: a faded photograph, a wedding ring, a pocket watch, a teddy bear and more) in a
+  building near where you met them: "Come with me." and they come along, or "I'll handle it myself." and they wait at
+  your home. Once you have taken it on, a small box waits in a room of the building, with a marker once you are inside;
+  search it, bring the item back ("I found this in your old place.") and they join, with +4 Bond if they were at your
+  side when you found it. If the item leaves everyone's hands for half a minute, it goes back in its box. Or they owe a
+  known enclave near your home a bundle of one resource: pay it to the enclave's leader ("I'm here to settle <name>'s
+  debt."; the enclave's standing does not change), tell them "Your debt's settled." and they join. If that enclave turns
+  hostile to you or is gone first, they ask another favor instead. Favors no longer send you to a building inside
+  anyone's land claim (a building to secure included). New settings: "DebtEnclaveRange" (3000) and "KeepsakeItems".
+- A new favor: find their partner. A survivor may now tell you their partner went into a building near where you met
+  them and never came back. "Come with me." and they come along to look, or "I'll handle it myself." and they wait at
+  your home. Once you have taken it on, the partner waits inside the building, with a marker once you are inside: "Your
+  partner sent me. Let's get you out of here." and they come with you. Bring them into your home's land claim, then tell
+  the survivor "You're both home. Come join my community." and both join (+4 Bond if the survivor came along); a partner
+  who wandered off follows you again with "Change of plans - come with me.". If the partner dies or can no longer join
+  with them, the favor fails and the survivor leaves; if the survivor dies, the partner leaves. Asked only when your
+  community has room for two more. Multiplayer: the server and every client need this version (the protocol is now 31).
+- Fixed: one community's favor no longer ends another's. With several communities, a favor that ends in one community no
+  longer closes another community's journal quest for the same survivor; theirs goes on.
+- Fixed: the quest tracker clears when a favor is done. The quest tracker on the HUD no longer keeps showing a favor's
+  objectives after the favor is done in a talk.
 
-- Residents on your map and compass: each resident of your community shows as a pale-blue arrow with their name (the
-  runners' arrow) while near enough to be loaded: on your map at any distance, and on your compass within 150 m. Members
-  following a player, runners (who keep their own) and outpost stand-ins get none; a downed resident keeps only the map
-  arrow (0-XNPCCore's red marker shows on the compass). In multiplayer each player sees only their own community's
-  residents. New setting: "ResidentMapArrows" ("Both"; "Map" for the map only, "Off" for none).
 
-- Fixed: runners' arrows for multiplayer clients. A runner's arrow on the map and compass showed only for the host (or a
-  single player); every player of the runner's community now sees it. Also, a runner's arrow could stay on the map where
-  they went out of range until another survivor or raider came near you; it now goes within a second or two.
+The lounge and recreation (section 4)
+-------------------------------------
 
-- Raiders have voices of their own, and more to say: eight new raider voices, one for each race and sex, say every
-  raider taunt; raiders no longer speak in the survivors' voices, and survivors never speak in a raider's. The taunts
-  are all new (112 lines per voice), with seven new moments: a raider swinging wide to flank you, getting into cover,
-  knocked to a knee or flat by a big hit (said instead of the hit line), reloading in a fight, seeing another raider
-  near them die (once that raider's last words are over), the player they fight dropping under 30% health (once a
-  fight), and the bag truce sending them away from where you died (one raider of the band says it). New settings:
-  "RaiderTauntFlankChance" (0.6), "RaiderTauntCoverChance" (0.4), "RaiderTauntReloadChance" (0.5) and
-  "RaiderTauntHurtHealth" (0.3). "sc voice" and "sc voice rescan" list the raider voices apart from the survivors', and
-  "sc voice taunt" takes the new moments ("flank", "cover", "stagger", "reload", "allydown", "hurt", "truce").
-  Multiplayer: the server and every client need this version for the raider voices (a client with an older copy has no
-  raider voice folder: it hears no taunts, at most their caption); the protocol is unchanged.
-
-- Weapons of the Apocalypse: with it installed, survivors also spawn with its melee weapons: about 4 in 10 of their
-  melee weapons at every tier come from it, each at that mod's own tier (its strongest only on late-game survivors, and
-  rarely), its rarer weapons a quarter as often as its common ones. Its job tools (the pickaxes, the shovel, the wrench
-  and the claw hammer) and its one-of-a-kind weapons are never on an NPC. The vanilla weapons keep their odds among
-  themselves, raiders don't carry its weapons yet, and members you already have keep theirs. The axes among them can now
-  be handed to a member, as the fire axe can. "sc weapons" lists its weapons (short names starting with "W", such as
-  "WCrowbar"), and "sc loadout sim" counts them by that mod's tier. Without the mod nothing changes.
-
-- Supply runs drive lent vehicles (with 0-XNPCCore 3.5.00): a supply or mining runner sent out while a lent car or truck
-  is parked within 80 m of home (at least half its health, nobody in it) drives it to the site and back. The tank comes
-  first; the stockpile's Fuel tops it up for the round trip, and with too little fuel the runner walks. A run in a
-  vehicle may go up to 1500 m and brings back up to twice the loot. Near you the runner really drives (real damage, real
-  fuel), parks by the site and searches on foot; far from you the vehicle travels with the runner out of the world and
-  appears beside them when they come back near you (a runner who was driving comes back already driving), and goes back
-  to where it stood at home after the run. A vehicle that gets stuck, can't be entered, is too damaged or too low on
-  fuel is left where it stopped, the runner walks, and its owner is told where it is. No vehicle sets off during a blood
-  moon. The Lent cars row shows whose run a vehicle is on, and a vehicle can't be lent or unlent while someone sits in
-  the driver's seat. Settings: "RunCarMaxDist" (1500), "RunCarMps" (6), "RunCarHaulMult" (2); "ResidentDrivers" false
-  turns lending and driving off. Multiplayer: the protocol is now 27, so the server and every client need this version.
-  Before going back to an older version, let every run in a lent vehicle finish ("sc runners" shows no "car Out").
-
-- A resident whose body unloaded away from home is not counted missing right away: a resident whose chunk unloaded with
-  them in it away from their post (after "sc drivetest", or walking home from somewhere) is no longer counted missing
-  for up to two in-game days while that area is not loaded; after that, or once it is loaded again and they are not
-  there, the usual missing check goes on.
-
-- Lend a vehicle to supply runs: hold E on a car or truck of yours (4 or more wheels) and pick Lend to supply runs; the
-  entry reads Stop lending on a lent one. Only the owner sees it, and only while in a community; bikes, the gyrocopter
-  and other aircraft are refused with a line that says why. The mark stays on the vehicle through saves and when you
-  pick it up and place it again. The Outposts tab's network summary has a new Lent cars row (hover it for each vehicle,
-  loaded or not, and roughly where). Supply runs drive the lent vehicles (above). Setting: "ResidentDrivers" (true);
-  false: no lending.
-
-- "sc drivetest" (host or server console): "sc drivetest <id|name> [meters]" seats a resident of yours at the wheel of a
-  car or truck within 30 m of them (one lent to the community first) and has them drive it that far (200 m unless given)
-  with nobody aboard, through 0-XNPCCore 3.5.00's own driving; the log's "[drivetest]" lines follow them (the arrival,
-  them getting out, a fault, the nearest player's distance). "sc drivetest" shows the last lines, "sc drivetest stop"
-  ends it. The vehicle stays at the goal and they walk home; the console says so. Supply runs drive the same way. A
-  Driver role a resident still has from an earlier session comes off when they load.
-
-- For 7 Days to Die 3.5: this build needs game 3.5, 0-SCore 3.5.8.1508 or newer and 0-XNPCCore 3.5.00 with its Voice
-  Control 3.5.00; the build for 3.4 is no longer updated. What 3.5 broke is fixed: buffs SC gives or blocks (the game's
-  buff call changed), gifts to SC's people (0-XNPCCore's gift call changed), and the talk's hide rows for "Jobs and
-  orders", a row 0-XNPCCore 3.5.00 no longer has (they logged a failed patch).
-
-- SC's people live on the stockpile alone (with 0-XNPCCore 3.5.00): members, outpost stand-ins and the enclave people
-  you enlisted get no hunger or thirst from SCore, no needs warning from Voice Control and never leave you over neglect,
-  and 0-XNPCCore never takes food or drink from your chests for them; the community's stockpile feeds them, as before. A
-  companion you hired and pay keeps 0-XNPCCore's needs.
-
-- Food and drink as gifts are refused: given to a member or a stand-in, they come back with "Dana eats from the
-  community's stockpile: pack food and drink at a packing station instead.", as coins are refused. 0-XNPCCore 3.5.00
-  takes food and drink as gifts from nobody, so an enclave person you enlisted refuses them with its own line. Setting:
-  "MemberRefuseFood" (true); false: members and stand-ins answer with 0-XNPCCore's line too.
-
-- For 0-XNPCCore's public 3.5.00: a member you lead says a line when you put things into or take things out of their
-  pack in the member panel (0-XNPCCore's backpack reply), on the host too; a supply runner no longer says "I've got no
-  gas cans or repair kits." before setting off and after parking; and the log's "voice capture:" lines name each line
-  Voice Control speaks for SC's people that has no recording in SC's voices yet (once per line).
-
-- Followers can drive: a member who follows you, or an enclave person you enlisted, can take 0-XNPCCore 3.5.00's Driver
-  role (hold E > Roles) and drive or fly your vehicles. Residents, outpost stand-ins, and enclave and band people refuse
-  it ("No, I'm not driving."; a resident at home says to take them along). At the wheel with you aboard, or driving on
-  with your order, she stays at the wheel, and "Go back home." waits until she is out of the driver's seat. Setting:
-  "MemberDrivers" (true); false: none of SC's people drives, and a follower who has the role loses it once she is out of
-  the driver's seat. "sc vehicle" shows the driver's seat rule too.
-
-- SC's raiders keep their aim and armor as before: 0-XNPCCore 3.5.00's bandit aim roll (a shot missed on purpose) is off
-  for SC's raiders (wild, in raider bands and in raider enclaves) while their Shooting stars aim them ("ShootingSkill"),
-  and its flat tier armor bonus is off for all of SC's people: only the armor they wear protects them
-  ("RaiderArmorResist", "SurvivorArmorResist"). Their aim delay and their tier's damage stay.
-
-- No footwork while holding ground: a member on watch, one told to stay, or one sheltering doesn't sidestep or roll away
-  in a melee fight (0-XNPCCore 3.5.00's footwork); she fights where she stands.
-
-- Taking cover after a revive stays inside the base: a member revived at home takes cover only inside the home zone and
-  its roam margin, and stays where she is when her cover would be outside it; a guard revived on watch stays at her
-  post.
-
-- The talk's Jobs... row: 0-XNPCCore 3.5.00 dropped "Jobs and orders", a resident's way to her home jobs. SC's own
-  Jobs... row on a resident of yours at home opens 0-XNPCCore's order wheel on her Jobs page once the talk closes: wood,
-  plants, crops, Butcher, Base Repair and Combat Repair. Followers keep the Jobs page on the hold-E ring.
-
-- A Character button in the member panel: the figure beside the panel's close button opens 0-XNPCCore 3.5.00's character
-  sheet for that member (vitals, armor, stance, trust and progress). The sheet only shows their gear: change it in the
-  panel. Character... in the talk still opens SC's panel, and 0-XNPCCore's new Open backpack row doesn't show on
-  members, stand-ins, enclave or band people (it would open the same panel).
-
-- Smaller fixes for 0-XNPCCore 3.5.00: the Read page's magazine rows keep the read count 0-XNPCCore shows on them; a
-  member and a player no longer greet each other while either rides a vehicle (the greeting waits for the ride's end);
-  "sc xnpc" counts all of the above. The guide, the README and the console help name 0-XNPCCore 3.5.00's rows
-  (Character..., Radial menu, Jobs...). Nothing new is saved, and the multiplayer protocol stays 25.
-
-- AshfallUI's loot tabs work across every page of linked storage: with AshfallUI, picking a loot tab in linked storage
-  now shows the matching items from all the boxes, from page 1, and Prev and Next go through them, as the search does;
-  before, a tab only filtered the page you saw. A tab and a search together show what matches both, and back on All
-  items with no search you return to the page you were on. The tab is the same in every container, so linked storage
-  opened with a tab on shows that tab's items from the start. Take All and the buttons that fill up the stacks you carry
-  still take from everything, including what the tab hides (during a search, everything that matches it), and after Take
-  All the window still closes only once the whole storage is empty. Something you put in that the tab hides is stored as
-  usual, with the message "Stored, but this loot tab hides it. Pick All items to see it." "scl storage stats" shows the
-  tab. Without AshfallUI linked storage shows every stack as before, and with or without it, a Refresh during a search
-  now keeps the page that clearing the search goes back to. Nothing new is saved, and the multiplayer protocol stays 25.
-
-- The morale's Food line counts the crops: it goes by the same days of food as the community window shows under the
-  food, so what the garden, the outposts and the allies bring in each day counts; before, it went by the stock alone.
-  The days show beside it now, "Food (4 days left)". 17 food at 10 a day, with a garden making 6 of them, lasts 4 days:
-  +8, where it was 1 day and -4. When what comes in feeds everyone, Food is +20. Neither rationing nor a Boost Yields
-  night makes the days look better (the window's days under the food leave a boosted harvest out too), and hunger is -20
-  as before, with no days beside it.
-
-- Boost Yields, the Bag of Fertilizer and the Compost Bin: the Facilities tab's Farm plots row has a new button, Boost
-  yields (35). Once a day, while a resident with the Gardening specialty is at home, it takes 5 Bags of Fertilizer from
-  your bag or toolbelt and 35 Influence, and the harvest at the end of that day is doubled: the food crops, and the
-  medicinal crops if a medic is at home then. Crops left over are dropped first, so 5 food crops give 2 food. The button
-  is dim with "No gardener at home", "Already boosted today", "Nothing to harvest yet" or "Needs 5 Bags of Fertilizer",
-  and the row's notes say "Boosted today: tomorrow's harvest x2" until the day ends. A refusal gives the bags back, and
-  the Influence history lists the payment. The Bag of Fertilizer is crafted at the new Compost Bin from 2 rotting flesh
-  and 4 plant fibers (5 minutes), and found in farm trucks, produce baskets, pig troughs and now and then in the trash.
-  The Compost Bin is a crafting station with its own model, a green rolling bin made into a composter, two blocks tall,
-  crafted at a workbench from 20 polymer scrap and 2 forged iron and taken back when empty and in your land claim.
-  Settings: "BoostYieldsInfluence" 35, "BoostYieldsFertilizer" 5, "BoostYieldsMult" 2 (1 or less: no button) and
-  "FertilizerItem" (another mod's item can stand in). The guide's Facilities topic has a Farm tab. A boost is saved with
-  the community, and the multiplayer protocol is 25: the server and every player need this version.
-
-- The gym and the range give bonuses: while the range works (level 1 or more, not stopped) your members gain 25% more
-  Shooting XP and 15% more Wits XP, and every player in the community 25% more XP for kills with a gun, a bow or a
-  crossbow and 15% more for looting. While the gym works the members gain 25% more Fighting XP and 20 more max health,
-  and every player 25% more XP for kills with a melee weapon, a tool or bare hands and 5 more max health. From gym level
-  2 the members also gain 25% more Cardio XP, and injuries come a fifth less often: a member escapes one in five on
-  supply runs, at outposts and in base fights (there before the Meds, so she needs none; the news counts those who shook
-  it off), and a hit gives a player a sprain, a laceration, an abrasion, a stun or bleeding 20% less often. Extra max
-  health fills as you heal, and goes again without hurting anyone. A stopped gym or range gives none of it. The Gym and
-  Range rows on the Facilities tab list the bonuses, dim until they apply, and the guide's The gym and range tab tells
-  them. Each number is a setting ("RangeShootingXpBonus", "GymMemberHealth", "GymInjuryCut" and the rest, 0 turns one
-  off); four more are values offered to mods with skill XP of their own. Nothing new is saved, and the multiplayer
-  protocol stays 24.
-
-- Linked storage shows pages: linked storage now shows one page at a time, a screen's worth with nothing to scroll: 9 x
-  10 slots in its own window (8 x 7 with AshfallUI), and with RE Inventory as many rows of 9 as its grid shows on your
-  screen. Before, its own window held 360 slots and the game drew them all, or with RE Inventory up to 252, so the frame
-  rate fell while it was open; now only a page is drawn (a quarter of that or less in its own window). Prev and Next
-  under the grid, with "Page 2 of 6" between them, turn the page, and so does the mouse wheel over the grid (with RE
-  Inventory, a page its grid still has to scroll scrolls first, and the wheel turns the page at the top or the bottom of
-  it). With a controller, Prev or Next stays selected as the pages turn. It opens on page 1, and Refresh stays on your
-  page. Everything else works on the whole storage: shift-click and the stash buttons find room on any page and say
-  where items went when it is not the page you see ("Stored on pages 3 and 5."); the search box and the categories show
-  the matches from every page, from page 1, once you press Enter or click away from the search box, and clearing the
-  search goes back to your page; Sort sorts the whole storage; Take All and the buttons that fill up the stacks you
-  carry take from every page, and during a search only the stacks that match (Take All with R or the left stick too);
-  after Take All the window closes only once the whole storage is empty. An item held on the cursor stays there when the
-  page turns. With AshfallUI, its loot tabs filter every page (above). "scl storage stats" in the console shows the
-  page. Nothing new is saved, and the multiplayer protocol stays 24.
-
-- The Facilities tab's buttons cost Influence: every button on the Facilities tab now costs the player who presses it
-  Influence, and its price is on the button: "Prepare a feast (50)". By default Upgrade and Prepare a feast cost 50; Dig
-  a pit latrine, Dry out and Treat everyone 40; Assign, Assign guard, Sparring day and Target practice 35; every other
-  button 30 ("FacilityActionInfluence", each 0 to 1000). You pay only when the button does what it says, never when it
-  is refused, and a button you can't afford is dim and says what it costs and what you have. A button that has you pick
-  a resident costs its price for each one it starts on something; picking one to stop her (her shift, her cleaning, her
-  drying out, her training) is free, also when you are short of Influence. The Influence history lists each payment with
-  its facility ("Facility: Prepare a feast (Kitchen)"). Repair and Edit area are free, and with "Influence" false every
-  button is free as before. Call to work on the Members tab and Assign guard at a Watch Post cost the same as on the tab
-  (the Members tab's button shows the price and dims when you can't pay; End work and Relieve guard are free). Two
-  things stay free: a well's or dew collector's Upgrade by holding E, and a craft order given to a resident in a talk,
-  which starts her work shift too.
-
-- Facilities pay upkeep, and stop until repaired when they can't: at the day's end, right after the outposts' upkeep,
-  the kitchen, the infirmary, the lounge, the gym and the range each take 1 Materials a day from the stockpile at levels
-  2 and 3, and each well and dew collector 1 a day from level 2 ("FacilityUpkeep", "WaterUpkeep"); level 1 and the
-  latrines pay nothing. A room pays by the level its pieces give, powered or not, up to the level bought: switching
-  things off, losing power or blocking a range lane doesn't lower its upkeep. They pay in that order, each in full while
-  the stockpile lasts, and one it can't pay stops: a stopped room gives none of its effects (no morale, free care,
-  faster cooking, XP or training) and nothing new starts from its buttons (game night, the pool tournament and card
-  night wait in a stopped lounge, a feast in a stopped kitchen), and a stopped well or dew collector adds no water.
-  Enact rationing still works in a stopped kitchen, and a pick that stops a resident still works anywhere. A stopped
-  facility owes no upkeep. Its row says Stopped in red, and Repair in Upgrade's place (2 Materials,
-  "FacilityRepairCost", no Influence) makes it work again at once; Repair all fixes every stopped well and dew
-  collector, only when the stockpile can pay for all of them. A stopped room stays stopped until it is repaired, even if
-  it loses power or is taken down and rebuilt; a stopped well or dew collector too, even if it is taken down and put
-  back in the same spot with its level (one that starts over at level 1, its upgrades lost, works again without a
-  Repair). The community is told when a facility stops or is repaired, and the day's end message lists the upkeep paid.
-  A room's level line shows its upkeep, and the Water row has an Upkeep line. New console commands: "sc facility upkeep"
-  (the list, "pay", "stop", "repair") and "sc facility prices". In multiplayer every player needs this build (protocol
-  24).
-
-- Guide topics with sub-tabs: a guide topic can hold sub-tabs now. Press it (it has an arrow) and they open as indented
-  rows right under it, with the first one shown; press it again and they close. One topic is open at a time, and a topic
-  is never split from its open sub-tabs across two pages. Your base's facilities holds four: Overview (its text as it
-  was), The gym and range and Facility, roam and safe areas (topics of their own until now, word for word) and the new
-  Upkeep and costs. The list has 17 topics now, on two pages.
-
-- The guide on prices and upkeep: the new Upkeep and costs sub-tab tells what each Facilities button costs, the upkeep,
-  and a stopped facility and its Repair. The Overview's Recreation line no longer calls game night, the pool tournament
-  and card night free, and the Morale and Influence topics say that the Facilities buttons cost Influence.
-
-- Units, not bundles, where the stockpile counts: the texts that count what the stockpile holds, takes or adds now say
-  units: what a supply run brings and the extra from Wits, a specialty, high morale, a rescue, a motor pool or a trait;
-  what an outpost sends home and what waits there for the radio; a barter's price and the Bartering cut; the watch
-  post's, the range's and a base fight's ammo; the medical units the injured and the infirmary use. A bundle is still
-  the item you pack, carry and open, worth 3, 5 or 7 units by default (2, 3 or 4 of luxuries). Only the words changed:
-  every number is as it was.
-- The guide's Facilities topic shows its text again: it had grown too long for the game to draw (the log said "Too many
-  vertices on one panel") and stayed blank. It is now three topics: Your base's facilities, The gym and range and
-  Facility, roam and safe areas. A topic too long to draw now loses its outline, or is cut short with "...", instead of
-  showing nothing.
-- The mouse wheel turns the pages of the lists: over the Members list, the Outposts list, the Enclaves list (on its tab,
-  and on the page you see before you have a community, with that page's Favors and Requests), the Players list and the
-  guide's topics, each notch of the wheel turns one page, as the arrows do, and it stops at the first and the last page.
-  The guide's text still scrolls with the wheel.
-- Enclave requests ask for whole bundles again: a Small, Medium or Large supply request now asks for what that bundle of
-  the resource holds (3, 5 or 7 units by default, following the world's bundle sizes) instead of 1, 2 or 3 units, so the
-  leader asks for "a medium bundle of food" again and a bundle of that size pays it exactly. A request already open
-  keeps the amount it asked for. The standing it earns is unchanged.
-- A threat takes Small bundles: a robbed enclave leader now hands over 2 to 4 Small bundles (6 to 12 units by default)
-  instead of Medium ones (10 to 20). The line it leaves in the community's ledger names them as bundles too ("3 small
-  bundles of food", where it said "3 food").
-- Bigger bundles by default, and less Influence for each unit deposited: a Small, Medium and Large bundle now hold 3, 5
-  and 7 units by default, luxuries 2, 3 and 4 (were 1, 2 and 3 for every resource), and depositing earns 2 Influence a
-  unit ("InfluenceDeposit", was 3; still 4 for medical, ammo and luxuries). These are the values tested in play. What
-  grows with them: every bundle from loot, a store crate (about 3.5 units on average, was about 1.2), an air drop, a
-  quest reward or a threatened enclave is worth more units, and opening one gives that much more; a Small food bundle
-  now earns 6 Influence (was 3), a Small medical bundle 12 (was 4). A gift to an enclave (any bundle, +3 standing) now
-  costs at least 3 units (2 of luxuries) instead of 1, and an ally's supply drop brings a Medium bundle of 5 units (was
-  2). A Take hands out 3 units (2 of luxuries) for 30 Influence (45 for medical and ammo, 40 for luxuries) and needs
-  that many in the stockpile. Packing a bundle needs at least a Small bundle's worth of goods (3 units, 2 of luxuries; a
-  Large food bundle 7); units too few for a Small bundle (at most 2, 1 of luxuries) stay in the box as goods, so a box
-  worth 4 units packs a Small bundle and keeps 1. Everything else still counts units: what the community eats and
-  drinks, runs, outposts, barters and enclave requests. The settings are read from "Config/blocks.xml" and are not saved
-  with the world: a fresh copy of the mod brings the new values to new and existing games alike, and an install that
-  keeps its own edited "blocks.xml" keeps its values. The stockpile's stock does not change. Bundles already in boxes
-  and bags count at the new sizes when you open or deposit them (a Large food bundle packed before now deposits 7
-  units). To keep the old values, set the seven "BundleUnits" to "1,2,3" and "InfluenceDeposit" to "3". Bundle
-  descriptions and the packing station's text name the new units. Nothing new is sent in multiplayer.
-
-- A roam area: a new Roam area row on the Facilities tab, right below Defense, sets where your residents walk about by
-  day. Edit area on it opens the area editor (as for a facility's area) over the whole home zone, from 3 blocks below
-  the land claim block to 12 above it: shrink it to the rooms and the yard you want, up to 32 blocks tall. Every stroll
-  then goes to a floor inside it, on every level of it (the floors above and a basement too, never a roof), and members
-  who walk over to chat meet inside it. The editor's tint shows every floor they can roam to, and its panel counts them.
-  A spot they can't get to (their route stops short of it) is dropped and another picked at once. Reset removes the
-  area: they roam the whole zone again. Posts, watch, beds, work, runs and fights are not limited by it. Setting it is
-  one of the owner's orders.
-
-- A safe area: a new Safe area row, below the Roam area, sets where your people take cover (Edit area: up to 32 blocks
-  across and 12 tall, starting 9 by 9 around you). A member who retreats inside, hurt or Cowardly, runs to a spot of her
-  own in it first, about 3 m from the others and away from the enemy. Everyone to the safe area on the Members tab sends
-  every resident at home there: work shifts end, training stops, sleepers wake up and patients get out of their
-  infirmary beds; guards on watch stay on watch. They stay there, day and night, until All clear, and at night they stay
-  up there instead of going to bed. To the safe area and All clear in a member's panel do the same for one member. The
-  order lasts over a reload, and any player of the community may give it. Removing the safe area, or moving the home,
-  gives All clear. In multiplayer every player needs this build (protocol 23).
-
-- Console: "sc area <roam|safe> [show|reset]" shows an area or removes it; "sc safe [all | clear | <id|name> [off]]"
-  lists who is under the safe area order and gives it or All clear.
-
-- Edit areas with the numpad while you walk: Edit area now closes the community window and you set the area with the
-  numpad while you walk and look around. Keypad 8, 2, 4 and 6 move the side ahead of you, behind you, to your left and
-  to your right out by 1 block, Keypad 9 raises the top and Keypad 3 lowers the bottom; Right Ctrl with the same key
-  moves that side in, and holding a key repeats it. A new panel at the left of the screen shows the facility, the size
-  ("9 x 3 x 7 blocks": east-west, north-south, tall), what the area would count, its warnings and which key moves which
-  side as you turn. Keypad 5 opens the editor window (the -/+ buttons, Done, Reset and Cancel, as before); Keypad 5, Esc
-  or Back to keys (was Look around) goes back to the keys with your changes kept, and only Cancel drops them. Without a
-  numpad, Edit area on the same facility opens the window. The outline is easier to read: its edges are solid where you
-  can see them and faint where blocks hide them, and a faint tint marks every spot in the area with a floor and room to
-  stand. Unsaved changes are now dropped only when you go more than 16 blocks outside the home zone, so you can step
-  outside the walls to look. NumLock must be on. The panel moves with Move HUD panels, and "sc ui reset" puts it back.
-  Nothing new is sent in multiplayer.
-
-- Refused clicks sound only for you: in multiplayer, the sound of a refused click in the Community window, the radio or
-  the area editor now plays only for the player who clicked; players nearby heard it too.
-
-- Bundle sizes per resource: seven new settings, "BundleUnitsFood", "BundleUnitsWater", "BundleUnitsMeds",
-  "BundleUnitsAmmo", "BundleUnitsMaterials", "BundleUnitsFuel" and "BundleUnitsLuxury", set how many units a Small,
-  Medium and Large bundle of that resource hold ("Small,Medium,Large"; for their defaults see the first entry above).
-  The packing station packs as many units as the sizes can hold, in the fewest bundles, the biggest first: with food at
-  "2,5,10", 17 units make a Large, a Medium and a Small bundle, and 8 units four Small ones. A Take hands out one Small
-  bundle and its 2 units leave the stockpile, for twice the Take's Influence; a deposited Large food bundle adds 10
-  units. Everything else still counts units: what the community eats and drinks, runs, outposts, barters, enclave
-  requests and every cost. Units too few for a Small bundle are never lost: at the packing station their goods stay in
-  the box (the message says so); in the stockpile they wait for more (a Take says how many there are and what a Small
-  bundle holds); an outpost's stash sends them home to the stockpile. Bundles from loot, rewards, gifts and air drops
-  keep their size and are worth that size's units; an old one-size bundle counts as a Small one. A bundle's description
-  names its units, and "sc value <bundle>" shows them. The messages that count units (a run's haul, an outpost's cache,
-  the range's Ammo) now say units, not bundles. In multiplayer the server's sizes count for everyone, and every player
-  needs this build (see Multiplayer, below). Changing them in a running game re-values the bundles already around. A
-  value that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource keeps its
-  default.
-- Gym sessions pay more: a gym session now pays 20, 40 or 60 XP at gym levels 1, 2 and 3 ("GymSessionXp", was
-  "8,12,15").
-
-- Patients keep going to their bed: a Voice Control chat with a patient on her way to her infirmary bed no longer sends
-  her off to wander. She stops and turns to you, and walks on to her bed as soon as the chat is over; a patient lying in
-  bed, or a medic on her rounds, goes on the same way. The pause menu no longer counts against her walk. When she has no
-  way to her bed (one upstairs she can't get to), she no longer walks to the floor under it: she waits and is put beside
-  her bed while nobody is looking, then lies down (as a trainee is put at the gym, "TrainingPlaceUnseen"). If she gives
-  up a walk, the log now says where she stopped and the first step she couldn't take.
-- The latrine cleaner cleans at a latrine: she now looks for a spot all around a porta potty - in front of its door
-  first, then beside it, behind it, or a step further out where she can still see it - and grass, a flat tire or a low
-  pile next to it no longer keep her away. She tries every porta potty before the land claim block, gives up a spot she
-  can't get to quickly, and the log says which latrine she cleans at and why she left one. With only a pit latrine she
-  still cleans beside the land claim block (a pit has no block of its own). New: when the job ends before she has
-  cleaned at all (you stop her on her way, or there is no latrine she can get to), the water comes back.
+- The lounge: seats and powered TVs in one room of the base make a lounge, which lifts morale (+2, +4 or +6 by its
+  level, more with an entertainer at home). Couches, sectional sofas and armchairs, office chairs, bar stools, benches,
+  pews, camp and folding chairs count; a TV counts while it is powered and switched on. Two pieces make level 1 (free),
+  four level 2 and eight level 3, which you buy with 6 and 12 materials on the Facilities tab - before the room is ready
+  too. Buying a level gives you the seats it adds: two Ugly Chairs for level 2, four sectional sofa pieces for level 3,
+  each in the style you pick when you place it. Only the best room counts, and the tab names the pieces too far away
+  (section 4).
+- A checklist while you stand in the lounge: a small panel at the right of the screen names the lounge, its level and
+  what its next level still needs ("Seats and TVs for level 3: 5 / 8", "TVs switched on: 1 / 2"), ticking off each part.
+  It goes away when you leave the room. FacilityHud turns it off.
+- Powered TVs: craft them at a workbench (the game's 11 TV models, picked with Shape). Wire one up and switch it on: its
+  screen lights up and it counts toward the lounge (section 18).
+- Lights out doesn't empty the lounge: a TV that was on when you ordered Lights out still counts while its generator is
+  off for the night, and at dawn until the base has seen it on again.
+- The round of drinks needs a lounge now: Pour a round has moved from the Campfire to the Lounge on the Facilities tab,
+  and it needs at least two seats or powered TVs together in one room. A drinker's round still counts as her drink.
+- Entertainment now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
+- Recreation: a new Recreation row on the Facilities tab, right below the Lounge, starts three activities, each once a
+  day and free: game night (+10 morale for 60 real minutes) with a Video Game Console within 2 blocks of a powered TV
+  that is switched on, both in the lounge; the pool tournament (+6 for 60 real minutes) with a pool table in the lounge
+  and 2 residents at home who aren't down, won by one of them (+5 mood for as long); and card night (+4 for 60 real
+  minutes, started from 18:00 to midnight) with Cards and Board Games in any container in the base and a lounge of level
+  1. An entertainer at home makes each more. Together they give at most +15, on top of the facilities' +20 (section 4,
+  Recreation).
+- New: the Video Game Console (workbench: 6 electrical parts, 6 polymer scrap, 1 forged iron), its own model and icon,
+  set on a table beside a TV; Cards and Board Games (backpack: 8 paper, 2 wood, 2 cloth), with its own icon too; and the
+  game's pool table can be crafted at a workbench (40 wood, 10 cloth, 4 forged iron, 10 nails). Consoles and pool tables
+  don't count toward the lounge's level.
 - Facility boosts and sessions last in real time: game night, the pool tournament and card night now each last 60 real
   minutes of play ("GameNightMinutes", "PoolMinutes", "CardNightMinutes", 1 to 1440), and the pool winner's mood lasts
   as long as the tournament's boost instead of the rest of the day. Their time runs only while you play: the pause menu
@@ -414,77 +222,38 @@ Unreleased
   setting if your config still has one. A game night or tournament running in an older save keeps what it had left (at
   your day length, at most 60 minutes). A bow session at the range now waits for its own length
   ("RangeBowSessionMinutes"), not the gym's, before it counts as stalled.
-- Traps spare your members: no trap hurts your members anymore, nor your outposts' stand-ins. Spikes, barbed and razor
-  wire, blade traps, electric fences (no shock either), dart traps and turrets leave them alone: a turret does not aim
-  at a member, and a member who steps on a land mine does not set it off, nor is she hurt when another mine goes off
-  next to her. Zombies, raiders, strangers, recruits, enclave people and hired companions are hurt as always, and the
-  traps wear down on them as always. "MemberTrapImmunity" (section 20, true by default) turns it off for vanilla traps.
-- Weapons come down when it is calm: with IZY Classic or Combat Sandbox installed, your members kept their weapons up
-  all the time, even with no zombie anywhere near: both mods give guns a kick (Combat Sandbox gives bows, melee weapons
-  and tools one too), and SC took each of them for a torch. Now only torches and flashlights count as lights, as in the
-  NPC framework. Members, strangers and raiders lower their arms and put their weapon out of sight again once nothing is
-  around, except while the light or laser on their gun is on (the NPC framework switches it on in the dark), so its
-  light never shines from a hidden gun; a weapon you put on a member's Ranged or Melee slot after dark stays in her hand
-  for the rest of the night instead of being swapped for the torch; and a weapon survivors never spawn with (a katana, a
-  candy club) is kept when you hand it over instead of being refused as a tool.
-- Runners clear their site: a supply runner near you no longer just walks around the ground floor of her building. She
-  goes in and clears it room by room with 0-XNPCCore's Clear building, fighting the sleepers and looting the containers,
-  and leaves as soon as it is cleared (up to 1 game hour past her search hours while she is still getting somewhere).
-  What she loots comes home with her and goes into your home crates at the edge of the base: worth at most 3000 points
-  at the trader's prices ("RunLootCapPoints"), the most valuable things first, halved by a bad roll. Her stockpile units
-  now come only for the part of her search she did not spend clearing. A Timid runner only loots, without opening doors
-  or going after the sleepers. She leaves alone a building a player has an active quest for, an enclave's or a band's
-  building, your outposts and a trader's area: there she looks around outside at spots she can walk to (no more walking
-  into walls), and her radio says "Starting the search" instead of "Going in to look around". Out of your range she
-  searches the old way.
-- Vehicle boarding diagnostic: when a member following you vanishes instead of riding along in your vehicle, the log now
-  says why ("vehicle: " lines), and "sc vehicle" shows each follower's ride state. Nothing changes in play.
-- Members gesture: your people now move with what they say. Come home after at least 5 minutes away and the member who
-  greets you gestures by her mood: a wave (now and then a cheer when she is thriving), a nod or a short acknowledgment
-  when she is uneasy, and a slow nod, a look away or a thoughtful head shake at her lowest. Up to two more residents
-  near you who can see you wave too, one after the other, without a word (a worried one nods; one whose mood is Breaking
-  does nothing). With a torch in hand they only nod, and a member on watch nods from her post. Other greetings come with
-  a nod about half the time; an enclave's people wave when they are friendly or allied and nod when they are neutral. In
-  a talk she gestures with her opening line by her mood, nods when she agrees to an order, shakes her head when she
-  refuses one, and talks with her hands through a progress report (at most one gesture every 4 seconds). At home,
-  residents standing still near you now and then stretch, look around, shift their weight, or yawn at night, by their
-  mood and at most two at a time, and a resident's chatter line comes with a talk gesture. When a base attack ends with
-  the base held, up to three residents near you cheer or bump fists (a worried one gives a hard nod). Never while they
-  are busy, and never in place of an animation they are already playing. Everyone sees them in multiplayer.
-  "MemberGestures" (section 20) turns them all off; the "Gesture..." settings beside it set each part.
-- No salute when a talk starts: a member no longer salutes you each time you start talking with her (0-XNPCCore took the
-  talk for a hire). A member you tell to follow you in a talk nods instead of saluting. Hired companions and members who
-  start following you outside a talk still salute.
-- A survivor's gun flashlight follows its switch: the light on a survivor's or raider's gun no longer stays lit by day.
-  With IZY Classic's attachments, the light on an NPC's gun ignored its on/off switch and kept whatever the gun's model
-  started with, so a survivor could stand in broad daylight inside a big glow. Now it is lit only while it is switched
-  on (0-XNPCCore lights it in the dark for an NPC it counts as hired) and goes out when it is switched off. A gun you
-  handed a member keeps that on/off too: before, SC switched it back every second. The glow around a lit NPC gun light
-  is 0-XNPCCore's own: set "<GunLightGlow>" to false in the "<Light>" section of its "Config/Settings.xml" for the beam
-  without the glow.
-- Weapon quality by tier: the quality of an NPC's weapons now follows their tier, as their armor already did: quality
-  1-2 on early (T1) survivors and raiders, 2-4 in the middle tier, 3-5 late ("WeaponQualityByTier"). The attachments on
-  those weapons follow the same ranges. Each person keeps theirs: a survivor you meet again, or a raider after you
-  reload, carries the same quality. Their attachments stay the same too, from the first time you meet them, and a person
-  who joins you keeps the ones you saw. Before, an NPC's weapons came at a random quality from 1 to 6, new each time.
-- No NPC spawns with a quality 6 item: the weapons, attachments, armor and mod outfits SC gives an NPC come at quality 5
-  at most, whatever the settings say. Someone who joins your community from now on brings their weapons at quality 5 at
-  most. Your members keep the qualities their weapons already have, a 6 included; only their work-kit tools are never 6
-  (one that was is now 5). A weapon you hand an NPC keeps its own quality.
-- Daytime spawns follow your gamestage: survivors and raiders who turn up by day in a town come in at the middle tier
-  from gamestage 50 and at the late tier from 100; in the wilderness from 60 and 120 ("DaySpawnsByGamestage",
-  "TownDayT2Gamestage", "TownDayT3Gamestage", "WildDayT2Gamestage", "WildDayT3Gamestage"); in multiplayer, the gamestage
-  of the player nearest the spawn. Before, daytime spawns were always early-tier. Night and city spawns are unchanged.
-- More guns among raiders early on: about 1 early raider in 10 carries a gun (was 1 in 20 to 25) and about 1 in 7 in the
-  middle tier (was 1 in 18 to 20). Late raiders are unchanged.
-- Every weapon has its own odds: within a tier each weapon now counts on its own instead of a whole group of weapons
-  sharing one chance, so a tier's weapons are no longer rarer just because there are many of them. For example, an early
-  survivor's primitive bow is less dominant (about 44% of their bows, was 61%), and a late survivor's stun baton and
-  steel axe no longer take a quarter of the melee weapons each.
-- Mod outfits by tier: with LittleRedSonja's armor packs, light outfits are likelier early and rarer late, as vanilla's
-  light armor sets are: a late survivor in a mod outfit wears a light one about 1 time in 6 (was about 1 in 3;
-  "OutfitTierWeights"). Early raiders in a mod outfit now wear one of three (Coyote, Casual Guy or Daryl) instead of
-  always Coyote.
+- Facilities, the lounge and the latrines give at most +20 morale together; what they cost you is never capped.
+
+
+The kitchen and working stoves (section 4)
+------------------------------------------
+
+- Working stoves: craft a Working Stove at a workbench and pick one of 8 models: three gas ranges, two electric stoves
+  and three wall ovens. Each cooks everything a campfire cooks, with the same tools. Gas stoves burn gas cans (nothing
+  else goes in their fuel slot), one can for 10 seconds of cooking (the game's own value is 2 seconds; setting
+  "StoveGasSecondsPerCan"), and go out by themselves once the food is done. Electric stoves and wall ovens need power:
+  set an Appliance Plug against one and wire it up like a light. Without power their cooking waits, and a member cooking
+  at one gives it up after 10 seconds. A stove shows flames or a glow only while it cooks, and like a campfire its heat
+  draws zombies (section 4, The kitchen).
+- Repair a stove you find: hold E on a gas range, an electric stove or a wall oven in a building and pick Repair into a
+  working stove (5 forged iron, 2 mechanical parts, 2 electrical parts and a metal pipe). It has to be empty and
+  searched, and only where you could build.
+- The kitchen: working stoves make the community's kitchen, on the Facilities tab where the Campfire was. One, two or
+  three working stoves within 5 blocks of one make levels 1, 2 and 3; from level 2 it also needs a fridge with a powered
+  plug. Levels 2 and 3 cost 6 and 12 materials and come with the stove (and at level 2 the fridge and plug) they add.
+  Food made at the kitchen's stoves takes 10%, 20% or 30% less time, for you and the members alike, and a cook at home
+  cooks 2% faster per Cooking level wherever she cooks. The checklist panel shows in the kitchen too. Lights out doesn't
+  keep an electric stove counting: it counts only while it has power.
+- The feast and rationing moved to the Kitchen, and a feast can be cooked at a working stove or a campfire. Each working
+  stove counts toward the Facilities morale like a campfire.
+- Members cook at the stoves: a resident crafting at a working stove uses it like a campfire and fetches gas cans for it
+  (about one for every 10 seconds of cooking), never wood. An electric stove with no power isn't offered.
+- Fridges hum only with power: the game's fridges are quiet until a powered Appliance Plug touches them.
+
+
+Latrines (section 4)
+--------------------
+
 - Cleaning the latrines is a resident's job: Clean the latrines on the Latrines row now asks you to pick a resident
   instead of cleaning them at once. The water (1 per latrine) leaves the stockpile when she starts, and she cleans for 5
   real minutes at the nearest porta potty, facing it (beside the land claim block when the base has only the pit),
@@ -496,46 +265,72 @@ Unreleased
   its length), gives no water back and leaves them dirty. The row's notes and her card say how long she has left, and
   every player near her sees her clean. The new setting "LatrineCleanMinutes" (default 5) sets how long it takes
   (section 4, Latrines).
-- Pausing the game pauses the voices: in single player (or hosting with nobody connected), opening the pause menu no
-  longer leaves survivors talking. A line that was playing pauses with the game's own sounds and goes on where it
-  stopped when you resume, and no new line (a greeting, chatter, small talk, a raider's taunt, the radio) starts while
-  the game is paused. An answer to something you asked through Voice Control that arrives while paused is kept and
-  spoken when you resume; Voice Control's other lines (on anyone) are skipped while paused. A line SC handed to Voice
-  Control's player stops instead of pausing. The radio's next line, a horde warning in person and a small-talk answer
-  wait for the resume, and greeting and chatter gaps don't run down while paused.
-- Raiders are heard from where they stand: a raider's taunt now carries like a survivor's voice - full volume only up
-  close, quieter with distance and from the raider's direction, silent beyond 40 m - so you can tell which way a raider
-  is and roughly how far. Before, taunts stayed loud out to 10 m and half as loud at 20 m, so a raider 20 m off sounded
-  right beside you. The same on every player's game in multiplayer. "TauntMinDistance" and "TauntMaxDistance" now
-  default to 0 (the voice's own distances); set them to make taunts carry farther (section 20). Raiders now taunt only
-  with a player within 30 m (three quarters of the taunt's range, where it starts to fade out), so they don't use up
-  their taunts where you would barely hear them.
-- Activity lines: members assigned to the gym or the range talk while they train - as they start, now and then (at the
-  range: after a string by how it went, now and then after a reload, while gathering arrows), and as the session ends; a
-  resident cleaning the latrines talks too, as she starts cleaning, now and then while she cleans, and when she is done
-  or you stop her. A few lines per session, never in a fight, while the game is paused, or over someone else's line. All
-  96 lines are recorded in all 16 voices (section 16, Activity lines). "ActivityVoice", "ActivityVoiceGapSeconds" and
-  "ActivityVoiceChance" (section 20).
-- Console: "sc voice activity [<gym|range|latrine> <phase> [id|name]]" shows the activity lines' state or says one now;
-  "sc voice" also shows the paused game's counts, Voice Control's answers kept for the resume included.
-- Fewer long-haired men: a new male survivor or raider never gets Vanity Vault's ponytail, side ponytail or pigtails
-  ("SurvivorNoRollHairsMale"), and only about 1 in 20 of the men with hair gets a long cut ("MaleLongHairChance", 0.05;
-  0 = never, 1 = always). Vanity Vault offers its long and tied styles to men as well, so about a third of the men with
-  hair wore one. Which styles count as long is "SurvivorLongHairsMale" (Config/blocks.xml). People you already met keep
-  their hair, a ponytail or pigtails included.
-- Fewer bald women: about 1 new woman in 50 is bald ("SurvivorBaldChanceFemale", 0.02); it was about 1 in 7, as for men
-  ("SurvivorBaldChance", still 0.15 for men). Women you already met keep their look.
-- Console: "sc look sim [n] [male|female]" rolls n new faces of each sex (or of the one given) without making anyone and
-  shows how many are bald, the men's share with a long style, that none has a ponytail or pigtails, and each hairstyle's
-  count.
-- Cowardly members shelter only when something is after them: a Cowardly member at home ran inside to shelter as soon as
-  a zombie within 15 m could see her, even one busy chasing you - off a raised deck, out of her gym session. Now she
-  shelters only when an enemy is after her: a zombie, an animal or a raider that has her as its target, or one she hit.
-  A zombie that only sees her, or is after you or someone else, no longer sends her running, and once nothing has been
-  after her for 20 seconds ("RetreatClearSeconds") she comes out, even with a zombie still in sight. A badly hurt member
-  with nothing to heal with still shelters from any enemy that sees her, as before (a hurt Cowardly one too). An enemy
-  within 15 m still pauses a gym or range session, as before. New setting "RetreatCowardsOnSight" (default false): true
-  brings back the old behavior. "sc retreat <name>" shows which rule she is on.
+- The latrine cleaner cleans at a latrine: she now looks for a spot all around a porta potty - in front of its door
+  first, then beside it, behind it, or a step further out where she can still see it - and grass, a flat tire or a low
+  pile next to it no longer keep her away. She tries every porta potty before the land claim block, gives up a spot she
+  can't get to quickly, and the log says which latrine she cleans at and why she left one. With only a pit latrine she
+  still cleans beside the land claim block (a pit has no block of its own). New: when the job ends before she has
+  cleaned at all (you stop her on her way, or there is no latrine she can get to), the water comes back.
+- Latrines: a community of 4 or more needs one latrine for every 6 members. Enough of them lift morale a little; each
+  one short costs 2. Porta potties anywhere in the base count (craft them at a workbench in any color, or claim a
+  building that has some), and you can dig one pit latrine for 2 materials. Toilets don't count yet: there's no running
+  water. Latrines nobody has cleaned for 3 days are dirty and count as missing; a resident cleans them for 1 water each
+  once they are dirty (above). With no latrine in the base their days stand still: one put back is as clean, or as
+  dirty, as they were when the last went (section 4).
+- Latrine sickness: while a community of 4 or more is short of clean latrines, each member at home may fall sick in the
+  morning, 5% for each latrine missing. A sick member loses 10 mood, goes on no supply runs, watch, work shifts or
+  outpost posts and doesn't count toward the defense rating, for 2 days or until the infirmary or a medical unit treats
+  her the next morning. Her card says "Sick (2 days)". "LatrineSickness" turns it off.
+- Iron Stomach never gets sick from the latrines; its card no longer says "coming later".
+
+
+The infirmary (section 4)
+-------------------------
+
+- The infirmary: a medical cabinet in the base with a hospital bed or gurney near it makes the community's infirmary, a
+  new row on the Facilities tab. Open or closed, both count (a closed one you empty and close turns into the open one),
+  and one in a building you've claimed counts too; a bathroom medicine cabinet doesn't. Beds, IV stands, sinks and X-ray
+  viewers within 6 blocks of the cabinet (2 up or down) count: level 1 needs one bed, level 2 two beds, an IV stand and
+  a sink, level 3 three beds and a powered X-ray viewer. Levels 2 and 3 cost 6 and 12 materials and come with what they
+  add. Curtains around the beds are welcome but never needed. Hospital beds still count as beds to sleep in. The tab and
+  the checklist panel name what a level still needs and what is too far away - a bed or an IV stand only within 12
+  blocks of a medical cabinet, never a sink (section 4, The infirmary).
+- Infirmary Furniture and the X-ray Viewer: craft both at a workbench. Infirmary Furniture places a hospital bed, a
+  gurney, a medical cabinet (closed or open) or an IV stand; its closed medical cabinet holds 12 slots of storage and
+  starts empty, never with loot. The X-ray Viewer lights up while it has power (5) and its wire is switched on, and only
+  then counts.
+- Free care: every morning the infirmary treats 1, 2 or 3 members at home for free, by its level, the sick before the
+  injured; with a medic at home every medical unit heals one more. Treat everyone on its row treats every sick or
+  injured member at home at once, at the usual price in medical units, once a day.
+- Patients: by day the sick and injured at home lie in the infirmary's beds until they are well, the most hurt first,
+  one to a bed. A fight near them, a base attack, a talk, an order or a job gets them up, and at dusk they go to bed as
+  usual. A badly hurt member who carries a bandage or a first aid kit uses it first and lies down after. They lie in
+  0-XNPCCore's sleep posture; without it nobody lies down and the rest of the infirmary works. "InfirmaryPatients" turns
+  it off.
+- A medic's rounds: every 3 game hours ("InfirmaryRoundHours") a medic at home walks to each patient's bed and checks on
+  her. After Treat everyone a medic sees each treated patient in bed, using a medical item of her own on her when she
+  has one and the patient is missing health (nothing is used on a patient at full health).
+- Curtains: a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood ("InfirmaryCurtainMood").
+- Dry out: a member you know drinks can dry out in the infirmary: pick her with Dry out on its row. After 5 days at home
+  with a medic there (someone else) she never drinks again; the days wait while she is away or there is no medic or
+  infirmary, and the morning's summary says why. Pick her again to stop.
+- Patients keep going to their bed: a Voice Control chat with a patient on her way to her infirmary bed no longer sends
+  her off to wander. She stops and turns to you, and walks on to her bed as soon as the chat is over; a patient lying in
+  bed, or a medic on her rounds, goes on the same way. The pause menu no longer counts against her walk. When she has no
+  way to her bed (one upstairs she can't get to), she no longer walks to the floor under it: she waits and is put beside
+  her bed while nobody is looking, then lies down (as a trainee is put at the gym, "TrainingPlaceUnseen"). If she gives
+  up a walk, the log now says where she stopped and the first step she couldn't take.
+
+
+The gym and the range (section 4)
+---------------------------------
+
+- The gym: weight bars, bench presses and treadmills in the base make a gym, a new row of the Facilities tab. One, two
+  or three pieces within 5 blocks of one make levels 1, 2 and 3; levels 2 and 3 cost 6 and 12 materials and come with
+  the piece they add. Every resident at home gains 2, 4 or 6 XP a day, split by the equipment: weight bars and bench
+  presses train Fighting, treadmills train Cardio (a weight bar, a bench press and a treadmill at level 3: 4 Fighting
+  and 2 Cardio). A Fitness trainer at home raises both; a Brawler learns Fighting faster. Craft Gym Equipment at a
+  workbench and pick the model as you place it (section 4, The gym).
 - Punching bag: the gym's third kind of equipment is here - a red bag on a steel stand, the mod's own model, one block
   wide and three blocks tall. Pick it with Gym Equipment (hold Reload, Shape) after the weight bar, the bench press and
   the treadmill; it faces you when placed. It trains Fighting and Cardio, half and half, both in the gym's daily XP and
@@ -558,81 +353,6 @@ Unreleased
   of an old one - the game now refuses that spot, because picking the old one up later would take the new one's bottom
   block with it and leave its top behind. If two of your old bags already stand one on the other, pick up the top one
   first.
-- Edit a facility's area: the Lounge, Kitchen, Infirmary, Gym and Range rows of the Facilities tab have a small Edit
-  area button. Standing in your home zone, press it to set which blocks count as that facility: a window with - and +
-  for each side (shift-click: 5) shows the area's size and what it would count, and an outline in the world, seen
-  through walls and only by you, shows where it is. Done saves it, Cancel drops it, Reset brings back the default
-  square, and Look around lets you walk around the outline before you save. Only the pieces inside count, and the tab
-  and the checklist say "outside its area" instead of "too far away". An area is at most 32 blocks across and 12 tall
-  ("FacilityAreaMaxSide", "FacilityAreaMaxHeight") and stays inside the home zone. Recreation uses the lounge's area;
-  latrines have none. An area with no seat, working stove, medical cabinet, gym equipment or target inside stays at
-  level 0, and the tab and the checklist name what it needs (a lounge area with no seat is no lounge for game night or
-  the pool tournament). Until you set an area, nothing changes. If someone else changed the area while your window was
-  open, your save is refused, so their change is never overwritten. In PerPlayer and PerParty, setting an area is one of
-  the owner's orders: for other players the button is dim. Moving the home deletes the areas (section 4, A facility's
-  area).
-- Console: "sc facility area <lounge|kitchen|infirmary|gym|range> [show|reset]" shows an area (set by hand or the
-  default) and what counts in it, or resets it.
-- Move the HUD panels: the Home Status panel and the facility checklist move like the talk card. Press Move HUD panels
-  at the bottom of the community window, or type "sc ui move" in the console ("scl ui move" on a client): both panels
-  show, with sample values when they have nothing to show, even one turned off in the settings. Drag a panel to move it,
-  right-click it to put it back, then press Done (or Esc). The mode's own small window moves by its title bar too, so it
-  never hides a panel. Your places are kept across worlds and saves, and "sc ui reset" puts both panels (and the mode's
-  window) back too. Where a UI mod places a panel stays its default. With MothUI (and not Ashfall UI), MothUI's Edit HUD
-  moves them instead and the button is hidden.
-- HUD panels stay on screen: the Home Status panel and the facility checklist are now always kept fully on screen, in
-  their default places too, so a narrow screen or a large UI scale no longer pushes one past the edge (not with MothUI's
-  layout, where MothUI places them).
-- Log: the startup no longer warns "patched an unlisted method: Quest::HandleUnlockPOI".
-- Recreation: a new Recreation row on the Facilities tab, right below the Lounge, starts three activities, each once a
-  day and free: game night (+10 morale for 60 real minutes) with a Video Game Console within 2 blocks of a powered TV
-  that is switched on, both in the lounge; the pool tournament (+6 for 60 real minutes) with a pool table in the lounge
-  and 2 residents at home who aren't down, won by one of them (+5 mood for as long); and card night (+4 for 60 real
-  minutes, started from 18:00 to midnight) with Cards and Board Games in any container in the base and a lounge of level
-  1. An entertainer at home makes each more. Together they give at most +15, on top of the facilities' +20 (section 4,
-  Recreation).
-- New: the Video Game Console (workbench: 6 electrical parts, 6 polymer scrap, 1 forged iron), its own model and icon,
-  set on a table beside a TV; Cards and Board Games (backpack: 8 paper, 2 wood, 2 cloth), with its own icon too; and the
-  game's pool table can be crafted at a workbench (40 wood, 10 cloth, 4 forged iron, 10 nails). Consoles and pool tables
-  don't count toward the lounge's level.
-- The infirmary: a medical cabinet in the base with a hospital bed or gurney near it makes the community's infirmary, a
-  new row on the Facilities tab. Open or closed, both count (a closed one you empty and close turns into the open one),
-  and one in a building you've claimed counts too; a bathroom medicine cabinet doesn't. Beds, IV stands, sinks and X-ray
-  viewers within 6 blocks of the cabinet (2 up or down) count: level 1 needs one bed, level 2 two beds, an IV stand and
-  a sink, level 3 three beds and a powered X-ray viewer. Levels 2 and 3 cost 6 and 12 materials and come with what they
-  add. Curtains around the beds are welcome but never needed. Hospital beds still count as beds to sleep in. The tab and
-  the checklist panel name what a level still needs and what is too far away - a bed or an IV stand only within 12
-  blocks of a medical cabinet, never a sink (section 4, The infirmary).
-- Free care: every morning the infirmary treats 1, 2 or 3 members at home for free, by its level, the sick before the
-  injured; with a medic at home every medical unit heals one more. Treat everyone on its row treats every sick or
-  injured member at home at once, at the usual price in medical units, once a day.
-- Infirmary Furniture and the X-ray Viewer: craft both at a workbench. Infirmary Furniture places a hospital bed, a
-  gurney, a medical cabinet (closed or open) or an IV stand; its closed medical cabinet holds 12 slots of storage and
-  starts empty, never with loot. The X-ray Viewer lights up while it has power (5) and its wire is switched on, and only
-  then counts.
-- Latrine sickness: while a community of 4 or more is short of clean latrines, each member at home may fall sick in the
-  morning, 5% for each latrine missing. A sick member loses 10 mood, goes on no supply runs, watch, work shifts or
-  outpost posts and doesn't count toward the defense rating, for 2 days or until the infirmary or a medical unit treats
-  her the next morning. Her card says "Sick (2 days)". "LatrineSickness" turns it off.
-- Iron Stomach never gets sick from the latrines; its card no longer says "coming later".
-- Dry out: a member you know drinks can dry out in the infirmary: pick her with Dry out on its row. After 5 days at home
-  with a medic there (someone else) she never drinks again; the days wait while she is away or there is no medic or
-  infirmary, and the morning's summary says why. Pick her again to stop.
-- Patients: by day the sick and injured at home lie in the infirmary's beds until they are well, the most hurt first,
-  one to a bed. A fight near them, a base attack, a talk, an order or a job gets them up, and at dusk they go to bed as
-  usual. A badly hurt member who carries a bandage or a first aid kit uses it first and lies down after. They lie in
-  0-XNPCCore's sleep posture; without it nobody lies down and the rest of the infirmary works. "InfirmaryPatients" turns
-  it off.
-- A medic's rounds: every 3 game hours ("InfirmaryRoundHours") a medic at home walks to each patient's bed and checks on
-  her. After Treat everyone a medic sees each treated patient in bed, using a medical item of her own on her when she
-  has one and the patient is missing health (nothing is used on a patient at full health).
-- Curtains: a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood ("InfirmaryCurtainMood").
-- The gym: weight bars, bench presses and treadmills in the base make a gym, a new row of the Facilities tab. One, two
-  or three pieces within 5 blocks of one make levels 1, 2 and 3; levels 2 and 3 cost 6 and 12 materials and come with
-  the piece they add. Every resident at home gains 2, 4 or 6 XP a day, split by the equipment: weight bars and bench
-  presses train Fighting, treadmills train Cardio (a weight bar, a bench press and a treadmill at level 3: 4 Fighting
-  and 2 Cardio). A Fitness trainer at home raises both; a Brawler learns Fighting faster. Craft Gym Equipment at a
-  workbench and pick the model as you place it (section 4, The gym).
 - Sparring day: once a day, for 2 food, the four residents at home with the lowest Fighting spar for +10 Fighting XP
   each. It needs a gym.
 - The range: shooting range targets and target posters in the base make a range, each with a clear lane: 3 or more
@@ -659,6 +379,8 @@ Unreleased
   level. A trainee takes no orders until she is done or you stop her (pick her again). She trains by day and by night; a
   fight or an enemy near pauses her, and getting hurt or sick ends it, paid for what was done. Rounds never handed to
   her go back to the stockpile (section 4, Training on assignment).
+- Gym sessions pay more: a gym session now pays 20, 40 or 60 XP at gym levels 1, 2 and 3 ("GymSessionXp", was
+  "8,12,15").
 - Bows and crossbows at the range: Assign on the Range row now takes a resident with a bow or a crossbow and plain
   arrows or bolts (still not a launcher). 1 Ammo unit pays for a 15-minute session; she is handed 10 arrows from it,
   fires them as a string, walks up to the target, gathers her arrows, reacts to her score and walks back for the next.
@@ -689,6 +411,168 @@ Unreleased
   "coming later" (Firearms Instructor and Gun Nut say it again only if "RangePractice" is switched off while
   "RangeXpNeedsBout" is on, when the range gives no XP).
 - The checklist panel shows at the gym and the range too.
+- The gym and the range give bonuses: while the range works (level 1 or more, not stopped) your members gain 25% more
+  Shooting XP and 15% more Wits XP, and every player in the community 25% more XP for kills with a gun, a bow or a
+  crossbow and 15% more for looting. While the gym works the members gain 25% more Fighting XP and 20 more max health,
+  and every player 25% more XP for kills with a melee weapon, a tool or bare hands and 5 more max health. From gym level
+  2 the members also gain 25% more Cardio XP, and injuries come a fifth less often: a member escapes one in five on
+  supply runs, at outposts and in base fights (there before the Meds, so she needs none; the news counts those who shook
+  it off), and a hit gives a player a sprain, a laceration, an abrasion, a stun or bleeding 20% less often. Extra max
+  health fills as you heal, and goes again without hurting anyone. A stopped gym or range gives none of it. The Gym and
+  Range rows on the Facilities tab list the bonuses, dim until they apply, and the guide's The gym and range tab tells
+  them. Each number is a setting ("RangeShootingXpBonus", "GymMemberHealth", "GymInjuryCut" and the rest, 0 turns one
+  off); four more are values offered to mods with skill XP of their own. Nothing new is saved, and the multiplayer
+  protocol stays 24.
+
+
+Farming, food and water (section 4)
+-----------------------------------
+
+- Farm plots count only what you grow: wild crops near your base, and the ripe crops already standing in a building's
+  garden, no longer count. Every crop you grow from a seed does, at every stage; harvest a wild one and plant a seed in
+  its place, and it counts. After the update, the base's crops are counted anew the first time you are home (section 4).
+- Medicinal crops give medical: aloe, goldenrod and chrysanthemum no longer count as food. They give 1 medical a day per
+  5 plants, but only while a survivor with the Medicine specialty is at home, and a good medic makes it 1 per 4 or 1 per
+  3. Goldenrod and chrysanthemum count now too. Cotton and hops give nothing yet; coffee is food (section 4).
+- The Farm plots facility lists the food, medicinal and other crops apart, with what each gives a day, and the new
+  settings "CropsPerMeds", "MedicCropsPerMeds", "MedicinalCrops" and "OtherCrops" sort and tune them, other mods' crops
+  too (sections 17 and 20).
+- Boost Yields, the Bag of Fertilizer and the Compost Bin: the Facilities tab's Farm plots row has a new button, Boost
+  yields (35). Once a day, while a resident with the Gardening specialty is at home, it takes 5 Bags of Fertilizer from
+  your bag or toolbelt and 35 Influence, and the harvest at the end of that day is doubled: the food crops, and the
+  medicinal crops if a medic is at home then. Crops left over are dropped first, so 5 food crops give 2 food. The button
+  is dim with "No gardener at home", "Already boosted today", "Nothing to harvest yet" or "Needs 5 Bags of Fertilizer",
+  and the row's notes say "Boosted today: tomorrow's harvest x2" until the day ends. A refusal gives the bags back, and
+  the Influence history lists the payment. The Bag of Fertilizer is crafted at the new Compost Bin from 2 rotting flesh
+  and 4 plant fibers (5 minutes), and found in farm trucks, produce baskets, pig troughs and now and then in the trash.
+  The Compost Bin is a crafting station with its own model, a green rolling bin made into a composter, two blocks tall,
+  crafted at a workbench from 20 polymer scrap and 2 forged iron and taken back when empty and in your land claim.
+  Settings: "BoostYieldsInfluence" 35, "BoostYieldsFertilizer" 5, "BoostYieldsMult" 2 (1 or less: no button) and
+  "FertilizerItem" (another mod's item can stand in). The guide's Facilities topic has a Farm tab. A boost is saved with
+  the community, and the multiplayer protocol is 25: the server and every player need this version.
+- The morale's Food line counts the crops: it goes by the same days of food as the community window shows under the
+  food, so what the garden, the outposts and the allies bring in each day counts; before, it went by the stock alone.
+  The days show beside it now, "Food (4 days left)". 17 food at 10 a day, with a garden making 6 of them, lasts 4 days:
+  +8, where it was 1 day and -4. When what comes in feeds everyone, Food is +20. Neither rationing nor a Boost Yields
+  night makes the days look better (the window's days under the food leave a boosted harvest out too), and hunger is -20
+  as before, with no days beside it.
+- Restocking ends hunger and thirst the same day: once the stockpile holds enough food for everyone for tonight (what
+  your garden adds counts, and so does rationing you enacted today), the community stops being hungry a few seconds
+  later, with a message: the morale and mood penalties go and your survivors are no longer slower and weaker. It used to
+  last until the next day. On a day that began hungry, the hunger comes back if the stockpile drops below that again
+  (taken out, a feast, a round of drinks) or tonight's meal grows (the cook or gardener away on a run, a new member
+  moving in, rationing called off), with a message too; a day that began fed never turns hungry. Water works the same
+  way, with your wells and dew collectors counting. Each new day still checks again (section 4).
+
+
+Facility costs and upkeep (section 4)
+-------------------------------------
+
+- The Facilities tab's buttons cost Influence: every button on the Facilities tab now costs the player who presses it
+  Influence, and its price is on the button: "Prepare a feast (50)". By default Upgrade and Prepare a feast cost 50; Dig
+  a pit latrine, Dry out and Treat everyone 40; Assign, Assign guard, Sparring day and Target practice 35; every other
+  button 30 ("FacilityActionInfluence", each 0 to 1000). You pay only when the button does what it says, never when it
+  is refused, and a button you can't afford is dim and says what it costs and what you have. A button that has you pick
+  a resident costs its price for each one it starts on something; picking one to stop her (her shift, her cleaning, her
+  drying out, her training) is free, also when you are short of Influence. The Influence history lists each payment with
+  its facility ("Facility: Prepare a feast (Kitchen)"). Repair and Edit area are free, and with "Influence" false every
+  button is free as before. Call to work on the Members tab and Assign guard at a Watch Post cost the same as on the tab
+  (the Members tab's button shows the price and dims when you can't pay; End work and Relieve guard are free). Two
+  things stay free: a well's or dew collector's Upgrade by holding E, and a craft order given to a resident in a talk,
+  which starts her work shift too.
+- Facilities pay upkeep, and stop until repaired when they can't: at the day's end, right after the outposts' upkeep,
+  the kitchen, the infirmary, the lounge, the gym and the range each take 1 Materials a day from the stockpile at levels
+  2 and 3, and each well and dew collector 1 a day from level 2 ("FacilityUpkeep", "WaterUpkeep"); level 1 and the
+  latrines pay nothing. A room pays by the level its pieces give, powered or not, up to the level bought: switching
+  things off, losing power or blocking a range lane doesn't lower its upkeep. They pay in that order, each in full while
+  the stockpile lasts, and one it can't pay stops: a stopped room gives none of its effects (no morale, free care,
+  faster cooking, XP or training) and nothing new starts from its buttons (game night, the pool tournament and card
+  night wait in a stopped lounge, a feast in a stopped kitchen), and a stopped well or dew collector adds no water.
+  Enact rationing still works in a stopped kitchen, and a pick that stops a resident still works anywhere. A stopped
+  facility owes no upkeep. Its row says Stopped in red, and Repair in Upgrade's place (2 Materials,
+  "FacilityRepairCost", no Influence) makes it work again at once; Repair all fixes every stopped well and dew
+  collector, only when the stockpile can pay for all of them. A stopped room stays stopped until it is repaired, even if
+  it loses power or is taken down and rebuilt; a stopped well or dew collector too, even if it is taken down and put
+  back in the same spot with its level (one that starts over at level 1, its upgrades lost, works again without a
+  Repair). The community is told when a facility stops or is repaired, and the day's end message lists the upkeep paid.
+  A room's level line shows its upkeep, and the Water row has an Upkeep line. New console commands: "sc facility upkeep"
+  (the list, "pay", "stop", "repair") and "sc facility prices". In multiplayer every player needs this build (protocol
+  24).
+
+
+Facility areas, the roam area and the safe area (section 4)
+-----------------------------------------------------------
+
+- Edit a facility's area: the Lounge, Kitchen, Infirmary, Gym and Range rows of the Facilities tab have a small Edit
+  area button. Standing in your home zone, press it to set which blocks count as that facility: a window with - and +
+  for each side (shift-click: 5) shows the area's size and what it would count, and an outline in the world, seen
+  through walls and only by you, shows where it is. Done saves it, Cancel drops it, Reset brings back the default
+  square, and Look around lets you walk around the outline before you save. Only the pieces inside count, and the tab
+  and the checklist say "outside its area" instead of "too far away". An area is at most 32 blocks across and 12 tall
+  ("FacilityAreaMaxSide", "FacilityAreaMaxHeight") and stays inside the home zone. Recreation uses the lounge's area;
+  latrines have none. An area with no seat, working stove, medical cabinet, gym equipment or target inside stays at
+  level 0, and the tab and the checklist name what it needs (a lounge area with no seat is no lounge for game night or
+  the pool tournament). Until you set an area, nothing changes. If someone else changed the area while your window was
+  open, your save is refused, so their change is never overwritten. In PerPlayer and PerParty, setting an area is one of
+  the owner's orders: for other players the button is dim. Moving the home deletes the areas (section 4, A facility's
+  area).
+- Console: "sc facility area <lounge|kitchen|infirmary|gym|range> [show|reset]" shows an area (set by hand or the
+  default) and what counts in it, or resets it.
+- A roam area: a new Roam area row on the Facilities tab, right below Defense, sets where your residents walk about by
+  day. Edit area on it opens the area editor (as for a facility's area) over the whole home zone, from 3 blocks below
+  the land claim block to 12 above it: shrink it to the rooms and the yard you want, up to 32 blocks tall. Every stroll
+  then goes to a floor inside it, on every level of it (the floors above and a basement too, never a roof), and members
+  who walk over to chat meet inside it. The editor's tint shows every floor they can roam to, and its panel counts them.
+  A spot they can't get to (their route stops short of it) is dropped and another picked at once. Reset removes the
+  area: they roam the whole zone again. Posts, watch, beds, work, runs and fights are not limited by it. Setting it is
+  one of the owner's orders.
+- A safe area: a new Safe area row, below the Roam area, sets where your people take cover (Edit area: up to 32 blocks
+  across and 12 tall, starting 9 by 9 around you). A member who retreats inside, hurt or Cowardly, runs to a spot of her
+  own in it first, about 3 m from the others and away from the enemy. Everyone to the safe area on the Members tab sends
+  every resident at home there: work shifts end, training stops, sleepers wake up and patients get out of their
+  infirmary beds; guards on watch stay on watch. They stay there, day and night, until All clear, and at night they stay
+  up there instead of going to bed. To the safe area and All clear in a member's panel do the same for one member. The
+  order lasts over a reload, and any player of the community may give it. Removing the safe area, or moving the home,
+  gives All clear. In multiplayer every player needs this build (protocol 23).
+- Console: "sc area <roam|safe> [show|reset]" shows an area or removes it; "sc safe [all | clear | <id|name> [off]]"
+  lists who is under the safe area order and gives it or All clear.
+- Edit areas with the numpad while you walk: Edit area now closes the community window and you set the area with the
+  numpad while you walk and look around. Keypad 8, 2, 4 and 6 move the side ahead of you, behind you, to your left and
+  to your right out by 1 block, Keypad 9 raises the top and Keypad 3 lowers the bottom; Right Ctrl with the same key
+  moves that side in, and holding a key repeats it. A new panel at the left of the screen shows the facility, the size
+  ("9 x 3 x 7 blocks": east-west, north-south, tall), what the area would count, its warnings and which key moves which
+  side as you turn. Keypad 5 opens the editor window (the -/+ buttons, Done, Reset and Cancel, as before); Keypad 5, Esc
+  or Back to keys (was Look around) goes back to the keys with your changes kept, and only Cancel drops them. Without a
+  numpad, Edit area on the same facility opens the window. The outline is easier to read: its edges are solid where you
+  can see them and faint where blocks hide them, and a faint tint marks every spot in the area with a floor and room to
+  stand. Unsaved changes are now dropped only when you go more than 16 blocks outside the home zone, so you can step
+  outside the walls to look. NumLock must be on. The panel moves with Move HUD panels, and "sc ui reset" puts it back.
+  Nothing new is sent in multiplayer.
+
+
+Your members at home (section 4)
+--------------------------------
+
+- Residents on your map and compass: each resident of your community shows as a pale-blue arrow with their name (the
+  runners' arrow) while near enough to be loaded: on your map at any distance, and on your compass within 150 m. Members
+  following a player, runners (who keep their own) and outpost stand-ins get none; a downed resident keeps only the map
+  arrow (0-XNPCCore's red marker shows on the compass). In multiplayer each player sees only their own community's
+  residents. New setting: "ResidentMapArrows" ("Both"; "Map" for the map only, "Off" for none).
+- Hidden traits: about one new recruit in three joins with a trait you don't know yet. It isn't on their card until
+  something gives it away, they confide in you, or they've been with you for 10 days (section 4).
+- Five more hidden traits, good and bad (seven in all). One can make a member refuse your orders while their mood is
+  low; the refusal gives it away, and the new "HiddenTraitRefusals" setting turns it off (sections 4 and 20).
+- Cowardly members shelter only when something is after them: a Cowardly member at home ran inside to shelter as soon as
+  a zombie within 15 m could see her, even one busy chasing you - off a raised deck, out of her gym session. Now she
+  shelters only when an enemy is after her: a zombie, an animal or a raider that has her as its target, or one she hit.
+  A zombie that only sees her, or is after you or someone else, no longer sends her running, and once nothing has been
+  after her for 20 seconds ("RetreatClearSeconds") she comes out, even with a zombie still in sight. A badly hurt member
+  with nothing to heal with still shelters from any enemy that sees her, as before (a hurt Cowardly one too). An enemy
+  within 15 m still pauses a gym or range session, as before. New setting "RetreatCowardsOnSight" (default false): true
+  brings back the old behavior. "sc retreat <name>" shows which rule she is on.
+- Taking cover after a revive stays inside the base: a member revived at home takes cover only inside the home zone and
+  its roam margin, and stays where she is when her cover would be outside it; a guard revived on watch stays at her
+  post.
 - Investigations end: a resident sent to an idle zombie inside the base who gets no closer to it and sees nobody hit it
   for a minute gives up and goes back to her routine, and isn't sent to that zombie again for two minutes; the next free
   resident goes instead. Once two residents have given up on the same zombie, it is left to the base defense for as long
@@ -699,87 +583,348 @@ Unreleased
   seconds and is moved back to her post ("StuckOnModelSeconds"). Her "finds no open ground" log line comes once, with a
   summary when it's over, instead of every 5 seconds.
 - The posture line says how far off a zombie is instead of "in her reach" when it is more than 3 m away.
-- Working stoves: craft a Working Stove at a workbench and pick one of 8 models: three gas ranges, two electric stoves
-  and three wall ovens. Each cooks everything a campfire cooks, with the same tools. Gas stoves burn gas cans (nothing
-  else goes in their fuel slot), one can for 10 seconds of cooking (the game's own value is 2 seconds; setting
-  "StoveGasSecondsPerCan"), and go out by themselves once the food is done. Electric stoves and wall ovens need power:
-  set an Appliance Plug against one and wire it up like a light. Without power their cooking waits, and a member cooking
-  at one gives it up after 10 seconds. A stove shows flames or a glow only while it cooks, and like a campfire its heat
-  draws zombies (section 4, The kitchen).
-- Repair a stove you find: hold E on a gas range, an electric stove or a wall oven in a building and pick Repair into a
-  working stove (5 forged iron, 2 mechanical parts, 2 electrical parts and a metal pipe). It has to be empty and
-  searched, and only where you could build.
-- The kitchen: working stoves make the community's kitchen, on the Facilities tab where the Campfire was. One, two or
-  three working stoves within 5 blocks of one make levels 1, 2 and 3; from level 2 it also needs a fridge with a powered
-  plug. Levels 2 and 3 cost 6 and 12 materials and come with the stove (and at level 2 the fridge and plug) they add.
-  Food made at the kitchen's stoves takes 10%, 20% or 30% less time, for you and the members alike, and a cook at home
-  cooks 2% faster per Cooking level wherever she cooks. The checklist panel shows in the kitchen too. Lights out doesn't
-  keep an electric stove counting: it counts only while it has power.
-- The feast and rationing moved to the Kitchen, and a feast can be cooked at a working stove or a campfire. Each working
-  stove counts toward the Facilities morale like a campfire.
-- Members cook at the stoves: a resident crafting at a working stove uses it like a campfire and fetches gas cans for it
-  (about one for every 10 seconds of cooking), never wood. An electric stove with no power isn't offered.
-- Fridges hum only with power: the game's fridges are quiet until a powered Appliance Plug touches them.
-- The lounge: seats and powered TVs in one room of the base make a lounge, which lifts morale (+2, +4 or +6 by its
-  level, more with an entertainer at home). Couches, sectional sofas and armchairs, office chairs, bar stools, benches,
-  pews, camp and folding chairs count; a TV counts while it is powered and switched on. Two pieces make level 1 (free),
-  four level 2 and eight level 3, which you buy with 6 and 12 materials on the Facilities tab - before the room is ready
-  too. Buying a level gives you the seats it adds: two Ugly Chairs for level 2, four sectional sofa pieces for level 3,
-  each in the style you pick when you place it. Only the best room counts, and the tab names the pieces too far away
-  (section 4).
-- A checklist while you stand in the lounge: a small panel at the right of the screen names the lounge, its level and
-  what its next level still needs ("Seats and TVs for level 3: 5 / 8", "TVs switched on: 1 / 2"), ticking off each part.
-  It goes away when you leave the room. FacilityHud turns it off.
-- Lights out doesn't empty the lounge: a TV that was on when you ordered Lights out still counts while its generator is
-  off for the night, and at dawn until the base has seen it on again.
-- Powered TVs: craft them at a workbench (the game's 11 TV models, picked with Shape). Wire one up and switch it on: its
-  screen lights up and it counts toward the lounge (section 18).
-- The round of drinks needs a lounge now: Pour a round has moved from the Campfire to the Lounge on the Facilities tab,
-  and it needs at least two seats or powered TVs together in one room. A drinker's round still counts as her drink.
-- Latrines: a community of 4 or more needs one latrine for every 6 members. Enough of them lift morale a little; each
-  one short costs 2. Porta potties anywhere in the base count (craft them at a workbench in any color, or claim a
-  building that has some), and you can dig one pit latrine for 2 materials. Toilets don't count yet: there's no running
-  water. Latrines nobody has cleaned for 3 days are dirty and count as missing; a resident cleans them for 1 water each
-  once they are dirty (above). With no latrine in the base their days stand still: one put back is as clean, or as
-  dirty, as they were when the last went (section 4).
-- Facilities, the lounge and the latrines give at most +20 morale together; what they cost you is never capped.
-- Entertainment now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- Multiplayer: every player needs this same build. SC's network protocol is now 23. A player on another SC build is told
-  the versions differ when they join, and SC's windows stay empty for them until they update.
-- A new member greets you in the community's mood: a survivor who has just joined no longer greets you with a gloomy
-  line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the community's the
-  moment she joins, not a few seconds later.
-- Restocking ends hunger and thirst the same day: once the stockpile holds enough food for everyone for tonight (what
-  your garden adds counts, and so does rationing you enacted today), the community stops being hungry a few seconds
-  later, with a message: the morale and mood penalties go and your survivors are no longer slower and weaker. It used to
-  last until the next day. On a day that began hungry, the hunger comes back if the stockpile drops below that again
-  (taken out, a feast, a round of drinks) or tonight's meal grows (the cook or gardener away on a run, a new member
-  moving in, rationing called off), with a message too; a day that began fed never turns hungry. Water works the same
-  way, with your wells and dew collectors counting. Each new day still checks again (section 4).
+- Traps spare your members: no trap hurts your members anymore, nor your outposts' stand-ins. Spikes, barbed and razor
+  wire, blade traps, electric fences (no shock either), dart traps and turrets leave them alone: a turret does not aim
+  at a member, and a member who steps on a land mine does not set it off, nor is she hurt when another mine goes off
+  next to her. Zombies, raiders, strangers, recruits, enclave people and hired companions are hurt as always, and the
+  traps wear down on them as always. "MemberTrapImmunity" (section 20, true by default) turns it off for vanilla traps.
+
+
+Supply runs and vehicles (sections 7 and 8)
+-------------------------------------------
+
+- Supply runs drive lent vehicles (with 0-XNPCCore 3.5.00): a supply or mining runner sent out while a lent car or truck
+  is parked within 80 m of home (at least half its health, nobody in it) drives it to the site and back. The tank comes
+  first; the stockpile's Fuel tops it up for the round trip, and with too little fuel the runner walks. A run in a
+  vehicle may go up to 1500 m and brings back up to twice the loot. Near you the runner really drives (real damage, real
+  fuel), parks by the site and searches on foot; far from you the vehicle travels with the runner out of the world and
+  appears beside them when they come back near you (a runner who was driving comes back already driving), and goes back
+  to where it stood at home after the run. A vehicle that gets stuck, can't be entered, is too damaged or too low on
+  fuel is left where it stopped, the runner walks, and its owner is told where it is. No vehicle sets off during a blood
+  moon. The Lent cars row shows whose run a vehicle is on, and a vehicle can't be lent or unlent while someone sits in
+  the driver's seat. Settings: "RunCarMaxDist" (1500), "RunCarMps" (6), "RunCarHaulMult" (2); "ResidentDrivers" false
+  turns lending and driving off. Multiplayer: the protocol is now 27, so the server and every client need this version.
+  Before going back to an older version, let every run in a lent vehicle finish ("sc runners" shows no "car Out").
+- Lend a vehicle to supply runs: hold E on a car or truck of yours (4 or more wheels) and pick Lend to supply runs; the
+  entry reads Stop lending on a lent one. Only the owner sees it, and only while in a community; bikes, the gyrocopter
+  and other aircraft are refused with a line that says why. The mark stays on the vehicle through saves and when you
+  pick it up and place it again. The Outposts tab's network summary has a new Lent cars row (hover it for each vehicle,
+  loaded or not, and roughly where). Supply runs drive the lent vehicles (above). Setting: "ResidentDrivers" (true);
+  false: no lending.
+- Runners clear their site: a supply runner near you no longer just walks around the ground floor of her building. She
+  goes in and clears it room by room with 0-XNPCCore's Clear building, fighting the sleepers and looting the containers,
+  and leaves as soon as it is cleared (up to 1 game hour past her search hours while she is still getting somewhere).
+  What she loots comes home with her and goes into your home crates at the edge of the base: worth at most 3000 points
+  at the trader's prices ("RunLootCapPoints"), the most valuable things first, halved by a bad roll. Her stockpile units
+  now come only for the part of her search she did not spend clearing. A Timid runner only loots, without opening doors
+  or going after the sleepers. She leaves alone a building a player has an active quest for, an enclave's or a band's
+  building, your outposts and a trader's area: there she looks around outside at spots she can walk to (no more walking
+  into walls), and her radio says "Starting the search" instead of "Going in to look around". Out of your range she
+  searches the old way.
+- Fixed: runners' arrows for multiplayer clients. A runner's arrow on the map and compass showed only for the host (or a
+  single player); every player of the runner's community now sees it. Also, a runner's arrow could stay on the map where
+  they went out of range until another survivor or raider came near you; it now goes within a second or two.
+- Followers can drive: a member who follows you, or an enclave person you enlisted, can take 0-XNPCCore 3.5.00's Driver
+  role (hold E > Roles) and drive or fly your vehicles. Residents, outpost stand-ins, and enclave and band people refuse
+  it ("No, I'm not driving."; a resident at home says to take them along). At the wheel with you aboard, or driving on
+  with your order, she stays at the wheel, and "Go back home." waits until she is out of the driver's seat. Setting:
+  "MemberDrivers" (true); false: none of SC's people drives, and a follower who has the role loses it once she is out of
+  the driver's seat. "sc vehicle" shows the driver's seat rule too.
+- Vehicle boarding diagnostic: when a member following you vanishes instead of riding along in your vehicle, the log now
+  says why ("vehicle: " lines), and "sc vehicle" shows each follower's ride state. Nothing changes in play.
+- "sc drivetest" (host or server console): "sc drivetest <id|name> [meters]" seats a resident of yours at the wheel of a
+  car or truck within 30 m of them (one lent to the community first) and has them drive it that far (200 m unless given)
+  with nobody aboard, through 0-XNPCCore 3.5.00's own driving; the log's "[drivetest]" lines follow them (the arrival,
+  them getting out, a fault, the nearest player's distance). "sc drivetest" shows the last lines, "sc drivetest stop"
+  ends it. The vehicle stays at the goal and they walk home; the console says so. Supply runs drive the same way. A
+  Driver role a resident still has from an earlier session comes off when they load.
+- A resident whose body unloaded away from home is not counted missing right away: a resident whose chunk unloaded with
+  them in it away from their post (after "sc drivetest", or walking home from somewhere) is no longer counted missing
+  for up to two in-game days while that area is not loaded; after that, or once it is loaded again and they are not
+  there, the usual missing check goes on.
+
+
+Guards on watch (section 9)
+---------------------------
+
+- Fixed: guards on watch take their gun out. A guard who had their melee weapon in hand when their shift started (say,
+  after their gun ran dry) kept it all shift, even once the stockpile refilled the gun: they didn't shoot at zombies in
+  range, and on a raised post couldn't hit one below them either. Now they take the gun out as soon as it has rounds,
+  unless you told them to use their melee weapon.
+- Fixed: a guard on watch takes their weapon out right after a talk. Talking to a member, or opening their member panel,
+  puts their weapon away until 20 s after it closes. A guard on watch now takes theirs back out as soon as the talk or
+  panel is closed, instead of standing bare-handed through the wait. An order to put the weapon away still stands.
+- Guards on watch: their ammo is accounted for. Each resupply now notes in the log what happened to the previous one
+  (rounds fired, reloaded, lost). A guard whose resupplied ammo keeps vanishing without being fired gets no more of it
+  for that gun for the rest of the shift, so the shift's ammo isn't drained (once anyone, you included, has fired that
+  kind of gun this session).
+
+
+Bundles, the stockpile and Influence (section 5)
+------------------------------------------------
+
+- Bigger bundles by default, and less Influence for each unit deposited: a Small, Medium and Large bundle now hold 3, 5
+  and 7 units by default, luxuries 2, 3 and 4 (were 1, 2 and 3 for every resource), and depositing earns 2 Influence a
+  unit ("InfluenceDeposit", was 3; still 4 for medical, ammo and luxuries). These are the values tested in play. What
+  grows with them: every bundle from loot, a store crate (about 3.5 units on average, was about 1.2), an air drop, a
+  quest reward or a threatened enclave is worth more units, and opening one gives that much more; a Small food bundle
+  now earns 6 Influence (was 3), a Small medical bundle 12 (was 4). A gift to an enclave (any bundle, +3 standing) now
+  costs at least 3 units (2 of luxuries) instead of 1, and an ally's supply drop brings a Medium bundle of 5 units (was
+  2). A Take hands out 3 units (2 of luxuries) for 30 Influence (45 for medical and ammo, 40 for luxuries) and needs
+  that many in the stockpile. Packing a bundle needs at least a Small bundle's worth of goods (3 units, 2 of luxuries; a
+  Large food bundle 7); units too few for a Small bundle (at most 2, 1 of luxuries) stay in the box as goods, so a box
+  worth 4 units packs a Small bundle and keeps 1. Everything else still counts units: what the community eats and
+  drinks, runs, outposts, barters and enclave requests. The settings are read from "Config/blocks.xml" and are not saved
+  with the world: a fresh copy of the mod brings the new values to new and existing games alike, and an install that
+  keeps its own edited "blocks.xml" keeps its values. The stockpile's stock does not change. Bundles already in boxes
+  and bags count at the new sizes when you open or deposit them (a Large food bundle packed before now deposits 7
+  units). To keep the old values, set the seven "BundleUnits" to "1,2,3" and "InfluenceDeposit" to "3". Bundle
+  descriptions and the packing station's text name the new units. Nothing new is sent in multiplayer.
+- Bundle sizes per resource: seven new settings, "BundleUnitsFood", "BundleUnitsWater", "BundleUnitsMeds",
+  "BundleUnitsAmmo", "BundleUnitsMaterials", "BundleUnitsFuel" and "BundleUnitsLuxury", set how many units a Small,
+  Medium and Large bundle of that resource hold ("Small,Medium,Large"; for their defaults see the first entry above).
+  The packing station packs as many units as the sizes can hold, in the fewest bundles, the biggest first: with food at
+  "2,5,10", 17 units make a Large, a Medium and a Small bundle, and 8 units four Small ones. A Take hands out one Small
+  bundle and its 2 units leave the stockpile, for twice the Take's Influence; a deposited Large food bundle adds 10
+  units. Everything else still counts units: what the community eats and drinks, runs, outposts, barters, enclave
+  requests and every cost. Units too few for a Small bundle are never lost: at the packing station their goods stay in
+  the box (the message says so); in the stockpile they wait for more (a Take says how many there are and what a Small
+  bundle holds); an outpost's stash sends them home to the stockpile. Bundles from loot, rewards, gifts and air drops
+  keep their size and are worth that size's units; an old one-size bundle counts as a Small one. A bundle's description
+  names its units, and "sc value <bundle>" shows them. The messages that count units (a run's haul, an outpost's cache,
+  the range's Ammo) now say units, not bundles. In multiplayer the server's sizes count for everyone, and every player
+  needs this build (see Multiplayer, below). Changing them in a running game re-values the bundles already around. A
+  value that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource keeps its
+  default.
+- Units, not bundles, where the stockpile counts: the texts that count what the stockpile holds, takes or adds now say
+  units: what a supply run brings and the extra from Wits, a specialty, high morale, a rescue, a motor pool or a trait;
+  what an outpost sends home and what waits there for the radio; a barter's price and the Bartering cut; the watch
+  post's, the range's and a base fight's ammo; the medical units the injured and the infirmary use. A bundle is still
+  the item you pack, carry and open, worth 3, 5 or 7 units by default (2, 3 or 4 of luxuries). Only the words changed:
+  every number is as it was.
+- Enclave requests ask for whole bundles again: a Small, Medium or Large supply request now asks for what that bundle of
+  the resource holds (3, 5 or 7 units by default, following the world's bundle sizes) instead of 1, 2 or 3 units, so the
+  leader asks for "a medium bundle of food" again and a bundle of that size pays it exactly. A request already open
+  keeps the amount it asked for. The standing it earns is unchanged.
+- A threat takes Small bundles: a robbed enclave leader now hands over 2 to 4 Small bundles (6 to 12 units by default)
+  instead of Medium ones (10 to 20). The line it leaves in the community's ledger names them as bundles too ("3 small
+  bundles of food", where it said "3 food").
 - Influence for special zombie kills: killing a Spider pays 2, a Cop 5, a Screamer 8, a Rancher 10, a Chuck, Mutated or
   Dire Wolf 15, a Demolition zombie or Zombie Bear 20 and Grace 50, with every variant alike (and Elisk's Zombie Pack's
   Hush, Mole, Reaper, Conductor and Charger); a kill by a member following you counts as yours, burning and bleeding
   kills count, and a Cop or Demolition zombie that blows itself up pays the last player who hurt it in the 10 seconds
   before. The new "InfluenceKills" setting holds the list, so other mods' zombies can be added (section 5).
-- Hidden traits: about one new recruit in three joins with a trait you don't know yet. It isn't on their card until
-  something gives it away, they confide in you, or they've been with you for 10 days (section 4).
-- Five more hidden traits, good and bad (seven in all). One can make a member refuse your orders while their mood is
-  low; the refusal gives it away, and the new "HiddenTraitRefusals" setting turns it off (sections 4 and 20).
+
+
+Linked storage (section 5)
+--------------------------
+
+- AshfallUI's loot tabs work across every page of linked storage: with AshfallUI, picking a loot tab in linked storage
+  now shows the matching items from all the boxes, from page 1, and Prev and Next go through them, as the search does;
+  before, a tab only filtered the page you saw. A tab and a search together show what matches both, and back on All
+  items with no search you return to the page you were on. The tab is the same in every container, so linked storage
+  opened with a tab on shows that tab's items from the start. Take All and the buttons that fill up the stacks you carry
+  still take from everything, including what the tab hides (during a search, everything that matches it), and after Take
+  All the window still closes only once the whole storage is empty. Something you put in that the tab hides is stored as
+  usual, with the message "Stored, but this loot tab hides it. Pick All items to see it." "scl storage stats" shows the
+  tab. Without AshfallUI linked storage shows every stack as before, and with or without it, a Refresh during a search
+  now keeps the page that clearing the search goes back to. Nothing new is saved, and the multiplayer protocol stays 25.
+- Linked storage shows pages: linked storage now shows one page at a time, a screen's worth with nothing to scroll: 9 x
+  10 slots in its own window (8 x 7 with AshfallUI), and with RE Inventory as many rows of 9 as its grid shows on your
+  screen. Before, its own window held 360 slots and the game drew them all, or with RE Inventory up to 252, so the frame
+  rate fell while it was open; now only a page is drawn (a quarter of that or less in its own window). Prev and Next
+  under the grid, with "Page 2 of 6" between them, turn the page, and so does the mouse wheel over the grid (with RE
+  Inventory, a page its grid still has to scroll scrolls first, and the wheel turns the page at the top or the bottom of
+  it). With a controller, Prev or Next stays selected as the pages turn. It opens on page 1, and Refresh stays on your
+  page. Everything else works on the whole storage: shift-click and the stash buttons find room on any page and say
+  where items went when it is not the page you see ("Stored on pages 3 and 5."); the search box and the categories show
+  the matches from every page, from page 1, once you press Enter or click away from the search box, and clearing the
+  search goes back to your page; Sort sorts the whole storage; Take All and the buttons that fill up the stacks you
+  carry take from every page, and during a search only the stacks that match (Take All with R or the left stick too);
+  after Take All the window closes only once the whole storage is empty. An item held on the cursor stays there when the
+  page turns. With AshfallUI, its loot tabs filter every page (above). "scl storage stats" in the console shows the
+  page. Nothing new is saved, and the multiplayer protocol stays 24.
+
+
+The community window, the guide and the HUD (section 17)
+--------------------------------------------------------
+
+- The guide's Facilities topic shows its text again: it had grown too long for the game to draw (the log said "Too many
+  vertices on one panel") and stayed blank. It is now three topics: Your base's facilities, The gym and range and
+  Facility, roam and safe areas. A topic too long to draw now loses its outline, or is cut short with "...", instead of
+  showing nothing.
+- Guide topics with sub-tabs: a guide topic can hold sub-tabs now. Press it (it has an arrow) and they open as indented
+  rows right under it, with the first one shown; press it again and they close. One topic is open at a time, and a topic
+  is never split from its open sub-tabs across two pages. Your base's facilities holds four: Overview (its text as it
+  was), The gym and range and Facility, roam and safe areas (topics of their own until now, word for word) and the new
+  Upkeep and costs. The list has 17 topics now, on two pages.
+- The guide on prices and upkeep: the new Upkeep and costs sub-tab tells what each Facilities button costs, the upkeep,
+  and a stopped facility and its Repair. The Overview's Recreation line no longer calls game night, the pool tournament
+  and card night free, and the Morale and Influence topics say that the Facilities buttons cost Influence.
+- The mouse wheel turns the pages of the lists: over the Members list, the Outposts list, the Enclaves list (on its tab,
+  and on the page you see before you have a community, with that page's Favors and Requests), the Players list and the
+  guide's topics, each notch of the wheel turns one page, as the arrows do, and it stops at the first and the last page.
+  The guide's text still scrolls with the wheel.
+- Move the HUD panels: the Home Status panel and the facility checklist move like the talk card. Press Move HUD panels
+  at the bottom of the community window, or type "sc ui move" in the console ("scl ui move" on a client): both panels
+  show, with sample values when they have nothing to show, even one turned off in the settings. Drag a panel to move it,
+  right-click it to put it back, then press Done (or Esc). The mode's own small window moves by its title bar too, so it
+  never hides a panel. Your places are kept across worlds and saves, and "sc ui reset" puts both panels (and the mode's
+  window) back too. Where a UI mod places a panel stays its default. With MothUI (and not Ashfall UI), MothUI's Edit HUD
+  moves them instead and the button is hidden.
+- HUD panels stay on screen: the Home Status panel and the facility checklist are now always kept fully on screen, in
+  their default places too, so a narrow screen or a large UI scale no longer pushes one past the edge (not with MothUI's
+  layout, where MothUI places them).
+
+
+Voices and gestures (section 16)
+--------------------------------
+
+- Raiders have voices of their own, and more to say: eight new raider voices, one for each race and sex, say every
+  raider taunt; raiders no longer speak in the survivors' voices, and survivors never speak in a raider's. The taunts
+  are all new (112 lines per voice), with seven new moments: a raider swinging wide to flank you, getting into cover,
+  knocked to a knee or flat by a big hit (said instead of the hit line), reloading in a fight, seeing another raider
+  near them die (once that raider's last words are over), the player they fight dropping under 30% health (once a
+  fight), and the bag truce sending them away from where you died (one raider of the band says it). New settings:
+  "RaiderTauntFlankChance" (0.6), "RaiderTauntCoverChance" (0.4), "RaiderTauntReloadChance" (0.5) and
+  "RaiderTauntHurtHealth" (0.3). "sc voice" and "sc voice rescan" list the raider voices apart from the survivors', and
+  "sc voice taunt" takes the new moments ("flank", "cover", "stagger", "reload", "allydown", "hurt", "truce").
+  Multiplayer: the server and every client need this version for the raider voices (a client with an older copy has no
+  raider voice folder: it hears no taunts, at most their caption); the protocol is unchanged.
+- Raiders are heard from where they stand: a raider's taunt now carries like a survivor's voice - full volume only up
+  close, quieter with distance and from the raider's direction, silent beyond 40 m - so you can tell which way a raider
+  is and roughly how far. Before, taunts stayed loud out to 10 m and half as loud at 20 m, so a raider 20 m off sounded
+  right beside you. The same on every player's game in multiplayer. "TauntMinDistance" and "TauntMaxDistance" now
+  default to 0 (the voice's own distances); set them to make taunts carry farther (section 20). Raiders now taunt only
+  with a player within 30 m (three quarters of the taunt's range, where it starts to fade out), so they don't use up
+  their taunts where you would barely hear them.
+- Activity lines: members assigned to the gym or the range talk while they train - as they start, now and then (at the
+  range: after a string by how it went, now and then after a reload, while gathering arrows), and as the session ends; a
+  resident cleaning the latrines talks too, as she starts cleaning, now and then while she cleans, and when she is done
+  or you stop her. A few lines per session, never in a fight, while the game is paused, or over someone else's line. All
+  96 lines are recorded in all 16 voices (section 16, Activity lines). "ActivityVoice", "ActivityVoiceGapSeconds" and
+  "ActivityVoiceChance" (section 20).
+- Console: "sc voice activity [<gym|range|latrine> <phase> [id|name]]" shows the activity lines' state or says one now;
+  "sc voice" also shows the paused game's counts, Voice Control's answers kept for the resume included.
+- Pausing the game pauses the voices: in single player (or hosting with nobody connected), opening the pause menu no
+  longer leaves survivors talking. A line that was playing pauses with the game's own sounds and goes on where it
+  stopped when you resume, and no new line (a greeting, chatter, small talk, a raider's taunt, the radio) starts while
+  the game is paused. An answer to something you asked through Voice Control that arrives while paused is kept and
+  spoken when you resume; Voice Control's other lines (on anyone) are skipped while paused. A line SC handed to Voice
+  Control's player stops instead of pausing. The radio's next line, a horde warning in person and a small-talk answer
+  wait for the resume, and greeting and chatter gaps don't run down while paused.
+- Members gesture: your people now move with what they say. Come home after at least 5 minutes away and the member who
+  greets you gestures by her mood: a wave (now and then a cheer when she is thriving), a nod or a short acknowledgment
+  when she is uneasy, and a slow nod, a look away or a thoughtful head shake at her lowest. Up to two more residents
+  near you who can see you wave too, one after the other, without a word (a worried one nods; one whose mood is Breaking
+  does nothing). With a torch in hand they only nod, and a member on watch nods from her post. Other greetings come with
+  a nod about half the time; an enclave's people wave when they are friendly or allied and nod when they are neutral. In
+  a talk she gestures with her opening line by her mood, nods when she agrees to an order, shakes her head when she
+  refuses one, and talks with her hands through a progress report (at most one gesture every 4 seconds). At home,
+  residents standing still near you now and then stretch, look around, shift their weight, or yawn at night, by their
+  mood and at most two at a time, and a resident's chatter line comes with a talk gesture. When a base attack ends with
+  the base held, up to three residents near you cheer or bump fists (a worried one gives a hard nod). Never while they
+  are busy, and never in place of an animation they are already playing. Everyone sees them in multiplayer.
+  "MemberGestures" (section 20) turns them all off; the "Gesture..." settings beside it set each part.
+- No salute when a talk starts: a member no longer salutes you each time you start talking with her (0-XNPCCore took the
+  talk for a hire). A member you tell to follow you in a talk nods instead of saluting. Hired companions and members who
+  start following you outside a talk still salute.
+- A new member greets you in the community's mood: a survivor who has just joined no longer greets you with a gloomy
+  line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the community's the
+  moment she joins, not a few seconds later.
+
+
+NPC weapons, gear and looks (section 15)
+----------------------------------------
+
+- Weapon quality by tier: the quality of an NPC's weapons now follows their tier, as their armor already did: quality
+  1-2 on early (T1) survivors and raiders, 2-4 in the middle tier, 3-5 late ("WeaponQualityByTier"). The attachments on
+  those weapons follow the same ranges. Each person keeps theirs: a survivor you meet again, or a raider after you
+  reload, carries the same quality. Their attachments stay the same too, from the first time you meet them, and a person
+  who joins you keeps the ones you saw. Before, an NPC's weapons came at a random quality from 1 to 6, new each time.
+- No NPC spawns with a quality 6 item: the weapons, attachments, armor and mod outfits SC gives an NPC come at quality 5
+  at most, whatever the settings say. Someone who joins your community from now on brings their weapons at quality 5 at
+  most. Your members keep the qualities their weapons already have, a 6 included; only their work-kit tools are never 6
+  (one that was is now 5). A weapon you hand an NPC keeps its own quality.
+- Every weapon has its own odds: within a tier each weapon now counts on its own instead of a whole group of weapons
+  sharing one chance, so a tier's weapons are no longer rarer just because there are many of them. For example, an early
+  survivor's primitive bow is less dominant (about 44% of their bows, was 61%), and a late survivor's stun baton and
+  steel axe no longer take a quarter of the melee weapons each.
+- More guns among raiders early on: about 1 early raider in 10 carries a gun (was 1 in 20 to 25) and about 1 in 7 in the
+  middle tier (was 1 in 18 to 20). Late raiders are unchanged.
+- Daytime spawns follow your gamestage: survivors and raiders who turn up by day in a town come in at the middle tier
+  from gamestage 50 and at the late tier from 100; in the wilderness from 60 and 120 ("DaySpawnsByGamestage",
+  "TownDayT2Gamestage", "TownDayT3Gamestage", "WildDayT2Gamestage", "WildDayT3Gamestage"); in multiplayer, the gamestage
+  of the player nearest the spawn. Before, daytime spawns were always early-tier. Night and city spawns are unchanged.
+- Mod outfits by tier: with LittleRedSonja's armor packs, light outfits are likelier early and rarer late, as vanilla's
+  light armor sets are: a late survivor in a mod outfit wears a light one about 1 time in 6 (was about 1 in 3;
+  "OutfitTierWeights"). Early raiders in a mod outfit now wear one of three (Coyote, Casual Guy or Daryl) instead of
+  always Coyote.
+- Weapons of the Apocalypse: with it installed, survivors also spawn with its melee weapons: about 4 in 10 of their
+  melee weapons at every tier come from it, each at that mod's own tier (its strongest only on late-game survivors, and
+  rarely), its rarer weapons a quarter as often as its common ones. Its job tools (the pickaxes, the shovel, the wrench
+  and the claw hammer) and its one-of-a-kind weapons are never on an NPC. The vanilla weapons keep their odds among
+  themselves, raiders don't carry its weapons yet, and members you already have keep theirs. The axes among them can now
+  be handed to a member, as the fire axe can. "sc weapons" lists its weapons (short names starting with "W", such as
+  "WCrowbar"), and "sc loadout sim" counts them by that mod's tier. Without the mod nothing changes.
+- EFTX automatics fire bursts. Survivors (members, strangers, enclave people) with an EFTX gun set to full auto (an MP5,
+  an HK416) now fire short bursts instead of one round at a time. Semi-auto and burst modes, other guns, and raiders
+  fire as before.
+- Fixed: a reload no longer throws rounds away. If a member's gun left their hand partway through a reload (swapped for
+  their melee weapon, or put away for a talk), the reload could finish into whatever was then in that slot, and the
+  rounds were lost. Now that reload stops and the rounds stay in their bag.
+- Weapons come down when it is calm: with IZY Classic or Combat Sandbox installed, your members kept their weapons up
+  all the time, even with no zombie anywhere near: both mods give guns a kick (Combat Sandbox gives bows, melee weapons
+  and tools one too), and SC took each of them for a torch. Now only torches and flashlights count as lights, as in the
+  NPC framework. Members, strangers and raiders lower their arms and put their weapon out of sight again once nothing is
+  around, except while the light or laser on their gun is on (the NPC framework switches it on in the dark), so its
+  light never shines from a hidden gun; a weapon you put on a member's Ranged or Melee slot after dark stays in her hand
+  for the rest of the night instead of being swapped for the torch; and a weapon survivors never spawn with (a katana, a
+  candy club) is kept when you hand it over instead of being refused as a tool.
+- A survivor's gun flashlight follows its switch: the light on a survivor's or raider's gun no longer stays lit by day.
+  With IZY Classic's attachments, the light on an NPC's gun ignored its on/off switch and kept whatever the gun's model
+  started with, so a survivor could stand in broad daylight inside a big glow. Now it is lit only while it is switched
+  on (0-XNPCCore lights it in the dark for an NPC it counts as hired) and goes out when it is switched off. A gun you
+  handed a member keeps that on/off too: before, SC switched it back every second. The glow around a lit NPC gun light
+  is 0-XNPCCore's own: set "<GunLightGlow>" to false in the "<Light>" section of its "Config/Settings.xml" for the beam
+  without the glow.
+- Fewer long-haired men: a new male survivor or raider never gets Vanity Vault's ponytail, side ponytail or pigtails
+  ("SurvivorNoRollHairsMale"), and only about 1 in 20 of the men with hair gets a long cut ("MaleLongHairChance", 0.05;
+  0 = never, 1 = always). Vanity Vault offers its long and tied styles to men as well, so about a third of the men with
+  hair wore one. Which styles count as long is "SurvivorLongHairsMale" (Config/blocks.xml). People you already met keep
+  their hair, a ponytail or pigtails included.
+- Fewer bald women: about 1 new woman in 50 is bald ("SurvivorBaldChanceFemale", 0.02); it was about 1 in 7, as for men
+  ("SurvivorBaldChance", still 0.15 for men). Women you already met keep their look.
+- Console: "sc look sim [n] [male|female]" rolls n new faces of each sex (or of the one given) without making anyone and
+  shows how many are bald, the men's share with a long style, that none has a ponytail or pigtails, and each hairstyle's
+  count.
+
+
+The radio (section 10)
+----------------------
+
 - The radio station looks and sounds powered: without power its dials are dark and it is silent; with power they light
   up and it hums quietly (a stand-in sound until SC has its own radio static). What it does hasn't changed, and every
   player sees the same (section 10).
-- Farm plots count only what you grow: wild crops near your base, and the ripe crops already standing in a building's
-  garden, no longer count. Every crop you grow from a seed does, at every stage; harvest a wild one and plant a seed in
-  its place, and it counts. After the update, the base's crops are counted anew the first time you are home (section 4).
-- Medicinal crops give medical: aloe, goldenrod and chrysanthemum no longer count as food. They give 1 medical a day per
-  5 plants, but only while a survivor with the Medicine specialty is at home, and a good medic makes it 1 per 4 or 1 per
-  3. Goldenrod and chrysanthemum count now too. Cotton and hops give nothing yet; coffee is food (section 4).
-- The Farm plots facility lists the food, medicinal and other crops apart, with what each gives a day, and the new
-  settings "CropsPerMeds", "MedicCropsPerMeds", "MedicinalCrops" and "OtherCrops" sort and tune them, other mods' crops
-  too (sections 17 and 20).
 - Ham radios: the ham radios in buildings can be picked up (not in a trader's compound, with the default trader-area
   setting, or another player's land claim) and turned into a Radio Station in your backpack with 2 electrical parts and
   2 duct tape. The workbench recipe stays, and a wrench still takes a ham radio apart for parts (sections 10 and 18).
+
+
+Multiplayer (section 21)
+------------------------
+
+- Multiplayer: every player needs this same build. SC's network protocol is now 23. A player on another SC build is told
+  the versions differ when they join, and SC's windows stay empty for them until they update.
+- Refused clicks sound only for you: in multiplayer, the sound of a refused click in the Community window, the radio or
+  the area editor now plays only for the player who clicked; players nearby heard it too.
+
+
+Other changes
+-------------
+
+- Log: the startup no longer warns "patched an unlisted method: Quest::HandleUnlockPOI".
+
 
 Survivor Community 0.1.0 pre-release 5
 ======================================

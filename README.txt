@@ -1,7 +1,7 @@
 Survivor Community
 ==================
 
-Version 0.1.0-pre.5, for 7 Days to Die 3.5. Download it from the Releases page
+Version 0.1.0-pre.6, for 7 Days to Die 3.5. Download it from the Releases page
 (https://github.com/Relentless757/SurvivorCommunity/releases). Console commands for testing are in CONSOLE_COMMANDS.txt.
 
 Survivor Community (SC) is a community-building mod in the spirit of State of Decay. The survivors you recruit live in
@@ -51,7 +51,7 @@ Requirements
 - 0-SCore 3.5.8.1508 or newer.
 - 0-XNPCCore 3.5.00 with its Voice Control 3.5.00 (the Voice Control DLL is included in the 0-XNPCCore folder).
 - Easy Anti-Cheat off (SC is a Harmony mod).
-- Multiplayer: the server and every player need this same build and its bundled LandClaimUpgrade 1.6.0 (sections 19 and
+- Multiplayer: the server and every player need this same build and its bundled LandClaimUpgrade 1.6.2 (sections 19 and
   21).
 
 Installing
@@ -3025,7 +3025,7 @@ Recorded voices
   "VoiceDarkTonesFemale" (section 20); with "VoiceRaceByFace" off, the skin tone alone decides ("VoiceRaceBySkin"), as
   in the previous version.
 - Lines with a name or a number in them say only the part without it; the panel shows the whole line.
-- Every line has its recording in all 16 voices (776 each): with the greetings by mood, the talk openers, the strangers'
+- Every line has its recording in all 16 voices (884 each): with the greetings by mood, the talk openers, the strangers'
   and enclaves' greetings, the low-morale lines, an enclave's refusal to let one of its people go below Allied, the talk
   lines about favors for players with no home, the training line after reading a magazine, the refusals about the work
   kit, field jobs, trading and a full party, a mining runner's radio lines, an enclave's request announcements and siege
@@ -3381,7 +3381,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 19. Included: Upgradable Land Claim Block
 -----------------------------------------
 
-The zip has a second mod folder, LandClaimUpgrade (version 1.6.0), made to pair with Survivor Community: your community
+The zip has a second mod folder, LandClaimUpgrade (version 1.6.2), made to pair with Survivor Community: your community
 lives inside your land claim, and this lets the claim grow to take in the buildings around it. With it installed, SC's
 home zone is the whole grown claim.
 
@@ -4152,8 +4152,8 @@ Setting it up
   they join, and SC's windows stay empty for them until they update.
 - The server's settings count: the game sends the server's "Config/blocks.xml" to every player, so the limits and prices
   are the server's (section 20), and so are the bundle sizes: every player counts a bundle's units as the server does. A
-  player on a build from before the bundle sizes is told the versions differ (SC's network protocol is 22 since then,
-  and 23 since the roam area and the safe area).
+  player on a build from before the bundle sizes is told the versions differ (SC's network protocol is 31 in this
+  build).
 
 How players get communities
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -4217,7 +4217,7 @@ There is always one community, whatever the mode. Players shows only you and you
 22. Known limitations
 ---------------------
 
-- Game 3.4 only. This build does not run on 3.2 or 3.3.
+- Game 3.5 only. This build does not run on 3.4 or earlier.
 - Pausing and Voice Control: a line SC handed to Voice Control's player (with lip sync) stops when you pause the game
   instead of going on after it, since only Voice Control can pause its own player. Speech of Voice Control's own that
   had already started when you paused (its replies, its text-to-speech) is out of SC's reach and may go on. Of Voice
@@ -4228,9 +4228,6 @@ There is always one community, whatever the mode. Players shows only you and you
 - Going back to an older build loses the facility areas set with Edit area: each facility counts its default area again.
 - Going back to an older build loses the roam area and the safe area, and ends the safe area order: residents roam the
   whole zone again.
-- Going back to pre-release 4 after this build loses everything since. The first load in this build moves the community
-  into a new save file ("survivor_communities.txt") and leaves the old one as it was, so an older build reads the old
-  one: the members, stock and relations you gained since are gone there.
 - Going back to an older build costs your outposts' people their bodies. This build takes the body of everyone posted at
   an outpost into its own record the first time you are home, including people posted by an older build, and removes it
   from the world. It does the same for everyone on the road to or from an outpost. An older build can't read that
