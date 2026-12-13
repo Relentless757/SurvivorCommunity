@@ -1855,9 +1855,9 @@ vanilla's.
     (20), 1 (19), 77 (19), 5 (15) and 48 (4); no vanilla item uses 77, which still animates in third person for players,
     and bodies share that animator (the first test spawns a hold 77 gun).
   - **Tier:** EFTX's `TraderStageTemplate` baseTier0..5 mapped 0/1/1/2/3/4 (`EFTX_TIER`), then `TIER_BANDS` like every
-    weapon: by SC tier T0 1, T1 50, T2 27, T3 23, T4 7. No share scaling: the vanilla guns keep their weights (about 85%
-    of the firearm weight is EFTX's at every band) and `SurvivorFirearmChance` stays 0.12 (decision 7), so EFTX's guns
-    mostly reach T3 survivors.
+    weapon: by SC tier T0 1, T1 50, T2 27, T3 23, T4 7. No share scaling: the vanilla guns keep their weights (EFTX's
+    share of the firearm weight is 83-91% by band: 83% at T1 (84% with Z8), 91% at T2, 85% at T3; less with IZY Classic)
+    and `SurvivorFirearmChance` stays 0.12 (decision 7), so EFTX's guns mostly reach T3 survivors.
   - **Aliases:** the item name without `gun` (`gunmp5` `mp5`); 8 that clash with a vanilla, IZY or WotA alias or item
     name take an `eft` prefix (`eftm1911`, `eftmosin`, `eftuzi`, `eftmp9`, `eftthompson`, `efthk416`, `eftrpd`,
     `eftscarh`). The loadout hashes of all 280 rows (with IZY, WotA and Z8) are unique.
@@ -1892,6 +1892,17 @@ vanilla's.
     installed options, and replays `Config/blocks.xml` with none, each edition, Z8, without the fix, without an
     edition, and with IZY Classic and WotA: EFTX's rows appear only with the full gate (Z8's only with Z8), and every
     other row is exactly the same as without EFTX.
+  - **Known gaps** (the E1 review; left as they are):
+    - **The score and the rolls can drift apart after an EFTX update:** `PackTierOf`, `EftxTier` and `sc loadout sim`
+      read the live `TraderStageTemplate`, while the roll bands come from the checked-in `EFTX_WEAPONS` table, and the
+      generator only prints a note when the two differ. Today all 108 match; regenerate after an EFTX update that
+      re-tiers guns.
+    - **Multiplayer:** `MarkNoAmmo` reads the local `ModManager.ModLoaded`, so a client without Z5 (with the host on it)
+      could weigh its seeded fallback roll and its warm list differently. `Stallionsdens_EFTX_NetSync` likely enforces
+      matching EFTX options.
+    - **The Z5 name is unverified** (the plan's scan; Z5 is not installed here). If it is wrong, the rule is silently
+      inert; TESTING's optional Z5 step catches it.
+    - **Console only:** `sc spawn <tier> firearm`, `gun` or a part of a name can hand out a gun the ammo rule left out.
 - **Two weapons each, or a melee weapon alone.** Every survivor and every raider carries one melee and one ranged
   weapon (a raider's `RaiderRangedShare` only decides which of the two it leads with), except the 15% who carry only
   the melee weapon (`SurvivorMeleeOnlyChance`, `RaiderMeleeOnlyChance`; such a raider always leads with it). Hand a

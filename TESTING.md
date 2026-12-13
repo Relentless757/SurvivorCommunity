@@ -226,20 +226,21 @@ The odds (the replay of `Config/blocks.xml`; SC's firearm chances as they are: a
 about 10% of the time, a T3 85%): EFTX's guns are 83% of the firearm weight on T1 survivors (84% with Z8), 91% on T2 and
 85% on T3. Per 1000 survivors that is about 84 EFTX guns on T1 (by trader tier 0-5: 0/56/28/0/0/0; with Z8
 3/56/26/0/0/0), 93 on T2 (0/45/23/25/0/0) and 726 on T3 (0/0/0/371/316/39). Without EFTX (or without the NPC fix, or
-without an edition) the roll list is exactly as before: 41 rows (93 with IZY Classic).
+without an edition) the roll list is exactly as before: 41 rows (120 with WotA, as installed; 93 with IZY Classic).
 
 On the 3.5 EFTX save (Standard, Z2 Both Ammo, Z8 installed). Locked & Loaded's EFTX magazines are gated on EFTX's
 Slow_Progress edition with EFT-only ammo, so with these options the EFTX guns start with loose rounds; that is expected.
 
-- [ ] **Start-up:** the config line has `xnpcWeapons=149` (146 without Z8). No `[SC]` `XnpcWeapons: no item gun...`,
-      `... has no ranged action with ammo`, `config XnpcWeapons: cannot parse ...`, `... has an unreadable ...` or
-      `... share a loadout hash ...` line. No `Z5_EFTX_No_Vanilla_Ammo is loaded` line (Z5 is not installed).
+- [ ] **Start-up:** the config line's `xnpcWeapons` is +108 (+105 without Z8) over the count before E1 (120 in the 3.5
+      install with Weapons of the Apocalypse): `xnpcWeapons=228` there (225 without Z8). No `[SC]` `XnpcWeapons: no item
+      gun...`, `... has no ranged action with ammo`, `config XnpcWeapons: cannot parse ...`, `... has an unreadable ...`
+      or `... share a loadout hash ...` line. No `Z5_EFTX_No_Vanilla_Ammo is loaded` line (Z5 is not installed).
 - [ ] **`sc weapons`:** the EFTX guns are on the list, each with its item name without `gun` as its short name
       (`gunmp5 (mp5)`, `gunsvd (svd)`), eight with an `eft` prefix: `gunm1911 (eftm1911)`, `gunmosin (eftmosin)`,
       `gunuzi (eftuzi)`, `gunmp9 (eftmp9)`, `gunthompson (eftthompson)`, `gunhk416 (efthk416)`, `gunrpd (eftrpd)`,
       `gunscarh (eftscarh)`. None of the 13 underbarrel-launcher guns (`gunm4a1`, the AK-74s, `gunsaiga12` ...) and no
       launcher.
-- [ ] **`sc loadout sim 1000 T1`, then `T2`, then `T3`:** the line ends with `; EFTX guns N (x% of the firearms), by
+- [ ] **`sc loadout sim 1000 T1`, then `T2`, then `T3`:** the line has `; EFTX guns N (x% of the firearms), by
       EFTX's trader tier 0/1/2/3/4/5: a/b/c/d/e/f`. x is about 84 (T1), 91 (T2), 85 (T3); `sc loadout sim 10000 T3`: N
       about 7260, a/b/c/d/e/f about 0/0/0/3710/3160/390. Never a trader tier 3 on `T1`, never below 3 on `T3`. The
       melee-only and firearm shares are as without EFTX.
@@ -266,15 +267,32 @@ Slow_Progress edition with EFT-only ammo, so with these options the EFTX guns st
       what she is owed, so for the next check spawn and recruit another stranger: one with a trader tier 1 EFTX gun
       (`sc spawn T1 glock17`, scores 1) swapped for a vanilla T1 pistol of the same quality or better: free (it would
       have scored 2 and cost Influence).
-- [ ] **Removal (on a copy of the save):** with a member and a stranger holding EFTX guns, save, quit, turn off
-      `Z0_EFTX_Pack_Standard` (keep the core) and load: `xnpcWeapons=41`; `sc loadout <name>` shows a vanilla gun or bow
-      of her tier (`[record+rolled]` for the member); no exception spam. Turn it on again on the real save only.
+- [ ] **Removal (on a copy of the save):** with a member and a stranger holding EFTX guns from the edition (Z0 guns such
+      as `gunmp5`, not a Z8 one such as `gunstar15`, which Z8 defines, so its holder keeps it), save, quit, turn off the
+      whole EFTX family (`EFTX_Pack_Core`, the Z0 edition and its `Z*_EFTX_*` options; with only the edition off, EFTX's
+      other parts print their own `XML patch ... did not apply` warnings, which are not SC's) and load: `xnpcWeapons` is
+      back to the count before E1 (120 with WotA, as installed); `sc loadout <name>` shows a vanilla gun or bow of her
+      tier (`[record+rolled]` for the member); no exception spam. Turn it on again on the real save only.
 - [ ] **Optional, Z5 (only if the user installs EFTX's No Vanilla Ammo option):** the start-up has `[SC]
       Z5_EFTX_No_Vanilla_Ammo is loaded: N gun(s) none of whose ammo is EFTX's are left out of NPC weapon rolls (members
-      who carry one keep it): ...`; `sc loadout sim 1000 T3` ends with `; N gun(s) left out of the rolls:
-      Z5_EFTX_No_Vanilla_Ammo takes their ammo` and rolls none of them; a member who carried one keeps it.
+      who carry one keep it): ...`; `sc loadout sim 1000 T3` has `; N gun(s) left out of the rolls:
+      Z5_EFTX_No_Vanilla_Ammo takes their ammo` and rolls none of them; a member who carried one keeps it. No such line
+      with Z5 installed means SC has Z5's ModInfo name wrong and the rule does nothing (known gap 3 below).
 - [ ] **Multiplayer (later, a client on the dedicated server, EFTX on both):** the client sees a survivor's EFTX gun,
       its flash and shots, and no exception in the client log.
+
+Known gaps of this round (from its review; nothing to tick, left as they are):
+
+1. **The score and the rolls can drift apart after an EFTX update.** The Influence and enclave score
+   (`ScLoadout.PackTierOf`), `EftxTier` and `sc loadout sim` read EFTX's live `TraderStageTemplate`, while the roll
+   bands come from the checked-in `EFTX_WEAPONS` table; the generator only prints a note when they differ. Today all 108
+   match.
+2. **Multiplayer:** the ammo rule (`MarkNoAmmo`) reads the local `ModManager.ModLoaded`, so a client without Z5 could
+   weigh its seeded fallback roll and its warm list differently from the host. `Stallionsdens_EFTX_NetSync` likely
+   enforces matching EFTX options.
+3. **The Z5 name is unverified** (`Z5_EFTX_No_Vanilla_Ammo`, from an earlier scan; Z5 is not installed here). If it is
+   wrong, the rule is silently inert; the optional Z5 step above catches it.
+4. **Console only:** `sc spawn <tier> firearm`, `gun` or a part of a name can hand out a gun the ammo rule left out.
 
 ## Round vo17 (2026-12-12): the partner lines are voiced
 

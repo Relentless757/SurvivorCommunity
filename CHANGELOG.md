@@ -841,11 +841,12 @@ find.
 - **EFTX's guns:** with EFTX (its Standard or Slow Progress edition) and Stallionsden's NPC Core + KF Fixes installed,
   survivors also spawn with EFTX's guns, 105 of them (108 with its Removed Guns add-on), each at EFTX's own trader tier:
   early survivors carry its tier 0-2 guns, middle ones tier 1-3, late ones tier 3-5. About 85% of the survivors' guns
-  then come from EFTX, and the vanilla guns keep their odds among themselves; with EFTX's No Vanilla Ammo option, a
-  vanilla gun that takes no EFTX ammo is left out. Its launchers and its guns with an underbarrel grenade launcher are
-  left out, raiders don't carry its guns yet, and members you already have keep theirs. An EFTX gun counts at that tier
-  when Influence weighs a member's weapon change and when an enclave asks you for a gun. `sc weapons` lists them, and
-  `sc loadout sim` counts them by EFTX's trader tier. Without EFTX nothing changes.
+  then come from EFTX (without IZY Classic), and the vanilla guns keep their odds among themselves; with EFTX's No
+  Vanilla Ammo option, a vanilla gun that takes no EFTX ammo is left out. Its launchers and its guns with an underbarrel
+  grenade launcher are left out, raiders don't carry its guns yet, and members you already have keep theirs. An EFTX gun
+  counts by the tier it spawns at when Influence weighs a member's weapon change and when an enclave asks you for a gun
+  (its tier 0 like a vanilla tier 0 gun, 1-2 like tier 1, 3 like tier 2, 4 like tier 3, and 5 above tier 3).
+  `sc weapons` lists them, and `sc loadout sim` counts them by EFTX's trader tier. Without EFTX nothing changes.
 - **EFTX automatics fire bursts.** Survivors (members, strangers, enclave people) with an EFTX gun set to full auto (an
   MP5, an HK416) now fire short bursts instead of one round at a time. Semi-auto and burst modes, other guns, and
   raiders fire as before.

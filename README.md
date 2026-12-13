@@ -2664,12 +2664,13 @@ catalog, and real armor pieces in their equipment slots.
 - **EFTX's guns:** with EFTX (its Standard or Slow Progress edition) and Stallionsden's NPC Core + KF Fixes installed,
   survivors also spawn with EFTX's guns, 105 of them (108 with its Removed Guns add-on), each at EFTX's own trader tier:
   early survivors carry its tier 0-2 guns, middle ones tier 1-3, late ones tier 3-5 (tier 5 rarely). About 85% of the
-  survivors' guns then come from EFTX; the vanilla guns keep their odds among themselves, and survivors carry a gun as
-  often as before (mostly late ones). With EFTX's No Vanilla Ammo option, a vanilla gun that takes no EFTX ammo is left
-  out of the rolls. Left out as well: EFTX's launchers and its guns with an underbarrel grenade launcher. Raiders don't
-  carry its guns yet, and members you already have keep theirs. An EFTX gun counts at that tier when Influence weighs a
-  member's weapon change and when an enclave asks you for a gun. Its gun models are large, so each one loads the first
-  time an NPC holds that gun rather than at the start.
+  survivors' guns then come from EFTX (without IZY Classic); the vanilla guns keep their odds among themselves, and
+  survivors carry a gun as often as before (mostly late ones). With EFTX's No Vanilla Ammo option, a vanilla gun that
+  takes no EFTX ammo is left out of the rolls. Left out as well: EFTX's launchers and its guns with an underbarrel
+  grenade launcher. Raiders don't carry its guns yet, and members you already have keep theirs. An EFTX gun counts by
+  the tier it spawns at when Influence weighs a member's weapon change and when an enclave asks you for a gun (its tier
+  0 like a vanilla tier 0 gun, 1-2 like tier 1, 3 like tier 2, 4 like tier 3, and 5 above tier 3). Its gun models are
+  large, so each one loads the first time an NPC holds that gun rather than at the start.
 - **Quality by tier:** a weapon's quality follows the tier as armor's does: 1-2 early (T1), 2-4 in the middle (T2), 3-5
   late (T3), and the attachments on it the same (`WeaponQualityByTier`, `GearQualityByTier`, section 20). Each survivor
   and raider keeps theirs: the same person carries the same quality every time you meet them. **No NPC turns up with a
