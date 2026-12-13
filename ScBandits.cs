@@ -318,30 +318,59 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ScLoadout.AfterPostInit for a bandit raider (host), in place of the starting ammo: a body given its index by SC
-        /// (SeedCvar) gets one copy of the weapon in the bag and that weapon's spawn ammo, as 0-XNPCCore gives a weapon it
-        /// rolls; then the window, if any, is emptied into the bag and dropped.
+        /// (SeedCvar) gets that weapon's spawn ammo here and one copy of the weapon in the bag (SeedKnown), as 0-XNPCCore gives
+        /// a weapon it rolls; then the window, if any, is emptied into the bag and dropped.
+        /// Round kw1: the copy itself waits for the look apply (X1c's prefix, SeedKnown) - 0-XNPCCore's own moment for a weapon
+        /// it rolls, right before it equips it. Put in the bag here, it got the raider's attachments at once (TierBag), and
+        /// SCore's FindWeapon does not see a bag copy that carries mods (the game's Bag.GetItemCount skips modded items by
+        /// default), so the equip fell back to the class's default weapon, the kit: a raider spawned with a named melee
+        /// weapon (sc spawn hostile T2 WCrowbar, or a den's or band's raider re-made with its record's) held its kit club,
+        /// bat or machete, the named weapon unused in its bag (the user's test, 2026-12-13: held=meleeWpnClubT1BaseballBat,
+        /// _currentWeapon=bwpCrowbar). A gun hid it the same way until 0-XNPCCore's own draw. Without X1c (0-XNPCCore changed,
+        /// WarnIfUnbound) the copy goes in here, as before.
         /// </summary>
         public static void AfterPostInit(EntityAlive e)
         {
             if (e == null || e.Buffs == null) return;
             if (e.Buffs.GetCustomVar(SeedCvar) > 0f)
             {
-                e.Buffs.RemoveCustomVar(SeedCvar);
                 string[] l = List(e.entityClass);
                 int i = Index(e);
                 if (i >= 1 && i <= l.Length)
                 {
                     string w = l[i - 1];
-                    ItemValue iv = ItemClass.GetItem(w, false);
-                    if (e.bag != null && iv != null && !iv.IsEmpty() && e.bag.GetItemCount(iv, -1, -1, true) <= 0) e.bag.AddItem(new ItemStack(iv, 1));
-                    ScLoadout.TierBag(e);                   // round GE1: that copy at the raider's tier quality, never 6
+                    if (!Patch_GearOnly.Bound) SeedKnown(e);
                     int n = GrantSpawnAmmo(e, w, true);
                     Patches_Xnpc.Count("r1-known-weapon-seeded");
-                    ScLog.Verbose("raider " + e.entityId + ": its known weapon " + w + " seeded in the bag with " + n + " round(s)");
+                    ScLog.Verbose("raider " + e.entityId + ": its known weapon " + w + " gets " + n + " round(s)"
+                                  + (Patch_GearOnly.Bound ? "; its copy goes in the bag at the look apply" : " and its copy in the bag"));
                 }
+                else e.Buffs.RemoveCustomVar(SeedCvar);
             }
             RollThrowable(e);
             DropWindow(e);
+        }
+
+        /// <summary>
+        /// Round kw1. A body given its index by SC (SeedCvar, BeforePostInit): one bare copy of its weapon in the bag, once,
+        /// right before 0-XNPCCore's weapon section equips it by name - a bare copy is one SCore's FindWeapon sees. Its tier
+        /// quality and attachments come after the equip (After: TierBag, ModsAfterEquip), as for a weapon 0-XNPCCore rolls.
+        /// No second copy when the bag already holds one, modded or not. Host.
+        /// </summary>
+        private static void SeedKnown(EntityAlive e)
+        {
+            if (e == null || e.Buffs == null || e.Buffs.GetCustomVar(SeedCvar) <= 0f) return;
+            e.Buffs.RemoveCustomVar(SeedCvar);
+            string[] l = List(e.entityClass);
+            int i = Index(e);
+            if (i < 1 || i > l.Length) return;
+            ItemValue iv = ItemClass.GetItem(l[i - 1], false);
+            if (e.bag == null || iv == null || iv.IsEmpty()) return;
+            if (e.bag.GetItemCount(iv, -1, -1, false) > 0) { Patches_Xnpc.Count("kw1-known-weapon-already-bagged"); return; }
+            bool added = e.bag.AddItem(new ItemStack(iv, 1));
+            Patches_Xnpc.Count(added ? "kw1-known-weapon-bagged" : "kw1-known-weapon-bag-full");
+            // without X1c (AfterPostInit calls this) no TierBag either: attachments before the equip are the very trap above,
+            // and a held weapon at vanilla's quality beats a kit in hand
         }
 
         // ------------------------------------------------------------------ X2: thrown explosives ----
@@ -536,11 +565,15 @@ namespace SurvivorCommunity
             e.Buffs.SetCustomVar(WeaponCvar, idx);
             e.Buffs.SetCustomVar(RolledHashCvar, ScLoadout.HashOf(item));
             ItemValue iv = ItemClass.GetItem(item, false);
-            if (e.bag != null && iv != null && !iv.IsEmpty() && e.bag.GetItemCount(iv, -1, -1, true) <= 0) e.bag.AddItem(new ItemStack(iv, 1));
-            ScLoadout.TierBag(e);                           // round GE1: the bag copy at the raider's tier quality before the hand clones it
+            // round kw1: a bare copy, put in the hand before the tier pass gives it attachments - SCore's FindWeapon does not
+            // see a modded bag copy (AfterPostInit), so the hand fell back to the kit; quality and mods after (TierBag, ModsAfterEquip)
+            if (e.bag != null && iv != null && !iv.IsEmpty() && e.bag.GetItemCount(iv, -1, -1, false) <= 0) e.bag.AddItem(new ItemStack(iv, 1));
             if (freshAmmo) GrantSpawnAmmo(e, item, true);
             ItemValue hand = Carried(e, item);
             if (hand == null || !ScNpc.UpdateWeapon(e, hand, true)) { why = "set, but " + item + " could not be put in the hand"; }
+            ScLoadout.TierBag(e);                           // round GE1: the bag copy at the raider's tier quality
+            ScLoadout.ModsAfterEquip(e);                    // and the hand's (as After does for an equip by 0-XNPCCore)
+            if (why == null) Patch_GearOnly.CheckHand(e, item);
             ScLoadout.SetRaiderXp(e);
             return true;
         }
@@ -746,6 +779,7 @@ namespace SurvivorCommunity
                     }
                     if (alive == null || !ScXnpc.IsBanditRaider(alive)) return true;
                     before = Index(alive);
+                    if (!alive.isEntityRemote && ScCommunity.IsHost) SeedKnown(alive);     // round kw1: a known weapon's bare copy, now
                     gearOnly.Invoke(null, new object[] { __0, alive });
                     Patches_Xnpc.Count("x1c-raider-gear-only");
                 }
@@ -798,6 +832,34 @@ namespace SurvivorCommunity
                 // quality instead (T1 1-2, T2 2-4, T3 3-5, never 6), the hand's model rebuilt if it changed
                 ScLoadout.TierBag(e);
                 ScLoadout.ModsAfterEquip(e);
+                CheckHand(e, w);
+            }
+
+            /// <summary>
+            /// Round kw1: the hand right after 0-XNPCCore's equip, on every world entry. Not its listed weapon (SCore's
+            /// FindWeapon refused it: the default weapon instead) is counted (kw1-hand-not-its-weapon, sc xnpc's hooks) and
+            /// logged once per session, with the bag's copies of the weapon - the evidence for a raider loaded from a save,
+            /// whose bag copy carries its attachments. Nothing is changed here.
+            /// </summary>
+            internal static void CheckHand(EntityAlive e, string w)
+            {
+                ItemClass wc = ItemClass.GetItemClass(w, true);
+                if (wc == null || e.inventory == null) return;
+                ItemValue held = e.inventory.holdingItemItemValue;
+                if (held != null && held.type == wc.Id) return;
+                Patches_Xnpc.Count("kw1-hand-not-its-weapon");
+                int all = 0, modded = 0;
+                ItemStack[] bag = e.bag != null ? e.bag.ItemGrid.items : null;
+                for (int i = 0; bag != null && i < bag.Length; i++)
+                {
+                    if (bag[i] == null || bag[i].IsEmpty() || bag[i].itemValue.type != wc.Id) continue;
+                    all += bag[i].count;
+                    if (bag[i].itemValue.HasMods()) modded += bag[i].count;
+                }
+                ItemClass hc = held != null && !held.IsEmpty() ? held.ItemClass : null;
+                ScLog.Once("kw1-hand", "raider " + e.entityId + " (" + ScCommunity.ClassName(e) + ") holds " + (hc != null ? hc.GetItemName() : "nothing")
+                           + " after 0-XNPCCore's equip, not its weapon " + w + " (its bag: " + all + " cop" + (all == 1 ? "y" : "ies") + ", "
+                           + modded + " with attachments) - counted as kw1-hand-not-its-weapon; only the first is logged");
             }
         }
     }
