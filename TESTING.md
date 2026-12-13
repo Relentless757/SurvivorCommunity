@@ -218,8 +218,9 @@ warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL:
 passes; `verify_arsenal.py` with `SC_VERIFY_MODS` none, EFTX Standard, EFTX Slow_Progress, EFTX Standard + Z8 and IZY
 Classic + EFTX + Z8: the EFTX section clean in each, ERRORS 1 each - the duplicate-key check reading two FV2 comment
 rows of `Config/Localization.csv`, older than this round and the same on d52dbfb1). No new Harmony target, no new
-reflection, no wire or save change (protocol stays 31). **Not deployed.** The new player-facing words (the README lines,
-the CHANGELOG entry and its Highlights words, the two CONSOLE_COMMANDS notes, the comment above the block in
+reflection, no wire or save change (protocol stays 31). **Deployed to 3.5 on 2026-12-13 at 11:24** (08972bc2, the live
+DLL `0e29bc20957d9eb729f5bced790f411c`, with the user's go-ahead). The new player-facing words (the README lines, the
+CHANGELOG entry and its Highlights words, the two CONSOLE_COMMANDS notes, the comment above the block in
 `Config/blocks.xml` and the new `sc loadout sim` text) were approved by the user on 2026-12-13 as written.
 
 The odds (the replay of `Config/blocks.xml`; SC's firearm chances as they are: a T1 or T2 survivor carries a firearm
