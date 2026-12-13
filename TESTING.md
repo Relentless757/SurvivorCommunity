@@ -215,7 +215,8 @@ just before it and SC adds the attachments after. `Patches_Npc.Patch_FindWeaponM
 `FindWeapon` on `EntityAliveSDXV4`) answers a miss again for SC's bandit raiders with modded copies counted; every
 other NPC keeps SCore's answer. A check after each look apply counts `kw1-hand-not-its-weapon` and logs the first
 raider per session whose hand is not its weapon (not for a dead body). The CHANGELOG entry was approved by the user on
-2026-12-13 as written. **Not deployed yet.**
+2026-12-13 as written. **Deployed to 3.5 on 2026-12-13 at 14:23** (dac704f6, the live DLL
+`2aa563e1d04731ab5dd8fc885919f15c`, with the user's go-ahead).
 
 1. `sc spawn hostile T2 WCrowbar`, then `sc xnpc <name>`: `held=bwpCrowbar`, and the raider swings the crowbar. The
    hooks may show `kw1-findweapon-modded-bag`; none show `kw1-hand-not-its-weapon`.
