@@ -895,6 +895,11 @@ Weapon words, the firearm chances, ammo amounts and the magazine state.
 
 With Weapons of the Apocalypse installed, its melee weapons are on the list too, each with a short name starting with `W` (`bwpCrowbar (WCrowbar)`).
 
+<!-- AWAITING APPROVAL (round E1): the EFTX note below -->
+With EFTX's guns on the roll list (README section 15), they are on the list too, each with its item name without `gun`
+as its short name (`gunmp5 (mp5)`); eight that would clash with another weapon's short name start with `eft`
+(`gunm1911 (eftm1911)`).
+
 ### `sc loadout <id|name>` [READ] and `sc loadout <id|name> [weapon] [weapon|meleeonly] [ranged-lead|melee-lead]` [CHEAT]
 Shows an NPC's two weapons, or gives it new ones (one weapon replaces the one of its kind). For a community member it also lists the items she was handed exactly (the member inventory panel's slots, or 0-XNPCCore 3.4.05's weapon menu, round n12): her weapons and armor pieces with their quality, wear and attachments, each marked STALE when her pair or her clothes have since moved on (it then goes into her pack on the next panel change of that slot). Its last two lines list her item list and her toolbelt with each item's quality (`stoneAxe(q3)`): a work-kit tool's quality, and a weapon's SC gave her, stays the same for her through weapon swaps and loads.
 
@@ -910,6 +915,12 @@ With Weapons of the Apocalypse installed, the line also counts the melee weapons
 weapons and how many of each of that mod's own tiers (`sc loadout sim 1000 T3`: `Weapons of the Apocalypse melee 402 (40.2%
 of the melee weapons), by its own tier T0/T1/T2/T3: 0/0/359/43`). Its item names carry no tier, so the name-tier counts
 before it leave them out.
+
+<!-- AWAITING APPROVAL (round E1): the EFTX paragraph below -->
+With EFTX's guns on the roll list, the line also counts the guns rolled from it, their share of all firearms and how
+many of each of EFTX's trader tiers (`sc loadout sim 1000 T3`: `EFTX guns 726 (85.4% of the firearms), by EFTX's trader
+tier 0/1/2/3/4/5: 0/0/0/371/316/39`). With EFTX's No Vanilla Ammo option it also says how many guns are left out of the
+rolls because their ammo cannot be had (`; N gun(s) left out of the rolls: Z5_EFTX_No_Vanilla_Ammo takes their ammo`).
 
 ### `sc arms <id|name> [melee|ranged]` [CHEAT when a word is given]
 Shows the NPC's weapons; with the word, puts that one in its hand.

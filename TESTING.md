@@ -198,6 +198,84 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round E1 (2026-12-13): EFTX's guns for survivors
+
+The first EFTX gun round, survivors only (the user's go-ahead: "allow survivors to spawn with EFTX guns per the plan").
+With EFTX installed (`EFTX_Pack_Core` and its `Z0_EFTX_Pack_Standard` or `Z0_EFTX_Pack_Slow_Progress` edition) together
+with Stallionsden's `Stallionsdens_NpcCoreKfFixes`, a third conditional block at the end of `Config/blocks.xml` (written
+by `Tools/gen_arsenal.py`, `EFTX_WEAPONS`) adds EFTX's guns to the survivors' roll list: 105 from the edition, 3 more
+(`gunstar15`, `gunpp19bizon`, `guntokarevmachine`) nested on `Z8_EFTX_Removed_Guns`. Each at EFTX's own trader tier (its
+`TraderStageTemplate` baseTier0..5) mapped onto SC's tier rule 0/1/1/2/3/4: T1 survivors roll its tier 0-2 guns, T2
+survivors tier 1-3, T3 survivors tier 3-5 (5 at 0.4). By SC tier: T0 1, T1 50, T2 27, T3 23, T4 7. Left out: its 5
+launchers and its 13 guns with an underbarrel grenade launcher (round E3), and raiders carry none (round E2). The
+vanilla guns stay at their weights; only when EFTX's `Z5_EFTX_No_Vanilla_Ammo` is loaded does the DLL weigh a gun none
+of whose ammo is EFTX's at 0 (kept on the list, so a member keeps hers; IZY Classic's guns are not touched). The rows
+carry `warm=no` (the weapon warm skips them: 6.6 GB of bundles) and `pack=EFTX` (`sc loadout sim` counts them by EFTX's
+trader tier). An EFTX gun on the list also scores by its SC tier for the Influence (a member's weapon change) and an
+enclave's gun request (`ScLoadout.PackTierOf`), not by the catalogue fallback that scored its T1 as 2 and its T4 as 3.
+Built on branch `e1` from d52dbfb1: DLL `0e29bc20957d9eb729f5bced790f411c` (two clean builds, the same md5, the known 13
+warnings; refcheck against the 3.5 install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check
+passes; `verify_arsenal.py` with `SC_VERIFY_MODS` none, EFTX Standard, EFTX Slow_Progress, EFTX Standard + Z8 and IZY
+Classic + EFTX + Z8: the EFTX section clean in each, ERRORS 1 each - the duplicate-key check reading two FV2 comment
+rows of `Config/Localization.csv`, older than this round and the same on d52dbfb1). No new Harmony target, no new
+reflection, no wire or save change (protocol stays 31). **Not deployed.** The new player-facing words (the README lines,
+the CHANGELOG entry and its Highlights words, the two CONSOLE_COMMANDS notes, the comment above the block in
+`Config/blocks.xml` and the new `sc loadout sim` text) are marked AWAITING APPROVAL (round E1).
+
+The odds (the replay of `Config/blocks.xml`; SC's firearm chances as they are: a T1 or T2 survivor carries a firearm
+about 10% of the time, a T3 85%): EFTX's guns are 83% of the firearm weight on T1 survivors (84% with Z8), 91% on T2 and
+85% on T3. Per 1000 survivors that is about 84 EFTX guns on T1 (by trader tier 0-5: 0/56/28/0/0/0; with Z8
+3/56/26/0/0/0), 93 on T2 (0/45/23/25/0/0) and 726 on T3 (0/0/0/371/316/39). Without EFTX (or without the NPC fix, or
+without an edition) the roll list is exactly as before: 41 rows (93 with IZY Classic).
+
+On the 3.5 EFTX save (Standard, Z2 Both Ammo, Z8 installed). Locked & Loaded's EFTX magazines are gated on EFTX's
+Slow_Progress edition with EFT-only ammo, so with these options the EFTX guns start with loose rounds; that is expected.
+
+- [ ] **Start-up:** the config line has `xnpcWeapons=149` (146 without Z8). No `[SC]` `XnpcWeapons: no item gun...`,
+      `... has no ranged action with ammo`, `config XnpcWeapons: cannot parse ...`, `... has an unreadable ...` or
+      `... share a loadout hash ...` line. No `Z5_EFTX_No_Vanilla_Ammo is loaded` line (Z5 is not installed).
+- [ ] **`sc weapons`:** the EFTX guns are on the list, each with its item name without `gun` as its short name
+      (`gunmp5 (mp5)`, `gunsvd (svd)`), eight with an `eft` prefix: `gunm1911 (eftm1911)`, `gunmosin (eftmosin)`,
+      `gunuzi (eftuzi)`, `gunmp9 (eftmp9)`, `gunthompson (eftthompson)`, `gunhk416 (efthk416)`, `gunrpd (eftrpd)`,
+      `gunscarh (eftscarh)`. None of the 13 underbarrel-launcher guns (`gunm4a1`, the AK-74s, `gunsaiga12` ...) and no
+      launcher.
+- [ ] **`sc loadout sim 1000 T1`, then `T2`, then `T3`:** the line ends with `; EFTX guns N (x% of the firearms), by
+      EFTX's trader tier 0/1/2/3/4/5: a/b/c/d/e/f`. x is about 84 (T1), 91 (T2), 85 (T3); `sc loadout sim 10000 T3`: N
+      about 7260, a/b/c/d/e/f about 0/0/0/3710/3160/390. Never a trader tier 3 on `T1`, never below 3 on `T3`. The
+      melee-only and firearm shares are as without EFTX.
+- [ ] **Weapon warm:** about 20 s in, `weapon warm: loading N NPC weapon model(s) in the background (gamestage tier T, M
+      weapon(s) an NPC can carry now, K of them warm=no: loaded on first use)`. N is as without EFTX (the vanilla
+      weapons and bows); K is the EFTX guns of that gamestage tier: 51 at tier 0 with Z8 (48 without), 78 (75) at tier
+      1, 108 (105) at tier 2. Then `weapon warm: N model(s) loaded ...` with no `failed`.
+- [ ] **Spawned with one, by hand:** `sc spawn T2 mp5`, `sc spawn T3 svd`, `sc spawn T3 efthk416`, `sc spawn T1
+      glock17`, `sc spawn T2 m870` (a pump shotgun, hold 5): each holds the gun the right way, aims and fires at a
+      zombie led to her (no T-pose, no floating gun; the MP5 and the HK416 in short bursts, round wg2), and the hits
+      land. The first spawn of each gun may hitch for a moment while its model loads (warm=no); a second spawn of the
+      same gun does not. No exception in the log.
+- [ ] **Rolled:** `sc spawn T3` ten times (no weapon word), then `sc loadout near 40`: about 7 of the 10 carry an EFTX
+      gun, the rest a vanilla gun, a bow or only a melee weapon. Lead zombies to them: the ones with an EFTX gun fire it
+      (loose rounds of its first ammo, EFTX's or vanilla's).
+- [ ] **A member keeps her gun:** on a save from before this round, with a member who carries a vanilla gun: load with
+      this build: `sc loadout <name>` shows the same gun (`[record]`), in her hand.
+- [ ] **Resupply:** a member with an EFTX gun and few rounds, at home with rounds it takes in linked storage (EFTX's or
+      vanilla's, any type in its magazine list): she is resupplied (the resupply line), reloads and fires.
+- [ ] **Influence by EFTX's tier:** recruit a stranger spawned with an EFTX trader tier 5 gun (`sc spawn T3 pkp`; the
+      others: `fnminimi`, `m14sass`, `m60e6`, `mcxspear`, `swordmk18`, `TheAKGuyAK50`). Hand her a vanilla T3 sniper
+      rifle of the same quality on her Ranged slot: the change is quoted an Influence price (her gun scores as tier 4,
+      the vanilla rifle as 3; without `PackTierOf`'s EFTX branch both would score 3 and it would be free). Paying resets
+      what she is owed, so for the next check spawn and recruit another stranger: one with a trader tier 1 EFTX gun
+      (`sc spawn T1 glock17`, scores 1) swapped for a vanilla T1 pistol of the same quality or better: free (it would
+      have scored 2 and cost Influence).
+- [ ] **Removal (on a copy of the save):** with a member and a stranger holding EFTX guns, save, quit, turn off
+      `Z0_EFTX_Pack_Standard` (keep the core) and load: `xnpcWeapons=41`; `sc loadout <name>` shows a vanilla gun or bow
+      of her tier (`[record+rolled]` for the member); no exception spam. Turn it on again on the real save only.
+- [ ] **Optional, Z5 (only if the user installs EFTX's No Vanilla Ammo option):** the start-up has `[SC]
+      Z5_EFTX_No_Vanilla_Ammo is loaded: N gun(s) none of whose ammo is EFTX's are left out of NPC weapon rolls (members
+      who carry one keep it): ...`; `sc loadout sim 1000 T3` ends with `; N gun(s) left out of the rolls:
+      Z5_EFTX_No_Vanilla_Ammo takes their ammo` and rolls none of them; a member who carried one keeps it.
+- [ ] **Multiplayer (later, a client on the dedicated server, EFTX on both):** the client sees a survivor's EFTX gun,
+      its flash and shots, and no exception in the client log.
+
 ## Round vo17 (2026-12-12): the partner lines are voiced
 
 Round FV6's 3 voiced lines now have voice clips in each of the 16 voices (48 new clips with their `.txt` sidecars under

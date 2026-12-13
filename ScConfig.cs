@@ -121,7 +121,9 @@ namespace SurvivorCommunity
     /// token as a short name the console accepts. An optional "bands=a/b/c" field (with IZY Classic installed) weights it
     /// per band instead: a at an NPC's effective tier 0, b at 1, c at 2 (0 = never there); without it a weapon weighs 1 at
     /// its tier and above. An optional "group=T2" makes the bands the whole group's: the weapons of one family and group
-    /// split them, so a tier with many guns is no likelier than one with few. Other fields past the alias are ignored.
+    /// split them, so a tier with many guns is no likelier than one with few. Round E1: an optional "warm=no" keeps the
+    /// weapon out of ScWeaponWarm's background loads (EFTX's guns), and "pack=EFTX" names the pack whose rows sc
+    /// loadout sim counts on their own. Other fields past the alias are ignored.
     /// </summary>
     public sealed class XnpcWeaponDef
     {
@@ -133,6 +135,12 @@ namespace SurvivorCommunity
         public float[] Bands;
         /// <summary>The group whose weapons (of this family) share Bands; "" = Bands are this weapon's own.</summary>
         public string Pool = "";
+        /// <summary>
+        /// Round E1b (warm=no): ScWeaponWarm leaves its model to load the first time an NPC holds it.
+        /// </summary>
+        public bool NoWarm;
+        /// <summary>Round E1 (pack=): the weapon pack the row comes from, e.g. "EFTX"; "" = none named.</summary>
+        public string Pack = "";
     }
 
     /// <summary>
@@ -3823,7 +3831,10 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>"family,tier[,alias][,bands=a/b/c][,group=g]" for one XnpcWeapons entry; null (with a warning) when it cannot be read.</summary>
+        /// <summary>
+        /// "family,tier[,alias][,bands=a/b/c][,group=g][,warm=no][,pack=p]" for one XnpcWeapons entry; null (with a
+        /// warning) when it cannot be read.
+        /// </summary>
         private static XnpcWeaponDef ParseXnpcWeapon(string item, string spec)
         {
             if (string.IsNullOrEmpty(item) || string.IsNullOrEmpty(spec)) return null;
@@ -3841,6 +3852,8 @@ namespace SurvivorCommunity
             {
                 string f = parts[i].Trim();
                 if (f.StartsWith("group=", StringComparison.OrdinalIgnoreCase)) { d.Pool = f.Substring(6).Trim(); continue; }
+                if (f.StartsWith("warm=", StringComparison.OrdinalIgnoreCase)) { d.NoWarm = f.Substring(5).Trim().Equals("no", StringComparison.OrdinalIgnoreCase); continue; }
+                if (f.StartsWith("pack=", StringComparison.OrdinalIgnoreCase)) { d.Pack = f.Substring(5).Trim(); continue; }
                 if (!f.StartsWith("bands=", StringComparison.OrdinalIgnoreCase)) continue;
                 d.Bands = ParseWeights(f.Substring(6), 3);
                 if (d.Bands == null) ScLog.Warn("config XnpcWeapons: " + item + " has an unreadable '" + f + "' (want bands=a/b/c, each 0 or more, one above 0) - weighted by its tier");

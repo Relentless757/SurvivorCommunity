@@ -70,6 +70,10 @@ This is a test build. Expect bugs, and please play it on a new save made for tes
 - **IZY Classic** (with its Combat Sandbox): its guns show up in NPC weapon rolls.
 - **Weapons of the Apocalypse:** with it installed, survivors also spawn with its melee weapons, about 4 in 10 of them,
   from scrap clubs to military machetes. Its one-of-a-kind weapons stay yours to find.
+<!-- AWAITING APPROVAL (round E1): the EFTX line below -->
+- **EFTX** (the EFT Extraction Pack, its Standard or Slow Progress edition, with Stallionsden's NPC Core + KF Fixes):
+  survivors also spawn with its guns, each at EFTX's own tier, and most of their guns then come from it; the vanilla
+  guns stay in the mix. Raiders don't carry them yet (section 15).
 - **UI mods** (one at a time; none of them runs alongside another UI overhaul):
   - **Ashfall UI:** SC's windows, tabs and Home Status panel take its look.
   - **CATUI:** the Home Status panel sits below CATUI's compass clock and alert bar.
@@ -2656,6 +2660,16 @@ catalog, and real armor pieces in their equipment slots.
   mostly bows and crossbows; firearms are rarer early and common late.
 - **Better gear later:** the time and place a survivor turns up, and your gamestage, decide their tier. Weapons and armor
   follow that tier.
+<!-- AWAITING APPROVAL (round E1): the EFTX entry below -->
+- **EFTX's guns:** with EFTX (its Standard or Slow Progress edition) and Stallionsden's NPC Core + KF Fixes installed,
+  survivors also spawn with EFTX's guns, 105 of them (108 with its Removed Guns add-on), each at EFTX's own trader tier:
+  early survivors carry its tier 0-2 guns, middle ones tier 1-3, late ones tier 3-5 (tier 5 rarely). About 85% of the
+  survivors' guns then come from EFTX; the vanilla guns keep their odds among themselves, and survivors carry a gun as
+  often as before (mostly late ones). With EFTX's No Vanilla Ammo option, a vanilla gun that takes no EFTX ammo is left
+  out of the rolls. Left out as well: EFTX's launchers and its guns with an underbarrel grenade launcher. Raiders don't
+  carry its guns yet, and members you already have keep theirs. An EFTX gun counts at that tier when Influence weighs a
+  member's weapon change and when an enclave asks you for a gun. Its gun models are large, so each one loads the first
+  time an NPC holds that gun rather than at the start.
 - **Quality by tier:** a weapon's quality follows the tier as armor's does: 1-2 early (T1), 2-4 in the middle (T2), 3-5
   late (T3), and the attachments on it the same (`WeaponQualityByTier`, `GearQualityByTier`, section 20). Each survivor
   and raider keeps theirs: the same person carries the same quality every time you meet them. **No NPC turns up with a

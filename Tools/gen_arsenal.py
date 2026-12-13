@@ -23,8 +23,9 @@
 #                                             (meleeNPCSC*/gunNPCSC*, for scRaider<Sex><Weapon>) went in M10 round 2; a
 #                                             run removes their old marked block if a file still has it
 #   Config/blocks.xml          (marked block) XnpcWeapons: the vanilla weapons the DLL arms survivors and raiders with
-#                                             + two marked conditionals at the end: IZY Classic's guns and (round W1)
-#                                             Weapons of the Apocalypse's melee weapons, each while that mod is installed
+#                                             + three marked conditionals at the end: IZY Classic's guns, (round W1)
+#                                             Weapons of the Apocalypse's melee weapons and (round E1) EFTX's guns, each
+#                                             while that mod is installed
 #   Config/Localization.csv    (managed rows) the raider class names (the old scSurvivor, scRaider<Sex><Weapon> and
 #                                             NPCSC item rows are dropped)
 #   Tools/raider_weapon_lists.txt  (R1)       the raider weapon lists as generated: a list may only grow at its end
@@ -1309,6 +1310,293 @@ src = src.replace("</configs>", "".join(wo) + "</configs>")
 io.open(bp, "w", encoding="utf-8", newline="\n").write(src)
 
 # ------------------------------------------------------------------------------------------------------------
+# blocks.xml, optional (round E1; research eftx_guns/STUDY.md, the user's go-ahead and ammo rule): EFTX's guns for SC's
+# survivors while EFTX is installed with its guns and Stallionsden's NPC fix. An EFTX gun is an ordinary ranged weapon
+# to the game (KFLib builds an ItemActionRanged subclass for it and drops its animation rig on an NPC), so this is data
+# only: a top-level conditional appends rows to XnpcWeapons, as the IZY and WotA blocks above do. Without EFTX none of
+# it exists and nothing is logged.
+#  * The gate (EFTX_COND, decision 2): EFTX_Pack_Core, Stallionsdens_NpcCoreKfFixes (without it an NPC holding a KFLib
+#    gun throws, per its description) and either of EFTX's gun editions, Z0_EFTX_Pack_Standard or
+#    Z0_EFTX_Pack_Slow_Progress (ModInfo names). Both editions ship the same items.xml: one set of guns, one
+#    TraderStageTemplate each, and edition branches that differ only in UnlockedBy (checked 2026-12-13), so one table
+#    serves both. Z8_EFTX_Removed_Guns' guns sit in a nested conditional on that mod.
+#  * The set (EFTX_WEAPONS, decision 3): every EFTX gun an NPC body can wield (ScLoadout.WieldableFamily), 108 with Z8:
+#    not its launchers, nor its 13 rifles and shotguns with an underbarrel grenade launcher (their launcher tags; round
+#    E3 may let those in). Written once from the installed XML and edited here by hand (decision 12): an EFTX update
+#    shows up as a stop or a note below, never as a silent change.
+#  * The tier (decision 4): EFTX names carry no T<n>, so the tier is EFTX's own trader tier (TraderStageTemplate
+#    baseTier0-5), mapped by EFTX_TIER onto the name tiers TIER_BANDS weighs: baseTier0 as T0, 1 and 2 as T1, 3 as T2, 4
+#    as T3, 5 as T4. Each gun weighs its own band weights, as every vanilla and IZY row does (decision 6: with IZY
+#    Classic both packs' guns are rolled by plain weight).
+#  * Aliases (decision 11): the item name without "gun", with "eft" in front where a vanilla, IZY or WotA row already
+#    has that alias or item name (the console matches an item name, then an alias, then a part).
+#  * warm=no (decision 10, round E1b): ScWeaponWarm leaves their models to load the first time an NPC holds one (EFTX's
+#    guns sit in 6.6 GB of bundles). pack=EFTX: sc loadout sim counts them on their own, by EFTX's trader tier.
+#  * Vanilla guns stay in at their normal weight (the user's ammo rule of 2026-12-11, which replaced decision 5). The
+#    DLL leaves one out of the rolls only while Z5_EFTX_No_Vanilla_Ammo is loaded and none of its Magazine_items is EFTX
+#    ammo (ScLoadout.MarkNoAmmo): that follows whichever EFTX ammo option is installed, which no conditional here could,
+#    and a row with no weight is still on the list, so a member who carries that gun keeps it.
+#  * No firearm-odds change (decision 7: EFTX guns mostly reach T3 survivors) and survivors only (decision 8): raiders
+#    roll from their own weapon lists (R1, below), so they carry none of these until round E2.
+# Checked against EFTX only when it is installed (SC_GEN_GAME\Mods: an edition, Z8_EFTX_Removed_Guns and the Z2 ammo
+# options), so the output is the same on any machine. Each table gun must be defined there (a Z8 row in Z8), with a
+# Ranged Action0 of finite ammo; under every value those files give them: Magazine_items, the "ranged" tag and no
+# launcher tag, a hold type an NPC body has (not 67, the duals'), and not CreativeMode Dev, Test or None. A gun whose
+# trader tier is no longer the table's, and an EFTX gun the table lacks, are printed as notes. The cond's names must be
+# installed ModInfo names (a note when one is missing).
+# ------------------------------------------------------------------------------------------------------------
+EX_BEGIN = "<!-- BEGIN GENERATED: XnpcWeapons EFTX (Tools/gen_arsenal.py) -->"
+EX_END = "<!-- END GENERATED: XnpcWeapons EFTX -->"
+EFTX_COND = ("mod_loaded('EFTX_Pack_Core') and mod_loaded('Stallionsdens_NpcCoreKfFixes')"
+             " and (mod_loaded('Z0_EFTX_Pack_Standard') or mod_loaded('Z0_EFTX_Pack_Slow_Progress'))")
+EFTX_Z8_COND = "mod_loaded('Z8_EFTX_Removed_Guns')"
+EFTX_EDITIONS = ("Z0_EFTX_Pack_Standard", "Z0_EFTX_Pack_Slow_Progress")   # folder and ModInfo names
+EFTX_Z8 = "Z8_EFTX_Removed_Guns"
+EFTX_TIER = {0: 0, 1: 1, 2: 1, 3: 2, 4: 3, 5: 4}    # decision 4: EFTX trader tier (baseTier<n>) -> SC name tier
+EFTX_REFUSED_TAGS = {"launcher", "perkDemolitionsExpert"}   # ScLoadout.ExplosiveTags
+EFTX_DUAL_HOLD = 67                                 # ScLoadout.DualHoldType
+EFTX_ROW_FLAGS = "warm=no,pack=EFTX"                # decision 10 (round E1b) and the sim's own count
+# round E1: until the user approves the wording of the comment written into blocks.xml; "" once approved
+EFTX_WORDING_MARKER = "<!-- AWAITING APPROVAL (round E1): the words of the comment below -->"
+# (item, family, alias, EFTX trader tier, Z0 or Z8, kind and hold type) - the kind from EFTX's category tags
+EFTX_WEAPONS = [
+    ("gunstar15", "firearm", "star15", 0, "Z8", "rifle, hold 77"),
+    ("gunAA12gen1", "firearm", "AA12gen1", 1, "Z0", "shotgun, hold 48"),
+    ("gunauga1", "firearm", "auga1", 1, "Z0", "assault rifle/MG, hold 71"),
+    ("gundeserteagle", "firearm", "deserteagle", 1, "Z0", "pistol, hold 1"),
+    ("gunfiveseven", "firearm", "fiveseven", 1, "Z0", "pistol, hold 1"),
+    ("gunglock17", "firearm", "glock17", 1, "Z0", "pistol, hold 1"),
+    ("gunglock18c", "firearm", "glock18c", 1, "Z0", "pistol, hold 1"),
+    ("gunm1911", "firearm", "eftm1911", 1, "Z0", "pistol, hold 1"),
+    ("gunm45", "firearm", "m45", 1, "Z0", "pistol, hold 1"),
+    ("gunm9a3", "firearm", "m9a3", 1, "Z0", "pistol, hold 1"),
+    ("gunmp18", "firearm", "mp18", 1, "Z0", "bolt-action, hold 5"),
+    ("gunmp43", "firearm", "mp43", 1, "Z0", "shotgun, hold 5"),
+    ("gunmp43sawedoff", "firearm", "mp43sawedoff", 1, "Z0", "shotgun, hold 5"),
+    ("gunmp5k", "firearm", "mp5k", 1, "Z0", "SMG, hold 6"),
+    ("gunmts255", "firearm", "mts255", 1, "Z0", "shotgun, hold 5"),
+    ("gunp226", "firearm", "p226", 1, "Z0", "pistol, hold 1"),
+    ("gunpb", "firearm", "pb", 1, "Z0", "pistol, hold 1"),
+    ("gunpm", "firearm", "pm", 1, "Z0", "pistol, hold 1"),
+    ("gunpmalphadog", "firearm", "pmalphadog", 1, "Z0", "pistol, hold 1"),
+    ("gunpp19bizon", "firearm", "pp19bizon", 1, "Z8", "SMG, hold 6"),
+    ("gunpp9klin", "firearm", "pp9klin", 1, "Z0", "SMG, hold 6"),
+    ("gunppsh41", "firearm", "ppsh41", 1, "Z0", "SMG, hold 6"),
+    ("gunrsh12", "firearm", "rsh12", 1, "Z0", "pistol, hold 1"),
+    ("gunsagak545", "firearm", "sagak545", 1, "Z0", "assault rifle/MG, hold 71"),
+    ("gunsaiga12semi", "firearm", "saiga12semi", 1, "Z0", "shotgun, hold 48"),
+    ("gunserbusupershorty", "firearm", "serbusupershorty", 1, "Z0", "shotgun, hold 5"),
+    ("gunsr1mp", "firearm", "sr1mp", 1, "Z0", "pistol, hold 1"),
+    ("gunstechkin", "firearm", "stechkin", 1, "Z0", "pistol, hold 1"),
+    ("gunstriker12", "firearm", "striker12", 1, "Z0", "shotgun, hold 48"),
+    ("guntokarevgold", "firearm", "tokarevgold", 1, "Z0", "pistol, hold 1"),
+    ("guntokarevmachine", "firearm", "tokarevmachine", 1, "Z8", "pistol, hold 6"),
+    ("guntokarevtt", "firearm", "tokarevtt", 1, "Z0", "pistol, hold 1"),
+    ("gunucp", "firearm", "ucp", 1, "Z0", "pistol, hold 1"),
+    ("gunusp45match", "firearm", "usp45match", 1, "Z0", "pistol, hold 1"),
+    ("gunusp45tac", "firearm", "usp45tac", 1, "Z0", "pistol, hold 1"),
+    ("gun9a91", "firearm", "9a91", 2, "Z0", "assault rifle/MG, hold 71"),
+    ("gunadar", "firearm", "adar", 2, "Z0", "DMR, hold 77"),
+    ("gunak300velociraptor", "firearm", "ak300velociraptor", 2, "Z0", "assault rifle/MG, hold 71"),
+    ("gunksg12", "firearm", "ksg12", 2, "Z0", "shotgun, hold 5"),
+    ("gunm590", "firearm", "m590", 2, "Z0", "shotgun, hold 5"),
+    ("gunm700", "firearm", "m700", 2, "Z0", "bolt-action, hold 77"),
+    ("gunm870", "firearm", "m870", 2, "Z0", "shotgun, hold 5"),
+    ("gunmosin", "firearm", "eftmosin", 2, "Z0", "bolt-action, hold 5"),
+    ("gunmp133", "firearm", "mp133", 2, "Z0", "shotgun, hold 5"),
+    ("gunmp5", "firearm", "mp5", 2, "Z0", "SMG, hold 6"),
+    ("gunmxlr", "firearm", "mxlr", 2, "Z0", "DMR, hold 5"),
+    ("gunnl545", "firearm", "nl545", 2, "Z0", "assault rifle/MG, hold 71"),
+    ("gunpp19vityaz", "firearm", "pp19vityaz", 2, "Z0", "SMG, hold 6"),
+    ("gunsks", "firearm", "sks", 2, "Z0", "DMR, hold 77"),
+    ("gunump45", "firearm", "ump45", 2, "Z0", "SMG, hold 6"),
+    ("gunuzi", "firearm", "eftuzi", 2, "Z0", "SMG, hold 6"),
+    ("gunauga3", "firearm", "auga3", 3, "Z0", "assault rifle/MG, hold 71"),
+    ("gundvl10", "firearm", "dvl10", 3, "Z0", "bolt-action, hold 77"),
+    ("gunFALsa58br", "firearm", "FALsa58br", 3, "Z0", "assault rifle/MG, hold 71"),
+    ("gunFALsa58dmr", "firearm", "FALsa58dmr", 3, "Z0", "DMR, hold 77"),
+    ("gunfamas", "firearm", "famas", 3, "Z0", "assault rifle/MG, hold 71"),
+    ("gung36kv2", "firearm", "g36kv2", 3, "Z0", "assault rifle/MG, hold 71"),
+    ("gunhoneybadger", "firearm", "honeybadger", 3, "Z0", "assault rifle/MG, hold 71"),
+    ("gunks23", "firearm", "ks23", 3, "Z0", "shotgun, hold 5"),
+    ("gunm1aEBR", "firearm", "m1aEBR", 3, "Z0", "DMR, hold 71"),
+    ("gunm3benelli", "firearm", "m3benelli", 3, "Z0", "shotgun, hold 5"),
+    ("gunmdr762", "firearm", "mdr762", 3, "Z0", "assault rifle/MG, hold 71"),
+    ("gunmk12spr", "firearm", "mk12spr", 3, "Z0", "DMR, hold 71"),
+    ("gunmp153", "firearm", "mp153", 3, "Z0", "shotgun, hold 5"),
+    ("gunmp5sd", "firearm", "mp5sd", 3, "Z0", "SMG, hold 6"),
+    ("gunmp7", "firearm", "mp7", 3, "Z0", "SMG, hold 6"),
+    ("gunmp9", "firearm", "eftmp9", 3, "Z0", "SMG, hold 6"),
+    ("gunp90", "firearm", "p90", 3, "Z0", "SMG, hold 6"),
+    ("gunrfb", "firearm", "rfb", 3, "Z0", "DMR, hold 77"),
+    ("gunsr2mveresk", "firearm", "sr2mveresk", 3, "Z0", "SMG, hold 6"),
+    ("gunsv98", "firearm", "sv98", 3, "Z0", "bolt-action, hold 77"),
+    ("gunsvd", "firearm", "svd", 3, "Z0", "DMR, hold 77"),
+    ("gunsvt", "firearm", "svt", 3, "Z0", "rifle, hold 77"),
+    ("gunt5000", "firearm", "t5000", 3, "Z0", "bolt-action, hold 77"),
+    ("gunthompson", "firearm", "eftthompson", 3, "Z0", "SMG, hold 6"),
+    ("guntoz106", "firearm", "toz106", 3, "Z0", "shotgun, hold 5"),
+    ("gunuziprosmg", "firearm", "uziprosmg", 3, "Z0", "SMG, hold 6"),
+    ("gunvss", "firearm", "vss", 3, "Z0", "DMR, hold 77"),
+    ("gunAA12", "firearm", "AA12", 4, "Z0", "shotgun, hold 48"),
+    ("gunash12", "firearm", "ash12", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunasval", "firearm", "asval", 4, "Z0", "assault rifle/MG, hold 77"),
+    ("gunaxmc", "firearm", "axmc", 4, "Z0", "bolt-action, hold 77"),
+    ("gunhk416", "firearm", "efthk416", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunhk417", "firearm", "hk417", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunhkg28", "firearm", "hkg28", 4, "Z0", "DMR, hold 71"),
+    ("gunIWIcarmel", "firearm", "IWIcarmel", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunIWItavorx95", "firearm", "IWItavorx95", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunm110sass", "firearm", "m110sass", 4, "Z0", "DMR, hold 77"),
+    ("gunmcx", "firearm", "mcx", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunmdr556", "firearm", "mdr556", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunmk47", "firearm", "mk47", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunmpx", "firearm", "mpx", 4, "Z0", "SMG, hold 6"),
+    ("gunrd704", "firearm", "rd704", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunrpd", "firearm", "eftrpd", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunrpk16", "firearm", "rpk16", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunrsass", "firearm", "rsass", 4, "Z0", "DMR, hold 77"),
+    ("gunscarh", "firearm", "eftscarh", 4, "Z0", "assault rifle/MG, hold 71"),
+    ("gunsr25", "firearm", "sr25", 4, "Z0", "DMR, hold 77"),
+    ("gunstm9", "firearm", "stm9", 4, "Z0", "SMG, hold 6"),
+    ("gunvector45", "firearm", "vector45", 4, "Z0", "SMG, hold 6"),
+    ("gunvector9", "firearm", "vector9", 4, "Z0", "SMG, hold 6"),
+    ("gunfnminimi", "firearm", "fnminimi", 5, "Z0", "assault rifle/MG, hold 71"),
+    ("gunm14sass", "firearm", "m14sass", 5, "Z0", "assault rifle/MG, hold 71"),
+    ("gunm60e6", "firearm", "m60e6", 5, "Z0", "assault rifle/MG, hold 71"),
+    ("gunmcxspear", "firearm", "mcxspear", 5, "Z0", "assault rifle/MG, hold 71"),
+    ("gunpkp", "firearm", "pkp", 5, "Z0", "assault rifle/MG, hold 71"),
+    ("gunswordmk18", "firearm", "swordmk18", 5, "Z0", "DMR, hold 77"),
+    ("gunTheAKGuyAK50", "firearm", "TheAKGuyAK50", 5, "Z0", "DMR, hold 77"),
+]
+
+EFTX_MODS = os.path.join(GAME, "Mods")
+eftx_installed = {}                                 # ModInfo name -> folder, for the EFTX family and the NPC fix
+if os.path.isdir(EFTX_MODS):
+    for d in sorted(os.listdir(EFTX_MODS)):
+        mi = os.path.join(EFTX_MODS, d, "ModInfo.xml")
+        if (d.startswith(("EFTX_", "Z0_EFTX_", "Z2_EFTX_", "Z8_EFTX_")) or d == "Stallionsdens_NpcCoreKfFixes") and os.path.isfile(mi):
+            nm = one(ET.parse(mi).getroot(), "//Name")
+            if nm is not None: eftx_installed[nm.get("value")] = d
+eftx_edition = next((e for e in EFTX_EDITIONS if os.path.isfile(os.path.join(EFTX_MODS, e, "Config", "items.xml"))), None)
+# item -> its element; item -> Z0 or Z8; (item, prop, class) -> the values set
+eftx_items, eftx_src, eftx_sets = {}, {}, {}
+if eftx_edition:
+    if eftx_installed.get(eftx_edition) != eftx_edition:
+        raise SystemExit("EFTX: the folder %s has another ModInfo name - EFTX_COND names the edition by it" % eftx_edition)
+    eftx_files = [(os.path.join(EFTX_MODS, eftx_edition, "Config", "items.xml"), "Z0")]
+    if os.path.isfile(os.path.join(EFTX_MODS, EFTX_Z8, "Config", "items.xml")):
+        eftx_files.append((os.path.join(EFTX_MODS, EFTX_Z8, "Config", "items.xml"), "Z8"))
+    for d in sorted(os.listdir(EFTX_MODS)):         # every Z2 ammo option installed: each sets Magazine_items
+        if d.startswith("Z2_EFTX_") and os.path.isfile(os.path.join(EFTX_MODS, d, "Config", "items.xml")):
+            eftx_files.append((os.path.join(EFTX_MODS, d, "Config", "items.xml"), "Z2"))
+    for path, src_ in eftx_files:
+        root = ET.parse(path, ET.XMLParser(remove_comments=True, huge_tree=True)).getroot()
+        for it in root.iter("item"):
+            if it.get("name"):
+                eftx_items[it.get("name")] = it             # the last definition wins, as in game
+                eftx_src[it.get("name")] = src_
+        for op in root.iter("setattribute", "set"):
+            m = re.match(r"^/items/item\[@name='([^']+)'\](?:/property\[@class='(\w+)'\])?/property\[@name='(\w+)'\](/@value)?$", op.get("xpath") or "")
+            if not m or (op.tag == "setattribute") == bool(m.group(4)): continue
+            if op.tag == "setattribute" and op.get("name") != "value": continue
+            eftx_sets.setdefault((m.group(1), m.group(3), m.group(2)), []).append((op.text or "").strip())
+
+def eftx_prop(name, prop, klass=None):
+    """An EFTX item property as defined, following Extends into EFTX's items, then vanilla's."""
+    it = eftx_items.get(name)
+    if it is None: it = vitem(name)
+    for _ in range(12):
+        if it is None: return None
+        base = it if klass is None else one(it, "property[@class=$c]", c=klass)
+        if base is not None:
+            p = one(base, "property[@name=$n]", n=prop)
+            if p is not None: return p.get("value")
+        ext = one(it, "property[@name='Extends']")
+        nm = ext.get("value") if ext is not None else None
+        it = (eftx_items.get(nm) if nm in eftx_items else vitem(nm)) if nm else None
+    return None
+
+def eftx_values(name, prop, klass=None):
+    """Every value the installed EFTX files can give a property: each value an op of theirs sets (in any branch: Z8
+    defines its guns with Tags "stuff" and sets the real ones per edition), or the defined value when none sets it."""
+    return eftx_sets.get((name, prop, klass)) or [eftx_prop(name, prop, klass)]
+
+def eftx_unfit(name):
+    """Why an NPC body could not carry this EFTX item under some installed option (ScLoadout.WieldableFamily), or
+    None."""
+    cls_ = eftx_prop(name, "Class", "Action0") or ""
+    if "Ranged" not in cls_ or "Launcher" in cls_: return "Action0 is %r, not a Ranged action" % cls_
+    if (eftx_prop(name, "Infinite_ammo", "Action0") or "").strip().lower() == "true": return "infinite ammo"
+    if not all(eftx_values(name, "Magazine_items", "Action0")): return "no Magazine_items under some option"
+    for v in eftx_values(name, "Tags"):
+        tags = {t.strip() for t in (v or "").split(",")}
+        if "ranged" not in tags: return "no ranged tag under some option (0-XNPCCore would not treat it as a gun)"
+        if tags & EFTX_REFUSED_TAGS: return "a launcher tag (%s) under some option" % ", ".join(sorted(tags & EFTX_REFUSED_TAGS))
+    for v in eftx_values(name, "HoldType"):
+        if not (v or "").strip().isdigit() or int(v) >= 100 or int(v) == EFTX_DUAL_HOLD: return "hold type %s" % v
+    for v in eftx_values(name, "CreativeMode"):
+        if (v or "").strip() in ("Dev", "Test", "None"): return "CreativeMode %s" % v
+    return None
+
+eftx_tokens = {x[0].lower() for x in XNPC_WEAPONS} | {x[0].lower() for x in IZY_WEAPONS} | {x[0].lower() for x in WOTA_WEAPONS}
+eftx_tokens |= {x[0].lower() for x in EFTX_WEAPONS}
+eftx_seen, eftx_retiered = set(), []
+eftx_rows = []                                      # (item, value, SC tier, Z0 or Z8)
+for item, fam, alias, bt, pack, note in EFTX_WEAPONS:
+    if item in eftx_seen: raise SystemExit("EFTX_WEAPONS: %s twice" % item)
+    eftx_seen.add(item)
+    if fam != "firearm": raise SystemExit("EFTX_WEAPONS: %s is a %s (guns only)" % (item, fam))
+    if bt not in EFTX_TIER: raise SystemExit("EFTX_WEAPONS: %s has trader tier %r, which EFTX_TIER does not map" % (item, bt))
+    if pack not in ("Z0", "Z8"): raise SystemExit("EFTX_WEAPONS: %s comes from %r (want Z0 or Z8)" % (item, pack))
+    if re.search(r"[A-Za-z]T(minus1|\d)", item): raise SystemExit("EFTX_WEAPONS: %s has a T<n> SC would read as its tier" % item)
+    if not re.match(r"^[A-Za-z0-9]+$", alias): raise SystemExit("EFTX_WEAPONS: alias %r is not letters and digits" % alias)
+    if alias.lower() in tokens: raise SystemExit("EFTX_WEAPONS: alias %s is taken" % alias)
+    tokens.add(alias.lower())
+    if alias.lower() in eftx_tokens: raise SystemExit("EFTX_WEAPONS: alias %s is another row's item name" % alias)
+    if item.lower() in {x[0].lower() for x in XNPC_WEAPONS + IZY_WEAPONS + WOTA_WEAPONS}:
+        raise SystemExit("EFTX_WEAPONS: %s is already another block's row" % item)
+    if eftx_items:
+        if item not in eftx_items: raise SystemExit("EFTX_WEAPONS: %s is not in %s%s" % (item, eftx_edition, " or " + EFTX_Z8 if pack == "Z8" else ""))
+        if eftx_src[item] != pack: raise SystemExit("EFTX_WEAPONS: %s is %s's, the table says %s" % (item, eftx_src[item], pack))
+        why = eftx_unfit(item)
+        if why: raise SystemExit("EFTX_WEAPONS: %s: %s - an NPC body cannot carry it" % (item, why))
+        tst = sorted(set(v for v in eftx_values(item, "TraderStageTemplate") if v))
+        if tst != ["baseTier%d" % bt]: eftx_retiered.append("%s (table baseTier%d, EFTX %s)" % (item, bt, "/".join(tst) or "none"))
+    t = EFTX_TIER[bt]
+    bands = TIER_BANDS[t]
+    first = next(i for i, x in enumerate(bands) if x > 0)
+    eftx_rows.append((item, "firearm,%d,%s,bands=%s,%s" % (first, alias, "/".join(fmt_w(x) for x in bands), EFTX_ROW_FLAGS), t, pack))
+eftx_new = sorted(n for n, s in eftx_src.items() if s in ("Z0", "Z8") and n not in eftx_seen and not eftx_unfit(n)) if eftx_items else []
+eftx_missing_mods = [n for n in re.findall(r"mod_loaded\('([^']+)'\)", EFTX_COND + EFTX_Z8_COND) if n not in eftx_installed and n not in EFTX_EDITIONS]
+bp = os.path.join(MOD, "blocks.xml")
+src = io.open(bp, encoding="utf-8").read()
+if src.count(EX_BEGIN) > 1 or src.count(EX_END) > 1: raise SystemExit("blocks.xml holds the EFTX markers more than once - fix it by hand")
+if EX_BEGIN in src:
+    src = re.sub(r"\t*" + re.escape(EX_BEGIN) + r".*?" + re.escape(EX_END) + r"\n", "", src, flags=re.S)
+if src.count("</configs>") != 1: raise SystemExit("blocks.xml: expected one </configs>")
+XW_APPEND = "<append xpath=\"/blocks/block[@name='ConfigSurvivorCommunity']/property[@class='XnpcWeapons']\">\n"
+ex = ["\t" + EX_BEGIN + "\n"]
+if EFTX_WORDING_MARKER: ex.append("\t" + EFTX_WORDING_MARKER + "\n")
+ex += ["\t<!-- EFTX's guns for survivors, only while EFTX is installed with its guns (the Standard or the Slow Progress\n"
+       "\t     edition) and Stallionsden's NPC fix (Stallionsdens_NpcCoreKfFixes). By EFTX's own trader tier and the same tier\n"
+       "\t     rule as every weapon (XnpcWeapons): T1 survivors carry its tier 0-2 guns (1 and 2 a little rarer), T2 survivors\n"
+       "\t     its tier 1-3 (3 rarer), T3 survivors its tier 3-5 (5 rarer). The vanilla guns stay in the rolls, unless\n"
+       "\t     Z5_EFTX_No_Vanilla_Ammo takes their ammo (the DLL leaves those out). Left out: its launchers and its guns with an\n"
+       "\t     underbarrel grenade launcher. Raiders do not carry them yet. warm=no: their models load the first time an NPC\n"
+       "\t     holds one, not ahead. The guns of Z8_EFTX_Removed_Guns are in only with that mod. Written by\n"
+       "\t     Tools/gen_arsenal.py (EFTX_WEAPONS): edit it there. -->\n",
+       "\t<conditional>\n", '\t\t<if cond="%s">\n' % EFTX_COND, "\t\t\t" + XW_APPEND]
+for item, value, t, pack in eftx_rows:
+    if pack == "Z0": ex.append('\t\t\t\t<property name="%s" value="%s" />\n' % (item, value))
+ex += ["\t\t\t</append>\n", "\t\t\t<conditional>\n", '\t\t\t\t<if cond="%s">\n' % EFTX_Z8_COND, "\t\t\t\t\t" + XW_APPEND]
+for item, value, t, pack in eftx_rows:
+    if pack == "Z8": ex.append('\t\t\t\t\t\t<property name="%s" value="%s" />\n' % (item, value))
+ex += ["\t\t\t\t\t</append>\n", "\t\t\t\t</if>\n", "\t\t\t</conditional>\n", "\t\t</if>\n", "\t</conditional>\n", "\t" + EX_END + "\n"]
+src = src.replace("</configs>", "".join(ex) + "</configs>")
+io.open(bp, "w", encoding="utf-8", newline="\n").write(src)
+
+# ------------------------------------------------------------------------------------------------------------
 # Round R1 (0-XNPCCore 3.4.02; research DESIGN_R1_BANDITS.md, the user's answers: every recommendation): SC's raiders as
 # thin children of 0-XNPCCore's bandits, inside a conditional on those bandits, so the 3.2 game and an 0-XNPCCore without
 # them keep the old raiders above. Per sex a template on the bandit of that sex (npcSdcsBanditMelee is male,
@@ -1707,5 +1995,12 @@ print("Weapons of the Apocalypse melee weapons (optional block, round W1): %d (%
       else " - WeaponsOfTheApocalypse not found, not checked against the pack"))
 if wota_new: print("  note: Weapons of the Apocalypse items in neither WOTA_WEAPONS nor WOTA_LEFT_OUT (not rolled): %s" % ", ".join(wota_new))
 if wota_gone: print("  note: WOTA_LEFT_OUT names items the pack no longer has: %s" % ", ".join(wota_gone))
+print("EFTX guns (optional block, round E1): %d (%d with Z8_EFTX_Removed_Guns; by SC tier %s)%s" % (
+      len(eftx_rows), sum(1 for r in eftx_rows if r[3] == "Z8"), ", ".join("T%d %d" % (k, sum(1 for r in eftx_rows if r[2] == k))
+      for k in sorted(set(EFTX_TIER.values()))), (" - checked against %s (%d items)" % (eftx_edition, len(eftx_items))) if eftx_items
+      else " - no EFTX gun edition found, not checked against the pack"))
+if eftx_retiered: print("  note: EFTX guns whose trader tier is not the table's (the table decides): %s" % ", ".join(eftx_retiered))
+if eftx_new: print("  note: EFTX guns an NPC could carry that EFTX_WEAPONS lacks (not rolled): %s" % ", ".join(eftx_new))
+if eftx_items and eftx_missing_mods: print("  note: EFTX_COND names mods not installed here: %s" % ", ".join(eftx_missing_mods))
 print("W0: %d groups swapped, %d trimmed, %d framework spawn groups removed" % (len(w0_swap), len(w0_drop), len(w0_spawns)))
 print("items.xml: %s" % ("the old raiders' NPC weapon block removed (M10 round 2)" if old_items_block else "no generated block (none since M10 round 2)"))

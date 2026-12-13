@@ -15,7 +15,8 @@ namespace SurvivorCommunity
     /// One model at a time, StartDelaySeconds after the world is up, and only the weapons the gamestage lets an NPC roll
     /// now (ScLoadout.RollableNow) - the catalogue is 93 weapons with IZY Classic, 52 of them in Izayo bundles of 80-556
     /// MB, and 79 more with Weapons of the Apocalypse (one 1.67 GB bundle; round W1: its first test measures what they
-    /// add) - checked again every RecheckSeconds as the gamestage rises. The models are held here, as
+    /// add) - checked again every RecheckSeconds as the gamestage rises. Rows marked warm=no are skipped (round E1b:
+    /// EFTX's 108 guns, 6.6 GB of bundles, each load on first use; ScLoadout.WarmsAhead). The models are held here, as
     /// ItemClass.renderGameObject holds one for the rest of the session once anything has held that item, so Unity's
     /// unused-asset sweep cannot drop them again: the memory is what a long session ends up with anyway, only sooner. Each
     /// batch logs its count, time and the resident memory (RSS) it added. Off with XnpcWarmWeapons false; never on a dedicated
@@ -90,8 +91,10 @@ namespace SurvivorCommunity
             if (!ScConfig.Parsed) return;
             int tier = ScLoadout.GamestageTier();
             List<string> items = ScLoadout.RollableNow(tier);
+            int onFirstUse = 0;
             for (int i = 0; i < items.Count; i++)
             {
+                if (!ScLoadout.WarmsAhead(items[i])) { onFirstUse++; continue; }   // round E1b: warm=no (EFTX's guns)
                 ItemClass ic = ItemClass.GetItemClass(items[i], true);
                 if (ic == null) continue;
                 // the model a hand holds (ItemClass.CloneModel, MeshPurpose.Hold): HandMeshFile, else MeshFile
@@ -105,7 +108,8 @@ namespace SurvivorCommunity
             batchStart = now;
             batchMemBefore = MemMb();
             ScLog.Out("weapon warm: loading " + queue.Count + " NPC weapon model(s) in the background (gamestage tier " + tier
-                      + ", " + items.Count + " weapon(s) an NPC can carry now)");
+                      + ", " + items.Count + " weapon(s) an NPC can carry now"
+                      + (onFirstUse > 0 ? ", " + onFirstUse + " of them warm=no: loaded on first use" : "") + ")");
         }
 
         private static void Next(float now)

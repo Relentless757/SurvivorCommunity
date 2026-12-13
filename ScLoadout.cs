@@ -159,6 +159,9 @@ namespace SurvivorCommunity
             public float[] Bands;          // weight at band 0/1/2 (bands=, with IZY Classic); null = 1 from Tier up
             public string Pool = "";       // group=: the weapons of this family and pool split Bands
             public int[] PoolSize;         // per band, how many of them weigh anything there (BuildXnpc)
+            public bool NoWarm;            // warm=no (round E1b): ScWeaponWarm leaves its model to its first use
+            public string Pack = "";       // pack= (round E1): the weapon pack of its row, e.g. EFTX; "" = none
+            public bool NoAmmo;            // round E1: its ammo cannot be had (MarkNoAmmo) - on the list, never rolled
             public string Item { get { return Token; } }
             /// <summary>How strong it counts as (the raider XP bonus, sc loadout sim): the band it is likeliest at, the
             /// higher one on a tie; its tier without bands.</summary>
@@ -172,10 +175,12 @@ namespace SurvivorCommunity
                     return best;
                 }
             }
-            /// <summary>Its weight in a roll at this effective band - its share of its pool's when it has one; band -1 = any
-            /// band (the fallback), every weapon 1.</summary>
+            /// <summary>Its weight in a roll at this effective band - its share of its pool's when it has one; band -1
+            /// = any band (the fallback), every weapon 1. A weapon whose ammo cannot be had (NoAmmo) weighs 0 at every
+            /// band.</summary>
             public float Weight(int band)
             {
+                if (NoAmmo) return 0f;
                 if (band < 0) return 1f;
                 if (Bands != null)
                 {
@@ -233,7 +238,13 @@ namespace SurvivorCommunity
                 if (!ScConfig.Parsed) ScConfig.EnsureParsed();
                 if (ScConfig.XnpcWeapons.Count > 0)
                 {
-                    foreach (XnpcWeaponDef d in ScConfig.XnpcWeapons) AddXnpc(byToken, d.Item, d.Family, d.Tier, d.Alias, d.Bands, d.Pool);
+                    foreach (XnpcWeaponDef d in ScConfig.XnpcWeapons)
+                    {
+                        Weapon w = AddXnpc(byToken, d.Item, d.Family, d.Tier, d.Alias, d.Bands, d.Pool);
+                        if (w == null) continue;
+                        w.NoWarm = d.NoWarm;
+                        w.Pack = d.Pack ?? "";
+                    }
                 }
                 else
                 {
@@ -258,29 +269,81 @@ namespace SurvivorCommunity
             }
             catch (Exception e) { ScLog.Once("loadout-xnpc-catalogue", e); }
             List<Weapon> sorted = Sorted(byToken);
+            try { MarkNoAmmo(sorted); }
+            catch (Exception e) { ScLog.Once("loadout-xnpc-noammo", e); }
             // group=: the loaded weapons of one family and pool split its bands, so a pool's share does not grow with its size
             foreach (Weapon w in sorted)
             {
                 if (w.Pool.Length == 0) continue;
                 w.PoolSize = new int[w.Bands.Length];
                 foreach (Weapon o in sorted)
-                    if (o.Family == w.Family && string.Equals(o.Pool, w.Pool, StringComparison.OrdinalIgnoreCase) && o.Bands != null)
+                    if (o.Family == w.Family && string.Equals(o.Pool, w.Pool, StringComparison.OrdinalIgnoreCase) && o.Bands != null && !o.NoAmmo)
                         for (int b = 0; b < w.Bands.Length && b < o.Bands.Length; b++) if (o.Bands[b] > 0f) w.PoolSize[b]++;
             }
             if (sorted.Count == 0) ScLog.Once("loadout-xnpc-empty", "no weapons for 0-XNPCCore's survivors and SC's raiders - they keep their class items (XnpcWeapons in Config/blocks.xml)");
             return sorted;
         }
 
-        /// <summary>One catalogue entry, when the item exists and a ranged one names its ammo (XNPC reloads and fails over by it).</summary>
-        private static void AddXnpc(Dictionary<string, Weapon> byToken, string item, string family, int tier, string alias, float[] bands, string pool)
+        /// <summary>One catalogue entry, when the item exists and a ranged one names its ammo (XNPC reloads and fails
+        /// over by it); the entry made, or null.</summary>
+        private static Weapon AddXnpc(Dictionary<string, Weapon> byToken, string item, string family, int tier, string alias, float[] bands, string pool)
         {
-            if (string.IsNullOrEmpty(item) || string.IsNullOrEmpty(family) || byToken.ContainsKey(item)) return;
+            if (string.IsNullOrEmpty(item) || string.IsNullOrEmpty(family) || byToken.ContainsKey(item)) return null;
             ItemClass ic = ItemClass.GetItemClass(item, true);
-            if (ic == null) { ScLog.Once("loadout-xnpc-item-" + item, "XnpcWeapons: no item " + item + " - left out"); return; }
+            if (ic == null) { ScLog.Once("loadout-xnpc-item-" + item, "XnpcWeapons: no item " + item + " - left out"); return null; }
             bool ranged = family != "melee";
-            if (ranged && AmmoOf(ic) == null) { ScLog.Once("loadout-xnpc-ammo-" + item, "XnpcWeapons: " + item + " has no ranged action with ammo - left out"); return; }
+            if (ranged && AmmoOf(ic) == null) { ScLog.Once("loadout-xnpc-ammo-" + item, "XnpcWeapons: " + item + " has no ranged action with ammo - left out"); return null; }
             string name = ic.GetItemName();
-            byToken[name] = new Weapon { Token = name, Family = family, Ranged = ranged, Tier = tier, Hash = Hash(name), Alias = alias ?? "", Bands = bands, Pool = bands != null ? pool ?? "" : "" };
+            var w = new Weapon { Token = name, Family = family, Ranged = ranged, Tier = tier, Hash = Hash(name), Alias = alias ?? "", Bands = bands, Pool = bands != null ? pool ?? "" : "" };
+            byToken[name] = w;
+            return w;
+        }
+
+        /// <summary>
+        /// EFTX's "no vanilla ammo" option (its ModInfo name): it takes vanilla's bullets and shells out of loot,
+        /// recipes and traders.
+        /// </summary>
+        private const string NoVanillaAmmoMod = "Z5_EFTX_No_Vanilla_Ammo";
+
+        /// <summary>
+        /// Round E1, the user's ammo rule (2026-12-11): a gun is left out of the rolls only when its ammo cannot be had
+        /// - Z5_EFTX_No_Vanilla_Ammo is loaded and none of its Magazine_items is EFTX ammo (ammoEft...). It stays on
+        /// the list with no weight at any band (Weapon.NoAmmo), so a member who carries it keeps it (Find, Knows,
+        /// LevelOf) and it never comes up in a roll, the any-band fallback included. Read from the loaded items, so it
+        /// follows whichever EFTX ammo option is installed (Both, EFT only, vanilla only), which no conditional in
+        /// blocks.xml could. IZY Classic's guns are left as they are (decision 6): several take IZY's own .45 and 5.56
+        /// rounds, which that option leaves alone. Bows and crossbows are not touched: the option keeps arrows and
+        /// bolts. One log line with the count.
+        /// </summary>
+        private static void MarkNoAmmo(List<Weapon> list)
+        {
+            if (!ModManager.ModLoaded(NoVanillaAmmoMod)) return;
+            var left = new List<string>();
+            foreach (Weapon w in list)
+            {
+                if (w.Family != "firearm" || w.Token.StartsWith("IZY", StringComparison.OrdinalIgnoreCase)) continue;
+                if (TakesEftxAmmo(ItemClass.GetItemClass(w.Token, true))) continue;
+                w.NoAmmo = true;
+                left.Add(w.Token);
+            }
+            ScLog.Out(NoVanillaAmmoMod + " is loaded: " + left.Count + " gun(s) none of whose ammo is EFTX's are left out of NPC weapon rolls"
+                      + " (members who carry one keep it)" + (left.Count > 0 ? ": " + string.Join(", ", left.ToArray()) : ""));
+        }
+
+        /// <summary>
+        /// Does any of the item's ranged actions take an EFTX round (a Magazine_items entry starting ammoEft)?
+        /// </summary>
+        private static bool TakesEftxAmmo(ItemClass ic)
+        {
+            if (ic == null || ic.Actions == null) return false;
+            foreach (ItemAction a in ic.Actions)
+            {
+                ItemActionRanged r = a as ItemActionRanged;
+                if (r == null || r.MagazineItemNames == null) continue;
+                foreach (string m in r.MagazineItemNames)
+                    if (m != null && m.StartsWith("ammoEft", StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
         }
 
         /// <summary>melee, bow (bows and crossbows) or firearm, from the item's own tags (the SdcsWeapons fallback only).</summary>
@@ -442,8 +505,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The catalogue's weapons an NPC can be given at this gamestage tier: a weight above 0 at some band up to it (an NPC's
-        /// band is capped at the gamestage tier - TierCap and ClassByGamestage). ScWeaponWarm loads their models ahead.
+        /// The catalogue's weapons an NPC can be given at this gamestage tier: a weight above 0 at some band up to it
+        /// (an NPC's band is capped at the gamestage tier - TierCap and ClassByGamestage). ScWeaponWarm loads their
+        /// models ahead (those not marked warm=no, WarmsAhead). A weapon whose ammo cannot be had (NoAmmo) weighs
+        /// nothing, so it is not among them.
         /// </summary>
         public static List<string> RollableNow(int gsTier)
         {
@@ -456,6 +521,17 @@ namespace SurvivorCommunity
                 }
             }
             return list;
+        }
+
+        /// <summary>
+        /// Round E1b: may ScWeaponWarm load this weapon's model ahead? False for a roll-list row marked warm=no (EFTX's
+        /// guns: 6.6 GB of bundles, so each loads the first time an NPC holds it); true for any other weapon.
+        /// </summary>
+        public static bool WarmsAhead(string token)
+        {
+            if (string.IsNullOrEmpty(token)) return false;
+            foreach (Weapon w in Catalogue()) if (string.Equals(w.Token, token, StringComparison.OrdinalIgnoreCase)) return !w.NoWarm;
+            return true;
         }
 
         /// <summary>
@@ -476,6 +552,10 @@ namespace SurvivorCommunity
         /// extend. The score follows the tier rule each weapon rolls on: its T0-T2 roll on the T0-T2 rules; its T3 sits
         /// above vanilla's steel and rolls on the T4 rule (D7, gen_arsenal.py WOTA_T3_RULE), so it scores as T4 (WotaT3Tier). Its weapons off
         /// the roll list (job tools, one-of-a-kind ones) keep the T tags.
+        /// Round E1: an EFTX roll-list gun (pack=EFTX) scores by the SC tier it rolls on, its trader tier through
+        /// EftxScTier (the generator's EFTX_TIER). Without this its tier would come from ScEncRequests.TierOf's
+        /// catalogue fallback (LevelOf + 1), which scores its T1 as 2 and its T3 and T4 as 3. An EFTX gun off the roll
+        /// list keeps the fallbacks.
         /// </summary>
         public static int PackTierOf(string token)
         {
@@ -483,6 +563,11 @@ namespace SurvivorCommunity
             foreach (Weapon w in Catalogue())
             {
                 if (!string.Equals(w.Token, token, StringComparison.OrdinalIgnoreCase)) continue;
+                if (IsEftx(w))
+                {
+                    int k = EftxTier(w);
+                    return k < EftxScTier.Length ? EftxScTier[k] : -1;
+                }
                 int t = WotaTier(w);
                 return t == 3 ? WotaT3Tier : t;
             }
@@ -491,6 +576,12 @@ namespace SurvivorCommunity
 
         /// <summary>SC's tier for WotA's T3: the T4 rule it rolls on (D7, gen_arsenal.py WOTA_T3_RULE = 4).</summary>
         private const int WotaT3Tier = 4;
+
+        /// <summary>
+        /// Round E1: SC's tier for each EFTX trader tier 0-5 (its TraderStageTemplate baseTier0..baseTier5), the same
+        /// map as gen_arsenal.py's EFTX_TIER (verify_arsenal.py compares the two).
+        /// </summary>
+        private static readonly int[] EftxScTier = { 0, 1, 1, 2, 3, 4 };
 
         /// <summary>Is the weapon ranged?</summary>
         public static bool IsRangedToken(string token)
@@ -2584,7 +2675,9 @@ namespace SurvivorCommunity
         /// T1..T3 and each brought down to the gamestage tier the same way; anyStage ignores the gamestage. classTier 0..2
         /// (T1..T3) rolls that class as it is (a console spawn of it). Prints the melee-only share, the firearm share of
         /// the ranged weapons, a raider's lead, and each family's weapons by the tier in their item name (T0..T4); with
-        /// Weapons of the Apocalypse's rows on the list, also its melee weapons by its own tier (round W1b, WotaTier).
+        /// Weapons of the Apocalypse's rows on the list, also its melee weapons by its own tier (round W1b, WotaTier);
+        /// with EFTX's rows on it (pack=EFTX), also its guns by EFTX's trader tier (round E1, EftxTier) and, while
+        /// Z5_EFTX_No_Vanilla_Ammo leaves guns out (MarkNoAmmo), how many.
         /// </summary>
         public static string Simulate(int n, bool raider, int classTier = -1, bool anyStage = false)
         {
@@ -2594,6 +2687,7 @@ namespace SurvivorCommunity
             var rangedLead = new int[3];
             var perTier = new int[3];
             var wota = new int[4];          // round W1b: the melee weapons rolled from Weapons of the Apocalypse, by its own tier
+            var eftx = new int[7];          // round E1: EFTX's guns rolled, by its trader tier 0-5; [6] = none
             if (Catalogue().Count == 0) return "[SC] no weapons in XnpcWeapons (Config/blocks.xml)";
 #if SC_V34
             if (raider && ScXnpc.BanditRaidersLoaded()) return ScBandits.Simulate();   // round R1: their class lists, counted
@@ -2622,6 +2716,7 @@ namespace SurvivorCommunity
                 Count(byName, rw);
                 if (rw.Group == "firearm") fire++;
                 if (rw.Token.StartsWith("IZY", StringComparison.Ordinal)) izy++;
+                if (IsEftx(rw)) eftx[EftxTier(rw)]++;
             }
             var sb = new StringBuilder();
             sb.Append("[SC] ").Append(n).Append(raider ? " raider" : " 0-XNPCCore survivor").Append(" spawns (")
@@ -2658,7 +2753,22 @@ namespace SurvivorCommunity
                   .Append("% of the melee weapons), by its own tier T0/T1/T2/T3: ");
                 for (int k = 0; k < 4; k++) sb.Append(k > 0 ? "/" : "").Append(wota[k]);
             }
+            // round E1: EFTX's names carry no tier either, so its guns are counted by EFTX's own trader tier, only
+            // while its rows are on the roll list (the conditional block in Config/blocks.xml). AWAITING APPROVAL
+            // (round E1): these console words, and the left-out count below.
+            if (Catalogue().Exists(IsEftx))
+            {
+                int all = 0;
+                for (int k = 0; k < eftx.Length; k++) all += eftx[k];
+                sb.Append("; EFTX guns ").Append(all).Append(" (").Append((100.0 * all / Math.Max(1, fire)).ToString("0.0"))
+                  .Append("% of the firearms), by EFTX's trader tier 0/1/2/3/4/5: ");
+                for (int k = 0; k < 6; k++) sb.Append(k > 0 ? "/" : "").Append(eftx[k]);
+                if (eftx[6] > 0) sb.Append(" and ").Append(eftx[6]).Append(" with no trader tier");
+            }
             if (noPair > 0) sb.Append(", ").Append(noPair).Append(" without a pair");
+            int noAmmo = 0;
+            foreach (Weapon w in Catalogue()) if (w.NoAmmo) noAmmo++;
+            if (noAmmo > 0) sb.Append("; ").Append(noAmmo).Append(" gun(s) left out of the rolls: ").Append(NoVanillaAmmoMod).Append(" takes their ammo");
             if (ClassDowngrades > 0) sb.Append(". This session ").Append(ClassDowngrades).Append(" spawn(s) came in at the gamestage tier");
             // round GE1: the day spawns raised to their floor tier, and the 6s made 5s
             if (DayRaises > 0) sb.Append(". This session ").Append(DayRaises).Append(" Town/Wild Day pick(s) came in at a higher tier (picks, not spawns: vanilla can pick up to 3 times for one)");
@@ -2686,6 +2796,25 @@ namespace SurvivorCommunity
             if (b0) return b2 ? -1 : b1 ? 1 : 0;
             if (b1) return b2 ? 2 : -1;
             return b2 ? 3 : -1;
+        }
+
+        /// <summary>Round E1: a roll-list row from EFTX's block (pack=EFTX)?</summary>
+        private static bool IsEftx(Weapon w)
+        {
+            return w != null && string.Equals(w.Pack, "EFTX", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Round E1: an EFTX gun's trader tier 0-5, its TraderStageTemplate (baseTier0..baseTier5) - the tier the
+        /// generator's EFTX_TIER maps onto SC's (Tools/gen_arsenal.py) - or 6 when it has none.
+        /// </summary>
+        private static int EftxTier(Weapon w)
+        {
+            ItemClass ic = w != null ? ItemClass.GetItemClass(w.Token, true) : null;
+            string t = ic != null ? ic.TraderStageTemplate : null;
+            if (string.IsNullOrEmpty(t) || !t.StartsWith("baseTier", StringComparison.OrdinalIgnoreCase)) return 6;
+            int k;
+            return int.TryParse(t.Substring(8), NumberStyles.Integer, CultureInfo.InvariantCulture, out k) && k >= 0 && k <= 5 ? k : 6;
         }
 
         /// <summary>The tier in a weapon's item name - "IZYgunT3ARAKM" 3, "gunMGT1AK47" 1, "IZYgunTminus1..." 0 - or -1.</summary>

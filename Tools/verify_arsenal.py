@@ -24,33 +24,77 @@ XNPC = os.environ.get("SC_GEN_XNPC") or G + r"\Mods\0-XNPCCore\Config"
 # e.g. "IGP_Classic,Combat_Sandbox_FLTR" for the IZY Classic branch), xpath() against the document as patched so far -
 # instead of every branch being applied (the R1 block replaces the old raiders only where 0-XNPCCore has its bandits)
 LOADED_MODS = set(x.strip() for x in (os.environ.get("SC_VERIFY_MODS") or "").split(",") if x.strip()) | {"0-SCore", "0-XNPCCore", "SurvivorCommunity"}
+# the game version a pack's game_version() conditions are read against: the game SC builds for (round E1)
+GAME_VERSION = (3, 5, 0)
 def load(p): return ET.parse(p)
 def cond_true(doc, cond):
-    """SC's conditional forms: terms joined by 'and' / 'or' (no brackets), each mod_loaded('X') or xpath('...') == / != null."""
+    """SC's conditional forms: terms joined by 'and' / 'or', with 'not' and brackets (round E1: EFTX_COND has one), read
+    as the game's NCalc reads them ('not' before 'and' before 'or'); each term mod_loaded('X') [== / != true / false] or
+    xpath('...') == / != null."""
     def term(t):
         t = t.strip()
         m = re.match(r"^mod_loaded\('([^']*)'\)$", t)
         if m: return m.group(1) in LOADED_MODS
         m = re.match(r"^mod_loaded\('([^']*)'\)\s*(==|!=)\s*(true|false)$", t, re.I)
         if m: return ((m.group(1) in LOADED_MODS) == (m.group(3).lower() == "true")) == (m.group(2) == "==")
+        m = re.match(r"^game_version\(\)\s*(>=|<=|>|<|==|!=)\s*version\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$", t)
+        if m:                                 # round E1: EFTX's Z2 ammo options test the game version
+            want = tuple(int(x) for x in m.group(2, 3, 4))
+            return {">=": GAME_VERSION >= want, "<=": GAME_VERSION <= want, ">": GAME_VERSION > want, "<": GAME_VERSION < want,
+                    "==": GAME_VERSION == want, "!=": GAME_VERSION != want}[m.group(1)]
         m = re.match(r"^xpath\('(.*)'\)\s*(==|!=)\s*null$", t)
         if m:
             hit = len(doc.xpath(m.group(1).replace("&quot;", '"'))) > 0
             return hit if m.group(2) == "!=" else not hit
         raise SystemExit("verify: a conditional form this script does not know: %r" % t)
-    def split(s, word):
-        """s split at the word, outside single-quoted strings (an xpath() argument has its own 'or' and 'and')."""
-        parts, cur, q, i = [], "", False, 0
-        while i < len(s):
-            if s[i] == "'": q = not q
-            if not q and re.match(r"\s+%s\s+" % word, s[i:]):
-                m = re.match(r"\s+%s\s+" % word, s[i:])
-                parts.append(cur); cur = ""; i += m.end(); continue
-            cur += s[i]; i += 1
-        return parts + [cur]
-    return any(all(term(a) for a in split(o, "and")) for o in split(cond, "or"))
-def apply(doc, patchfile, label):
-    p = ET.parse(patchfile).getroot(); ok = miss = 0
+    toks, i, s = [], 0, cond                  # brackets, and / or / not, and whole terms (an xpath() has its own words)
+    while i < len(s):
+        if s[i].isspace(): i += 1; continue
+        if s[i] in "()": toks.append(s[i]); i += 1; continue
+        m = re.match(r"(and|or|not)\b", s[i:])
+        if m: toks.append(m.group(1)); i += m.end(); continue
+        m = re.match(r"game_version\(\)\s*(>=|<=|>|<|==|!=)\s*version\([\d\s,]*\)", s[i:])
+        if m: toks.append(("term", m.group(0))); i += m.end(); continue
+        m = re.match(r"(mod_loaded|xpath)\(", s[i:])
+        if not m: raise SystemExit("verify: a conditional form this script does not know: %r" % s[i:])
+        j, q, depth = i + m.end(), False, 1
+        while j < len(s) and depth:
+            if s[j] == "'": q = not q
+            elif not q and s[j] == "(": depth += 1
+            elif not q and s[j] == ")": depth -= 1
+            j += 1
+        m = re.match(r"\s*(==|!=)\s*(true|false|null)\b", s[j:], re.I)
+        if m: j += m.end()
+        toks.append(("term", s[i:j])); i = j
+    pos = [0]
+    def peek(): return toks[pos[0]] if pos[0] < len(toks) else None
+    def take():
+        if pos[0] >= len(toks): raise SystemExit("verify: the condition %r ends too soon" % cond)
+        pos[0] += 1; return toks[pos[0] - 1]
+    def p_or():
+        v = p_and()
+        while peek() == "or": take(); r = p_and(); v = v or r
+        return v
+    def p_and():
+        v = p_not()
+        while peek() == "and": take(); r = p_not(); v = v and r
+        return v
+    def p_not():
+        if peek() == "not": take(); return not p_not()
+        t = take()
+        if t == "(":
+            v = p_or()
+            if take() != ")": raise SystemExit("verify: unbalanced brackets in %r" % cond)
+            return v
+        if isinstance(t, tuple): return term(t[1])
+        raise SystemExit("verify: cannot read the condition %r" % cond)
+    v = p_or()
+    if pos[0] != len(toks): raise SystemExit("verify: cannot read the condition %r" % cond)
+    return v
+def apply(doc, patchfile, label, full=False):
+    """full (round E1, for EFTX's items.xml): also setattribute and removeattribute, and ops inside a wrapper element
+    with no xpath (EFTX's <EFTX> blocks); SC's own replays keep the narrower set they were written against."""
+    p = (ET.parse(patchfile, ET.XMLParser(remove_comments=True, huge_tree=True)) if full else ET.parse(patchfile)).getroot(); ok = miss = 0
     def walk(node):
         nonlocal ok, miss
         for op in node:
@@ -62,7 +106,18 @@ def apply(doc, patchfile, label):
                         walk(br); break
                 continue
             xp = op.get("xpath")
-            if not xp: continue
+            if not xp:
+                if full: walk(op)
+                continue
+            if full and op.tag in ("setattribute", "removeattribute"):
+                try: targets = doc.xpath(xp)
+                except Exception: targets = []
+                if not targets: miss += 1; continue
+                ok += 1
+                for t in targets:
+                    if op.tag == "setattribute" and not isinstance(t, str): t.set(op.get("name"), op.text or "")
+                    elif op.tag == "removeattribute" and getattr(t, "is_attribute", False): del t.getparent().attrib[t.attrname]
+                continue
             try: targets = doc.xpath(xp)
             except Exception: targets = []
             if not targets: miss += 1; continue
@@ -727,6 +782,238 @@ else:
                   100 * max(rar or [0]), " ".join("T%d %d" % kv for kv in sorted(byt.items())), 100 * vsh, len(p0), 100 / w1, 100 / w0, drift))
     print("  K per band (from the rows): %s; left out and never on the roll list in any replay: %s" % (
           "/".join("%.4f" % k if k else "-" for k in wota_k), ", ".join(sorted(wota_left))))
+
+
+# Round E1: EFTX's guns for the survivors (gen_arsenal.py EFTX_WEAPONS; research eftx_guns/STUDY.md). A top-level
+# conditional at the end of blocks.xml appends a row per gun on EFTX_COND (EFTX, Stallionsden's NPC fix and either gun
+# edition), Z8_EFTX_Removed_Guns' guns in a conditional nested on that mod. Checked here: the block's shape and conds;
+# every row a firearm on its EFTX_TIER band row with warm=no and pack=EFTX and nothing else, in the generator's table (a
+# Z8 row in the nested block only), no T<n> in its name, its alias unique across every block; with an EFTX gun edition
+# installed, every table gun in vanilla's items.xml replayed with the installed EFTX family's (by the mods installed):
+# an NPC body can carry it (ScLoadout.WieldableFamily's rule) and its trader tier is the table's (a note if not), and an
+# EFTX gun that could be carried but is not in the table is a note; and blocks.xml replayed with and without EFTX (and
+# IZY Classic, WotA): no EFTX row without all of EFTX_COND's mods, exactly the table's rows with them (Z8's only with
+# Z8), and every other row exactly as without EFTX.
+print("EFTX guns (blocks.xml, conditional; round E1)")
+eftx_cond, eftx_z8_cond = _gen_const("EFTX_COND"), _gen_const("EFTX_Z8_COND")
+eftx_table = _gen_const("EFTX_WEAPONS") or []
+eftx_tier = _gen_const("EFTX_TIER") or {}
+eftx_flags = _gen_const("EFTX_ROW_FLAGS")
+eftx_editions = _gen_const("EFTX_EDITIONS") or ()
+eftx_refused = _gen_const("EFTX_REFUSED_TAGS") or set()
+_tr = re.search(r"^TIER_RARE, TIER_RARER = ([\d.]+), ([\d.]+)", _gen_src, re.M)
+XW_XPATH = "/blocks/block[@name='ConfigSurvivorCommunity']/property[@class='XnpcWeapons']"
+if not (eftx_cond and eftx_z8_cond and eftx_table and eftx_tier and eftx_flags and eftx_editions and eftx_refused and _tr):
+    errors.append("gen_arsenal.py: an EFTX_* table or TIER_RARE / TIER_RARER is missing - cannot check the EFTX block")
+else:
+    _R, _RR = float(_tr.group(1)), float(_tr.group(2))
+    tier_bands_e = {0: (1.0, 0.0, 0.0), 1: (_R, 1.0, 0.0), 2: (0.0, _R, 1.0), 3: (0.0, 0.0, 1.0), 4: (0.0, 0.0, _RR)}
+    eftx_by_item = dict((x[0], x) for x in eftx_table)
+    if len(eftx_by_item) != len(eftx_table): errors.append("EFTX_WEAPONS: an item twice")
+    # the Influence and enclave score (ScLoadout.PackTierOf) maps the trader tiers the same way
+    if os.path.isfile(_loadout_cs):
+        m_ = re.search(r"int\[\] EftxScTier = \{([\d,\s]*)\};", io.open(_loadout_cs, encoding="utf-8").read())
+        want_ = [eftx_tier.get(k) for k in range(6)]
+        if not m_: errors.append("ScLoadout.cs has no EftxScTier array")
+        elif [int(x) for x in m_.group(1).split(",")] != want_:
+            errors.append("ScLoadout.EftxScTier {%s} is not gen_arsenal.py's EFTX_TIER %r" % (m_.group(1).strip(), eftx_tier))
+        else: print("  EFTX trader tier -> SC tier %s matches ScLoadout.EftxScTier" % want_)
+    me = re.search(r"<!-- BEGIN GENERATED: XnpcWeapons EFTX .*?<!-- END GENERATED: XnpcWeapons EFTX -->", btxt, re.S)
+    erows = []                                  # (item, alias, weights, nested)
+    if not me: errors.append("blocks.xml: no EFTX weapon block")
+    else:
+        if btxt.find("</configs>") < me.end(): errors.append("blocks.xml: the EFTX block is not before </configs>")
+        econds = [c for c in blocks.xpath("/configs/conditional") if c.xpath("if[@cond=$c]", c=eftx_cond)]
+        if len(econds) != 1 or len(econds[0].xpath("*")) != 1:
+            errors.append("blocks.xml: want one top-level conditional with one if on EFTX_COND, found %d" % len(econds))
+        else:
+            eif = econds[0].xpath("if")[0]
+            aps = eif.xpath("append[@xpath=$x]", x=XW_XPATH)
+            nest = eif.xpath("conditional")
+            if len(aps) != 1: errors.append("blocks.xml: the EFTX block needs one append into XnpcWeapons, found %d" % len(aps))
+            if [c for c in eif if isinstance(c.tag, str) and c.tag not in ("append", "conditional")] or len(eif.xpath("*")) != 2:
+                errors.append("blocks.xml: the EFTX block holds more than its append and the Z8 conditional")
+            zaps = []
+            if len(nest) != 1 or len(nest[0].xpath("*")) != 1 or not nest[0].xpath("if[@cond=$c]", c=eftx_z8_cond):
+                errors.append("blocks.xml: the EFTX block needs one nested conditional with one if on EFTX_Z8_COND")
+            else:
+                zif = nest[0].xpath("if")[0]
+                zaps = zif.xpath("append[@xpath=$x]", x=XW_XPATH)
+                if len(zaps) != 1 or len(zif.xpath("*")) != 1: errors.append("blocks.xml: the Z8 conditional needs one append into XnpcWeapons and nothing else")
+            for nested, ap in [(False, a) for a in aps[:1]] + [(True, a) for a in zaps[:1]]:
+                for pp in ap.xpath("*"):
+                    item, value = pp.get("name"), pp.get("value") or ""
+                    v = [x.strip() for x in value.split(",")]
+                    b = [x[6:] for x in v[3:] if x.startswith("bands=")]
+                    try: w = [float(x) for x in b[0].split("/")] if len(b) == 1 else []
+                    except ValueError: w = []
+                    rest = sorted(x for x in v[3:] if not x.startswith("bands="))
+                    if pp.tag != "property" or len(v) < 4 or v[0] != "firearm" or not v[1].isdigit() or len(w) != 3 \
+                            or rest != sorted(eftx_flags.split(",")):
+                        errors.append("EFTX row %s: value %r, want firearm,tier,alias,bands=a/b/c,%s" % (item, value, eftx_flags)); continue
+                    if int(v[1]) != next((i for i, x in enumerate(w) if x > 0), -1): errors.append("EFTX row %s: tier %s is not its first band" % (item, v[1]))
+                    erows.append((item, v[2], w, nested))
+    _wrows = (globals().get("wrows") or []) if globals().get("mw") else []      # the WotA section's rows
+    _izy = (globals().get("rows") or []) if mb else []                         # the IZY section's rows
+    other_alias = Counter(r[3].lower() for r in base_rows) + Counter(r[3].lower() for r in _izy) + Counter(r[1].lower() for r in _wrows)
+    other_items = set(r[0].lower() for r in base_rows) | set(r[0].lower() for r in _izy) | set(r[0].lower() for r in _wrows)
+    eftx_alias = Counter(r[1].lower() for r in erows)
+    all_items = other_items | set(r[0].lower() for r in erows)
+    for item, alias, w, nested in erows:
+        if item.lower() in other_items: errors.append("EFTX row %s: an item another block's row already names" % item)
+        if alias.lower() in all_items: errors.append("EFTX row %s: alias %s is a row's item name (the console matches the item first)" % (item, alias))
+        if other_alias[alias.lower()] or eftx_alias[alias.lower()] > 1: errors.append("EFTX row %s: alias %s is not unique across the blocks" % (item, alias))
+        if re.search(r"[A-Za-z]T(minus1|\d)", item): errors.append("EFTX row %s: a T<n> in its name (NameTier would read it as its tier)" % item)
+        x = eftx_by_item.get(item)
+        if x is None: errors.append("EFTX row %s: not in gen_arsenal.py's EFTX_WEAPONS" % item); continue
+        if x[2] != alias: errors.append("EFTX row %s: alias %s, the table's is %s" % (item, alias, x[2]))
+        if (x[4] == "Z8") != nested: errors.append("EFTX row %s: %s in the table, %s the Z8 conditional" % (item, x[4], "inside" if nested else "outside"))
+        if x[3] not in eftx_tier: errors.append("EFTX row %s: trader tier %r is not in EFTX_TIER" % (item, x[3])); continue
+        want = list(tier_bands_e[eftx_tier[x[3]]])
+        if any(abs(a - c) > 1e-9 for a, c in zip(w, want)): errors.append("EFTX row %s: bands %s, its trader tier %d wants %s" % (item, w, x[3], want))
+    if me and sorted(r[0] for r in erows) != sorted(eftx_by_item): errors.append("blocks.xml: the EFTX rows are not gen_arsenal.py's EFTX_WEAPONS (%d rows, %d in the table) - regenerate" % (len(erows), len(eftx_by_item)))
+    # with an EFTX gun edition installed: vanilla's items.xml with the installed EFTX family's replayed in the game's
+    # folder order, each conditional by the mods installed, and every table gun checked as ScLoadout.WieldableFamily
+    # would
+    MODS_DIR = os.path.join(G, "Mods")
+    e_fold = [d for d in (sorted(os.listdir(MODS_DIR)) if os.path.isdir(MODS_DIR) else [])
+              if re.match(r"^(EFTX_|Z\d|ZZZ_Stallionsdens_EFTX|Stallionsdens_)", d) and os.path.isfile(os.path.join(MODS_DIR, d, "ModInfo.xml"))]
+    # Array.Sort's order, near enough
+    e_fold.sort(key=lambda s: [(0 if c == "_" else 1 if c.isdigit() else 2, c.lower()) for c in s])
+    e_names = {}
+    for d in e_fold:
+        nm = ET.parse(os.path.join(MODS_DIR, d, "ModInfo.xml")).getroot().xpath("//Name/@value")
+        if nm: e_names[d] = nm[0]
+    e_edition = next((d for d in e_fold if e_names.get(d) in eftx_editions), None)
+    if e_edition:
+        keep_mods = LOADED_MODS
+        LOADED_MODS = set(e_names.values()) | {"0-SCore", "0-XNPCCore", "SurvivorCommunity"}
+        try:
+            eit = load(G + r"\Data\Config\items.xml")
+            for d in e_fold:
+                pth = os.path.join(MODS_DIR, d, "Config", "items.xml")
+                if os.path.isfile(pth): apply(eit, pth, "EFTX family: " + d, full=True)
+        finally:
+            LOADED_MODS = keep_mods
+        eitems = dict((e.get("name"), e) for e in eit.getroot().iter("item"))
+        def eprop(name, prop, klass=None):
+            it_ = eitems.get(name)
+            for _ in range(12):
+                if it_ is None: return None
+                base = it_ if klass is None else (it_.xpath("property[@class=$c]", c=klass) or [None])[0]
+                if base is not None:
+                    pp = base.xpath("property[@name=$n]", n=prop)
+                    if pp: return pp[0].get("value")
+                ext = it_.xpath("property[@name='Extends']")
+                it_ = eitems.get(ext[0].get("value")) if ext else None
+            return None
+        def eunfit(name):
+            if name not in eitems: return "not defined"
+            cls_ = eprop(name, "Class", "Action0") or ""
+            if "Ranged" not in cls_ or "Launcher" in cls_: return "Action0 is %r" % cls_
+            if (eprop(name, "Infinite_ammo", "Action0") or "").strip().lower() == "true": return "infinite ammo"
+            if not (eprop(name, "Magazine_items", "Action0") or "").strip(): return "no Magazine_items"
+            tg = set(t.strip() for t in (eprop(name, "Tags") or "").split(","))
+            if "ranged" not in tg: return "no ranged tag"
+            if tg & eftx_refused: return "launcher tags %s" % sorted(tg & eftx_refused)
+            h = (eprop(name, "HoldType") or "").strip()
+            if not h.isdigit() or int(h) >= 100 or int(h) == 67: return "hold type %s" % h
+            if (eprop(name, "CreativeMode") or "").strip() in ("Dev", "Test", "None"): return "CreativeMode %s" % eprop(name, "CreativeMode")
+            return None
+        e_retier = []
+        for item, fam, alias, bt, pack, note in eftx_table:
+            why = eunfit(item)
+            if why: errors.append("EFTX %s: %s with the installed EFTX - an NPC body cannot carry it" % (item, why)); continue
+            if (eprop(item, "TraderStageTemplate") or "") != "baseTier%d" % bt: e_retier.append("%s (table %d, EFTX %s)" % (item, bt, eprop(item, "TraderStageTemplate")))
+        van_names = set(e.get("name") for e in van_root.iter("item"))
+        e_new = sorted(n_ for n_ in eitems if n_ not in van_names and n_ not in eftx_by_item and eprop(n_, "Meshfile") and not eunfit(n_))
+        firsts = Counter((eprop(x[0], "Magazine_items", "Action0") or "").split(",")[0][:7] == "ammoEft" for x in eftx_table)
+        print("  installed: %s; replayed %d EFTX family folders: %d table guns checked, first ammo EFTX's for %d, vanilla's for %d"
+              % (e_names[e_edition], len(e_fold), len(eftx_table), firsts[True], firsts[False]))
+        if e_retier: print("  note: trader tier not the table's: %s" % ", ".join(e_retier))
+        if e_new: print("  note: EFTX guns an NPC could carry that EFTX_WEAPONS lacks (not rolled): %s" % ", ".join(e_new))
+        # the user's ammo rule (ScLoadout.MarkNoAmmo, in the DLL): which rows Z5_EFTX_No_Vanilla_Ammo would leave out
+        # with the ammo options installed here - the firearms none of whose Magazine_items is EFTX ammo (IZY's are not
+        # touched)
+        def _no_eft(n_): return not any(m_.strip().startswith("ammoEft") for m_ in (eprop(n_, "Magazine_items", "Action0") or "").split(","))
+        z5_van = [r[0] for r in base_rows if r[1] == "firearm" and _no_eft(r[0])]
+        z5_eftx = [x[0] for x in eftx_table if _no_eft(x[0])]
+        print("  ammo rule: with Z5_EFTX_No_Vanilla_Ammo and the ammo options installed here, %d of %d vanilla firearm rows weigh 0 (%s);"
+              " EFTX rows without an EFTX round: %d" % (len(z5_van), sum(1 for r in base_rows if r[1] == "firearm"), ", ".join(z5_van), len(z5_eftx)))
+        if z5_eftx: errors.append("EFTX rows whose ammo has no EFTX round with the installed options (Z5 would leave them out): %s" % z5_eftx)
+        miss_mods = [n_ for n_ in re.findall(r"mod_loaded\('([^']+)'\)", eftx_cond + eftx_z8_cond) if n_ not in e_names.values() and n_ not in eftx_editions]
+        if miss_mods: print("  note: EFTX_COND names mods not installed here: %s" % ", ".join(miss_mods))
+    else:
+        print("  no EFTX gun edition installed under %s: not checked against EFTX" % MODS_DIR)
+    # blocks.xml replayed as the game loads it, by which mods are loaded: the roll list ScConfig reads
+    def _e_hash(token):                         # ScLoadout.Hash: FNV-1a of the lower-cased token, 23 bits plus one
+        h_ = 2166136261
+        for ch in token.lower(): h_ = ((h_ ^ ord(ch)) * 16777619) & 0xFFFFFFFF
+        return (h_ & 0x7FFFFF) + 1
+    def replay_rows(mods):
+        global LOADED_MODS
+        keep = LOADED_MODS
+        LOADED_MODS = set(mods) | {"0-SCore", "0-XNPCCore", "SurvivorCommunity"}
+        try:
+            doc = load(G + r"\Data\Config\blocks.xml")
+            apply(doc, os.path.join(SC, "blocks.xml"), "SurvivorCommunity blocks (%s)" % (", ".join(sorted(mods)) or "no optional mods"))
+        finally:
+            LOADED_MODS = keep
+        out = []
+        for pp in doc.xpath(XW_XPATH + "/property"):
+            v = [x.strip() for x in (pp.get("value") or "").split(",")]
+            b = [x[6:] for x in v[3:] if x.startswith("bands=")]
+            out.append((pp.get("name"), v[0], [float(x) for x in b[0].split("/")] if b else None, "pack=EFTX" in v))
+        return out
+    E_BASE = ("EFTX_Pack_Core", "Stallionsdens_NpcCoreKfFixes")
+    E_STD, E_SLOW = eftx_editions[0], eftx_editions[1]
+    E_Z8 = re.search(r"mod_loaded\('([^']+)'\)", eftx_z8_cond).group(1)
+    IZY_M, WOTA_M = ("IGP_Classic", "Combat_Sandbox_FLTR"), ("WeaponsOfTheApocalypse",)
+    z0 = sorted(x[0] for x in eftx_table if x[4] == "Z0")
+    scen = [   # label, mods, the scenario without EFTX it must equal outside EFTX's rows, EFTX rows wanted
+        ("none", (), None, []),
+        ("EFTX Standard", E_BASE + (E_STD,), "none", z0),
+        ("EFTX Slow_Progress", E_BASE + (E_SLOW,), "none", z0),
+        ("EFTX Standard+Z8", E_BASE + (E_STD, E_Z8), "none", sorted(eftx_by_item)),
+        ("EFTX without the NPC fix", ("EFTX_Pack_Core", E_STD, E_Z8), "none", []),
+        ("EFTX without an edition", E_BASE + (E_Z8,), "none", []),
+        ("IZY", IZY_M, None, []),
+        ("IZY+EFTX+Z8", IZY_M + E_BASE + (E_STD, E_Z8), "IZY", sorted(eftx_by_item)),
+        ("IZY+WotA", IZY_M + WOTA_M, None, []),
+        ("IZY+WotA+EFTX+Z8", IZY_M + WOTA_M + E_BASE + (E_STD, E_Z8), "IZY+WotA", sorted(eftx_by_item)),
+    ]
+    _given = tuple(sorted(LOADED_MODS - {"0-SCore", "0-XNPCCore", "SurvivorCommunity"}))
+    if _given:                                  # SC_VERIFY_MODS as given: the gate's own reading of it
+        _on = set(E_BASE) <= LOADED_MODS and (E_STD in LOADED_MODS or E_SLOW in LOADED_MODS)
+        scen.append(("SC_VERIFY_MODS", _given, None, (sorted(eftx_by_item) if E_Z8 in LOADED_MODS else z0) if _on else []))
+    print("  SC_VERIFY_MODS %s: the replays below load blocks.xml with and without EFTX" % (", ".join(_given) or "(none)"))
+    got = {}
+    for label, mods, base_label, want in scen:
+        lst = replay_rows(mods)
+        got[label] = lst
+        names_ = [x[0] for x in lst]
+        d_ = [k for k, c in Counter(names_).items() if c > 1]
+        if d_: errors.append("replay %s: XnpcWeapons names %s twice (ScConfig would keep one)" % (label, d_[:5]))
+        hs = Counter(_e_hash(n_) for n_ in names_)
+        clash = [n_ for n_ in names_ if hs[_e_hash(n_)] > 1]
+        if clash: errors.append("replay %s: weapons sharing a loadout hash (the cvar cannot tell them apart): %s" % (label, clash[:6]))
+        e_ = sorted(x[0] for x in lst if x[3])
+        if e_ != want: errors.append("replay %s: %d EFTX rows, want %d" % (label, len(e_), len(want)))
+        if base_label and [x for x in lst if not x[3]] != got[base_label]:
+            errors.append("replay %s: the other rows are not exactly the ones of %s" % (label, base_label))
+        if want:
+            parts = []
+            for band in range(3):
+                fw = [(x[0], x[2][band]) for x in lst if x[1] == "firearm" and x[2]]
+                tot = sum(w_ for _, w_ in fw) or 1.0
+                ew = sum(w_ for n_, w_ in fw if n_ in eftx_by_item)
+                iw = sum(w_ for n_, w_ in fw if n_.startswith("IZY"))
+                parts.append("T%d NPCs %.0f%% EFTX (%d guns)%s, vanilla %.0f%%" % (band + 1, 100 * ew / tot, sum(1 for n_, w_ in fw if n_ in eftx_by_item and w_ > 0),
+                             ", IZY %.0f%%" % (100 * iw / tot) if iw else "", 100 * (tot - ew - iw) / tot))
+            print("  %-26s firearm weight: %s" % (label, "; ".join(parts)))
+    byt = Counter(eftx_tier.get(x[3]) for x in eftx_table)
+    print("  %d EFTX rows (%d nested on %s); by SC tier %s; aliases renamed with eft: %s" % (len(erows), sum(1 for r in erows if r[3]), E_Z8,
+          ", ".join("T%d %d" % kv for kv in sorted(byt.items())), ", ".join(sorted(r[1] for r in erows if r[1].lower().startswith("eft"))) or "none"))
 
 
 # Round R1: the bandit raiders' weapon lists (0-XNPCCore rolls one entry, uniformly; duplicates are the weights). Each must be

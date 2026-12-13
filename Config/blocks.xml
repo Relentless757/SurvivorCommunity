@@ -4632,4 +4632,135 @@
 		</if>
 	</conditional>
 	<!-- END GENERATED: XnpcWeapons Weapons of the Apocalypse -->
+	<!-- BEGIN GENERATED: XnpcWeapons EFTX (Tools/gen_arsenal.py) -->
+	<!-- AWAITING APPROVAL (round E1): the words of the comment below -->
+	<!-- EFTX's guns for survivors, only while EFTX is installed with its guns (the Standard or the Slow Progress
+	     edition) and Stallionsden's NPC fix (Stallionsdens_NpcCoreKfFixes). By EFTX's own trader tier and the same tier
+	     rule as every weapon (XnpcWeapons): T1 survivors carry its tier 0-2 guns (1 and 2 a little rarer), T2 survivors
+	     its tier 1-3 (3 rarer), T3 survivors its tier 3-5 (5 rarer). The vanilla guns stay in the rolls, unless
+	     Z5_EFTX_No_Vanilla_Ammo takes their ammo (the DLL leaves those out). Left out: its launchers and its guns with an
+	     underbarrel grenade launcher. Raiders do not carry them yet. warm=no: their models load the first time an NPC
+	     holds one, not ahead. The guns of Z8_EFTX_Removed_Guns are in only with that mod. Written by
+	     Tools/gen_arsenal.py (EFTX_WEAPONS): edit it there. -->
+	<conditional>
+		<if cond="mod_loaded('EFTX_Pack_Core') and mod_loaded('Stallionsdens_NpcCoreKfFixes') and (mod_loaded('Z0_EFTX_Pack_Standard') or mod_loaded('Z0_EFTX_Pack_Slow_Progress'))">
+			<append xpath="/blocks/block[@name='ConfigSurvivorCommunity']/property[@class='XnpcWeapons']">
+				<property name="gunAA12gen1" value="firearm,0,AA12gen1,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunauga1" value="firearm,0,auga1,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gundeserteagle" value="firearm,0,deserteagle,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunfiveseven" value="firearm,0,fiveseven,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunglock17" value="firearm,0,glock17,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunglock18c" value="firearm,0,glock18c,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunm1911" value="firearm,0,eftm1911,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunm45" value="firearm,0,m45,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunm9a3" value="firearm,0,m9a3,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunmp18" value="firearm,0,mp18,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunmp43" value="firearm,0,mp43,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunmp43sawedoff" value="firearm,0,mp43sawedoff,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunmp5k" value="firearm,0,mp5k,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunmts255" value="firearm,0,mts255,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunp226" value="firearm,0,p226,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunpb" value="firearm,0,pb,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunpm" value="firearm,0,pm,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunpmalphadog" value="firearm,0,pmalphadog,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunpp9klin" value="firearm,0,pp9klin,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunppsh41" value="firearm,0,ppsh41,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunrsh12" value="firearm,0,rsh12,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunsagak545" value="firearm,0,sagak545,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunsaiga12semi" value="firearm,0,saiga12semi,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunserbusupershorty" value="firearm,0,serbusupershorty,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunsr1mp" value="firearm,0,sr1mp,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunstechkin" value="firearm,0,stechkin,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunstriker12" value="firearm,0,striker12,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="guntokarevgold" value="firearm,0,tokarevgold,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="guntokarevtt" value="firearm,0,tokarevtt,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunucp" value="firearm,0,ucp,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunusp45match" value="firearm,0,usp45match,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunusp45tac" value="firearm,0,usp45tac,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gun9a91" value="firearm,0,9a91,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunadar" value="firearm,0,adar,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunak300velociraptor" value="firearm,0,ak300velociraptor,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunksg12" value="firearm,0,ksg12,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunm590" value="firearm,0,m590,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunm700" value="firearm,0,m700,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunm870" value="firearm,0,m870,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunmosin" value="firearm,0,eftmosin,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunmp133" value="firearm,0,mp133,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunmp5" value="firearm,0,mp5,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunmxlr" value="firearm,0,mxlr,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunnl545" value="firearm,0,nl545,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunpp19vityaz" value="firearm,0,pp19vityaz,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunsks" value="firearm,0,sks,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunump45" value="firearm,0,ump45,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunuzi" value="firearm,0,eftuzi,bands=0.65/1/0,warm=no,pack=EFTX" />
+				<property name="gunauga3" value="firearm,1,auga3,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gundvl10" value="firearm,1,dvl10,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunFALsa58br" value="firearm,1,FALsa58br,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunFALsa58dmr" value="firearm,1,FALsa58dmr,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunfamas" value="firearm,1,famas,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gung36kv2" value="firearm,1,g36kv2,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunhoneybadger" value="firearm,1,honeybadger,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunks23" value="firearm,1,ks23,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunm1aEBR" value="firearm,1,m1aEBR,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunm3benelli" value="firearm,1,m3benelli,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunmdr762" value="firearm,1,mdr762,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunmk12spr" value="firearm,1,mk12spr,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunmp153" value="firearm,1,mp153,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunmp5sd" value="firearm,1,mp5sd,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunmp7" value="firearm,1,mp7,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunmp9" value="firearm,1,eftmp9,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunp90" value="firearm,1,p90,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunrfb" value="firearm,1,rfb,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunsr2mveresk" value="firearm,1,sr2mveresk,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunsv98" value="firearm,1,sv98,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunsvd" value="firearm,1,svd,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunsvt" value="firearm,1,svt,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunt5000" value="firearm,1,t5000,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunthompson" value="firearm,1,eftthompson,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="guntoz106" value="firearm,1,toz106,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunuziprosmg" value="firearm,1,uziprosmg,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunvss" value="firearm,1,vss,bands=0/0.65/1,warm=no,pack=EFTX" />
+				<property name="gunAA12" value="firearm,2,AA12,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunash12" value="firearm,2,ash12,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunasval" value="firearm,2,asval,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunaxmc" value="firearm,2,axmc,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunhk416" value="firearm,2,efthk416,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunhk417" value="firearm,2,hk417,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunhkg28" value="firearm,2,hkg28,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunIWIcarmel" value="firearm,2,IWIcarmel,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunIWItavorx95" value="firearm,2,IWItavorx95,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunm110sass" value="firearm,2,m110sass,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunmcx" value="firearm,2,mcx,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunmdr556" value="firearm,2,mdr556,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunmk47" value="firearm,2,mk47,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunmpx" value="firearm,2,mpx,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunrd704" value="firearm,2,rd704,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunrpd" value="firearm,2,eftrpd,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunrpk16" value="firearm,2,rpk16,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunrsass" value="firearm,2,rsass,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunscarh" value="firearm,2,eftscarh,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunsr25" value="firearm,2,sr25,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunstm9" value="firearm,2,stm9,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunvector45" value="firearm,2,vector45,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunvector9" value="firearm,2,vector9,bands=0/0/1,warm=no,pack=EFTX" />
+				<property name="gunfnminimi" value="firearm,2,fnminimi,bands=0/0/0.4,warm=no,pack=EFTX" />
+				<property name="gunm14sass" value="firearm,2,m14sass,bands=0/0/0.4,warm=no,pack=EFTX" />
+				<property name="gunm60e6" value="firearm,2,m60e6,bands=0/0/0.4,warm=no,pack=EFTX" />
+				<property name="gunmcxspear" value="firearm,2,mcxspear,bands=0/0/0.4,warm=no,pack=EFTX" />
+				<property name="gunpkp" value="firearm,2,pkp,bands=0/0/0.4,warm=no,pack=EFTX" />
+				<property name="gunswordmk18" value="firearm,2,swordmk18,bands=0/0/0.4,warm=no,pack=EFTX" />
+				<property name="gunTheAKGuyAK50" value="firearm,2,TheAKGuyAK50,bands=0/0/0.4,warm=no,pack=EFTX" />
+			</append>
+			<conditional>
+				<if cond="mod_loaded('Z8_EFTX_Removed_Guns')">
+					<append xpath="/blocks/block[@name='ConfigSurvivorCommunity']/property[@class='XnpcWeapons']">
+						<property name="gunstar15" value="firearm,0,star15,bands=1/0/0,warm=no,pack=EFTX" />
+						<property name="gunpp19bizon" value="firearm,0,pp19bizon,bands=0.65/1/0,warm=no,pack=EFTX" />
+						<property name="guntokarevmachine" value="firearm,0,tokarevmachine,bands=0.65/1/0,warm=no,pack=EFTX" />
+					</append>
+				</if>
+			</conditional>
+		</if>
+	</conditional>
+	<!-- END GENERATED: XnpcWeapons EFTX -->
 </configs>

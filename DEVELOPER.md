@@ -1839,6 +1839,59 @@ vanilla's.
   - **Generator quirk, older than W1:** a run of `gen_arsenal.py` on the 3.5 install moves the six `scRaider*` rows of
     `Config/Localization.csv` to its end (the same rows, another order). Round W1 reverted that so the diff is only
     `Config/blocks.xml`; leave it reverted unless a round means to change the file.
+- **EFTX's guns** (round E1, survivors only): with `EFTX_Pack_Core`, Stallionsden's `Stallionsdens_NpcCoreKfFixes` (it
+  stops the held-item cast errors 0-SCore and 0-XNPCCore NPCs throw with a KFCommonUtilityLib gun) and either gun
+  edition (`Z0_EFTX_Pack_Standard` or `Z0_EFTX_Pack_Slow_Progress`; their items are the same, their branches differ only
+  in `UnlockedBy`), a third conditional block at the end of `Config/blocks.xml` appends 105 guns to `XnpcWeapons`, and a
+  block nested in it 3 more on `Z8_EFTX_Removed_Guns` (which defines them). Written by `gen_arsenal.py` (`EFTX_WEAPONS`,
+  `EFTX_COND`, `EFTX_Z8_COND`, `EFTX_TIER`) and checked by `verify_arsenal.py`. The gate is one condition with brackets
+  (`a and b and (c or d)`; NCalc, as EFTX's own XML uses); `verify_arsenal.py`'s `cond_true` reads brackets, `not` and
+  EFTX's `game_version()` tests since this round.
+  - **The set** (the user's go-ahead for the plan's recommendations): every usable gun of the installed 3.5 files, 108,
+    re-derived from EFTX's XML as data (the replayed edition, Z2's and Z8's `items.xml`, no DLL code read): a ranged
+    action with finite ammo and `Magazine_items`, the `ranged` tag, a hold type below 100 and not 67 (dual pistols), not
+    `CreativeMode` Dev/Test/None. Left out: the 5 launchers and the 13 guns tagged `launcher` / `perkDemolitionsExpert`
+    for their underbarrel grenade launcher (SC refuses those tags; round E3 may let them in). Hold types 71 (31 guns), 6
+    (20), 1 (19), 77 (19), 5 (15) and 48 (4); no vanilla item uses 77, which still animates in third person for players,
+    and bodies share that animator (the first test spawns a hold 77 gun).
+  - **Tier:** EFTX's `TraderStageTemplate` baseTier0..5 mapped 0/1/1/2/3/4 (`EFTX_TIER`), then `TIER_BANDS` like every
+    weapon: by SC tier T0 1, T1 50, T2 27, T3 23, T4 7. No share scaling: the vanilla guns keep their weights (about 85%
+    of the firearm weight is EFTX's at every band) and `SurvivorFirearmChance` stays 0.12 (decision 7), so EFTX's guns
+    mostly reach T3 survivors.
+  - **Aliases:** the item name without `gun` (`gunmp5` `mp5`); 8 that clash with a vanilla, IZY or WotA alias or item
+    name take an `eft` prefix (`eftm1911`, `eftmosin`, `eftuzi`, `eftmp9`, `eftthompson`, `efthk416`, `eftrpd`,
+    `eftscarh`). The loadout hashes of all 280 rows (with IZY, WotA and Z8) are unique.
+  - **Row flags:** `warm=no,pack=EFTX`. `ScConfig.ParseXnpcWeapon` keeps both (`XnpcWeaponDef.NoWarm`, `.Pack`; other
+    unknown fields are still ignored); `ScWeaponWarm` skips a `warm=no` row (`ScLoadout.WarmsAhead`; 6.6 GB of bundles,
+    so each EFTX gun loads the first time a body holds it, the hitch the plan accepted) and counts them in its log line;
+    `sc loadout sim` counts `pack=EFTX` guns by EFTX's trader tier (`EftxTier`; the names carry no tier).
+  - **The ammo rule** (the user's, 2026-12-11, in place of the plan's decision 5): a gun is left out of the rolls only
+    when its ammo cannot be had - `Z5_EFTX_No_Vanilla_Ammo` loaded and none of its `Magazine_items` an EFTX round
+    (`ammoEft...`). In the DLL (`ScLoadout.MarkNoAmmo`, once per catalogue build, one log line) rather than the XML:
+    `bands=0/0/0` cannot zero a row (`ScConfig.ParseWeights` returns null for all zeros, meaning "by its tier"), and
+    which guns take EFTX rounds depends on the ammo option installed (Both, EFT only, vanilla only), which one
+    conditional block cannot follow. The row stays on the list with `Weapon.NoAmmo` (weight 0 at every band, the
+    any-band fallback included; left out of `group=` pool sizes and the warm), so `Find`, `Knows` and `LevelOf` still
+    know a member's gun. IZY Classic's rows are not touched (decision 6: several take IZY's own .45 and 5.56 rounds,
+    which Z5 leaves), nor are bows and crossbows. Z5 is not in the 3.5 install this was built against and no installed
+    XML names it; the name is from its `ModInfo.xml` as the plan's scan recorded it.
+  - **The Influence and the enclave gun requests** score an EFTX roll-list gun by its SC tier (`ScLoadout.PackTierOf`,
+    `EftxScTier` = `EFTX_TIER`, which `verify_arsenal.py` compares). Without it `ScEncRequests.TierOf` would take the
+    catalogue fallback (`LevelOf + 1`): an EFTX T1 gun scored 2 and its T3 and T4 3, the WotA S2 trap again. An EFTX gun
+    off the roll list (a launcher, an underbarrel-launcher gun) keeps the fallbacks (its T tags, then its value).
+  - **Raiders carry none of them** (round E2), and no jam handling (decision 13): on 3.5 the raiders roll from the
+    bandit classes' `SdcsWeapons` lists. Locked & Loaded's EFTX magazines are its own business (it gates them on EFTX's
+    Slow_Progress edition with EFT-only ammo); with other options SC's bodies load loose rounds, its first ammo, as for
+    any gun.
+  - **Pack checks** (when the `SC_GEN_GAME` install has an EFTX gun edition; the generated XML is the same either way):
+    the edition's ModInfo name, every table gun defined in its pack (Z0 or Z8) and still fit (above), following
+    `Extends` and the `setattribute` / `set @value` ops of the edition, Z8 and every `Z2_*` option (Z8 defines its guns
+    with the tag "stuff" and sets the real tags per edition); a trader tier that moved is noted, a fit gun not in the
+    table is noted, the gate's mods that are not installed are noted. `verify_arsenal.py` repeats them on a cumulative
+    replay of vanilla's `items.xml` with the EFTX family's folders in load order, reports the ammo rule's effect for the
+    installed options, and replays `Config/blocks.xml` with none, each edition, Z8, without the fix, without an
+    edition, and with IZY Classic and WotA: EFTX's rows appear only with the full gate (Z8's only with Z8), and every
+    other row is exactly the same as without EFTX.
 - **Two weapons each, or a melee weapon alone.** Every survivor and every raider carries one melee and one ranged
   weapon (a raider's `RaiderRangedShare` only decides which of the two it leads with), except the 15% who carry only
   the melee weapon (`SurvivorMeleeOnlyChance`, `RaiderMeleeOnlyChance`; such a raider always leads with it). Hand a
