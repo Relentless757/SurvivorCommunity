@@ -1357,7 +1357,7 @@ EFTX_REFUSED_TAGS = {"launcher", "perkDemolitionsExpert"}   # ScLoadout.Explosiv
 EFTX_DUAL_HOLD = 67                                 # ScLoadout.DualHoldType
 EFTX_ROW_FLAGS = "warm=no,pack=EFTX"                # decision 10 (round E1b) and the sim's own count
 # round E1: until the user approves the wording of the comment written into blocks.xml; "" once approved
-EFTX_WORDING_MARKER = "<!-- AWAITING APPROVAL (round E1): the words of the comment below -->"
+EFTX_WORDING_MARKER = ""
 # (item, family, alias, EFTX trader tier, Z0 or Z8, kind and hold type) - the kind from EFTX's category tags
 EFTX_WEAPONS = [
     ("gunstar15", "firearm", "star15", 0, "Z8", "rifle, hold 77"),

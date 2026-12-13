@@ -47,7 +47,6 @@ find.
   distance like any voice, so you can tell where a raider is. Members talk while they train or clean, gesture with what
   they say, and in single player pausing the game pauses the voices. 884 recorded lines in each of the 16 survivor
   voices (776 in pre-release 5; section 16).
-<!-- AWAITING APPROVAL (round E1): the words "and with EFTX its guns" in the entry below -->
 - **NPC gear by tier.** An NPC's weapons follow their tier in quality, and no NPC spawns with a quality 6 item; daytime
   spawns follow your gamestage, and early raiders carry guns more often. With Weapons of the Apocalypse survivors also
   carry its melee weapons and with EFTX its guns, and survivors with an EFTX automatic set to full auto fire short
@@ -837,7 +836,6 @@ find.
   themselves, raiders don't carry its weapons yet, and members you already have keep theirs. The axes among them can now
   be handed to a member, as the fire axe can. `sc weapons` lists its weapons (short names starting with `W`, such as `WCrowbar`), and
   `sc loadout sim` counts them by that mod's tier. Without the mod nothing changes.
-<!-- AWAITING APPROVAL (round E1): the next entry -->
 - **EFTX's guns:** with EFTX (its Standard or Slow Progress edition) and Stallionsden's NPC Core + KF Fixes installed,
   survivors also spawn with EFTX's guns, 105 of them (108 with its Removed Guns add-on), each at EFTX's own trader tier:
   early survivors carry its tier 0-2 guns, middle ones tier 1-3, late ones tier 3-5. About 85% of the survivors' guns

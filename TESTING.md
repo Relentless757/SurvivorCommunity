@@ -220,7 +220,7 @@ Classic + EFTX + Z8: the EFTX section clean in each, ERRORS 1 each - the duplica
 rows of `Config/Localization.csv`, older than this round and the same on d52dbfb1). No new Harmony target, no new
 reflection, no wire or save change (protocol stays 31). **Not deployed.** The new player-facing words (the README lines,
 the CHANGELOG entry and its Highlights words, the two CONSOLE_COMMANDS notes, the comment above the block in
-`Config/blocks.xml` and the new `sc loadout sim` text) are marked AWAITING APPROVAL (round E1).
+`Config/blocks.xml` and the new `sc loadout sim` text) were approved by the user on 2026-12-13 as written.
 
 The odds (the replay of `Config/blocks.xml`; SC's firearm chances as they are: a T1 or T2 survivor carries a firearm
 about 10% of the time, a T3 85%): EFTX's guns are 83% of the firearm weight on T1 survivors (84% with Z8), 91% on T2 and

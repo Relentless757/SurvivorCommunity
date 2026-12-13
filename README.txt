@@ -72,8 +72,7 @@ Works with (optional)
 - WalkerSim2: wild raiders still spawn while WalkerSim2 handles the zombies.
 - IZY Classic (with its Combat Sandbox): its guns show up in NPC weapon rolls.
 - Weapons of the Apocalypse: with it installed, survivors also spawn with its melee weapons, about 4 in 10 of them, from
-  scrap clubs to military machetes. Its one-of-a-kind weapons stay yours to find. <!-- AWAITING APPROVAL (round E1): the
-  EFTX line below -->
+  scrap clubs to military machetes. Its one-of-a-kind weapons stay yours to find.
 - EFTX (the EFT Extraction Pack, its Standard or Slow Progress edition, with Stallionsden's NPC Core + KF Fixes):
   survivors also spawn with its guns, each at EFTX's own tier, and most of their guns then come from it; the vanilla
   guns stay in the mix. Raiders don't carry them yet (section 15).
@@ -2758,7 +2757,7 @@ Weapons
 - Survivors carry two weapons: one melee and one ranged. About 15% carry only a melee weapon. Ranged weapons are mostly
   bows and crossbows; firearms are rarer early and common late.
 - Better gear later: the time and place a survivor turns up, and your gamestage, decide their tier. Weapons and armor
-  follow that tier. <!-- AWAITING APPROVAL (round E1): the EFTX entry below -->
+  follow that tier.
 - EFTX's guns: with EFTX (its Standard or Slow Progress edition) and Stallionsden's NPC Core + KF Fixes installed,
   survivors also spawn with EFTX's guns, 105 of them (108 with its Removed Guns add-on), each at EFTX's own trader tier:
   early survivors carry its tier 0-2 guns, middle ones tier 1-3, late ones tier 3-5 (tier 5 rarely). About 85% of the

@@ -2754,8 +2754,8 @@ namespace SurvivorCommunity
                 for (int k = 0; k < 4; k++) sb.Append(k > 0 ? "/" : "").Append(wota[k]);
             }
             // round E1: EFTX's names carry no tier either, so its guns are counted by EFTX's own trader tier, only
-            // while its rows are on the roll list (the conditional block in Config/blocks.xml). AWAITING APPROVAL
-            // (round E1): these console words, and the left-out count below.
+            // while its rows are on the roll list (the conditional block in Config/blocks.xml). The user approved
+            // these console words, and the left-out count below, on 2026-12-13.
             if (Catalogue().Exists(IsEftx))
             {
                 int all = 0;
