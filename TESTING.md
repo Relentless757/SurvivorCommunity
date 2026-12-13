@@ -222,7 +222,8 @@ archive, the same md5, the known 13 warnings; refcheck against the 3.5 install a
 unresolved each; the voice check passes; `verify_arsenal.py` ERRORS 1 in each of ten `SC_VERIFY_MODS` mixes - none, IZY
 Classic, EFTX Standard, WotA, EFTX + WotA, all with Z8, Slow_Progress + Z8, EFTX without the NPC fix + WotA, IZY + WotA,
 IZY + Slow_Progress - the known duplicate-key check reading two FV2 comment rows of `Config/Localization.csv`). No new
-Harmony target, no new reflection, no wire or save change (protocol stays 31). **Not deployed.** The new player-facing
+Harmony target, no new reflection, no wire or save change (protocol stays 31). **Deployed to 3.5 on 2026-12-13 at
+12:53** (15337cfb, the live DLL `f659cccb3a6bcbd74e8ac22c086b81f7`, with the user's go-ahead). The new player-facing
 words (README, CHANGELOG, CONSOLE_COMMANDS, the generated comments in `Config/blocks.xml` and
 `Config/entityclasses.xml`) were approved by the user on 2026-12-13 as written.
 
