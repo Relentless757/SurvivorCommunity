@@ -17,7 +17,6 @@ Changes since pre-release 6.
   you (`TalkGoodbyes`; section 16).
 - **Multiplayer:** the server and every client need this version (the protocol is now 32).
 
-<!-- AWAITING APPROVAL (round ME1): this section -->
 ## Morale from other mods (sections 4 and 20)
 
 - **Other mods can add morale.** A mod that sets the cvar `sc_morale_extra`, or one named `sc_morale_extra_<its name>`,

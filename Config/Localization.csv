@@ -1231,7 +1231,7 @@ scMoraleWater,UI,Menu,,,,Water
 scMoraleWaterMade,UI,Menu,,,,(the wells and dew collectors give {0} a day)
 scMoraleActivity,UI,Menu,,,,A round of drinks
 scMoraleActivityLeft,UI,Menu,,,,A round of drinks ({0} left)
-# round ME1 - morale from other mods (the sc_morale_extra cvars): its line in the morale breakdown and its row in the window <!-- AWAITING APPROVAL (round ME1) -->
+# round ME1 - morale from other mods (the sc_morale_extra cvars): its line in the morale breakdown and its row in the window
 scMoraleAddons,UI,Menu,,,,From other mods
 scMoraleFeast,UI,Menu,,,,A feast
 scMoraleFeastLeft,UI,Menu,,,,A feast ({0} left)

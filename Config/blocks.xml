@@ -271,7 +271,6 @@
 			<property name="DrinksFood" value="1" />
 			<property name="DrinksMorale" value="15" />
 			<property name="DrinksMinutes" value="15" />
-			<!-- AWAITING APPROVAL (round ME1): the comment below -->
 			<!-- MoraleExtraMax: the most morale other mods may add to a community (README section 4, For mod authors: adding
 			     morale from your mod). A mod sets the cvar sc_morale_extra, or sc_morale_extra_<its name>, on a player; for
 			     each name the highest value among the community's online players counts, and the names are added up, at

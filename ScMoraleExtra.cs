@@ -26,7 +26,8 @@ namespace SurvivorCommunity
     /// - Multiplayer (vanilla 3.5, EntityBuffs.SetCustomVar / Write, PlayerEntityStats.TickWait, NetPackageEntityStatsBuff): a cvar
     ///   set in the player's own game is sent to the server by the owner's periodic buff sync (about every 5.5 s; only names not
     ///   starting with '.'), so a remote player's add-on morale shows within a few seconds more than the host's own.
-    /// Server only (the ticker: ScTicker.OnGameUpdate, main thread). Allocation-free while nothing changes.
+    /// Server only (the ticker: ScTicker.OnGameUpdate, main thread). Allocation-free while nothing changes, but for the home
+    /// check: with LandClaimUpgrade installed ScZone.ContainsFor calls it by reflection (an argument array per player a second).
     /// </summary>
     public static class ScMoraleExtra
     {
@@ -45,7 +46,10 @@ namespace SurvivorCommunity
         private const float HomeSeconds = 1f;
 
         /// <summary>A community's add-on morale as last settled (one per community: ScHomeState).</summary>
-        private sealed class State { public int Value; }
+        private sealed class State { public int Value; public float LoggedAt = -1000f; }
+
+        /// <summary>Review NIT: a change that neither starts nor ends the bonus goes to the log at most once this often (else Verbose).</summary>
+        private const float LogQuietSeconds = 60f;
         private static readonly ScHomeState<State> homes = new ScHomeState<State>();
 
         /// <summary>One community's last poll: each cvar name's highest value and who has it (reused: cleared each poll).</summary>
@@ -124,18 +128,25 @@ namespace SurvivorCommunity
             {
                 EntityPlayer p = all[i];
                 if (p == null || p.Buffs == null) continue;
-                int cid;
-                bool homed = HomeOf(p, out cid);
-                if (home)
+                try                                          // review NIT: one player's error never skips the rest
                 {
-                    float want = homed && ScZone.ContainsFor(cid, p.GetBlockPosition()) ? 1f : 0f;
-                    if (!p.Buffs.HasCustomVar(InHomeCvar) || p.Buffs.GetCustomVar(InHomeCvar) != want)
+                    int cid;
+                    bool homed = HomeOf(p, out cid);
+                    if (home)
                     {
-                        ScCommunity.SetSynced(p, InHomeCvar, want);
-                        homeSets++;
+                        float want = homed && ScZone.ContainsFor(cid, p.GetBlockPosition()) ? 1f : 0f;
+                        if (!p.Buffs.HasCustomVar(InHomeCvar) || p.Buffs.GetCustomVar(InHomeCvar) != want)
+                        {
+                            ScCommunity.SetSynced(p, InHomeCvar, want);
+                            homeSets++;
+                        }
                     }
+                    if (counting && homed) Gather(p, cid);
                 }
-                if (counting && homed) Gather(p, cid);
+                catch (Exception e)
+                {
+                    ScLog.Once("me1-player", e);
+                }
             }
             if (poll) Settle();
         }
@@ -196,8 +207,13 @@ namespace SurvivorCommunity
                     {
                         int morale = ScMorale.Recompute();
                         ScMorale.HudDue();                   // the HUD's sc_morale follows in this second's pass
-                        ScLog.Out("morale from other mods (round ME1): " + all[i].Label + " +" + value + " (was +" + was + "; "
-                                  + Names(cid, max) + "), morale now " + morale);
+                        string line = "morale from other mods (round ME1): " + all[i].Label + " +" + value + " (was +" + was + "; "
+                                      + Names(cid, max) + "), morale now " + morale;
+                        // review NIT: an add-on whose value ramps or flips would write a line every poll; a start, an end and
+                        // at most one other change a minute go to the log, the rest only with Verbose
+                        float now = Time.unscaledTime;
+                        if (was == 0 || value == 0 || now - s.LoggedAt >= LogQuietSeconds) { s.LoggedAt = now; ScLog.Out(line); }
+                        else ScLog.Verbose(line);
                     }
                 }
                 catch (Exception e)

@@ -226,7 +226,8 @@ says `morale from other mods (round ME1): community ... +N (was +M; <names>), mo
 5. `cvar set sc_morale_extra_test -5` and `cvar set sc_morale_extra 0`: those two count nothing (+20 from the third).
    `cvar set sc_morale_extra_other 0`: +0, the window's row and the breakdown line go; the log says `+0 (was +20; no
    add-on cvar above 0)`.
-6. `cvar set sc_morale_extra_test 2.4` and `cvar set sc_morale_extra 0.2`: +3 (2.6 rounded). Clear both.
+6. `cvar set sc_morale_extra_test 2.4` and `cvar set sc_morale_extra 0.2`: +3 (2.6 rounded). Clear both. (Vanilla's
+   `cvar` reads the number in the system's format: where decimals are written with a comma, type `2,4` and `0,2`.)
 7. `MoraleExtraMax` 0 in `Config/blocks.xml`: `cvar set sc_morale_extra_test 10` adds nothing, `sc morale extra` says
    it is off; `sc_in_home` still follows you. Back to 25.
 8. Save and quit with a value set, load: the morale from other mods is back once the cvar is read again (the game saves

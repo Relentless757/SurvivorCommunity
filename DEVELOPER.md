@@ -11363,8 +11363,9 @@ count once; the reused `Agg` dictionaries keep the name's max and its player's n
 sums each community's names as floats, rounds half up (`Whole`: nothing for 0 or less, at most `MoraleExtraMax`) and
 compares with the stored value (`ScHomeState<State>`, per community, never saved). A change stores it, recomputes that
 community's morale at once in its scope (`ScMorale.Recompute`) with `ScMorale.HudDue()` (the HUD's `sc_morale` in this
-second's pass) and logs `morale from other mods (round ME1): <community> +N (was +M; <names>), morale now X`. An
-unchanged value does nothing.
+second's pass) and logs `morale from other mods (round ME1): <community> +N (was +M; <names>), morale now X` (a start,
+an end and at most one other change a minute; the rest only with `Verbose`). An unchanged value does nothing. Each
+player is read in their own try, so one player's error never skips the rest.
 
 **2. Where it goes.** `ScMorale.Compute`: `p.Activity = ScActivities.MoraleBonus() + ScMoraleExtra.Value()` - the
 round of drinks' part, so `parts=` keeps its layout. It adds to the drinks with no shared cap; the total is clamped
@@ -11399,6 +11400,17 @@ Leadership skill).
   an add-on's morale; `EntityBuffs.RemoveCustomVar` alone sends nothing, but 3.5's `MinEventActionRemoveCVar` sets 0.
 - `MinEventActionModifyCVar.Execute` sets with netSync `(target.isEntityRemote && !self.isEntityRemote) ||
   _params.IsLocal`; `CanExecute` refuses names starting with `_` (read-only cvars).
+- The review's finding: a buff also runs on the server's copy of a client's player. `EntityAlive.OnUpdateEntity` calls
+  `Buffs.Tick()` with no remote check (so `onSelfBuffUpdate` fires there), and `EntityBuffs.AddBuffNetwork` sends a buff
+  added in the client's game to the server. Its `ModifyCVar` on the server sets the server's copy directly (netSync
+  false: target and self are both remote there), so a buff-driven value counts within about a second, not after the
+  client's sync. If the buff's requirements depend on something only the owner's game knows (a `.` cvar), the two
+  copies disagree and the value flips: the server's tick one way, the client's sync the other (every 5.5 s, or 11 s
+  after a lost packet: `NetPackageEntityStatsBuff` is not reliable). The README tells authors to base it on
+  `sc_in_home` or buffs.
+- The game saves a player's cvars (`PlayerDataFile` -> `Buffs.Write`: every non-zero cvar not starting with `.`), so a
+  value left above 0 when the player quits counts again when they rejoin. The README tells authors to drive it from a
+  buff with a duration and clear it in `onSelfBuffRemove`.
 - The race: a client's periodic sync can carry its older `sc_in_home` back to the server between a server write and its
   arrival. The next 1 s pass sees the server's copy differ from the wanted value and writes again, so it settles (the
   same pattern as `sc_morale`).

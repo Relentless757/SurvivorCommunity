@@ -70,12 +70,11 @@ Most useful for testing
 - sc value <item>: What one piece is worth at the packing station, now and before round pv1; for a bundle, its units.
   [READ]
 - sc morale [n]: Morale breakdown; "n" overrides it for the session ("-1" clears).
-- sc morale extra: <!-- AWAITING APPROVAL (round ME1): this row --> Morale from other mods: the cvars each online player
-  gives, the total and its cap, and each player's "sc_in_home". [READ]
+- sc morale extra: Morale from other mods: the cvars each online player gives, the total and its cap, and each player's
+  "sc_in_home". [READ]
 - sc spawn [hostile] [male|female] [T1|T2|T3] [weapon]: A survivor stranger, or a raider, in front of you. [CHEAT]
 - sc recruit <id|name>: Join a loaded survivor to the community without the favor. [CHEAT]
--
-  sc favor [pick [raiders] | items | <id|name> roll [kind] [as <Specialty>] | <id|name> crew [kill|end] | keepsake ... | debt ... | partner ...]:
+- sc favor [pick [raiders] | items | <id|name> roll [kind] [as <Specialty>] | <id|name> crew [kill|end] | keepsake ... | debt ... | partner ...]:
   Prospects' favors; the building each tier would be sent to (or a raider crew would hold); the skill asks' items; roll
   a favor again; a survivor's raider crew; a keepsake's box, a debt's state and a partner's. ["roll", "crew kill",
   "crew end", "keepsake ... place|break|lose", "debt ... check|paid|unpaid", "partner ... spawn|tp|found|despawn|kill":
@@ -228,8 +227,6 @@ Without "n": recomputes and prints the morale breakdown plus low-morale days, th
 allies and nests near home. With "n" (0-100): sets a session-only override; "-1" clears it. Example: "sc morale 20",
 then "sc morale -1"
 
-<!-- AWAITING APPROVAL (round ME1): this entry -->
-
 sc morale extra [READ]
 ~~~~~~~~~~~~~~~~~~~~~~
 Morale from other mods (README section 4, For mod authors: adding morale from your mod). Prints "MoraleExtraMax", your
@@ -237,8 +234,9 @@ community's total from other mods and how it sits in its morale (the line "From 
 the last reading's cvar names with the highest value of each and the player who has it, the sum and the cap, then every
 online player: their community (or none, or no home), their "sc_in_home" and whether they are inside the home now, and
 their "sc_morale_extra" cvars as the server sees them. The server reads the cvars every 2 seconds; a cvar set in a
-client's own game shows here about 5 to 6 seconds later. Example: "cvar set sc_morale_extra_test 10", then a few seconds
-later "sc morale extra"; "cvar set sc_morale_extra_test 0" ends it
+client's own game <!-- AWAITING APPROVAL (round ME1 review fix): this clause --> shows here usually within about 6
+seconds, rarely up to 12. Example: "cvar set sc_morale_extra_test 10", then a few seconds later "sc morale extra";
+"cvar set sc_morale_extra_test 0" ends it
 
 sc xp <id|name> <cardio|wits|fighting|shooting|spec> <n> [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1260,8 +1258,7 @@ Requests
 ~~~~~~~~
 - "sc enclave requests" [READ]: all open requests.
 - "sc enclave request <id>" [READ]: this enclave's request and why it can or cannot get one.
--
-  "sc enclave request <id> offer <resource|generator|gun|missing|infestation> [food|meds|ammo|mats|fuel] [small|medium|large|<units>] [force]"
+- "sc enclave request <id> offer <resource|generator|gun|missing|infestation> [food|meds|ammo|mats|fuel] [small|medium|large|<units>] [force]"
   [CHEAT]: makes the enclave ask now. "force" goes past the open-request and per-day limits. The amount ("small",
   "medium", "large") asks what that size of the resource's bundle holds (3, 5 or 7 units at the default sizes), or give
   the units themselves ("1" to "100"); "sc enclave requests" shows it as "resource: 5 food unit(s) (amount: medium)".
@@ -1638,8 +1635,7 @@ Other voice subcommands:
   open / refused) and each enclave standing's), each member's greeting band with her mood and community morale, and this
   machine's talk openers this session (member, stranger, prospect, visitor, quiet re-talks, the stock line kept by
   chance, no recording).
--
-  "sc voice hello <steady|uneasy|away|opener|stranger|recruit|known|visitor|band|guest|neutral|friendly|allied> [id|name]":
+- "sc voice hello <steady|uneasy|away|opener|stranger|recruit|known|visitor|band|guest|neutral|friendly|allied> [id|name]":
   that survivor (or the nearest with a voice within 20 m) says a line of that pool to you now, whoever they are to you
   and whatever the pacing ("uneasy" rolls its subdued half; "away" and "opener" use her own greeting band; "guest" a
   guest's lines for where she stands now: her favor still open, refused, or any guest; "known" the lines of someone who
@@ -1828,11 +1824,10 @@ These are the game's own commands ("help <command>" shows the full usage of any 
   medium meds bundle straight into your bag). Bundle names follow
   "scBundle<Food|Meds|Ammo|Materials|Fuel|Water|Luxury><Small|Medium|Large>".
 - "buff god" / "debuff god": god mode on/off (turn on "dm" first). Handy when raiders are hostile.
-- <!-- AWAITING APPROVAL (round ME1): this item --> "cvar set <name> <value>", "cvar get <name>",
-  "cvar list <part of a name>": your own player's cvars ("cvar list sc_" lists SC's). "cvar set sc_morale_extra_test 10"
-  stands in for a mod that gives morale ("sc morale extra"), and "cvar get sc_in_home" shows whether SC counts you as at
-  home. In multiplayer it runs in your own game, so a value you set reaches the server with the game's buff sync, a few
-  seconds later.
+- "cvar set <name> <value>", "cvar get <name>", "cvar list <part of a name>": your own player's cvars ("cvar list sc_"
+  lists SC's). "cvar set sc_morale_extra_test 10" stands in for a mod that gives morale ("sc morale extra"), and
+  "cvar get sc_in_home" shows whether SC counts you as at home. In multiplayer it runs in your own game, so a value you
+  set reaches the server with the game's buff sync, a few seconds later.
 - "settime <day> <hour> <minute>" (alias "st"): moves the clock, for example "settime 5 8 0" for day 5, 8:00. Careful:
   "settime day" and "settime night" jump to day 1 (noon) and day 2 (midnight), which can undo days of progress;
   "settime <time>" takes ticks (1000 = one hour).

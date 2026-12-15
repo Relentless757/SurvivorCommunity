@@ -489,7 +489,7 @@ bars: below `LowMoraleThreshold`, 25 by default), the same steps as the words be
 | Territory | +2 per producing outpost (up to +6); a lost outpost costs 5, fading a point a day |
 | Defended the base | +4 per base attack held (up to +10), fading a point a day; losses from fights you missed |
 | A round of drinks | +15 while it lasts (section 4, The round of drinks) |
-| From other mods | <!-- AWAITING APPROVAL (round ME1): this row --> Up to +25 from other mods that support it, while they give it (section 4, For mod authors: adding morale from your mod) |
+| From other mods | Up to +25 from other mods that support it, while they give it (section 4, For mod authors: adding morale from your mod) |
 | A feast | +10 while it lasts, +1 per level of the cook above the first (section 4, The feast) |
 | Rationing | **-15** while its penalty lasts (section 4, Rationing) |
 | Recreation | Game night, the pool tournament and card night: **+10**, **+6** and **+4** while each lasts, more with an entertainer at home; **at most +15** together (section 4, Recreation) |
@@ -682,7 +682,6 @@ On the community window's **Facilities** tab, the **Lounge** hosts **Pour a roun
 - Once per game day. It is meant for the days after a death.
 - Free residents still gather around a campfire while it lasts.
 
-<!-- AWAITING APPROVAL (round ME1): this section -->
 ### For mod authors: adding morale from your mod
 
 Another mod can lift a community's morale with no code of its own: it sets a cvar on the player, and SC counts it like
@@ -696,11 +695,19 @@ the round of drinks. The names below are a supported interface and will not chan
   shared limit, and morale never goes above 100.
 - **Who counts:** a player in a community that has a home. A player in no community, or in one without a home, counts
   toward nothing.
-- **Set it on the player, without a leading dot.** The server reads the cvars every 2 seconds. In multiplayer, a cvar set
-  in a player's own game reaches the server with the game's own buff sync, about 5 to 6 seconds later. A name that starts
-  with a dot (`.sc_morale_extra_mymod`) never leaves the player's game, so the server never sees it.
-- **To end it, set it back to 0** with `ModifyCVar`, or use `RemoveCVar`, which sets 0 too. It also ends when the
-  player goes offline. Nothing is saved: after a load it counts again once the server sees the cvar.
+- <!-- AWAITING APPROVAL (round ME1 review fix): this bullet --> **Set it on the player, without a leading dot.** The
+  server reads the cvars every 2 seconds. A buff runs on the server's copy of the player too, so a value your buff sets
+  counts within a few seconds. A value set only in the player's own game, such as with the console's `cvar set`, reaches
+  the server with the game's buff sync: usually within about 6 seconds, rarely up to 12. A name that starts with a dot
+  (`.sc_morale_extra_mymod`) never leaves the player's game, so the server never sees it.
+- <!-- AWAITING APPROVAL (round ME1 review fix): this bullet --> **Base the value on what the server can see.** Since
+  your buff also runs on the server's copy of the player, give its requirements something both copies know, such as
+  `sc_in_home` or the player's buffs. A requirement on a cvar that starts with a dot, or on anything only the player's
+  own game knows, makes the two copies disagree and the bonus flicker.
+- <!-- AWAITING APPROVAL (round ME1 review fix): this bullet --> **To end it, set it back to 0** with `ModifyCVar`, or
+  use `RemoveCVar`, which sets 0 too. It doesn't count while the player is offline, but **the game saves a player's
+  cvars**, so a value left above 0 counts again when they come back (SC itself saves nothing). Drive it from a buff with
+  a duration and set 0 when the buff is removed, as the example below does.
 - **`sc_in_home`:** SC keeps this cvar on every online player, in that player's own game too: **1** while they are inside
   their own community's home (the land claim area around it), else **0** (no community, no home, or outside it). It
   follows within about a second. Read it; don't set it.
@@ -3471,7 +3478,7 @@ These are the ones you are most likely to change. The file has many more.
 | `BondKillPerDay` | 3 | At most this many kills on a member give her Bond in a day (0: kills give none) |
 | `BondLoyalAt` | 8 | The Progress page says "Trust: loyal" from this Bond ("wary" from minus this) |
 | `DrinksLuxury` / `DrinksFood` / `DrinksMorale` / `DrinksMinutes` | 4 / 1 / 15 / 15 | The round of drinks |
-| `MoraleExtraMax` | 25 | <!-- AWAITING APPROVAL (round ME1): this row --> The most morale other mods may add to a community (section 4, For mod authors: adding morale from your mod), on top of the round of drinks; 0 turns it off (0 to 100) |
+| `MoraleExtraMax` | 25 | The most morale other mods may add to a community (section 4, For mod authors: adding morale from your mod), on top of the round of drinks; 0 turns it off (0 to 100) |
 | `FeastFood` / `FeastMorale` / `FeastMoralePerLevel` / `FeastStamina` / `FeastStaminaPerLevel` / `FeastMinutes` | 3 / 10 / 1 / 10 / 2 / 60 | The feast: its food cost, morale and max stamina at a level-1 cook, what each level above adds, and how long it lasts |
 | `RationShare` / `RationMorale` / `RationStamina` / `RationMinutes` | 0.5 / 15 / 15 / 60 | Rationing: the share of the day's food eaten (rounded up), and its morale and max stamina penalty and how long that lasts |
 | `FacilityLevelCost` | 6,12 | Materials for levels 2 and 3 of the lounge, the kitchen, the infirmary, the gym and the range |
