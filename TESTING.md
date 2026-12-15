@@ -211,7 +211,8 @@ are in: a hold starts only inside a player's own area (no hold is ever centered 
 edge), the area moves only when its survivor leaves its middle (half a chunk in from its edge: delta review SF1), survivors in vehicles and 0-XNPCCore's job areas are skipped, the probe goes off with the world.
 **Protocol 32** (unchanged). No save key. One more patch class, on a method SC already patches
 (`NetEntityDistributionEntry::updatePlayerEntity`), with its own check: the start-up lines `patching: N class(es) applied`
-and "patch verification: all N targets patched" each count one more than before. **Not deployed. Untested in game.**
+and "patch verification: all N targets patched" each count one more than before. **Deployed 2026-12-15 16:42** (DLL
+`90192c5e`, commit 97ef2913) to the 3.5 install. **Untested in game.**
 
 Useful: `sc holds` (the held areas, the home holds, remote players' kept survivors), `sc spawnprobe report`, the log's
 `npc hold:` and `spawn probe:` lines, `[EntityAsync] force spawning pending entity` (should now be rare for the same
