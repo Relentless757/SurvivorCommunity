@@ -205,9 +205,10 @@ guests, enclave people, raiders) whose chunk is near the edge of a player's load
 it loaded (`NpcKeepLoaded` true, `NpcKeepLoadedMargin` 2 chunks, `NpcKeepLoadedMax` 8), so crossing that edge back and
 forth no longer unloads and rebuilds it; a remote player keeps such a body in their game up to the margin (32 m) past
 vanilla's 80 m. **B:** `sc spawnprobe on | off | report` times every entity build (off by default; nothing saved).
-`ScMet.Gone` no longer forces a body that is still being built. **Protocol 32** (unchanged). No save key. One Harmony
-target more on an existing entry (`NetEntityDistributionEntry::updatePlayerEntity`), so the start-up line should still
-say "patch verification: all N targets patched" with the same N as before. **Not deployed. Untested in game.**
+`ScMet.Gone` no longer forces a body that is still being built. **Protocol 32** (unchanged). No save key. One more patch
+class, on a method SC already patches (`NetEntityDistributionEntry::updatePlayerEntity`): the start-up line `patching: N
+class(es) applied` counts one more, and "patch verification: all N targets patched" keeps the same N as before.
+**Not deployed. Untested in game.**
 
 Useful: `sc holds` (the held areas, the home holds, remote players' kept survivors), `sc spawnprobe report`, the log's
 `npc hold:` and `spawn probe:` lines, `[EntityAsync] force spawning pending entity` (should now be rare for the same
