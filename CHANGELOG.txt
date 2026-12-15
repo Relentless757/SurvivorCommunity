@@ -26,10 +26,10 @@ Smoother play near survivors (section 20)
 
 - <!-- AWAITING APPROVAL (round SP1): this bullet --> Fewer hitches from survivors at the edge of your view distance. A
   survivor standing near the edge of the area your game keeps loaded was unloaded and built again each time you crossed
-  that edge, a short hitch every time. The ground around them now stays loaded until the edge of your loaded area is
-  more than a couple of chunks (about 32 m) past them ("NpcKeepLoaded", "NpcKeepLoadedMargin", "NpcKeepLoadedMax"). In
-  multiplayer a survivor also stays in a player's game a little past the usual 80 m, so walking back and forth at that
-  distance no longer rebuilds them either.
+  that edge, a short hitch every time. The ground around them now stays loaded until they are more than a couple of
+  chunks (about 32 m) outside the area your game keeps loaded ("NpcKeepLoaded", "NpcKeepLoadedMargin",
+  "NpcKeepLoadedMax"). In multiplayer a survivor also stays in a player's game a little past the usual 80 m, so walking
+  back and forth at that distance no longer rebuilds them either.
 
 
 Clothes from other armor packs (sections 15 and 20)
@@ -738,7 +738,7 @@ Bundles, the stockpile and Influence (section 5)
   with the world: a fresh copy of the mod brings the new values to new and existing games alike, and an install that
   keeps its own edited "blocks.xml" keeps its values. The stockpile's stock does not change. Bundles already in boxes
   and bags count at the new sizes when you open or deposit them (a Large food bundle packed before now deposits 7
-  units). To keep the old values, set the seven "BundleUnits" to "1,2,3" and "InfluenceDeposit" to "3". Bundle
+  units). To keep the old values, set the seven "BundleUnits*" to "1,2,3" and "InfluenceDeposit" to "3". Bundle
   descriptions and the packing station's text name the new units. Nothing new is sent in multiplayer.
 - Bundle sizes per resource: seven new settings, "BundleUnitsFood", "BundleUnitsWater", "BundleUnitsMeds",
   "BundleUnitsAmmo", "BundleUnitsMaterials", "BundleUnitsFuel" and "BundleUnitsLuxury", set how many units a Small,

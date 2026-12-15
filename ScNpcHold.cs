@@ -24,8 +24,9 @@ namespace SurvivorCommunity
     ///
     /// This holds a small observer of its own around each such body (GameManager.AddChunkObserver, the same mechanism as the home
     /// hold and vanilla's air drops). A hold starts only while the body is inside some player's own loaded area (no more than
-    /// Lead chunks inside its edge), so a body loaded only by another hold farther out never gets one of its own and holds do
-    /// not chain outward; it is kept while any player's loaded area reaches to within NpcKeepLoadedMargin chunks of the body,
+    /// Lead chunks inside its edge), or for a body that already had one or joined one; a body that never stood inside a
+    /// player's area or a hold's core gets none, and no hold is ever centered more than NpcKeepLoadedMargin chunks past a
+    /// player's edge (review SP1-d N-a). It is kept while any player's loaded area reaches to within NpcKeepLoadedMargin chunks of the body,
     /// and let go when none does, when the body dies, despawns, unloads or gets into a vehicle, at the cap (NpcKeepLoadedMax:
     /// holds that exist first) and at world shutdown. Host only, main thread, once a second and on the frame a framework body
     /// enters the world.
@@ -56,8 +57,13 @@ namespace SurvivorCommunity
         internal const int HoldViewDim = 2;
         /// <summary>A hold starts when the body is this many chunks inside a player's loaded edge, or nearer the edge (never past it).</summary>
         private const int Lead = 2;
-        /// <summary>A body keeps its hold while it stands at least this many blocks inside the hold's meshed 3 x 3 core.</summary>
-        private const int CoreInset = 2;
+        /// <summary>
+        /// A body keeps its hold while it stands at least this many blocks inside the hold's meshed 3 x 3 core. Half a chunk
+        /// (delta review SF1): the check runs once a second, and with 2 a walking survivor reached the core's last block row
+        /// between passes, where CanUpdateEntity (the block to each side) stopped it until the hold moved; 8 leaves at least 7
+        /// meshed blocks, more than anyone covers in a second, and still moves the hold only once per 16 blocks of straight walking.
+        /// </summary>
+        private const int CoreInset = 8;
         private const float CheckSeconds = 1f;
         private const float WakeSeconds = 0.25f;
 
@@ -213,7 +219,9 @@ namespace SurvivorCommunity
                 if (on == null) on = CoreHolding(px, pz);
                 // a hold starts only for a body inside some player's own loaded area (excess 0 or less); one that has a hold keeps
                 // it out to the margin, and stays a ring deeper inside before it is let go, so a player at either line does not make
-                // and drop it. A body loaded only by another hold farther out never gets one of its own: holds do not chain outward.
+                // and drop it. A body that never stood inside a player's area or a hold's core gets none, and no hold is ever
+                // centered more than the margin past a player's edge (a body that joined a hold and walks out of its core gets
+                // its own there, within that same margin).
                 bool continuing = wasHeld || on != null;
                 int inner = continuing ? -Lead - 1 : -Lead;
                 int outer = continuing ? margin : 0;
@@ -413,6 +421,10 @@ namespace SurvivorCommunity
 
         private static void ReleaseAll(string why)
         {
+            // delta review N-b: no hold survives this, so neither may the bodies' record of one (a stale id would count as
+            // already held on the next real pass and could start a hold past the edge)
+            heldNow.Clear();
+            heldBefore.Clear();
             if (holds.Count == 0) return;
             int n = 0;
             foreach (KeyValuePair<long, Hold> kv in holds)
