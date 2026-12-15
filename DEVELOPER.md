@@ -11481,7 +11481,7 @@ second, and on the frame after a framework body enters the world (`World.EntityL
   radius (viewDim + 1): the excess. A body with an excess from -2 (`Lead`: two rings inside the loaded edge) to
   `NpcKeepLoadedMargin` (2) is held; a held one is let go only deeper than -3, or past the margin. Bodies sharing a chunk
   share one hold. Nearest first (the excess, then the chunk key), at most `NpcKeepLoadedMax` (8) holds.
-- **The hold:** `AddChunkObserver(chunk centre, visual, 2, -1)`: rings 0..3 loaded (7 x 7 chunks), 0..2 lit, 0..1 (3 x 3)
+- **The hold:** `AddChunkObserver(chunk center, visual, 2, -1)`: rings 0..3 loaded (7 x 7 chunks), 0..2 lit, 0..1 (3 x 3)
   meshed. viewDim 1 would mesh the body's chunk alone, and a body in its outer block row would freeze (CanUpdateEntity
   needs the chunk one block over too); 2 is the smallest that meshes the body's chunk and the eight round it. Visual
   meshes when the host has a local player within the margin of it (single player, a listen server's host), collision

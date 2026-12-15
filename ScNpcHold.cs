@@ -230,8 +230,8 @@ namespace SurvivorCommunity
                 bool visual = !dedicated && h.LocalWants;
                 if (h.Observer != null && h.Visual == visual) continue;
                 ChunkManager.ChunkObserver old = h.Observer;
-                Vector3 centre = new Vector3(h.Cx * 16 + 8, 0f, h.Cz * 16 + 8);
-                h.Observer = GameManager.Instance.AddChunkObserver(centre, visual, HoldViewDim, -1);
+                Vector3 center = new Vector3(h.Cx * 16 + 8, 0f, h.Cz * 16 + 8);
+                h.Observer = GameManager.Instance.AddChunkObserver(center, visual, HoldViewDim, -1);
                 h.Visual = visual;
                 if (old != null)
                 {
@@ -270,7 +270,7 @@ namespace SurvivorCommunity
             return e != null && ScNpc.IsFramework(e) && !e.IsDead() && !e.IsMarkedForUnload() && e.emodel is EModelSDCS;
         }
 
-        /// <summary>Is this chunk in the meshed core of a home hold (rings 0..viewDim-1 round its centre)?</summary>
+        /// <summary>Is this chunk in the meshed core of a home hold (rings 0..viewDim-1 round its center)?</summary>
         private static bool InHomeHold(int cx, int cz)
         {
             for (int i = 0; i < homeObservers.Count; i++)
