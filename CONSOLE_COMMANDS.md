@@ -48,6 +48,8 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc favor [pick [raiders] \| items \| <id\|name> roll [kind] [as <Specialty>] \| <id\|name> crew [kill\|end] \| keepsake ... \| debt ... \| partner ...]` | Prospects' favors; the building each tier would be sent to (or a raider crew would hold); the skill asks' items; roll a favor again; a survivor's raider crew; a keepsake's box, a debt's state and a partner's. [`roll`, `crew kill`, `crew end`, `keepsake ... place\|break\|lose`, `debt ... check\|paid\|unpaid`, `partner ... spawn\|tp\|found\|despawn\|kill`: CHEAT] |
 | `sc names` / `sc names test` | Streamer names: the list file, names given and left; the next names in line. [READ] |
 | `sc xnpc [id\|name]` | Counters for all NPC hooks, or one NPC in full detail (AI, weapons, orders). Main bug-report probe. [READ] |
+| `sc holds` | The survivors' areas kept loaded near the edge of a player's view distance (round SP1), the home holds, and survivors kept in a remote player's game past 80 m. [READ] |
+| `sc spawnprobe on\|off\|report` | Times every entity build while on (off by default, nothing saved): one log line per build of 30 ms or more, with its stages. [READ] |
 | `sc team [id\|name]` | Team strength: each member's side against the enemies, matched or not, melee-led or why not; one member with everything counted. [READ] |
 | `sc meds [id\|name]` | Medical restock and healing: the setting, the stockpile's spare Meds, the counters and each member's heal items, next restock, health and regeneration; one member's every check. [READ] |
 | `sc meds <id\|name> give` | Restock her medical supplies now for 1 Meds (the cooldown ignored). [CHEAT] |
@@ -1134,6 +1136,44 @@ reads that game's own LandClaimUpgrade state, so a client sees its own copy of t
 
 Examples: `lcbu near 3`, `lcbu set 2`, `lcbu verify`, `lcbu net`, `lcbuc`
 
+### `sc holds` [READ] (round SP1)
+The survivors' areas kept loaded (`NpcKeepLoaded`, `NpcKeepLoadedMargin`, `NpcKeepLoadedMax`). A survivor body (any of
+SCore's NPC classes on the player-like body: strangers, prospects, members away from home, guests, enclave people,
+raiders, 0-XNPCCore's own) whose chunk is near the edge of a player's loaded area keeps a 7 x 7 chunk area around it
+loaded, so it is not unloaded and built again each time that player crosses a chunk line. The first lines: the settings,
+how many areas are held now, and since the world started how many were made (and of those, moved with their survivor to
+a new chunk), let go, and the survivors the last pass left without one at the cap. Then one line per held area: its chunk
+(and the block at its corner), the survivors in it with their ids, how far it is past (or inside) the edge of the nearest
+player's loaded area, visual or collision meshes, and how long it has been held. Then each home hold (`HomeKeepLoaded`)
+with its core: survivors in it need no area of their own. Last, on the server: every survivor kept in a remote player's
+game past vanilla's 80 m (with the distance) and how many removals were held off since the game started. A client's own
+list is empty: the server holds the areas. The log says `npc hold: keeping the area round <name> (<id>) loaded ...` when
+an area starts and `npc hold: let go of chunk ...` when it ends (moves with a walking survivor are only in the verbose
+log).
+Example: `sc holds`
+
+### `sc spawnprobe [on | off | report]` [READ] (round SP1)
+Times every entity build, for the hitch when a survivor (or anything else) appears. Off by default and at every game
+start; nothing is saved. `on` patches the build path (several dozen methods, with SC's own patches on them; a short
+hitch once; it says how many) and `off` takes every one of those patches back. While on, each build of 30 ms or more logs one line:
+
+`spawn probe: <class> "<name>" (<id>) <total> ms, frame <ms> ms: <stage> <ms> x<calls>, ...`
+
+The frame is that frame's whole time (the next frame's delta). The stages, largest first, include the build's brackets
+(`CompleteEntity`, `SpawnEntityInWorld`), `WaitForLoadingComplete (sync assets)` (a forced build loading its assets in the
+frame), `ApplyToEntity (Read)`, `InitEModel (model)`, `EntityAlive.PostInit`, `EModelSDCS.*` and `EModelSdcsNpc.*`
+(the model, its meshes), `SDCSUtils.*` (CreateVizTP, Stitch, setupEquipment, the hair, ApplySwatchToGameObject with every
+mod's patches on it), SCore's `V4 Read`, `V4 PostInit`, `V4 PostInitBody`, `V4 UpdateWeapon`, `V4 SetupHarvestItems` and
+the like, `SCore UpdateHandItem`, Vanity Vault's hair (`Vanity Vault TryLoadHair`), Locked and Loaded's arming (`L&L
+NpcMagazines.Arm`), Voice Control's per-body setup (`VC ...`), `AssetBundle.LoadAsset`, `Resources.Load`,
+`Object.Instantiate` (the non-generic ones: a generic `Instantiate<T>(original)` clones without them and is not counted),
+and each of SC's own patch bodies on those methods as `SC <Class>.<Method>`. Times are inclusive (a stage includes the
+stages it calls), so they add up to more than the total. `report` (also bare `sc spawnprobe`): the builds by class
+(count, average, max, how many over 30 ms), the top stages inside builds, the same stages outside builds, and the targets
+that were missing (a mod that is not installed). `sc spawnprobe` runs on the server (in single player, in your game);
+`scl spawnprobe` probes your own game, where a client builds each body the server sends.
+Example: `sc spawnprobe on`, then walk about, then `sc spawnprobe report` and `sc spawnprobe off`
+
 ## 16. Your own game in multiplayer: `scl` (long name `survivorcommunitylocal`)
 
 `sc` always runs on the server, so the subcommands that act on your own game (your windows, your portraits, your sound) would act on the server's machine there. `scl` runs them in the game of whoever types it. Any player may use it, admin or not: it changes nothing but your own game. On a client it reads your game's copy of the community. In single player and for the host it does exactly what the `sc` twin does. `scl` alone prints its usage.
@@ -1149,6 +1189,7 @@ Examples: `lcbu near 3`, `lcbu set 2`, `lcbu verify`, `lcbu net`, `lcbuc`
 | `scl voice where [id\|name]` | As `sc voice where`: that NPC (or the nearest survivor or raider) says a line now in your game, and where it comes from. |
 | `scl value <item>` [READ] | As `sc value`: what one piece of an item is worth at the packing station, from your own game. |
 | `scl traps [id\|name]` [READ] | As `sc traps`: the trap hits on members your game decided (a client decides the fences). |
+| `scl spawnprobe [on\|off\|report]` [READ] | As `sc spawnprobe`, for your own game: on a client, the bodies your game builds as the server sends them (round SP1). |
 
 `scl storage` has no `sc` twin: the linked storage window you have open is always your own game's.
 

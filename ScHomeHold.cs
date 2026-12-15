@@ -39,6 +39,14 @@ namespace SurvivorCommunity
         /// <summary>The home zone of the community in scope is held loaded.</summary>
         public static bool Held { get { return observer != null; } }
 
+        /// <summary>Round SP1 (ScNpcHold): the chunk observer of every home held now, into the list (cleared first).</summary>
+        internal static void Observers(List<ChunkManager.ChunkObserver> into)
+        {
+            into.Clear();
+            foreach (KeyValuePair<int, HoldState> kv in homes.Rows())
+                if (kv.Value != null && kv.Value.Observer != null) into.Add(kv.Value.Observer);
+        }
+
         /// <summary>Per world (GameStarting) and at its shutdown, with the world still there to take the observer back.</summary>
         public static void Reset()
         {

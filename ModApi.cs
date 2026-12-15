@@ -105,6 +105,7 @@ namespace SurvivorCommunity
                 ScPoiIndex.Reset();
                 ScHomeLink.Reset();
                 ScHomeHold.Reset();
+                try { ScNpcHold.Reset(); } catch (Exception e) { ScLog.Once("npchold-reset", e); }   // round SP1
                 ScWeaponWarm.Reset();
                 ScGarrison.Reset();
                 ScScouting.Reset();
@@ -190,6 +191,8 @@ namespace SurvivorCommunity
                     catch (Exception e) { ScLog.Once("gamestartdone-late", e); }
                     ScTicker.OnGameUpdate();
                     ScWeaponWarm.Update();             // NPC weapon models in the background (round wp)
+                    ScNpcHold.Update();                // round SP1: survivors' areas kept loaded (host; once a second, own try)
+                    ScSpawnProbe.Update();             // round SP1: sc spawnprobe's last-frame builds (a bool test while off)
                     ScBarks.Tick();                    // V2: SC's greetings, chatter and raider taunts (each paces itself)
                     ScLooks.NetTick();                 // round MP1: a client asks for the server's looks and rebuilds a body with one (out at once elsewhere)
 #if SC_V34
@@ -234,6 +237,8 @@ namespace SurvivorCommunity
                     ScStreamerNames.OnWorldShuttingDown();
                     // round lk1: the kept looks squared with the bodies the world's save is about to write (its own try)
                     ScLookKeep.OnWorldShuttingDown();
+                    // round SP1: the survivors' held areas go back while the world is still there (own try)
+                    try { ScNpcHold.Reset(); ScSpawnProbe.WorldShuttingDown(); } catch (Exception e) { ScLog.Once("npchold-shutdown", e); }
                     ScPortraits.Reset(); ScHomeLink.Reset(); ScHomeHold.Reset(); ScWeaponWarm.Reset(); ScRegistry.FlushAndReset();
                 });
                 ModEvents.GameShutdown.RegisterHandler((ref ModEvents.SGameShutdownData _d) => { ScPortraits.Reset(); ScRegistry.FlushAndReset(); });
@@ -808,6 +813,8 @@ namespace SurvivorCommunity
             Add(t, "EModelSDCS::SetVisible", Patches_Vanity.Patch_SetVisible.Target());
             // ScLooks.cs (round MP1) - the server sends a body's look to a client right before the body
             Add(t, "NetEntityDistributionEntry::updatePlayerEntity", Patches_LookNet.Patch_TrackStart.Target());
+            // (ScNpcHold.cs, round SP1: Patches_NpcHold.Patch_TrackKeep's prefix shares this entry - a survivor stays sent to a remote
+            // player a little past vanilla's range)
             // ScAmmo.cs - a remote player's open NPC inventory window holds off the ammo move and medical use out of it
             Add(t, "NetPackageHarvestInventoryRequest::ProcessPackage", ScAmmo.RemoteOpenTarget());
             Add(t, "NetPackageHarvestInventoryUpdate::ProcessPackage", ScAmmo.RemoteCloseTarget());

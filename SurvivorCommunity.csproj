@@ -222,6 +222,8 @@
     <Compile Include="Patches_Infestations.cs" />
     <Compile Include="ScHomeLink.cs" />
     <Compile Include="ScHomeHold.cs" />
+    <Compile Include="ScNpcHold.cs" />
+    <Compile Include="ScSpawnProbe.cs" />
     <Compile Include="ScWeaponWarm.cs" />
     <Compile Include="ScGarrison.cs" />
     <Compile Include="ScGates.cs" />     <!-- round MP6 (part G): the entry points' scopes and the cross-community gates -->

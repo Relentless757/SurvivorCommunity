@@ -156,6 +156,17 @@
 			     out), so survivors at the edge of your view distance are not unloaded and rebuilt as you move (round hz) -->
 			<property name="HomeKeepLoaded" value="true" />
 			<property name="HomeKeepLoadedRange" value="250" />
+			<!-- AWAITING APPROVAL (round SP1): the comment below -->
+			<!-- a survivor near the edge of a player's view distance keeps the ground around them loaded (round SP1), so walking
+			     along that edge does not unload and rebuild them over and over (each rebuild is a short hitch). This counts every
+			     survivor body (strangers, recruits, members away from home, guests, enclave people, raiders); members inside a
+			     home kept loaded by HomeKeepLoaded need none. NpcKeepLoaded: on or off. NpcKeepLoadedMargin: a survivor is let go
+			     once every player's loaded area is more than this many chunks (16 m each) away; in multiplayer it is also how
+			     much farther than the game's 80 m a survivor stays in a player's game before the body is taken out of it (0: no
+			     extra distance). NpcKeepLoadedMax: at most this many areas held at once, nearest first (each 7 x 7 chunks). -->
+			<property name="NpcKeepLoaded" value="true" />
+			<property name="NpcKeepLoadedMargin" value="2" />
+			<property name="NpcKeepLoadedMax" value="8" />
 			<!-- the community home is opt-in (round 32a): no land claim becomes it by itself - hold E on a claim of yours and
 			     pick "Start a community here" (later "Set as community home" on another claim moves it). Until then nobody
 			     joins. true: the old way - your first land claim becomes the home the first time it is needed (talking to a

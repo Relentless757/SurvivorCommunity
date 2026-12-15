@@ -17,6 +17,14 @@ Changes since pre-release 6.
   you (`TalkGoodbyes`; section 16).
 - **Multiplayer:** the server and every client need this version (the protocol is now 32).
 
+## Smoother play near survivors (section 20)
+
+- <!-- AWAITING APPROVAL (round SP1): this bullet --> **Fewer hitches from survivors at the edge of your view distance.** A
+  survivor standing near the edge of the area your game keeps loaded was unloaded and built again each time you crossed
+  that edge, a short hitch every time. The ground around them now stays loaded while you are within a couple of chunks
+  of it (`NpcKeepLoaded`, `NpcKeepLoadedMargin`, `NpcKeepLoadedMax`). In multiplayer a survivor also stays in a player's
+  game a little past the usual 80 m, so walking back and forth at that distance no longer rebuilds them either.
+
 ## Morale from other mods (sections 4 and 20)
 
 - **Other mods can add morale.** A mod that sets the cvar `sc_morale_extra`, or one named `sc_morale_extra_<its name>`,

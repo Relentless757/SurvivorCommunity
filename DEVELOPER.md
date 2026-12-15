@@ -2906,7 +2906,7 @@ The two mods talk only through CVars on the local player; without SurvivorOrigin
 ## Configuration (`Config/blocks.xml`, block `ConfigSurvivorCommunity`)
 
 `MaxMembers`, `MaxFollowers`, `PostRadius`, `ResidentRoamZone`, `ResidentRoamPauseMin`, `ResidentRoamPauseMax`,
-`ResidentRoamZoneMargin`, `HomeKeepLoaded`, `HomeKeepLoadedRange`, `XnpcWarmWeapons`, `StuckSeconds`, `DefendBaseRadius`, `MemberFoodPerDay`, `AmmoPerRangedDay`, `MemberWaterPerDay`, `PointsPerBundle*`
+`ResidentRoamZoneMargin`, `HomeKeepLoaded`, `HomeKeepLoadedRange`, `NpcKeepLoaded`, `NpcKeepLoadedMargin`, `NpcKeepLoadedMax` (round SP1), `XnpcWarmWeapons`, `StuckSeconds`, `DefendBaseRadius`, `MemberFoodPerDay`, `AmmoPerRangedDay`, `MemberWaterPerDay`, `PointsPerBundle*`
 (Food, Meds, Ammo, Materials, Fuel, Water, Luxury), `LuxuryItems`, `WellBlocks`, `WellWaterPerLevel`, `WellsPlaceLevelOne`, `DewCollectorBlocks`,
 `DewWaterPerLevel`, `FacilityUpgradeCost`, `DrinksLuxury`, `DrinksFood`, `DrinksMorale`, `DrinksMinutes`, `MoraleExtraMax` (round ME1), `ValueOverrides`, `FuelItems`, `BundleOpen`, `BundleOpenValueShare`, `BundleOpen<Res>` (the seven pools), `BedsBySleepingBag`, `BedBlocks`, `BedBlocksExclude`, `FacilityBlocks`, `LowMoraleDays`, `MissingDaysToPurge`, `RunRiskBase`,
 `RunYieldBase`, `RunWitsStarsPerBundle`, `RunSpecialistStarsPerBundle`, `HighMoraleRunBundles`, `RescueBundles`,
@@ -11428,6 +11428,137 @@ whole-point rounding happens after the sum and before the cap is applied as an i
 up). Dead players still online count (their cvars stay). A player who leaves takes their values with them at the next
 poll. Nothing is saved: after a load the value is back at the first poll that sees the cvars (the game saves a player's
 cvars itself).
+
+## Survivors' areas kept loaded, and the build probe (round SP1)
+
+The hitch: a survivor body is built in one frame (40 to 110 ms for a stranger seen the first time, about 45 ms at best),
+and one whose chunk sat at the edge of a player's view distance was unloaded and built again each time the player
+crossed a chunk line that way (one 11 times in 13 minutes, another 5 times in 3). The log's `[EntityAsync] force spawning
+pending entity npcSdcsSurvivor...` before those frames is harmless ("asked for from inside its own completion"): the cost is
+the build. Round SP1 keeps such a body's area loaded (`ScNpcHold`) and adds a probe that times each build
+(`ScSpawnProbe`). Protocol 32 (unchanged: no package changed). Game 3.5 decompile, BUILD.txt md5
+`6cc091bf231e7dead461891a87484cad` (the same as the 3.5 install's vanilla `Assembly-CSharp.dll`).
+
+**1. How vanilla lets an area go (3.5).**
+- Chunk observers (`ChunkManager.ChunkObserver`, ChunkManager.cs:10-58) are the only thing that keeps chunks loaded. One
+  of viewDim `d` holds rings 0..d+1 round its chunk, a (2d + 3) x (2d + 3) square (DetermineChunksToLoad,
+  ChunkManager.cs:1193-1199). `GameManager.AddChunkObserver` / `RemoveChunkObserver` (GameManager.cs:3808, 3813;
+  ChunkManager.cs:371-390) set `isInternalForceUpdate`, so the next pass takes them in.
+- The players' own: the host's local player `AddChunkObserver(pos, true, min(12, view distance), -1)`
+  (GameManager.cs:2123), a remote player on the server `(pos, false, _chunkViewDim, its entity id)` (3438), a client's
+  own `(pos, true, view distance, -1)` (3522).
+- `ChunkManager.DetermineChunksToLoad` (ChunkManager.cs:1175-1291) runs on the main thread every frame
+  (GameManager.cs:1510, after `entityAsyncManager.Update()` at 1500; ModEvents.GameUpdate comes later, at 1625). When any
+  observer has changed chunk (or one was added or removed) it rebuilds the union of every observer's rings (1224-1242;
+  visual observers also into `m_ViewingChunkPositions`, the rest are the collision set, 1246-1252) and at once marks
+  every loaded chunk outside the union and removes it (`chunkCache.RemoveChunk`, 1256-1278). **No delay and no margin**:
+  the only hysteresis is the extra ring every observer holds (d + 1).
+- `Chunk.OnUnload` (Chunk.cs:3296-3331), on the server: first `WaitForComplete` on every body still being built on the
+  chunk (3314-3324: a pending build is finished only to be unloaded), then `World.UnloadEntities` for every entity on it
+  (3325-3331; World.cs:2709-2719, `unloadEntity` 2732+, `EntityUnloadedDelegates` 2741). A remote world never unloads
+  entities with a chunk (`!_world.IsRemote()`, Chunk.cs:3311).
+- `Chunk.OnLoad` (Chunk.cs:3265-3294) queues every saved entity stub again (`SpawnEntityAsync`, 3357-3371), and the
+  body is built from scratch.
+- What has a mesh: a chunk is lit only when its 8 neighbors are loaded and decorated (task_Lighting,
+  ChunkManager.cs:788-797), and meshed only when its 8 neighbors are lit (RegenerateNextChunk, 1046). So an observer of
+  viewDim d meshes rings 0..d-1 only. The collision set (non-visual observers) gets colliders only for chunks with an
+  entity on or next to them (`GenerateCollidersOnlyAroundEntites`, 1051). `Entity.CanUpdateEntity` (Entity.cs:3672-3694)
+  stops an entity whose chunk, or the chunk one block to any side (`adjacentPositions`, Entity.cs:555), has no collision
+  mesh (`Chunk.GetAvailable` = `IsCollisionMeshGenerated`, Chunk.cs:687): a survivor on the outer rings of a player's area
+  stands still.
+- Vanilla's own entity observer (`Entity.bIsChunkObserver`, `MovableSharedChunkObserver` / `SharedChunkObserverCache`,
+  Entity.cs:379-381, 802-814) is viewDim 3 with no meshes, for horde zombies: too big and of no use here.
+
+**2. The hold (`ScNpcHold`, host only, main thread).** `ScNpcHold.Update` from ModEvents.GameUpdate makes a pass once a
+second, and on the frame after a framework body enters the world (`World.EntityLoadedDelegates`, World.cs:376, fired by
+`SpawnEntityInWorld` first thing, 2850).
+- **Which bodies:** `World.EntityAlives` (no lookup by id, so nothing is ever forced) that are SCore framework NPCs
+  (`ScNpc.IsFramework`), alive, not marked for unload, on an `EModelSDCS` body: SC's survivors of every kind and
+  0-XNPCCore's own on the same body. Not vanilla traders: their body is a plain prefab, cheap to build, and they stand in a
+  trader area. Not a body inside the meshed core (rings 0..viewDim-1) of a home hold (`ScHomeHold.Observers`): that hold
+  keeps it already, and residents would use up the cap.
+- **When:** per body, its chunk's distance from each player's observer (Chebyshev, in chunks) less that player's loaded
+  radius (viewDim + 1): the excess. A body with an excess from -2 (`Lead`: two rings inside the loaded edge) to
+  `NpcKeepLoadedMargin` (2) is held; a held one is let go only deeper than -3, or past the margin. Bodies sharing a chunk
+  share one hold. Nearest first (the excess, then the chunk key), at most `NpcKeepLoadedMax` (8) holds.
+- **The hold:** `AddChunkObserver(chunk centre, visual, 2, -1)`: rings 0..3 loaded (7 x 7 chunks), 0..2 lit, 0..1 (3 x 3)
+  meshed. viewDim 1 would mesh the body's chunk alone, and a body in its outer block row would freeze (CanUpdateEntity
+  needs the chunk one block over too); 2 is the smallest that meshes the body's chunk and the eight round it. Visual
+  meshes when the host has a local player within the margin of it (single player, a listen server's host), collision
+  meshes otherwise (a dedicated server, or a hold kept for a remote player). The flag changing makes a new observer before
+  the old one goes. The worst case is 8 x 49 = 392 chunks, mostly overlapping the players' own areas.
+- **Moves:** a body that walks into another chunk gets a hold there and the old one goes in the same pass, new ones
+  first, so a chunk both cover is never let go in between (the old hold's 3 x 3 core already meshes the new chunk).
+- **Let go:** a body past the margin from every player, dead, unloaded or despawned (gone from `EntityAlives` or marked
+  for unload), over the cap, `NpcKeepLoaded` false, no player in the world, not the host, and every hold at world start
+  and shutdown (`ScNpcHold.Reset` from GameStarting and WorldShuttingDown, its own try, before `ScRegistry.FlushAndReset`).
+- **Cost:** one pass a second over `EntityAlives` with a type test per entity, the players per candidate, and no
+  allocation but the log lines (a `List` sort with a cached comparer; `ScHomeHold.Observers` makes one list a pass).
+- **Log:** `npc hold: keeping the area round <names> loaded (chunk x,z, <edge>, visual|collision meshes)` when a body
+  is first held, `npc hold: let go of chunk x,z (held N s; ...)` when no body of it is held anywhere any more; moves and
+  mesh-flag changes are verbose only. `sc holds` lists them all (CONSOLE_COMMANDS section 14).
+- Related: `ScMet.Gone` now looks a body up with `ScNpc.Loaded` (a body still being built reads as not loaded, so not
+  gone), like SC's other lookups that must not force a build.
+
+**3. Remote players.** The server's hold does not reach a client: a client builds a body when the server starts sending
+it (`NetEntityDistributionEntry.updatePlayerEntity`, NetEntityDistributionEntry.cs:111-148, called for every tracked
+entity and every player each update, NetEntityDistribution.cs:176-187) within `trackingDistanceThreshold` (80 m for any
+`EntityNPC`, which SCore's classes are, NetEntityDistribution.cs:54-71), and takes it off that player's game
+(`NetPackageEntityRemove`, reason Unloaded) the moment the player is farther, with no margin. A client walking along 80 m
+from a survivor rebuilds it each time. `Patches_NpcHold.Patch_TrackKeep`, a prefix on the same method SC's
+`Patch_TrackStart` prefixes (one ExpectedTargets entry for both), skips vanilla's body for that call only when the entity
+is a framework NPC, the player is remote, the player already has it, and the player is past the 80 m but within
+`NpcKeepLoadedMargin` x 16 m more: the only thing vanilla would do there is the removal. Everything else runs vanilla.
+Every prefix still runs (HarmonyX ANDs their results), so `Patch_TrackStart` and 0-XNPCCore's `SdcsRiderSeatResendPatch`
+(its prefix notes whether the player is newly tracked, and its postfix resends a vehicle seat only then) see no change. The cost: two static reads
+and a type test for every entity, then for framework NPCs the vanilla distance test. With `NpcKeepLoaded` false or the
+margin 0 it is vanilla. The client's game keeps the body up to 112 m away; that player's chunks there may already be gone
+(the body then stands still in the client's game until the server's next update reaches a loaded chunk); the server keeps
+sending its moves to that player, as for any tracked entity.
+
+**4. The probe (`ScSpawnProbe`, `sc spawnprobe on | off | report`, `scl spawnprobe` on a client).** Its own Harmony id
+`SurvivorCommunity.SpawnProbe`: `on` patches, `off` is `UnpatchSelf`; off (the default, at every start) nothing is
+patched. Each target: a prefix (Priority.First) and a void finalizer (Priority.Last) taking `__originalMethod`, the same
+pattern the 3.4 timing probe proved on this HarmonyX (md5 `042f382f`, the same in 3.5): other mods' prefixes and
+postfixes on a target fall inside its time, an exception keeps its trace, a stage called inside itself is timed once
+(depth count), and a call off the main thread (`ThreadManager.MainThreadId`) is ignored. Each target is patched in its own
+try (a failed one is unpatched again: HarmonyX keeps a patch whose build threw) and listed as missing with the reason.
+- **Brackets** (a build is the outermost): `EntityAsyncManager.EntityCreateHandle.TryComplete` (only the call that builds:
+  not completed and its assets loaded; it calls `CompleteEntity` then the completion callback, `SpawnEntityInWorld` for a
+  chunk's entity, EntityAsyncManager.cs:38-60), `WaitForComplete` (the forced build: a synchronous asset load, then
+  TryComplete, 62-70), `EntityFactory.CreateEntityOperation.CompleteEntity` (EntityFactory.cs:103-297: the prefab
+  instantiated, `Init`, `ApplyToEntity` at 259, `PostInit` at 295; also the synchronous `EntityFactory.CreateEntity`,
+  466-471) and `World.SpawnEntityInWorld` (World.cs:2843). Two brackets for the same entity in one frame (CreateEntity,
+  then the caller's SpawnEntityInWorld) are one build; another entity built inside a build is named as nested.
+- **Stages:** the brackets above, `CreateEntityOperation.WaitForLoadingComplete`, `EntityCreationData.ApplyToEntity`
+  (EntityCreationData.cs:159, which calls the entity's `Read`), `Entity.InitEModel` (Entity.cs:1121), `EntityAlive.PostInit`
+  (EntityAlive.cs:2130), `EntityTrader.PostInit` (EntityTrader.cs:129), `EntityAlive.InitInventory`, `EModelSDCS.Init` /
+  `createModel` / `GenerateMeshes` / `SetVisible` (EModelSDCS.cs:107, 170, 194), `SDCSUtils.CreateVizTP` (797), `Stitch` (375),
+  `setupEquipment` (1132, 1193), `setupHairObjects` (1496, 1517), `setupHair` (1626), `ApplySwatchToGameObject` (1601;
+  Torch's postfix on it falls inside), 0-XNPCCore's `EModelSdcsNpc` Init / createModel / GenerateMeshes / PostInit /
+  UpdateEquipment (by name), SCore's `EntityAliveSDXV4` (and the legacy class where it declares them) Read,
+  CopyPropertiesFromEntityClass, PostInit, PostInitBody, SetupStartingItems, SetupHarvestItems, UpdateWeapon (both),
+  FindWeapon, SetModelLayer, OnAddedToWorld, `EntityUtilities.UpdateHandItem`, `HarvestManager.GetOrCreate`; Vanity Vault
+  `Sonja.VanityVault.CustomLoader.TryLoadHair`, Locked and Loaded `REInvMags.NpcMagazines.Arm`, Voice Control
+  `XNPCVoiceControl.NPCChatComponent.Initialize`, `XNPCVoiceControl.TTS.NPCFaceLipSync.Initialize`,
+  `XNPCVoiceControl.Core.ChatComponentManager.GetOrCreate` (all three found by type and method name: signatures only);
+  `AssetBundle.LoadAsset(string, Type)` (both shorter overloads call it), `Resources.Load(string, Type)`, and every
+  non-generic `UnityEngine.Object.Instantiate` (never a generic one: patching one closed over a type broke every XUi view
+  once; `Instantiate<T>(T)` clones natively and is not counted). Then every SC prefix, postfix and finalizer on any of
+  those targets (`Harmony.GetPatchInfo`, owner `SurvivorCommunity`) is a stage of its own, `SC <Class>.<Method>` (one small
+  enough for the JIT to inline into Harmony's replacement is never seen).
+- **Output:** a build of 30 ms or more logs `spawn probe: <class> "<name>" (<id>) <ms> ms, frame <ms> ms: <stage> <ms>
+  x<calls>, ...` from the next frame's GameUpdate, the frame's time being that frame's `Time.unscaledDeltaTime`. Stage
+  times are inclusive. `report`: per class count, average, max and builds over 30 ms; the top 15 stages inside builds;
+  the top 8 outside them; the missing targets.
+
+**5. Departures and judgment calls.** viewDim 2, not 1 (point 2). The client margin reuses `NpcKeepLoadedMargin` x 16 m
+rather than a fourth setting. Holds start two rings inside the edge (`Lead`), not at it, so one exists before the player
+turns back; hold ids are the chunk, so two bodies in one chunk cost one hold. Home holds' cores are skipped. The probe's
+TryComplete bracket opens only for the call that builds (it is called every frame while assets load). A hold loads up to
+three rings past its survivor's chunk, so entities there (other survivors, zombies) can be loaded that the players' own
+areas would not have loaded yet: once per approach, kept while the hold lasts, never flapping (a body loaded that way is
+held itself only within the margin, so holds do not chain outward).
 
 ## How it hangs together (for modders)
 

@@ -13,12 +13,14 @@ namespace SurvivorCommunity
     /// Any player may use it (permission level 1000): it changes nothing but this game's own windows, pictures and sounds, and
     /// reads only this machine's copy of the community (the mirror on a client). In single player and for the host it does
     /// what sc ui / portrait / voice do (the same code, ConsoleCmdSc.ExecuteClientLocal).
+    /// Round SP1: spawnprobe on | off | report times this game's own entity builds (on a client, the bodies the server sends);
+    /// it patches this game only, and only while on (ScSpawnProbe).
     /// </summary>
     public class ConsoleCmdScl : ConsoleCmdAbstract
     {
-        // round pv1 (review): value; round TI1: traps; round LS1: storage (round LP1: stats only); round TG1: met
+        // round pv1 (review): value; round TI1: traps; round LS1: storage (round LP1: stats only); round TG1: met; round SP1: spawnprobe
         private const string Usage = "SurvivorCommunity in your own game (any player): ui [reset | move] | portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift] | voice [play <line> [id|name] | stop | rescan] | value <item> | traps [id|name]"
-                                     + " | storage stats | met [id|name] [forget | offer | away <hours>]";
+                                     + " | storage stats | met [id|name] [forget | offer | away <hours>] | spawnprobe [on | off | report]";
 
         public override string[] getCommands() { return new[] { "scl", "survivorcommunitylocal" }; }
         public override string getDescription() { return Usage; }

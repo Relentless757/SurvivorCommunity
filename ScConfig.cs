@@ -304,6 +304,18 @@ namespace SurvivorCommunity
         public static bool HomeKeepLoaded = true;
         /// <summary>Held while any player is within this many metres of the zone (let go 50 m further out).</summary>
         public static float HomeKeepLoadedRange = 250f;
+        // ---- a survivor's own area kept loaded (round SP1, ScNpcHold) ----
+        /// <summary>
+        /// Round SP1: a loaded survivor body (any SCore framework NPC on an SDCS body) near the edge of a player's loaded area keeps
+        /// the chunks round it loaded, so walking along that edge does not unload and rebuild the body over and over. The same
+        /// switch keeps such a body sent to a remote player NpcKeepLoadedMargin x 16 m past vanilla's 80 m before it is taken off
+        /// that player's game (the client rebuilds it each time it comes back).
+        /// </summary>
+        public static bool NpcKeepLoaded = true;
+        /// <summary>Round SP1: held while any player's loaded area reaches to within this many chunks of the body.</summary>
+        public static int NpcKeepLoadedMargin = 2;
+        /// <summary>Round SP1: at most this many held areas at once, nearest to a player first.</summary>
+        public static int NpcKeepLoadedMax = 8;
         /// <summary>
         /// Round 32a: false (the default) - the community home is opt-in, started only from a land claim's radial ("Start a
         /// community here") or `sc home set`. True - the old behavior: ScZone.EnsureHome adopts the owner's first land claim
@@ -1642,6 +1654,9 @@ namespace SurvivorCommunity
             ResidentRoamZoneMargin = 8f;
             HomeKeepLoaded = true;
             HomeKeepLoadedRange = 250f;
+            NpcKeepLoaded = true;
+            NpcKeepLoadedMargin = 2;
+            NpcKeepLoadedMax = 8;
             AutoHomeFirstClaim = false;
             DefendBaseRadius = 22;
             LowMoraleDays = 2;
@@ -2238,6 +2253,11 @@ namespace SurvivorCommunity
                 if (p.Values.ContainsKey("HomeKeepLoaded")) p.ParseBool("HomeKeepLoaded", ref keepLoaded);
                 HomeKeepLoaded = keepLoaded;
                 ParseFloat(p, "HomeKeepLoadedRange", ref HomeKeepLoadedRange, 0f, 2000f);
+                bool npcKeep = NpcKeepLoaded;                                   // round SP1
+                if (p.Values.ContainsKey("NpcKeepLoaded")) p.ParseBool("NpcKeepLoaded", ref npcKeep);
+                NpcKeepLoaded = npcKeep;
+                ParseInt(p, "NpcKeepLoadedMargin", ref NpcKeepLoadedMargin, 0, 8);
+                ParseInt(p, "NpcKeepLoadedMax", ref NpcKeepLoadedMax, 1, 32);
                 bool autoHome = AutoHomeFirstClaim;
                 if (p.Values.ContainsKey("AutoHomeFirstClaim")) p.ParseBool("AutoHomeFirstClaim", ref autoHome);
                 AutoHomeFirstClaim = autoHome;

@@ -485,7 +485,9 @@ namespace SurvivorCommunity
             bool prospect = false;
             if (r.Who[0] == 'e')
             {
-                EntityAlive e = w.GetEntity(id) as EntityAlive;
+                // round SP1: never forces a body the game is still building (World.GetEntity would build it in this frame);
+                // one still being built reads as not loaded, so the record is not gone
+                EntityAlive e = ScNpc.Loaded(w, id) as EntityAlive;
                 if (e != null && (e.IsDead() || (e.Buffs != null && e.Buffs.GetCustomVar(ScGates.MemberCvar) > 0f))) return true;
                 if (server && ScRegistry.GetMember(id) != null) return true;
                 prospect = server && ScRegistry.GetProspect(id) != null;
