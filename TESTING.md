@@ -204,7 +204,8 @@ Three changes from the round's draft (decisions D1 to D4; the user approved its 
 **Protocol 32.** The 49 lines are recorded in all 16 voices (round vo18): `sc voice bye`'s last goodbye says "recorded,
 <voice>". The round's review fixes (same day) are in the steps below: a rejoin (M1), an order given mid-tour (S1), a
 remote talk window holding the tour (S3), `sc met`'s changes reaching a client, a goodbye pending across a pause.
-**Not deployed.**
+**Deployed to 3.5 on 2026-12-15 at 02:32** (4eb8868d, the live DLL `22f8fa829d0ea8fb485174b26ff64bdf`, with the user's
+go-ahead). **Untested in game.**
 
 **A. Recognition only after a real absence (D1, D2).** Useful: `sc met [id|name]` shows your record of a survivor
 (never met, met lately, back after a while), `sc met <id|name> away 4` moves your last time together 4 game hours back,
