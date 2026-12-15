@@ -266,6 +266,15 @@ namespace SurvivorCommunity
         /// keepsakebox=x,y,z;..., never in a client's snapshot.
         /// </summary>
         public readonly List<Vector3i> KeepsakeBoxes = new List<Vector3i>();
+
+        // ---- round TG1 ----
+        /// <summary>
+        /// Round TG1: who has met whom - one record per player (platform id) and survivor (ScMet: a wild survivor or prospect by
+        /// entity id, a drifter band by band id), keyed "player|who". Server only: saved as [world] met=player:who:talked:seen:
+        /// away:flags lines (ScMet.WriteWorld), never in a client's snapshot (a client gets its own player's records once per
+        /// session: NetPackageScTalkContext kind 5).
+        /// </summary>
+        public readonly Dictionary<string, ScMetRecord> Met = new Dictionary<string, ScMetRecord>(StringComparer.Ordinal);
     }
 
     /// <summary>

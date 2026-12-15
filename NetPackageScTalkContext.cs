@@ -15,16 +15,24 @@ namespace SurvivorCommunity
     ///   talk opened, and says so in the facts' Linked flag):
     ///   3 Held   client to server: its talk with this member is still open (ScWork.TalkOpen on its own windows, or within its
     ///            grace after they closed) - about once a second (ScWork.RemoteBeat).
-    ///   4 TalkClosed client to server: its talk with her is over (ScWork.RemoteClosed): the server ends the hold.
+    ///   4 TalkClosed client to server: its talk with her is over (ScWork.RemoteClosed): the server ends the hold. Round TG1:
+    ///            or its talk window with any survivor closed and she may say a goodbye (ScGoodbyes) - the flags say which.
+    ///   round TG1:
+    ///   5 Met    server to a client: that player's records of who they have met (ScMet), once per session; the client keeps
+    ///            them in step itself from then on.
     /// Layout (all little-endian, BinaryWriter):
-    ///   byte   version      5 (round FV3: the facts' favor block; 4 since round FV2: the facts' visit block; 3 since round MP5:
-    ///                       the facts' enclave block; 2 since round mt1: kinds 3 and 4, the facts' Linked bit; 1 before)
-    ///   byte   kind         0 | 1 | 2 | 3 | 4
-    ///   int32  id           the NPC's entity id (0, 1, 3, 4), or the prospect id (2)
+    ///   byte   version      6 (round TG1: kind 4's flags, kind 5; 5 since round FV3: the facts' favor block; 4 since round
+    ///                       FV2: the facts' visit block; 3 since round MP5: the facts' enclave block; 2 since round mt1: kinds
+    ///                       3 and 4, the facts' Linked bit; 1 before)
+    ///   byte   kind         0 | 1 | 2 | 3 | 4 | 5
+    ///   int32  id           the NPC's entity id (0, 1, 3, 4), the prospect id (2), or 0 (5)
     ///   kind 0: byte flags  bit 0: this player's journal holds this NPC's POI favour quest past its clearing
     ///   kind 2: bool completed
     ///   kind 3: byte flags  bit 0: the talk window with her is open (the hold's cap clock restarts)
-    ///   kind 4: nothing more
+    ///   kind 4: nothing more before version 6 (a hold's end); version 6: byte flags - bit 0 the talk hold ends (ScWork.RemoteClosed),
+    ///           bit 1 her goodbye may be said (ScGoodbyes.OnRemoteClose)
+    ///   kind 5: uint16 n, then per record: string who (e&lt;entity id&gt; / b&lt;band id&gt;), byte flags (bit 0: an offer made),
+    ///           uint64 talked, uint64 seen, uint64 away (world times; at most ScMet.MaxSync records)
     ///   kind 1 (ScTalkFacts):
     ///     byte   flags      bit 0 Recruit, 1 HasHome, 2 Started, 3 Done, 4 PoiCleared, 5 Linked (round mt1: the server linked her
     ///                       to you for this talk - her Owner cvar is on its way)
@@ -78,7 +86,11 @@ namespace SurvivorCommunity
         public const byte KindOpen = 0, KindFacts = 1, KindClose = 2;
         /// <summary>Round mt1 (part H): a remote talker's hold - the client's heartbeat and its close.</summary>
         public const byte KindHeld = 3, KindTalkClosed = 4;
-        private const byte Version = 5;     // round mt1 (part H): 2 (kinds 3, 4 and the facts' Linked bit); round MP5 (part E): 3 (the facts' enclave block); round FV2: 4 (the visit block); round FV3: 5 (the favor block)
+        /// <summary>Round TG1: a client's records of who it has met (ScMet), server to client.</summary>
+        public const byte KindMet = 5;
+        /// <summary>Round TG1: kind 4's flags - the talk hold ends; her goodbye may be said.</summary>
+        public const byte ClosedHold = 1, ClosedGoodbye = 2;
+        private const byte Version = 6;     // round mt1 (part H): 2 (kinds 3, 4 and the facts' Linked bit); round MP5 (part E): 3 (the facts' enclave block); round FV2: 4 (the visit block); round FV3: 5 (the favor block); round TG1: 6 (kind 4's flags, kind 5)
         /// <summary>A string is cut to this many characters (names and the band's facts are far shorter).</summary>
         private const int MaxString = 512;
         /// <summary>Round MP5 (part E): at most this many enclave line tokens (the server sends about 15).</summary>
@@ -89,6 +101,8 @@ namespace SurvivorCommunity
         private byte openFlags;
         private bool completed;
         private ScTalkFacts facts;
+        /// <summary>Round TG1: kind 5's records (copies: write() runs on a network thread).</summary>
+        private System.Collections.Generic.List<ScMetRecord> met;
 
         public NetPackageScTalkContext SetupOpen(int npcId, bool journalDone)
         {
@@ -123,11 +137,27 @@ namespace SurvivorCommunity
             return this;
         }
 
-        /// <summary>Round mt1 (part H), client: the talk with this member is over.</summary>
-        public NetPackageScTalkContext SetupTalkClosed(int npcId)
+        /// <summary>Round mt1 (part H), client: the talk with this member is over. Round TG1: flags - ClosedHold, ClosedGoodbye.</summary>
+        public NetPackageScTalkContext SetupTalkClosed(int npcId, byte flags = ClosedHold)
         {
             kind = KindTalkClosed;
             id = npcId;
+            openFlags = flags;
+            return this;
+        }
+
+        /// <summary>Round TG1, server: a player's records of who they have met (copied now, at most ScMet.MaxSync).</summary>
+        public NetPackageScTalkContext SetupMet(System.Collections.Generic.IList<ScMetRecord> records)
+        {
+            kind = KindMet;
+            id = 0;
+            met = new System.Collections.Generic.List<ScMetRecord>();
+            if (records != null)
+                for (int i = 0; i < records.Count && met.Count < ScMet.MaxSync; i++)
+                {
+                    ScMetRecord r = records[i];
+                    if (r != null) met.Add(new ScMetRecord { Player = r.Player, Who = r.Who, Talked = r.Talked, Seen = r.Seen, Away = r.Away, Offered = r.Offered });
+                }
             return this;
         }
 
@@ -145,7 +175,8 @@ namespace SurvivorCommunity
             id = r.ReadInt32();
             if (kind == KindOpen || kind == KindHeld) { openFlags = r.ReadByte(); return; }     // round mt1 (part H): Held's flags
             if (kind == KindClose) { completed = r.ReadBoolean(); return; }
-            if (kind == KindTalkClosed) return;                                                // round mt1 (part H)
+            if (kind == KindTalkClosed) { openFlags = version >= 6 ? r.ReadByte() : ClosedHold; return; }   // round mt1 (part H); round TG1: its flags
+            if (kind == KindMet) { met = ReadMet(r); return; }                                 // round TG1
             var f = new ScTalkFacts { Npc = id };
             byte flags = r.ReadByte();
             f.Recruit = (flags & 1) != 0;
@@ -177,6 +208,39 @@ namespace SurvivorCommunity
             if (version >= 4) ReadVisit(r, f);        // round FV2
             if (version >= 5) ReadFavor(r, f);        // round FV3
             facts = f;
+        }
+
+        /// <summary>Round TG1: kind 5's records (see the layout).</summary>
+        private static System.Collections.Generic.List<ScMetRecord> ReadMet(BinaryReader r)
+        {
+            int n = r.ReadUInt16();
+            var list = new System.Collections.Generic.List<ScMetRecord>(Math.Min(n, ScMet.MaxSync));
+            for (int i = 0; i < n; i++)
+            {
+                var rec = new ScMetRecord { Who = Cut(r.ReadString()) };
+                rec.Offered = (r.ReadByte() & 1) != 0;
+                rec.Talked = r.ReadUInt64();
+                rec.Seen = r.ReadUInt64();
+                rec.Away = r.ReadUInt64();
+                if (i < ScMet.MaxSync) list.Add(rec);
+            }
+            return list;
+        }
+
+        /// <summary>Round TG1: kind 5's records (see the layout).</summary>
+        private static void WriteMet(BinaryWriter w, System.Collections.Generic.List<ScMetRecord> list)
+        {
+            int n = list != null ? Math.Min(list.Count, ScMet.MaxSync) : 0;
+            w.Write((ushort)n);
+            for (int i = 0; i < n; i++)
+            {
+                ScMetRecord rec = list[i] ?? new ScMetRecord();
+                w.Write(Cut(rec.Who));
+                w.Write((byte)(rec.Offered ? 1 : 0));
+                w.Write(rec.Talked);
+                w.Write(rec.Seen);
+                w.Write(rec.Away);
+            }
         }
 
         /// <summary>Round FV2: the facts' visit block (see the layout).</summary>
@@ -318,7 +382,8 @@ namespace SurvivorCommunity
             w.Write(id);
             if (kind == KindOpen || kind == KindHeld) { w.Write(openFlags); return; }     // round mt1 (part H): Held's flags
             if (kind == KindClose) { w.Write(completed); return; }
-            if (kind == KindTalkClosed) return;                                          // round mt1 (part H)
+            if (kind == KindTalkClosed) { w.Write(openFlags); return; }                  // round mt1 (part H); round TG1: its flags
+            if (kind == KindMet) { WriteMet(w, met); return; }                          // round TG1
             ScTalkFacts f = facts ?? new ScTalkFacts();
             byte flags = 0;
             if (f.Recruit) flags |= 1;
@@ -367,12 +432,13 @@ namespace SurvivorCommunity
                         // a client sends only Open, Held and TalkClosed (round mt1, part H: the last two)
                         if (kind == KindOpen) ScTalkContext.OnTalkOpen(Sender, id, openFlags);
                         else if (kind == KindHeld) ScTalkContext.OnTalkHeld(Sender, id, openFlags);
-                        else if (kind == KindTalkClosed) ScTalkContext.OnTalkClosed(Sender, id);
+                        else if (kind == KindTalkClosed) ScTalkContext.OnTalkClosed(Sender, id, openFlags);   // round TG1: its flags
                     }
                     return;
                 }
                 if (kind == KindFacts) ScTalkContext.OnFacts(facts);
                 else if (kind == KindClose) ScTalkContext.OnFavourClose(id, completed);
+                else if (kind == KindMet) ScMet.OnMet(met);                                // round TG1
             }
             catch (Exception e)
             {

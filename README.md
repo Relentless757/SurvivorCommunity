@@ -163,7 +163,17 @@ will need: morale 50 or more, morale 80 or more (a skilled survivor), or nothing
      picks them up again. They also stop and wait if they lose you (more than 150 m away for a minute), if you leave
      the game, or when the game is saved and closed.
    - If your party is already full, they wait where they are. Make room and ask them again.
-2. **They look around.** After about 20 seconds inside your land claim with you there, they have seen enough.
+<!-- AWAITING APPROVAL (round TG1): step 2 below -->
+2. **They look around.** A survivor you brought yourself takes a short tour: a few seconds after you are both inside
+   your land claim they ask "Mind if I have a look around?" and walk to four places your base has (a facility, the
+   crops, the beds, the storage, a guard on watch), with a word and a gesture at each. Then they come back to you, say
+   they've seen enough and follow you again, about two minutes in all. While your morale is below what they will need,
+   their words sound doubtful (a desperate survivor's never do). A fight, an enemy in sight, a talk with them, another
+   order or you leaving the claim stops the tour: they follow you again and carry on once things are calm, skipping the
+   places they already saw (after three stopped tours, or a minute and a half without the chance, they just look around
+   instead). Your hired companion, a survivor who was already inside your claim when you asked, and a base with none of
+   those places keep the plain look around: after about 20 seconds inside your land claim with you there, they have
+   seen enough. `VisitTour` (section 20) turns the tour off.
 3. **Their verdict.** Ask **"So, what do you think?"** They judge your community's **morale** right then:
    - an ordinary survivor (tier 1) says yes at morale **50** or more;
    - a skilled survivor (tier 2 or 3) needs **80** or more;
@@ -3005,6 +3015,19 @@ When you talk to a survivor, **their line shows in a panel above your responses*
   the low-morale opener above, which keeps its own chance. Wild survivors open about 3 talks in 4 warily ("Hold it there.
   What do you want?") and prospects in a friendly way ("I remember you. What's the word?"); the rest keep "Hello friend".
   Talk to the same survivor again within 2 minutes and the same line shows without being said again.
+<!-- AWAITING APPROVAL (round TG1): the two entries below -->
+- **They remember you after a while.** A wild survivor, a prospect or a drifter band that trusts you greets you and
+  opens a talk as someone who knows you ("Oh, it's you. Come on over.") only once you have been apart for 3 in-game
+  hours or more. Come back to them sooner and they say nothing as you walk up, and a talk opens with a short "Something
+  else?" or "Forget something?". Someone you have never talked to greets you as a stranger, and the lines about your
+  offer ("You again. Still thinking about that offer?") come only after you have asked them to join. Each player has
+  their own record of whom they have met. `ScMetAwayHours` (section 20) sets the time; 0 brings back the greetings of
+  the previous version.
+- **Goodbyes.** When you close a talk, the survivor says goodbye with a nod or a wave, in a line that fits who they are
+  to you: your member ("See you around, boss.", or "Try to come back in one piece." when morale is low), someone
+  following you ("Lead the way."), a stranger, a prospect or a guest ("Don't be a stranger."), or an enclave's people
+  by their standing. At most one goodbye a minute from each survivor, and none when their last words in the talk were
+  an answer. `TalkGoodbyes` (section 20) turns them off.
 - **Strangers, visitors, enclaves and bands.** Wild survivors and prospects have more greetings. On a server with several
   communities, another community's member greets you as a visitor ("Didn't expect company. What brings you by?") instead
   of with a member's line. An enclave's people greet you by their standing: the guarded lines only while it is Neutral,
@@ -3311,6 +3334,7 @@ These are the ones you are most likely to change. The file has many more.
 | `VisitMoraleT1` / `VisitMoraleSkilled` | 50 / 80 | The morale an ordinary (tier 1) survivor and a skilled (tier 2 or 3) survivor need to say yes after seeing your home (section 3) |
 | `DesperateChance` | 70% / 15% / 10% | The chance a survivor is desperate and says yes at any morale, for tiers 1, 2 and 3 (rolled once, when you first ask; written `1:0.70` and so on, the tiers split by a vertical bar) |
 | `VisitLookSeconds` | 20 | Seconds a survivor spends inside your land claim, with you there, before they have seen your home |
+| `VisitTour` | true | <!-- AWAITING APPROVAL (round TG1): this row --> A survivor you bring home yourself tours your base (four places, about two minutes) before they have seen your home (section 3); false: they look around beside you for `VisitLookSeconds` |
 | `VisitRefusedDays` | 2 | Game days a survivor who said no stays at your home before leaving for good |
 | `MaxGuests` | 3 | Most survivors visiting or waiting at your home at once (0: no cap) |
 | `EscortLeashMeters` / `EscortLeashSeconds` | 150 / 60 | A survivor coming with you stops and waits where they stand when farther than this from you for this many seconds |
@@ -3676,6 +3700,8 @@ These are the ones you are most likely to change. The file has many more.
 | `OpenerQuietSeconds` | 120 | A new talk with the same survivor within this many seconds of their last opener shows that line again without saying it; 0: off |
 | `ScGreetVisitors` | true | On a server with several communities, another community's members greet an outsider with a visitor's line; false: they say nothing |
 | `ScGreetColdFollowers` | true | Your member following you does not greet you at Breaking, as at home; hires and enlisted allies still do |
+| `ScMetAwayHours` | 3 | <!-- AWAITING APPROVAL (round TG1): this row --> In-game hours apart before a wild survivor, a prospect or a drifter band that trusts you greets you as someone who knows you (section 16); back sooner, no greeting and a short "Something else?"; 0: off |
+| `TalkGoodbyes` | true | <!-- AWAITING APPROVAL (round TG1): this row --> A survivor says goodbye with a nod or a wave when you close a talk (section 16); false: no goodbyes |
 | `ActivityVoice` | true | Members talk at the gym and the range (section 16, Activity lines); false: they train in silence |
 | `ActivityVoiceGapSeconds` / `ActivityVoiceChance` | 150 / 0.5 | A member's now-and-then activity lines (while she trains, after a string, a reload, her arrows) at least this many seconds apart (20 to 3600), each with this chance when due (a reload line half of it, and never in place of the score line); her start and end lines always try |
 | `ScGreetOnePerGroup` / `ScGreetGroupRange` | true / 30 | One stranger greets you for the group around them (within this many meters) |

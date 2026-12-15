@@ -100,6 +100,8 @@ namespace SurvivorCommunity
                 ScFavorKeepsake.LocalTick();          // round FV4: this machine's player - who holds a keepsake, the box's marker (own try)
                 // round FV6: this machine's player - the partner's marker in the building (own try)
                 ScFavorPartner.LocalTick();
+                // round TG1: who has met whom - the server for every player, a client for its own (every 3 s; its own try)
+                try { ScMet.Tick(); } catch (Exception e) { ScLog.Once("met-tick", e); }
 #if SC_V34
                 // round FV1: the runners' and residents' arrows swept on every machine (each its own try), not only from a loaded
                 // SC body's Update - an arrow must not outlive its body when no SC body is loaded here any more

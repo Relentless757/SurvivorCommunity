@@ -155,6 +155,9 @@ namespace SurvivorCommunity
     ///                (her gear entitlement per weapon and armor slot, ScInfluenceGear; own=none: recorded, nothing).
     ///   Round FV4 (the same rules): [world] keepsakebox=x,y,z;... (keepsake boxes SC placed that were not seen taken
     ///                away yet, every community's: ScFavorKeepsake.WriteWorld).
+    ///   Round TG1 (the same rules): [world] met=player:who:talked:seen:away:flags, one line per record of who has met whom
+    ///                (ScMet.WriteWorld: the player %-escaped, who e&lt;entity id&gt; or b&lt;band id&gt;, world times, flags 1 = an
+    ///                offer made).
     /// Main thread only.
     /// </summary>
     public static class ScRegistry
@@ -1595,6 +1598,7 @@ namespace SurvivorCommunity
                 case "noautohome": ws.ZeroNoAutoHome = val.Trim() == "1"; break;      // round db1 (review): m5
                 case "inflgranted": ScInfluence.ParseWorld(ws, val); break;           // round IN3: who had Influence's starting grant in this world
                 case "keepsakebox": ScFavorKeepsake.ParseWorld(ws, val); break;       // the FV4 review's A1
+                case "met": ScMet.ParseWorld(ws, val); break;                          // round TG1: who has met whom
                 case "contactid": ws.NextContactId = I(val); break;
                 case "outpostid": ws.NextOutpostId = I(val); break;
                 // enclaves (E1): the id counter, the seeding stamp ver:day:mode:seed:count
@@ -2444,6 +2448,7 @@ namespace SurvivorCommunity
             if (ws.ZeroNoAutoHome) sb.AppendLine("noautohome=1");      // round db1 (review): m5 - written only while set (an old save's text stays)
             ScInfluence.WriteWorld(sb, ws);                             // round IN3: inflgranted= (only once someone was granted; never in a client's snapshot)
             ScFavorKeepsake.WriteWorld(sb, ws);                         // the FV4 review's A1 (server only)
+            ScMet.WriteWorld(sb, ws);                                   // round TG1: who has met whom (server only)
             sb.AppendLine("contactid=" + ws.NextContactId);
             sb.AppendLine("outpostid=" + ws.NextOutpostId);
             WriteEnclaveIds(sb, ws);

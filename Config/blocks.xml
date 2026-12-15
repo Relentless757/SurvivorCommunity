@@ -711,6 +711,14 @@
 			<property name="VisitLookSeconds" value="20" />
 			<property name="VisitRefusedDays" value="2" />
 			<property name="MaxGuests" value="3" />
+			<!-- AWAITING APPROVAL (round TG1): the comment below -->
+			<!-- VisitTour: a survivor you bring to your home yourself takes a short tour of it instead of standing beside you:
+			     she walks to four places your base has (a facility, the crops, the beds, the storage, a guard on watch), says
+			     a word at each, comes back to you and follows you again, about two minutes in all. Her words sound doubtful
+			     while your morale is below what she needs. Your hired companion, a survivor who was already inside your land
+			     claim when you asked, and a base with none of those places keep VisitLookSeconds. false: always
+			     VisitLookSeconds. -->
+			<property name="VisitTour" value="true" />
 			<!-- EscortLeashMeters, EscortLeashSeconds: a survivor coming with you stops and waits where she stands when she is
 			     farther than this from you for this many seconds in a row. -->
 			<property name="EscortLeashMeters" value="150" />
@@ -1990,6 +1998,16 @@
 			<property name="OpenerQuietSeconds" value="120" />
 			<property name="ScGreetVisitors" value="true" />
 			<property name="ScGreetColdFollowers" value="true" />
+			<!-- AWAITING APPROVAL (round TG1): the comment below -->
+			<!-- ScMetAwayHours (with GreetMoodLines): a wild survivor, a prospect or a drifter band that trusts you greets you
+			     and opens a talk as someone who knows you only after you have been apart for this many in-game hours; back
+			     sooner, she says "Something else?" or the like and no greeting as you walk up. Someone you have never talked
+			     to greets you as a stranger, and the lines about your offer come only after you asked her to join. Each
+			     player has their own record. 0: off (the greetings as before).
+			     TalkGoodbyes: a survivor says goodbye with a nod or a wave when you close a talk with her, by who she is to
+			     you; at most once a minute each, and not when her last words in the talk were an answer. -->
+			<property name="ScMetAwayHours" value="3" />
+			<property name="TalkGoodbyes" value="true" />
 			<!-- Round VO13, the activity lines. A member speaks during an activity that lasts: at the gym (as she starts at her
 			     piece, now and then while she trains, as the session ends), at the range on an assigned session (as she starts,
 			     after a string by its score, after a reload, gathering her arrows, as it ends), and later while cleaning the

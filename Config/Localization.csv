@@ -3650,3 +3650,54 @@ scQuestPartnerNameFmt,UI,Quest,,,,{0}'s partner
 scQuestPartnerDesc,UI,Quest,,,,"Find the survivor's partner in the marked building - they have their own marker once you are inside - and bring them home. The survivor waits at your home, or comes along if you asked them, and both will join your community."
 scQuestPartnerOffer,UI,Quest,,,,Bring their partner home and they will both join you.
 scObjectivePartner,UI,Quest,,,,Find {0} in {1} and bring them home
+# round TG1 - the talk lines: a quick return (opener.back), the base tour (tour.start, a stop's good or bad line, tour.end) and
+#   the goodbyes when a talk window closes (bye.<who>) - the captions; words only until recorded (the recordings will say the same)
+scOpenerBack_1Said,UI,Tooltip,,,,Something else?
+scOpenerBack_2Said,UI,Tooltip,,,,Still here. What is it?
+scOpenerBack_3Said,UI,Tooltip,,,,Forget something?
+scOpenerBack_4Said,UI,Tooltip,,,,Yeah? I'm listening.
+scTourStart_1Said,UI,Tooltip,,,,Mind if I have a look around?
+scTourStart_2Said,UI,Tooltip,,,,Let me see how you live.
+scTourKitchenGood_1Said,UI,Tooltip,,,,A real kitchen. You actually cook here?
+scTourKitchenBad_1Said,UI,Tooltip,,,,The kitchen's fine. The people eating from it don't look it.
+scTourInfirmaryGood_1Said,UI,Tooltip,,,,A proper infirmary. That's rare these days.
+scTourInfirmaryBad_1Said,UI,Tooltip,,,,Good to have a sickbay. Looks like it gets plenty of use.
+scTourGymGood_1Said,UI,Tooltip,,,,Somebody here keeps in shape. Good.
+scTourGymBad_1Said,UI,Tooltip,,,,Gym's nice. Hard to train when you're this worn down.
+scTourRangeGood_1Said,UI,Tooltip,,,,A firing range. Everyone should know how to shoot.
+scTourRangeBad_1Said,UI,Tooltip,,,,"Shooting range. Hope they're practicing, not just letting off steam."
+scTourLoungeGood_1Said,UI,Tooltip,,,,A place to sit and breathe. I like that.
+scTourLoungeBad_1Said,UI,Tooltip,,,,"Nice chairs. Nobody looks rested, though."
+scTourLatrineGood_1Said,UI,Tooltip,,,,An actual latrine. You don't know how much that matters.
+scTourLatrineBad_1Said,UI,Tooltip,,,,At least the latrine works.
+scTourRecreationGood_1Said,UI,Tooltip,,,,"Games? If you've got time for games, you're doing alright."
+scTourRecreationBad_1Said,UI,Tooltip,,,,"Games, and nobody playing. That says something."
+scTourCropsGood_1Said,UI,Tooltip,,,,"Fresh crops. Real food, not just cans."
+scTourCropsBad_1Said,UI,Tooltip,,,,The plants look healthier than your people.
+scTourBedsGood_1Said,UI,Tooltip,,,,"Beds. Real beds, off the floor."
+scTourBedsBad_1Said,UI,Tooltip,,,,Plenty of beds. Doesn't look like anyone sleeps well.
+scTourStorageGood_1Said,UI,Tooltip,,,,Well stocked. Somebody here plans ahead.
+scTourStorageBad_1Said,UI,Tooltip,,,,Lots of boxes. I hope there's something in them.
+scTourGuardGood_1Said,UI,Tooltip,,,,Someone on watch. That's how you stay alive.
+scTourGuardBad_1Said,UI,Tooltip,,,,Your lookout looks dead on their feet.
+scTourEnd_1Said,UI,Tooltip,,,,"Alright, I've seen enough."
+scTourEnd_2Said,UI,Tooltip,,,,Okay. I've had my look.
+scByeMemberUp_1Said,UI,Tooltip,,,,"See you around, boss."
+scByeMemberUp_2Said,UI,Tooltip,,,,I'll be here.
+scByeMemberUp_3Said,UI,Tooltip,,,,Take care out there.
+scByeMemberUp_4Said,UI,Tooltip,,,,"Back to it, then."
+scByeMemberLow_1Said,UI,Tooltip,,,,Yeah. Okay.
+scByeMemberLow_2Said,UI,Tooltip,,,,Try to come back in one piece.
+scByeMemberLow_3Said,UI,Tooltip,,,,I'll manage.
+scByeFollower_1Said,UI,Tooltip,,,,Lead the way.
+scByeFollower_2Said,UI,Tooltip,,,,Right behind you.
+scByeStranger_1Said,UI,Tooltip,,,,Watch yourself out there.
+scByeStranger_2Said,UI,Tooltip,,,,"Alright. Go on, then."
+scByeStranger_3Said,UI,Tooltip,,,,Stay friendly and we'll get along.
+scByeProspect_1Said,UI,Tooltip,,,,I'll be around.
+scByeProspect_2Said,UI,Tooltip,,,,Don't be a stranger.
+scByeProspect_3Said,UI,Tooltip,,,,Let me know.
+scByeEnclaveNeutral_1Said,UI,Tooltip,,,,We're done here.
+scByeEnclaveNeutral_2Said,UI,Tooltip,,,,"Move along, then."
+scByeEnclaveFriendly_1Said,UI,Tooltip,,,,"Safe travels, friend."
+scByeEnclaveFriendly_2Said,UI,Tooltip,,,,Come by anytime.

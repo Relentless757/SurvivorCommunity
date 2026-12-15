@@ -307,6 +307,12 @@ namespace SurvivorCommunity
         private static float playingUntil;
         /// <summary>vo2: the clip playing (or loading) is a line said as the talk closes (SayAfterTalk): the close leaves it be.</summary>
         private static bool parting;
+        /// <summary>
+        /// Round TG1 (ScGoodbyes: one line per close): when a line said as a talk closes last started on each NPC here
+        /// (SayAfterTalk, SayAfterTalkIn, a talk line's caption from the server) or was sent for one to its talker
+        /// (SayAfterTalkFor), by entity id (unscaled time).
+        /// </summary>
+        private static readonly Dictionary<int, float> partedAt = new Dictionary<int, float>();
         /// <summary>When each "&lt;entity id&gt;|&lt;key&gt;" last started playing: the repeat rule.</summary>
         private static readonly Dictionary<string, float> recent = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
 
@@ -930,7 +936,28 @@ namespace SurvivorCommunity
             if (recent.TryGetValue(tag, out at) && Time.unscaledTime - at < RepeatSeconds) return false;
             Play(npc, tag, path, started, failed);
             parting = true;   // after Play: its Stop clears the flag
+            NoteParted(npc.entityId);       // round TG1
             return true;
+        }
+
+        /// <summary>Round TG1 (ScGoodbyes): a line said as a talk closes started on this NPC here, or was sent for her (now).</summary>
+        internal static void NoteParted(int npcId)
+        {
+            if (partedAt.Count > 256) partedAt.Clear();
+            partedAt[npcId] = Time.unscaledTime;
+        }
+
+        /// <summary>Round TG1 (ScGoodbyes): such a line started on this NPC (or was sent for her) within the last seconds.</summary>
+        internal static bool PartedWithin(int npcId, float seconds)
+        {
+            float at;
+            return partedAt.TryGetValue(npcId, out at) && Time.unscaledTime - at <= seconds;
+        }
+
+        /// <summary>Round TG1 (ScGoodbyes): SC's clip in a talk is playing on her now (her line as the talk closed).</summary>
+        internal static bool TalkLineOn(EntityAlive npc)
+        {
+            return (object)npc != null && npc.entityId == playingEntity && ClipMsLeft() > 0;
         }
 
         /// <summary>The voices a talk's line is said in: one of the community's survivors only (a raider is never talked to).</summary>
@@ -1178,6 +1205,7 @@ namespace SurvivorCommunity
             chains.Clear();
             unmappedSkins.Clear();   // round 31: the new world's config may map them
             barkUntil.Clear();
+            partedAt.Clear();                // round TG1
             fileSeconds.Clear();             // round RV1 follow-up
             barkOnVc.Clear();                // round m1w
             ReleaseAllVcSources();           // round vo12: Voice Control's own settings back on every source still held
@@ -2766,26 +2794,29 @@ namespace SurvivorCommunity
             var found = new List<string>();
             Voice v = FirstWith(TalkChain(npc), new[] { key }, found);
             if (v == null || !v.Lines.ContainsKey(key)) return false;
-            return SendTo(player, new NetPackageScVoice.Line
+            bool sent = SendTo(player, new NetPackageScVoice.Line
             {
                 Kind = NetPackageScVoice.KindTalk, Npc = npc.entityId, Key = key, Voice = v.Name, Name = ScCommunity.DisplayName(npc)
             });
+            if (sent) NoteParted(npc.entityId);       // round TG1: her answer as the talk closed - no goodbye after it
+            return sent;
         }
 
         /// <summary>
         /// Round MP4, client: the server's talk line, in the server's voice, as SayAfterTalk says it (the repeat rule; the talk's
         /// close leaves it be). In this machine's own talk voice when its copy has no such clip in that voice.
         /// </summary>
-        internal static bool SayAfterTalkIn(EntityAlive npc, string key, string voice)
+        internal static bool SayAfterTalkIn(EntityAlive npc, string key, string voice, Action<AudioClip> started = null)
         {
             if (npc == null || string.IsNullOrEmpty(key) || !ScConfig.VoiceLines) return false;
             string path = PathIn(voice, key);
-            if (path == null) return SayAfterTalk(npc, key);
+            if (path == null) return SayAfterTalk(npc, key, started);
             string tag = npc.entityId + "|" + key;
             float at;
             if (recent.TryGetValue(tag, out at) && Time.unscaledTime - at < RepeatSeconds) return false;
-            Play(npc, tag, path);
+            Play(npc, tag, path, started);
             parting = true;   // after Play: its Stop clears the flag
+            NoteParted(npc.entityId);       // round TG1
             return true;
         }
 
@@ -2850,7 +2881,23 @@ namespace SurvivorCommunity
                 if (npc == null) { netNoBody++; return; }
                 if (d.Kind == NetPackageScVoice.KindTalk)
                 {
-                    if (!SayAfterTalkIn(npc, d.Key, d.Voice)) netNoClip++;
+                    // round TG1: a talk line may carry its caption (a goodbye: CaptionLoc, in this machine's language), and no
+                    // voice while it is not recorded - then the caption alone; a line with no caption plays as before
+                    string tw = d.Caption != NetPackageScVoice.CaptionNone ? CaptionOf(d) : null;
+                    string tn = string.IsNullOrEmpty(d.Name) ? ScCommunity.DisplayName(npc) : d.Name;
+                    if (string.IsNullOrEmpty(d.Voice))
+                    {
+                        NoteParted(npc.entityId);
+                        if (tw != null && InEarshot(npc, false)) ScBarks.RemoteCaption(npc, tn, tw, WordsSeconds(tw) + 1.5f, false);
+                        return;
+                    }
+                    Action<AudioClip> shown = null;
+                    if (tw != null) shown = clip => { if (InEarshot(npc, false)) ScBarks.RemoteCaption(npc, tn, tw, clip.length + 1f, false); };
+                    if (!SayAfterTalkIn(npc, d.Key, d.Voice, shown))
+                    {
+                        netNoClip++;
+                        if (tw != null && InEarshot(npc, false)) ScBarks.RemoteCaption(npc, tn, tw, WordsSeconds(tw) + 1.5f, false);   // round TG1: its words all the same
+                    }
                     return;
                 }
                 if (Holds(npc) || (d.Kind == NetPackageScVoice.KindGreeting && TalkOpen)) { netHeld++; return; }

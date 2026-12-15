@@ -750,4 +750,12 @@
     <Compile Include="ScFavorPartnerDialog.cs" />
   </ItemGroup>
 
+  <!-- round TG1 (2026-12-15): who has met whom (ScMet: recognition lines only after a real absence), the base tour a
+       visitor takes before her verdict (ScTour), and the goodbyes when a talk window closes (ScGoodbyes) -->
+  <ItemGroup>
+    <Compile Include="ScMet.cs" />
+    <Compile Include="ScTour.cs" />
+    <Compile Include="ScGoodbyes.cs" />
+  </ItemGroup>
+
 </Project>

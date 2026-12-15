@@ -360,3 +360,20 @@ public class DialogActionScVisitVerdict : BaseDialogAction
         catch (Exception e) { ScLog.Once("act-visitverdict", e); }
     }
 }
+
+/// <summary>
+/// Round TG1: on the join rows (scJoinPoi, scJoinSupplies, scVisitJoinAsk) - the player made her an offer, so her "Still thinking
+/// about that offer?" and "Come to talk about joining up?" may greet him from now on (ScMet.NoteOffer: this machine's record, and
+/// the server's through met.offer).
+/// </summary>
+public class DialogActionScMetOffer : BaseDialogAction
+{
+    public override void PerformAction(EntityPlayer player)
+    {
+        try
+        {
+            ScMet.NoteOffer(player, ScFavours.CurrentNpc(player));
+        }
+        catch (Exception e) { ScLog.Once("act-metoffer", e); }
+    }
+}

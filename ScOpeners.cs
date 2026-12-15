@@ -22,6 +22,13 @@ namespace SurvivorCommunity
     ///  4. Another community's member (ScGates.IsForeignMember): with ScGreetVisitors a stranger line tagged visitor and talk.
     ///  5. A wild survivor or a prospect (ScGreetings.Relation: stranger, recruit): with StrangerOpeners and StrangerOpenerChance
     ///     (0.75) a greet.stranger / greet.recruit line tagged talk.
+    ///     Round TG1 (the bug, D1, D2): by ScMet's gate (ScMet.TalkState: the state before this talk counted) - never met: a
+    ///     stranger line, prospect or not; met lately (apart less than ScMetAwayHours): a quick-return line (opener.back,
+    ///     "Something else?"), shown in words while it has no recording (QuickPick); met and apart that long or more: the
+    ///     prospect lines tagged talk (ScGreetings.Known), the two about an offer only after an offer. A guest waiting at the
+    ///     home keeps the prospect lines; ScMetAwayHours 0: as before.
+    ///  6. Round TG1: a trusted band's own opener (the statement scBandGreetTrusted, "You again. We owe you..."): met lately,
+    ///     a quick-return line in its place (BandOpener, once per talk); otherwise the statement as it is.
     ///  A missed chance, or no recording in any of her voices: the stock line.
     /// Clip-only, as every bark: a pick with no recording in her chain falls through (VoiceBarkDebug: the silent pick shows,
     /// unvoiced). The pools are ScGreetings.Pool's; each family is a shuffle bag (ScBarks.IsBagged). GreetMoodLines false: the
@@ -42,6 +49,16 @@ namespace SurvivorCommunity
         private static int talkNpc = -1;
         private static bool talkRolled, talkHandled, talkSilent;
         private static string talkKey, talkWords;
+        /// <summary>Round TG1: the quick-return lines (ScVoiceLines.Talk, opener.back.1-4).</summary>
+        public const string BackFamily = "opener.back";
+        /// <summary>Round TG1: a trusted band's opener statement (dialogs.xml, phase scBandTrusted).</summary>
+        internal const string BandTrustedStatement = "scBandGreetTrusted";
+        /// <summary>Round TG1: the band opener's own once-per-talk memory (on a client 0-XNPCCore's start shows first and rolls the other).</summary>
+        private static int bandNpc = -1;
+        private static bool bandRolled, bandHandled, bandSilent;
+        private static string bandKey, bandWords;
+        /// <summary>Round TG1: the last fresh pick was a line shown in words with no recording (QuickPick) - remembered for the quiet re-talk.</summary>
+        private static bool pickedText;
 
         /// <summary>The last opener a survivor voiced on this machine: when (real time) and which line (null: the stock line).</summary>
         private sealed class Last
@@ -53,14 +70,14 @@ namespace SurvivorCommunity
         /// <summary>By person (PersonKey): the quiet re-talk's memory.</summary>
         private static readonly Dictionary<string, Last> last = new Dictionary<string, Last>(StringComparer.Ordinal);
         private static readonly List<string> stale = new List<string>();
-        private static int nMember, nStranger, nRecruit, nVisitor, nQuiet, nStock, nNoClip;
+        private static int nMember, nStranger, nRecruit, nVisitor, nQuiet, nStock, nNoClip, nBack, nKnown, nBand;
 
         /// <summary>Per world (ScVoice.Reset): no talk, no quiet windows, the counters start over.</summary>
         public static void Reset()
         {
             last.Clear();
             TalkClosed();
-            nMember = nStranger = nRecruit = nVisitor = nQuiet = nStock = nNoClip = 0;
+            nMember = nStranger = nRecruit = nVisitor = nQuiet = nStock = nNoClip = nBack = nKnown = nBand = 0;
         }
 
         /// <summary>The talk closed (XUiC_ScDialogLine.OnClose): the next talk decides its opener again (the quiet windows and cooldowns stay).</summary>
@@ -71,6 +88,9 @@ namespace SurvivorCommunity
             talkHandled = false;
             talkSilent = false;
             talkKey = talkWords = null;
+            bandNpc = -1;                  // round TG1
+            bandRolled = bandHandled = bandSilent = false;
+            bandKey = bandWords = null;
         }
 
         /// <summary>Who the quiet window is about: a member by her member id, anyone else by entity id.</summary>
@@ -92,6 +112,8 @@ namespace SurvivorCommunity
             key = null;
             words = null;
             silent = false;
+            if (npc != null && st != null && string.Equals(st.ID, BandTrustedStatement, StringComparison.OrdinalIgnoreCase))
+                return BandOpener(npc, out key, out words, out silent);      // round TG1
             if (npc == null || st == null || !ScMoraleVoice.IsGreeting(dialog, st)) return false;
             if (talkRolled && talkNpc == npc.entityId)
             {
@@ -157,8 +179,12 @@ namespace SurvivorCommunity
             // %sc_enc but its removal never reaches them, so a member recruited from an enclave still HAS the cvar there
             if (!own && !foreign && (ScBands.IsBandNpc(npc) || ScEnclavePeople.IsEnclaveNpc(npc))) return false;
             string rel = own || foreign ? null : ScGreetings.Relation(npc, lp);
-            if (rel == ScGreetings.GuestRel) rel = "recruit";     // round FV3 (option H3): a guest at your home opens a talk as any prospect
+            bool guest = rel == ScGreetings.GuestRel;
+            if (guest) rel = "recruit";     // round FV3 (option H3): a guest at your home opens a talk as any prospect
             if (!own && !foreign && rel != "stranger" && rel != "recruit") return false;     // a hire and the like: as before
+            // round TG1: met or not (the state before this talk counted); a guest at the home keeps the prospect lines
+            bool offered = false;
+            int met = own || foreign || guest ? ScMet.Off : ScMet.TalkState(npc, lp, out offered);
             string person = PersonKey(npc, m);
             // 1. the quiet re-talk: whatever she voiced last here, again, unvoiced - except that a member who has begun to threaten
             // to leave since then says her threat line (round vo11, delta check m2: vo10's "always" for the threatener)
@@ -168,15 +194,17 @@ namespace SurvivorCommunity
                 silent = true;
                 return true;
             }
-            // 2-5. a fresh pick; what was voiced (its line, or the stock line) opens her quiet window
-            bool handled = Fresh(npc, m, own, foreign, rel, out key, out words, out silent);
+            // 2-5. a fresh pick; what was voiced (its line, or the stock line) opens her quiet window. Round TG1: a quick-return
+            // line shown in words (no recording yet) too
+            pickedText = false;
+            bool handled = Fresh(npc, m, own, foreign, rel, met, offered, out key, out words, out silent);
             if (!handled) Remember(person, null);
-            else if (!silent) Remember(person, key);
+            else if (!silent || pickedText) Remember(person, key);
             return handled;
         }
 
-        /// <summary>Steps 2-5 of the class summary. False: the stock line.</summary>
-        private static bool Fresh(EntityAlive npc, Member m, bool own, bool foreign, string rel, out string key, out string words, out bool silent)
+        /// <summary>Steps 2-5 of the class summary. False: the stock line. Round TG1: met and offered - ScMet's gate for step 5.</summary>
+        private static bool Fresh(EntityAlive npc, Member m, bool own, bool foreign, string rel, int met, bool offered, out string key, out string words, out bool silent)
         {
             key = null;
             words = null;
@@ -207,9 +235,92 @@ namespace SurvivorCommunity
             }
             // 5. a wild survivor or a prospect, 3 talks in 4
             if (!ScConfig.StrangerOpeners || rnd.NextDouble() >= ScConfig.StrangerOpenerChance) return Stock(rel);
+            // round TG1: met or not (ScMet) - never: a stranger line; lately: a quick-return line; back after a while: Known
+            if (met == ScMet.Recent) return QuickPick(npc, "met lately", ref nBack, out key, out words, out silent);
+            if (met == ScMet.Back)
+                return Pick(npc, ScGreetings.Known(ScGreetings.MomentTalk, offered), "met before, back after a while" + (offered ? ", an offer made" : ""), ref nKnown,
+                            out key, out words, out silent);
+            if (met == ScMet.Never) return Pick(npc, TalkKeys("greet.stranger"), rel == "recruit" ? "a prospect never met" : "stranger", ref nStranger, out key, out words, out silent);
             return rel == "recruit"
                 ? Pick(npc, TalkKeys("greet.recruit"), "prospect", ref nRecruit, out key, out words, out silent)
                 : Pick(npc, TalkKeys("greet.stranger"), "stranger", ref nStranger, out key, out words, out silent);
+        }
+
+        /// <summary>
+        /// Round TG1: a quick-return line (opener.back) - voiced where one of her voices has it, else shown in its words and
+        /// not voiced (the lines ship text-only until they are recorded). False with no line or no words.
+        /// </summary>
+        private static bool QuickPick(EntityAlive npc, string why, ref int counter, out string key, out string words, out bool silent)
+        {
+            key = null;
+            words = null;
+            silent = false;
+            List<string> keys = BackKeys();
+            if (keys.Count == 0) return false;
+            ScBarks.Pick p = ScBarks.Resolve(npc, keys);
+            string k = p != null ? p.Key : keys[rnd.Next(keys.Count)];
+            string w = p != null ? p.Words : ScBarks.WordsOf(k);
+            if (string.IsNullOrEmpty(w)) return false;
+            string fam = ScBarks.FamilyOf(k);
+            ScBarks.NoteSaid(fam, k);
+            ScBarks.Count("talk " + fam + (p != null && p.Path != null ? "" : " (words only)"));
+            counter++;
+            bool voiced = p != null && p.Path != null;
+            pickedText = !voiced;
+            if (ScConfig.Verbose || ScConfig.VoiceBarkDebug)
+                ScLog.Out("voice talk opener: " + Who(npc) + " (" + why + "): " + k + (voiced ? " in " + p.Voice : " (words only: no recording yet)"));
+            key = k;
+            words = w;
+            silent = !voiced;
+            return true;
+        }
+
+        /// <summary>Round TG1: the quick-return lines, in order (never change the list).</summary>
+        internal static List<string> BackKeys()
+        {
+            return ScBarks.KeysOf(BackFamily);
+        }
+
+        /// <summary>
+        /// Round TG1: a trusted band's opener statement (BandTrustedStatement) - met lately (ScMet.TalkState, counted per band),
+        /// a quick-return line in its place; otherwise false (the statement's own line). Decided once per talk.
+        /// </summary>
+        private static bool BandOpener(EntityAlive npc, out string key, out string words, out bool silent)
+        {
+            key = null;
+            words = null;
+            silent = false;
+            if (bandRolled && bandNpc == npc.entityId)
+            {
+                key = bandKey;
+                words = bandWords;
+                silent = bandSilent;
+                return bandHandled;
+            }
+            bandNpc = npc.entityId;
+            bandRolled = true;
+            bandHandled = bandSilent = false;
+            bandKey = bandWords = null;
+            try
+            {
+                if (!ScConfig.GreetMoodLines || !(ScConfig.VoiceLines || ScConfig.VoiceBarkDebug) || !ScXnpc.IsSurvivorBody(npc)) return false;
+                EntityPlayer lp = ScCommunity.LocalPlayer;
+                bool offered;
+                if (lp == null || ScMet.TalkState(npc, lp, out offered) != ScMet.Recent) return false;
+                string k, w;
+                bool s;
+                if (!QuickPick(npc, "a trusted band, met lately", ref nBand, out k, out w, out s)) return false;
+                bandHandled = true;
+                bandKey = key = k;
+                bandWords = words = w;
+                bandSilent = silent = s;
+                return true;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("voice-opener-band", e);
+                return false;
+            }
         }
 
         /// <summary>The opener this survivor just voiced (key null: the stock line) opens her quiet window.</summary>
@@ -337,6 +448,7 @@ namespace SurvivorCommunity
         {
             if (!ScConfig.GreetMoodLines) return "talk openers: vo10's morale opener only (GreetMoodLines off)";
             return "talk openers here: " + nMember + " member, " + nStranger + " stranger, " + nRecruit + " prospect, " + nVisitor + " visitor, "
+                   + nBack + " quick return, " + nKnown + " back after a while, " + nBand + " band quick return (round TG1), "
                    + nQuiet + " quiet re-talks, " + nStock + " kept the stock line by chance, " + nNoClip + " with no recording (member "
                    + (ScConfig.MemberOpeners ? ScConfig.MemberOpenerChance.ToString("0.##") : "off") + ", stranger "
                    + (ScConfig.StrangerOpeners ? ScConfig.StrangerOpenerChance.ToString("0.##") : "off") + ", quiet " + ScConfig.OpenerQuietSeconds.ToString("0") + " s)";
@@ -391,10 +503,32 @@ namespace SurvivorCommunity
             else
             {
                 string rel = ScGreetings.Relation(npc, lp);
-                if (rel == ScGreetings.GuestRel) rel = "recruit";     // round FV3 (option H3): as Decide
+                bool guest = rel == ScGreetings.GuestRel;
+                if (guest) rel = "recruit";     // round FV3 (option H3): as Decide
                 if (rel != "stranger" && rel != "recruit") return sb.Append(": ").Append(rel ?? "no one SC greets for").Append(" - the stock line (no opener of SC's)").ToString();
-                sb.Append(": ").Append(rel == "recruit" ? "a prospect - greet.recruit" : "a wild survivor - greet.stranger").Append(" lines tagged talk");
-                keys = TalkKeys(rel == "recruit" ? "greet.recruit" : "greet.stranger");
+                // round TG1: met or not, as Decide (a preview reads the state now: a talk open now counted already)
+                bool offered = false;
+                int met = guest ? ScMet.Off : ScMet.State(npc, lp, out offered);
+                if (met == ScMet.Recent)
+                {
+                    sb.Append(": ").Append(ScMet.Word(met)).Append(" - a quick-return line (opener.back, shown in words while not recorded)");
+                    keys = BackKeys();
+                }
+                else if (met == ScMet.Back)
+                {
+                    sb.Append(": ").Append(ScMet.Word(met)).Append(offered ? " (an offer made)" : " (no offer made)").Append(" - greet.recruit lines tagged talk");
+                    keys = ScGreetings.Known(ScGreetings.MomentTalk, offered);
+                }
+                else if (met == ScMet.Never)
+                {
+                    sb.Append(": ").Append(rel == "recruit" ? "a prospect never met" : "a wild survivor never met").Append(" - greet.stranger lines tagged talk");
+                    keys = TalkKeys("greet.stranger");
+                }
+                else
+                {
+                    sb.Append(": ").Append(rel == "recruit" ? "a prospect - greet.recruit" : "a wild survivor - greet.stranger").Append(" lines tagged talk");
+                    keys = TalkKeys(rel == "recruit" ? "greet.recruit" : "greet.stranger");
+                }
                 chance = ScConfig.StrangerOpeners ? ScConfig.StrangerOpenerChance.ToString("0.##") : "off (StrangerOpeners)";
             }
             var found = new List<string>();

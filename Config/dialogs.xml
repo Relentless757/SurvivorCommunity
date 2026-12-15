@@ -118,6 +118,7 @@
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="poi" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<action type="ScFavourBrief, SurvivorCommunity" />
+			<action type="ScMetOffer, SurvivorCommunity" />
 		</response>
 		<response id="scJoinSupplies" text="scJoinSupplies" nextstatementid="scFavourSupplies">
 			<requirement type="ScCanRecruit, SurvivorCommunity" requirementtype="Hide" />
@@ -126,6 +127,7 @@
 			<requirement type="ScFavour, SurvivorCommunity" requirementtype="Hide" value="supplies" />
 			<requirement type="ScFavourDone, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<action type="ScFavourBrief, SurvivorCommunity" />
+			<action type="ScMetOffer, SurvivorCommunity" />
 		</response>
 
 		<!-- Round 32a: the home is opt-in (no land claim becomes it by itself), so with no community yet the same question gets
@@ -347,6 +349,7 @@
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" />
 			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="met" />
 			<action type="ScVisitBrief, SurvivorCommunity" />
+			<action type="ScMetOffer, SurvivorCommunity" />
 		</response>
 		<statement id="scVisitAsk" text="scVisitAsk_text">
 			<response_entry id="scVisitComeLook" />

@@ -78,6 +78,13 @@ namespace SurvivorCommunity
         /// the greet families, so the switch really brings the old greetings back.
         /// </summary>
         private static HashSet<string> helloKeys;
+        /// <summary>Round TG1: each talk line's Localization row (ScVoiceLines.Talk: key -> sc&lt;Family&gt;_&lt;n&gt;Said), for the captions sent.</summary>
+        private static Dictionary<string, string> talkRows;
+        /// <summary>
+        /// Round TG1 (ScGoodbyes): when Voice Control was last asked to say something on each NPC here (an order's ack, its
+        /// speech: SubstituteAck, SubstituteSpeech) or SC said a bark or refusal on her - "she already answered".
+        /// </summary>
+        private static readonly Dictionary<int, float> spokeAt = new Dictionary<int, float>();
         /// <summary>Round vo11 (review): goes up each time the lines are built again (per world), so ScGreetings' pool cache knows to start over.</summary>
         internal static int Generation { get; private set; }
         private static readonly string[] NoTags = new string[0];
@@ -103,7 +110,94 @@ namespace SurvivorCommunity
         private static bool IsBagged(string family)
         {
             return family != null && (Bagged.Contains(family) || (ScConfig.GreetMoodLines && HelloBagged.Contains(family))
-                                      || family.StartsWith(ActivityPrefix, StringComparison.Ordinal));
+                                      || family.StartsWith(ActivityPrefix, StringComparison.Ordinal)
+                                      || IsTalkFamily(family));                                     // round TG1
+        }
+
+        /// <summary>Round TG1: one of the talk lines' families (ScVoiceLines.Talk: opener.back, tour.*, bye.*) - each a shuffle bag.</summary>
+        internal static bool IsTalkFamily(string family)
+        {
+            return family != null && (family == ScOpeners.BackFamily || family.StartsWith("tour.", StringComparison.Ordinal)
+                                      || family.StartsWith("bye.", StringComparison.Ordinal));
+        }
+
+        /// <summary>Round TG1: a talk line's Localization row (scOpenerBack_1Said), or null for any other key.</summary>
+        internal static string TalkRowOf(string key)
+        {
+            Build();
+            string row;
+            return key != null && talkRows != null && talkRows.TryGetValue(key, out row) ? row : null;
+        }
+
+        /// <summary>Round TG1 (ScGoodbyes): she said something, or Voice Control was asked to (now).</summary>
+        internal static void NoteSpoke(int npcId)
+        {
+            if (spokeAt.Count > 256) spokeAt.Clear();
+            spokeAt[npcId] = Time.unscaledTime;
+        }
+
+        /// <summary>Round TG1 (ScGoodbyes): NoteSpoke on her within the last seconds.</summary>
+        internal static bool SpokeWithin(int npcId, float seconds)
+        {
+            float at;
+            return spokeAt.TryGetValue(npcId, out at) && Time.unscaledTime - at <= seconds;
+        }
+
+        /// <summary>
+        /// Round TG1 (ScTour, server): one of these talk lines (ScVoiceLines.Talk) on her for everyone in earshot - her clip of it
+        /// with its words as the caption where one of her voices has it, else (not recorded yet) the caption alone; each remote
+        /// machine shows the words of its row in its own language (CaptionLoc) and plays the voice picked here. faceTo: she turns
+        /// to them. Null when nothing was said (paused, asleep, down, no keys or words), else how ("recorded, voice" / "caption
+        /// only"); key: the line; seconds: about how long it takes.
+        /// </summary>
+        internal static string SayTalk(EntityAlive npc, IList<string> keys, string why, Entity faceTo, out string key, out float seconds)
+        {
+            key = null;
+            seconds = 0f;
+            if (npc == null || npc.IsDead() || keys == null || keys.Count == 0 || !ScCommunity.IsHost) return null;
+#if SC_V34
+            if (ScSleep.IsAsleep(npc) || ScDowned.IsDown(npc)) return null;
+#endif
+            if (ScVoicePause.Now) { Count("paused talk"); return null; }
+            string family = FamilyOf(keys[0]);
+            Pick p = ScConfig.VoiceLines ? Resolve(npc, keys) : null;
+            string k = p != null ? p.Key : keys[rnd.Next(keys.Count)];
+            string words = p != null ? p.Words : WordsOf(k);
+            if (string.IsNullOrEmpty(words)) return null;
+            string path = p != null ? p.Path : null;
+            NoteSaid(family, k);
+            NoteSpoke(npc.entityId);
+            key = k;
+            string name = ScCommunity.DisplayName(npc);
+            seconds = ScVoice.WordsSeconds(words);
+            if (faceTo != null) Face(npc, faceTo);
+            bool here = ScVoice.PlaysHere;
+            string how;
+            if (path != null)
+            {
+                if (here) ScVoice.PlayBark(npc, path, true, false, clip => { if (ScVoice.InEarshot(npc, false)) Caption(npc, name, words, clip.length + 1f); }, null);
+                else ScVoice.NoteBusy(npc, ScVoice.ClipSecondsOr(path, seconds));
+                seconds = ScVoice.ClipSecondsOr(path, seconds);
+                how = "recorded, " + p.Voice;
+                Count("talk said " + family);
+            }
+            else
+            {
+                if (here && ScVoice.InEarshot(npc, false)) Caption(npc, name, words, seconds + 1.5f);
+                ScVoice.NoteBusy(npc, seconds);
+                how = "caption only (no recording yet)";
+                Count("talk caption " + family);
+            }
+            string row = TalkRowOf(k);
+            ScVoice.SendNear(npc.position, new NetPackageScVoice.Line
+            {
+                Kind = NetPackageScVoice.KindBark, Npc = npc.entityId, Key = k, Voice = path != null ? p.Voice ?? "" : "",
+                Caption = row != null ? NetPackageScVoice.CaptionLoc : NetPackageScVoice.CaptionWords, CaptionKey = row ?? "",
+                Name = name, Flags = NetPackageScVoice.FlagLipSync
+            }, ScVoice.EarshotRange);
+            if (ScConfig.Verbose || ScConfig.VoiceBarkDebug)
+                ScLog.Out("voice talk line: " + name + " (" + npc.entityId + ") " + why + ": " + k + " - " + how);
+            return how;
         }
 
         /// <summary>Round vo13: the activity families' start (ScActivityVoice: activity.&lt;activity&gt;.&lt;phase&gt;).</summary>
@@ -161,6 +255,8 @@ namespace SurvivorCommunity
             tagsOf = null;                 // round vo10
             tagged = null;
             helloKeys = null;              // round vo11
+            talkRows = null;               // round TG1
+            spokeAt.Clear();
             Generation++;
             bags.Clear();
             saidAt.Clear();
@@ -180,6 +276,8 @@ namespace SurvivorCommunity
 #if SC_V34
                 ScGestures.Tick();      // round GS1: members gesture (the server's homecoming wavers, idle moments, queued starts)
 #endif
+                ScGoodbyes.LocalTick(); // round TG1: a closed talk's goodbye, once its wait is over (the talker's machine)
+                ScTour.Tick();          // round TG1: the base tours (the server; paces itself)
             }
             ScClipCache.Tick();     // round m1p: the clip cache's idle sweep and memory bound (works every 30 s)
 #if SC_V34
@@ -420,6 +518,30 @@ namespace SurvivorCommunity
                 if (!f.TryGetValue(fam, out list)) f[fam] = list = new List<string>();
                 list.Add(key);
             }
+            // round TG1: the talk lines (ScVoiceLines.Talk: key, Localization row, English), families opener.back, tour.* and
+            // bye.* - as the activity lines (the row's words, the English with no row; out of the words index)
+            string[] talk = ScVoiceLines.Talk;
+            var tr = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i + 2 < talk.Length; i += 3)
+            {
+                string key = talk[i], row = talk[i + 1], words = talk[i + 2];
+                if (string.IsNullOrEmpty(key) || t.ContainsKey(key)) continue;
+                tr[key] = row;
+                try
+                {
+                    string loc = Localization.Get(row);
+                    if (!string.IsNullOrEmpty(loc) && loc != row && loc.IndexOf('{') < 0) words = loc;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("voice-talk-loc", e);       // the English stands
+                }
+                t[key] = words;
+                string fam = FamilyOf(key);
+                List<string> list;
+                if (!f.TryGetValue(fam, out list)) f[fam] = list = new List<string>();
+                list.Add(key);
+            }
             // round vo11: the V2 greet lines' tags (ScVoiceLines.GreetTags: key, tags), the same vocabulary
             string[] greetTags = ScVoiceLines.GreetTags;
             for (int i = 0; i + 1 < greetTags.Length; i += 2)
@@ -429,6 +551,7 @@ namespace SurvivorCommunity
             byWords = w;
             tagsOf = tg;
             helloKeys = hk;                // round vo11 (review)
+            talkRows = tr;                 // round TG1
             Generation++;
             tagged = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
             textOf = t;
@@ -793,6 +916,7 @@ namespace SurvivorCommunity
             else ScVoice.NoteBusy(npc, ScVoice.ClipSecondsOr(p.Path, ScVoice.WordsSeconds(words)));   // round MP4: a dedicated server only sends it (RV1 follow-up: the clip's real length)
             lastKey[FamilyOf(p.Key)] = p.Key;
             MarkSaid(npc, name, ScConfig.VoiceBarkSubtitles ? words : null);
+            NoteSpoke(npc.entityId);               // round TG1: her refusal is her answer (ScGoodbyes)
             Relay(npc, FamilyOf(p.Key), p, true, false, null);          // round MP4: SC's refusal is heard by everyone in earshot
             return true;
         }
@@ -914,6 +1038,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool SubstituteAck(EntityAlive npc, object trigger, string fallbackText, string localizedSubtitle, string lineId)
         {
+            if (npc != null) NoteSpoke(npc.entityId);               // round TG1: she answers (ScGoodbyes says no goodbye after it)
             if (!ScConfig.ScBarks || npc == null || !ScXnpc.IsSurvivorBody(npc) || ScVoice.Holds(npc)) return false;
             ScVoiceRoutes.NoteLine(npc, lineId);                    // review fix 5: comehere.ack said since the order's note
             if (TakeAck(npc, trigger, fallbackText, localizedSubtitle, lineId)) return true;
@@ -1069,6 +1194,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool SubstituteSpeech(EntityAlive npc, string text, Action onComplete, bool isAck, Action onDropped = null)
         {
+            if (npc != null && !string.IsNullOrWhiteSpace(text)) NoteSpoke(npc.entityId);    // round TG1: she says something (ScGoodbyes)
             if (!ScConfig.ScBarks || npc == null || string.IsNullOrWhiteSpace(text) || !ScXnpc.IsSurvivorBody(npc) || ScVoice.Holds(npc)) return false;
             bool passed = passNpc == npc.entityId && passFrame == Time.frameCount;     // the speech of an ack Voice Control says
             if (passed) passNpc = -1;

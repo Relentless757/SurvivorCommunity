@@ -361,6 +361,10 @@ namespace SurvivorCommunity
             // so Voice Control greets as before; with it, the server greets this player by the facts Relation reads here
             if (ScNet.IsClient && (!ScNet.ServerMatches || !ScRegistry.Ready)) return false;
             string rel = Relation(npc, player);
+            // round TG1: someone who met this player lately says nothing as they come near - Voice Control's greeting stays
+            // quiet too (it would be the same misplaced hello)
+            bool offered;
+            if (MetOf(rel, npc, player, out offered) == ScMet.Recent) return true;
             if (ScConfig.ScGreetingsOwnAll)
             {
                 // round m1w (P4): deliberate silence (with the switch off Relation is null for these too, and Voice Control greets)
@@ -560,6 +564,9 @@ namespace SurvivorCommunity
         ///    is recorded);
         ///  - enclave: by the standing toward this player's community (a client: every standing - the server's to know);
         ///  - follower: all of greet.follower.
+        /// Round TG1: a stranger, a prospect and a trusted band by ScMet's gate (MetOf) - never met: the stranger greetings;
+        /// met lately: none (empty: she says nothing, and OwnsGreeting keeps Voice Control quiet too); met and apart
+        /// ScMetAwayHours or more: a stranger's or prospect's Known lines, a band's own lines as before.
         /// band: the member's GreetBand (-1 for anyone else).
         /// </summary>
         internal static List<string> GreetKeys(string rel, EntityAlive npc, EntityPlayer player)
@@ -583,10 +590,29 @@ namespace SurvivorCommunity
                     bool away = rel == Away;
                     return Pool("greet.member", GreetMoods(band), away, !away && BackOpen(player), null, null, null);
                 }
-                case "stranger": return Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null);
-                case "recruit": return Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null);
+                case "stranger":
+                case "recruit":
+                {
+                    // round TG1 (the bug): a prospect is someone met, not someone greeted as known - never met: the stranger
+                    // greetings; met lately: none (she just saw you); met and apart ScMetAwayHours or more: the "you again"
+                    // lines (Known), the offer's two only after an offer. Off (ScMetAwayHours 0): as before
+                    bool offered;
+                    int met = MetOf(rel, npc, player, out offered);
+                    if (met == ScMet.Recent) return NoKeys;
+                    if (met == ScMet.Back) return Known(MomentGreet, offered);
+                    if (met == ScMet.Never || rel == "stranger") return Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null);
+                    return Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null);
+                }
                 case Visitor: return Pool("greet.stranger", MoodAll, false, true, MomentGreet, Visitor, null);
-                case BandRel: return BandAndStrangerGreets();
+                case BandRel:
+                {
+                    // round TG1: a trusted band's person by the same gate, met counted per band (ScMet)
+                    bool offered;
+                    int met = MetOf(rel, npc, player, out offered);
+                    if (met == ScMet.Recent) return NoKeys;
+                    if (met == ScMet.Never) return Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null);
+                    return BandAndStrangerGreets();
+                }
                 case GuestRel: return GuestAndRecruitGreets(GuestStage(npc));      // round FV3 (option H3)
                 case "enclave": return Pool("greet.enclave", MoodAll, false, true, null, null, StandingOf(npc, player));
             }
@@ -602,6 +628,8 @@ namespace SurvivorCommunity
         {
             List<string> all = GreetKeys(rel, npc, player, out band);
             if (!ScConfig.GreetMoodLines || all.Count == 0) return all;
+            bool offeredBand;
+            if (rel == BandRel && MetOf(rel, npc, player, out offeredBand) == ScMet.Never) return all;     // round TG1: the stranger greetings
             if (rel == BandRel)
             {
                 List<string> own = Pool("greet.recruit", MoodAll, false, true, MomentGreet, BandRel, null);
@@ -648,6 +676,40 @@ namespace SurvivorCommunity
             if (TryCached(q, out list)) return list;
             list = new List<string>(Pool("greet.recruit", MoodAll, false, true, MomentGreet, BandRel, null));
             list.AddRange(Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null));
+            pools[q] = list;
+            return list;
+        }
+
+        // ------------------------------------------------------------------ round TG1: met or not ----
+
+        /// <summary>Round TG1: Known's moods values (Pool's cache keys).</summary>
+        private const int KnownPlain = -5, KnownOffer = -6;
+        /// <summary>Round TG1: the tag of the prospect lines that speak of an offer ("Still thinking about that offer?", "Come to talk about joining up?").</summary>
+        internal const string OfferTag = "offer";
+
+        /// <summary>
+        /// Round TG1: ScMet's gate for a stranger, a prospect (not a guest waiting at the home: GuestRel keeps its lines) or a
+        /// trusted band's person - ScMet.Off for anyone else, with GreetMoodLines off, or where it cannot tell.
+        /// </summary>
+        internal static int MetOf(string rel, EntityAlive npc, EntityPlayer player, out bool offered)
+        {
+            offered = false;
+            if (!ScConfig.GreetMoodLines || (rel != "stranger" && rel != "recruit" && rel != BandRel)) return ScMet.Off;
+            return ScMet.State(npc, player, out offered);
+        }
+
+        /// <summary>
+        /// Round TG1: the prospect lines of someone met before and back after a while (moment: MomentGreet or MomentTalk) - the
+        /// lines tagged offer only when the player made her an offer once (offered). Guests' lines never (Pool).
+        /// </summary>
+        internal static List<string> Known(string moment, bool offered)
+        {
+            PoolKey q = new PoolKey("greet.recruit", offered ? KnownOffer : KnownPlain, false, true, moment, null, null);
+            List<string> list;
+            if (TryCached(q, out list)) return list;
+            list = new List<string>();
+            foreach (string k in Pool("greet.recruit", MoodAll, false, true, moment, null, null))
+                if (offered || !ScBarks.HasTag(k, OfferTag)) list.Add(k);
             pools[q] = list;
             return list;
         }
@@ -834,7 +896,9 @@ namespace SurvivorCommunity
 #if SC_V34
                 if (!walkUp && GroupRel(rel) && StrangerGroupQuiet(npc, lp, now)) continue;   // round U3: one stranger greets a group (round vo11: a band too)
 #endif
-                if (!ScConfig.VoiceBarkDebug && !ScBarks.HasAnyClip(npc, GreetKeys(rel, npc, lp))) continue;   // round vo11: her pool
+                List<string> pool = GreetKeys(rel, npc, lp);
+                if (pool.Count == 0) continue;                        // round TG1: met lately (ScMet) - nothing to say
+                if (!ScConfig.VoiceBarkDebug && !ScBarks.HasAnyClip(npc, pool)) continue;   // round vo11: her pool
                 if (!Sees(w, lp, npc)) continue;                      // the raycast last (a walk-up too: N4, not through a wall)
                 string how = walkUp ? "walk-up" : "meet";
                 best = npc;
@@ -1189,6 +1253,7 @@ namespace SurvivorCommunity
             List<string> pool = GreetKeys(rel, npc, lp, out band);
             ScBarks.Pick p = ScBarks.Resolve(npc, pool);
             string what = who + " (" + rel + PoolNote(rel, npc, lp, band, pool) + ")";
+            if (pool.Count == 0 && rel != Away) return what + ": met you lately - says nothing as you come near (round TG1; sc met <id|name> away <hours> to test the back lines)";
             if (p == null) return what + (rel == Away ? ": no member greeting that fits away from home - silent" : " has no voice");
             if (p.Path == null && !ScConfig.VoiceBarkDebug)
                 return what + ": " + GreetFamily(rel) + " has no recording in " + (p.Voice ?? "any voice")
@@ -1215,6 +1280,9 @@ namespace SurvivorCommunity
                 if (rel == "member") s += ", " + BackWord(lp);
             }
             if (rel == "enclave") s += ", " + (StandingOf(npc, lp) ?? "every standing");
+            bool offered;
+            int met = MetOf(rel, npc, lp, out offered);                          // round TG1
+            if (met != ScMet.Off) s += ", " + ScMet.Word(met) + (offered ? " (an offer made)" : "");
             return s + ", " + pool.Count + " line(s) in the pool";
         }
 
@@ -1237,6 +1305,7 @@ namespace SurvivorCommunity
               .Append(Pool("greet.member", MoodAny | MoodLow, true, false, null, null, null).Count)
               .Append(", stranger ").Append(Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null).Count)
               .Append(", prospect ").Append(Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null).Count)
+              .Append(", known ").Append(Known(MomentGreet, false).Count).Append('/').Append(Known(MomentGreet, true).Count).Append(" (round TG1: no offer / an offer made)")
               .Append(", visitor ").Append(Pool("greet.stranger", MoodAll, false, true, MomentGreet, Visitor, null).Count)
               .Append(", band ").Append(Pool("greet.recruit", MoodAll, false, true, MomentGreet, BandRel, null).Count)
               .Append(", guest/favor/refused ").Append(GuestKeys(GuestRel).Count).Append('/').Append(GuestKeys(GuestFavor).Count).Append('/')
@@ -1256,7 +1325,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Round vo11: sc voice hello's pools by name (ForceNow), in its usage's order.</summary>
-        public static readonly string[] HelloPools = { "steady", "uneasy", "away", "opener", "stranger", "recruit", "visitor", "band", "guest", "neutral", "friendly", "allied" };
+        public static readonly string[] HelloPools = { "steady", "uneasy", "away", "opener", "stranger", "recruit", "known", "visitor", "band", "guest", "neutral", "friendly", "allied" };
 
         /// <summary>
         /// Round vo11: sc voice hello &lt;pool&gt; [id|name] (a test aid): a line of that pool on this survivor now, said to the
@@ -1265,6 +1334,7 @@ namespace SurvivorCommunity
         /// openers; neutral, friendly, allied: an enclave standing's). A recording is still needed (VoiceBarkDebug: a silent one
         /// shows). Null for an unknown pool.
         /// Round FV3 (option H3): guest - a guest's lines for her stage now (her favor open, refused, or any guest).
+        /// Round TG1: known - the prospect lines of someone met before and back after a while, the offer's two included.
         /// </summary>
         public static string ForceNow(string what, EntityAlive npc, EntityPlayer lp)
         {
@@ -1283,6 +1353,7 @@ namespace SurvivorCommunity
                 case "opener": keys = ScOpeners.MemberKeys(npc, band, true); break;
                 case "stranger": keys = Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null); break;
                 case "recruit": keys = Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null); break;
+                case "known": keys = Known(MomentGreet, true); break;          // round TG1: met before, back after a while (an offer made)
                 case "visitor": keys = Pool("greet.stranger", MoodAll, false, true, MomentGreet, Visitor, null); break;
                 case "band": keys = Pool("greet.recruit", MoodAll, false, true, MomentGreet, BandRel, null); break;
                 case "guest": keys = GuestKeys(GuestStage(npc)); break;      // round FV3 (option H3)

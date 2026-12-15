@@ -53,11 +53,11 @@ namespace SurvivorCommunity
         /// FreeWhy's rules and the counters.</summary>
         public const int PoolHomecoming = 0, PoolWaver = 1, PoolGreet = 2, PoolWatch = 3, PoolFriendly = 4, PoolNeutral = 5,
                          PoolOpener = 6, PoolAgree = 7, PoolRefuse = 8, PoolReport = 9, PoolIdle = 10, PoolAllClear = 11,
-                         PoolChatter = 12, PoolCount = 13;
+                         PoolChatter = 12, PoolTour = 13, PoolGoodbye = 14, PoolCount = 15;
 
         internal static readonly string[] PoolNames =
             { "homecoming", "waver", "greet", "watch", "friendly", "neutral", "opener", "agree", "refuse", "report", "idle", "allclear",
-              "chatter" };
+              "chatter", "tour", "goodbye" };
 
         /// <summary>The talk window's kinds - the op's second number (ScActionArgs.Int(1)).</summary>
         public const int TalkOpener = 1, TalkAgree = 2, TalkRefuse = 3, TalkReport = 4;
@@ -119,6 +119,15 @@ namespace SurvivorCommunity
         internal const string NightYawn = "yawn";
         internal static readonly string[] AllClearUp = { "cheer1", "cheer2", "fistbump" };
         internal static readonly string[] AllClearUneasy = { "nod_hard" };
+        /// <summary>
+        /// Round TG1 (PoolTour, PoolGoodbye; the user's draft): the base tour's clips (ScTour.ClipsOf, by stop) and the
+        /// goodbyes' (ScGoodbyes, by who says it). The callers pass them; Clips gives none for these pools.
+        /// </summary>
+        internal static readonly string[] TourClips =
+            { "craft_use", "shake_thoughtful", "lookaround", "nod_long", "nod_yes", "talk_lookaway", "standingidlelookaround", "nod1",
+              "talk_happy", "gather1", "loot_open_in", "loot_open_loop", "loot_open_out", "handwave1", "nervouslookaround" };
+        internal static readonly string[] ProspectBye = { "nod1", "handwave1" };
+        internal static readonly string[] FriendlyBye = { "handwave1" };
 
         /// <summary>Every clip id SC asks 0-XNPCCore for (gs1h checks each against its SdcsAnimClips.xml).</summary>
         internal static string[] AllClipIds()
@@ -127,7 +136,7 @@ namespace SurvivorCommunity
             foreach (string[] a in new[] { Waves, Cheers, UneasyGreet, BreakingGreet, PlainNod, TorchNods, SlowNod, HandWaves, OpenerThriving,
                                            OpenerSteady, OpenerUneasy, OpenerBreaking, AgreeNods, RefuseShakes, RefuseBreaking, ReportThriving,
                                            ReportSteady, ReportUneasy, ReportBreaking, IdleSteady, IdleFemaleOnly, IdleUneasy, IdleBreaking,
-                                           new[] { NightYawn }, AllClearUp, AllClearUneasy })
+                                           new[] { NightYawn }, AllClearUp, AllClearUneasy, TourClips, ProspectBye, FriendlyBye })   // round TG1
                 foreach (string id in a) if (!all.Contains(id)) all.Add(id);
             return all.ToArray();
         }
@@ -182,11 +191,11 @@ namespace SurvivorCommunity
             return list.ToArray();
         }
 
-        /// <summary>The greeting pools (a torch in her hand: nods only).</summary>
+        /// <summary>The greeting pools (a torch in her hand: nods only). Round TG1: a goodbye is one too.</summary>
         internal static bool GreetingPool(int pool)
         {
             return pool == PoolHomecoming || pool == PoolWaver || pool == PoolGreet || pool == PoolWatch || pool == PoolFriendly
-                   || pool == PoolNeutral || pool == PoolOpener;
+                   || pool == PoolNeutral || pool == PoolOpener || pool == PoolGoodbye;
         }
 
         internal static bool TalkPool(int pool)
@@ -587,13 +596,63 @@ namespace SurvivorCommunity
             });
         }
 
+        /// <summary>
+        /// Round TG1 (ScGoodbyes, server): a goodbye's gesture on her for the player who closed the talk - she turns to him and it
+        /// starts after delay, checked again then (FreeWhy's goodbye rules: a talk's own holds never make her busy). Nothing
+        /// with MemberGestures off.
+        /// </summary>
+        internal static void QueueGoodbye(EntityAlive npc, EntityPlayer player, string[] clips, float delay, string note)
+        {
+            if (!ScConfig.MemberGestures || npc == null || clips == null || clips.Length == 0 || !ScCommunity.IsHost) return;
+            try
+            {
+                Member m = ScRegistry.Loaded ? ScRegistry.GetMember(npc.entityId) : null;
+                Queue(npc, m, player, PoolGoodbye, m != null ? BandOf(m) : BandSteady, clips, true, true, delay, note);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("gestures-goodbye", e);
+            }
+        }
+
+        /// <summary>
+        /// Round TG1 (ScTour, server): one of these clips on her now, for forSeconds (a looping clip; below 0: its own length) -
+        /// FreeWhy's tour rules (her tour, her leader and her own line never make her busy), the torch filter, never over a
+        /// clip already on her, never retried. seconds: how long it plays. False (why) when nothing started.
+        /// </summary>
+        internal static bool PlayNow(EntityAlive npc, int pool, string[] clips, float forSeconds, string note, out float seconds, out string why)
+        {
+            seconds = 0f;
+            why = null;
+            if (!ScConfig.MemberGestures) { why = "MemberGestures is off"; return false; }
+            if (npc == null || !ScCommunity.IsHost) { why = "not the server"; return false; }
+            try
+            {
+                Member m = ScRegistry.Loaded ? ScRegistry.GetMember(npc.entityId) : null;
+                bool watch;
+                why = FreeWhy(m, npc, pool, true, out watch);
+                if (why != null) { Refused(pool, npc, why); return false; }
+                if (!Start(npc, pool, BandSteady, clips, -1f, true, note, out why, forSeconds)) return false;
+                Body b = BodyOf(npc.entityId);
+                seconds = Math.Max(0.5f, b.PlayingUntil - Time.time);
+                return true;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("gestures-playnow", e);
+                why = e.GetType().Name;
+                return false;
+            }
+        }
+
         // ------------------------------------------------------------------ playing one ----
 
         /// <summary>
         /// Starts one clip of the pool on her: the torch filter, the clips 0-XNPCCore can resolve for her body, not her last one,
         /// then ScTraining.PlayClip (refused when a clip is on her: never stopped, never retried). True when it started.
         /// </summary>
-        private static bool Start(EntityAlive npc, int pool, int band, string[] clips, float dist, bool voiced, string note, out string why)
+        private static bool Start(EntityAlive npc, int pool, int band, string[] clips, float dist, bool voiced, string note, out string why,
+                                  float forSeconds = -1f)
         {
             why = null;
             bool torch = HoldsTorch(npc);
@@ -609,7 +668,7 @@ namespace SurvivorCommunity
             Body b = BodyOf(npc.entityId);
             string clip = Pick(list, b.LastClip, rnd.NextDouble());
             float secs;
-            if (!ScTraining.PlayClip(npc, clip, out secs, out why))
+            if (!ScTraining.PlayClip(npc, clip, out secs, out why, forSeconds))      // round TG1: forSeconds (a looping clip, the tour's)
             {
                 Refused(pool, npc, "0-XNPCCore refused " + clip + ": " + why);
                 return false;
@@ -696,7 +755,9 @@ namespace SurvivorCommunity
         {
             watch = false;
             if (npc == null || npc.IsDead()) return "gone";
-            bool talk = TalkPool(pool);
+            // round TG1: the base tour and a goodbye as the talk pools - what the tour or the talk makes her (following her leader,
+            // a talk's hold) never makes her busy; her own line is the voice playing
+            bool talk = TalkPool(pool) || pool == PoolTour || pool == PoolGoodbye;
             string why;
             if (talk)
             {

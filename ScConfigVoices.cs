@@ -80,6 +80,14 @@ namespace SurvivorCommunity
         public static float ScGreetAwaySeconds = 300f;
         /// <summary>... for this long (real seconds; also the first this long after the player joined).</summary>
         public static float ScGreetBackSeconds = 300f;
+        /// <summary>
+        /// Round TG1 (D1): a wild survivor, a prospect or a trusted band's person you met greets you as someone she knows ("Oh,
+        /// it's you.") only after this many game hours apart; sooner she says nothing as you come near and opens a talk with a
+        /// quick-return line ("Something else?"); never met, the stranger lines (ScMet). 0: off - as before round TG1.
+        /// </summary>
+        public static float ScMetAwayHours = 3f;
+        /// <summary>Round TG1 (D4): a survivor says a goodbye when you close her talk window (ScGoodbyes).</summary>
+        public static bool TalkGoodbyes = true;
         /// <summary>Round vo11: your members open a talk with one of their own lines instead of "Hello friend, how can I help you?" ...</summary>
         public static bool MemberOpeners = true;
         /// <summary>... with this chance (the stock line stays only where none of her voices has the clip).</summary>
@@ -206,6 +214,8 @@ namespace SurvivorCommunity
             ScGreetBackRule = true;
             ScGreetAwaySeconds = 300f;
             ScGreetBackSeconds = 300f;
+            ScMetAwayHours = 3f;            // round TG1
+            TalkGoodbyes = true;
             MemberOpeners = true;
             MemberOpenerChance = 1f;
             StrangerOpeners = true;
@@ -278,6 +288,8 @@ namespace SurvivorCommunity
             ParseBoolKey(p, "ScGreetBackRule", ref ScGreetBackRule);
             ParseFloat(p, "ScGreetAwaySeconds", ref ScGreetAwaySeconds, 0f, 7200f);
             ParseFloat(p, "ScGreetBackSeconds", ref ScGreetBackSeconds, 10f, 7200f);
+            ParseFloat(p, "ScMetAwayHours", ref ScMetAwayHours, 0f, 240f);                  // round TG1
+            ParseBoolKey(p, "TalkGoodbyes", ref TalkGoodbyes);
             ParseBoolKey(p, "MemberOpeners", ref MemberOpeners);
             ParseFloat(p, "MemberOpenerChance", ref MemberOpenerChance, 0f, 1f);
             ParseBoolKey(p, "StrangerOpeners", ref StrangerOpeners);
@@ -349,7 +361,9 @@ namespace SurvivorCommunity
                                                     + ", openers member " + (MemberOpeners ? f(MemberOpenerChance) : "off")
                                                     + " stranger " + (StrangerOpeners ? f(StrangerOpenerChance) : "off")
                                                     + " quiet " + f(OpenerQuietSeconds) + "s, visitors " + ScGreetVisitors
-                                                    + ", coldFollowers " + ScGreetColdFollowers : "off")
+                                                    + ", coldFollowers " + ScGreetColdFollowers
+                                                    + ", met away " + (ScMetAwayHours > 0f ? f(ScMetAwayHours) + " h" : "off") : "off")   // round TG1
+                   + " goodbyes=" + TalkGoodbyes                                                                                   // round TG1
                    // round vo13: the activity lines
                    + " activity=" + (ActivityVoice ? "gap " + f(ActivityVoiceGapSeconds) + "s at " + f(ActivityVoiceChance) : "off")
                    + " barks=" + ScBarks

@@ -19,6 +19,11 @@ namespace SurvivorCommunity
         public static readonly float[] DesperateChance = { 0.70f, 0.15f, 0.10f };
         /// <summary>Round FV2 (D8): she has seen the home after this many seconds inside its claim with you there.</summary>
         public static int VisitLookSeconds = 20;
+        /// <summary>
+        /// Round TG1 (D3): she looks around your home on a tour - up to four stops of what the base has, a line and a gesture at
+        /// each, about two minutes - before her verdict (ScTour); false: the VisitLookSeconds clock alone, as before.
+        /// </summary>
+        public static bool VisitTour = true;
         /// <summary>Round FV2 (D13): after a refusal she stays this many game days as a guest, then leaves for good.</summary>
         public static int VisitRefusedDays = 2;
         /// <summary>Round FV2 (D16): at most this many survivors visiting or waiting at your home at once. 0: no cap.</summary>
@@ -36,6 +41,7 @@ namespace SurvivorCommunity
             DesperateChance[1] = 0.15f;
             DesperateChance[2] = 0.10f;
             VisitLookSeconds = 20;
+            VisitTour = true;                // round TG1
             VisitRefusedDays = 2;
             MaxGuests = 3;
             EscortLeashMeters = 150;
@@ -48,6 +54,7 @@ namespace SurvivorCommunity
             ParseInt(p, "VisitMoraleT1", ref VisitMoraleT1, 0, 100);
             ParseInt(p, "VisitMoraleSkilled", ref VisitMoraleSkilled, 0, 100);
             ParseInt(p, "VisitLookSeconds", ref VisitLookSeconds, 0, 600);
+            ParseBoolKey(p, "VisitTour", ref VisitTour);                 // round TG1
             ParseInt(p, "VisitRefusedDays", ref VisitRefusedDays, 1, 60);
             ParseInt(p, "MaxGuests", ref MaxGuests, 0, 50);
             ParseInt(p, "EscortLeashMeters", ref EscortLeashMeters, 20, 2000);
@@ -76,7 +83,7 @@ namespace SurvivorCommunity
         {
             return "bars T1 " + VisitMoraleT1 + " / skilled " + VisitMoraleSkilled
                    + ", desperate " + Pct(DesperateChance[0]) + "/" + Pct(DesperateChance[1]) + "/" + Pct(DesperateChance[2])
-                   + ", look " + VisitLookSeconds + " s, refused " + VisitRefusedDays + " d, guests " + (MaxGuests > 0 ? MaxGuests.ToString(CultureInfo.InvariantCulture) : "no cap")
+                   + ", look " + VisitLookSeconds + " s, tour " + (VisitTour ? "on" : "off") + ", refused " + VisitRefusedDays + " d, guests " + (MaxGuests > 0 ? MaxGuests.ToString(CultureInfo.InvariantCulture) : "no cap")
                    + ", leash " + EscortLeashMeters + " m for " + EscortLeashSeconds + " s";
         }
 

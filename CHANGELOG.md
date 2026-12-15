@@ -1,3 +1,23 @@
+# Unreleased
+
+Changes since pre-release 6.
+
+<!-- AWAITING APPROVAL (round TG1): this section -->
+## Recruiting and voices (sections 3 and 16)
+
+- **A tour of your home.** A survivor you bring home to see your place now takes a short tour before their verdict:
+  they walk to four places your base has (a facility, the crops, the beds, the storage, a guard on watch), say what
+  they think of each, doubtful while your morale is below what they need, and come back to you, about two minutes in
+  all (`VisitTour`; section 3).
+- **Fixed: a survivor you just talked to no longer greets you as an old friend.** A wild survivor, a prospect or a
+  drifter band that trusts you greets you as someone who knows you only after 3 in-game hours apart
+  (`ScMetAwayHours`). Back sooner, they don't greet you again as you walk up, and a talk opens with a short
+  "Something else?". Someone you have never talked to greets you as a stranger, and "Still thinking about that offer?"
+  comes only after you have made one (section 16).
+- **Goodbyes.** Close a talk and the survivor says goodbye with a nod or a wave, in a line that fits who they are to
+  you (`TalkGoodbyes`; section 16).
+- **Multiplayer:** the server and every client need this version (the protocol is now 32).
+
 # Survivor Community 0.1.0 pre-release 6
 
 Everything that changed since pre-release 5. This is the first build for 7 Days to Die 3.5, and for 3.5 only

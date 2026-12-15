@@ -38,6 +38,8 @@ namespace SurvivorCommunity
         /// <summary>Round GS1: the talk's first statement (her opener) went by - ScGestures' opener gesture is for it
         /// alone.</summary>
         private bool openerSeen;
+        /// <summary>Round TG1: whom the talk is with (the respondent seen last), for her goodbye at the close (ScGoodbyes).</summary>
+        private EntityAlive talkNpc;
 
         /// <summary>Round ui2: the statement last filled and its filled text, for MothUI's statement row (ScMothUI).</summary>
         private static BaseStatement filledFor;
@@ -62,6 +64,11 @@ namespace SurvivorCommunity
         public override void OnClose()
         {
             base.OnClose();
+            // round TG1: her goodbye is checked a moment after the close (ScGoodbyes) - before OnTalkClosed, which stops her talk
+            // line (one still playing is her answer: no goodbye after it)
+            try { ScGoodbyes.OnTalkWindowClosed(talkNpc); }
+            catch (Exception e) { ScLog.Once("dialogline-goodbye", e); }
+            talkNpc = null;
             ScVoice.OnTalkClosed();
             ScOpeners.TalkClosed();         // round vo10: the next talk rolls its opener again (round vo11: ScOpeners keeps the talk's state)
             Clear();
@@ -89,6 +96,7 @@ namespace SurvivorCommunity
                 EntityAlive npc = xui != null && xui.Dialog != null ? xui.Dialog.Respondent : null;
                 // V1: the voice gate holds Voice Control on this NPC while the talk is open (ScVoice.HoldsVoice; OnClose lets go)
                 ScVoice.TalkOn(npc);
+                if (npc != null && !ScNpc.IsSdx(npc)) talkNpc = npc;        // round TG1: her goodbye at the close (ScGoodbyes)
                 // vo2: read and filled with the panel off too (DialogLine=false) while the voices are on - a request line's voice
                 // key comes from the fill; with both off nothing is read, so a fill's side effects (a thanks spent, an
                 // infestation made known) wait for a line that is shown or heard (the vo2 review's L2)

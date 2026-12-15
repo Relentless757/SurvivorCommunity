@@ -260,7 +260,7 @@ namespace SurvivorCommunity
         /// Round 29a (J29): the boxes DepositInZone fills - player-placed storage inside the home zone, loaded, never the packing
         /// station or a land claim block's own storage - with their positions. Round MP3: only boxes an NPC may use (NpcMayUse).
         /// </summary>
-        private static IEnumerable<KeyValuePair<Vector3i, TEFeatureStorage>> ZoneBoxes()
+        internal static IEnumerable<KeyValuePair<Vector3i, TEFeatureStorage>> ZoneBoxes()      // round TG1: internal (the base tour's storage stop)
         {
             World w = ScCommunity.World;
             if (w == null || !ScZone.HasHome) yield break;

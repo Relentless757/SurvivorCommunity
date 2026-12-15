@@ -64,6 +64,9 @@ namespace SurvivorCommunity
             public Chunk Chunk;
             public float Due;
             public int Food, Med, Other;
+            /// <summary>Round TG1: one crop's cell in the chunk, the first the pass met (HasCrop) - the base tour's crops stop (ScTour).</summary>
+            public Vector3i Crop;
+            public bool HasCrop;
         }
 
         /// <summary>
@@ -78,6 +81,8 @@ namespace SurvivorCommunity
             public Dictionary<long, KeyValuePair<Chunk, float>> SeenNext = new Dictionary<long, KeyValuePair<Chunk, float>>();
             public readonly Dictionary<long, List<Vector3i>> BedCells = new Dictionary<long, List<Vector3i>>();
             public readonly Dictionary<long, List<Vector3i>> StationCells = new Dictionary<long, List<Vector3i>>();
+            /// <summary>Round TG1: one model-block crop's cell per counted chunk that has one (the base tour's crops stop).</summary>
+            public readonly Dictionary<long, Vector3i> CropCells = new Dictionary<long, Vector3i>();
             public int LastChunks, LastLoaded, LastMissing;
             public double LastMs;
             /// <summary>Round FP1: each zone chunk's last voxel count; the last run's voxel passes (chunks, layers read, milliseconds).</summary>
@@ -114,6 +119,17 @@ namespace SurvivorCommunity
         {
             foreach (List<Vector3i> l in bedCells.Values) beds.AddRange(l);
             foreach (List<Vector3i> l in stationCells.Values) stations.AddRange(l);
+        }
+
+        /// <summary>
+        /// Round TG1 (ScTour): a crop's cell in each zone chunk the scans saw crops in - one per chunk, the model-block crops' and
+        /// the billboard crops' (the voxel pass) - the community in scope's, as last counted (per session, as SeedCells).
+        /// </summary>
+        internal static void CropCells(List<Vector3i> into)
+        {
+            ScanState st = homes.Current;
+            foreach (Vector3i v in st.CropCells.Values) into.Add(v);
+            foreach (VoxelCount vc in st.Voxel.Values) if (vc.HasCrop) into.Add(vc.Crop);
         }
 
         /// <summary>Last run: zone chunks in range, loaded now, never counted, milliseconds. Round MP6 (part H): the community in scope's.</summary>
@@ -428,6 +444,7 @@ namespace SurvivorCommunity
             {
                 // round FA1: no model blocks at all - counted, with no facility pieces
                 if (ScFacilityKinds.NoteChunk(ScRegistry.Community, WorldChunkCache.MakeChunkKey(cx, cz), null)) facChanged = true;
+                homes.Current.CropCells.Remove(WorldChunkCache.MakeChunkKey(cx, cz));      // round TG1: no model-block crop either
                 return n;
             }
             List<BlockEntityData> list = stubs.list;
@@ -436,6 +453,8 @@ namespace SurvivorCommunity
             List<Vector3i> beds = null, stations = null;   // round rt1 (I6): positions only, the counts are unchanged
             List<KeyValuePair<Vector3i, string>> sites = null;   // round m1f: the Facilities tab's stations, water and radios
             List<FacPiece> pieces = null;                          // round FA1: the facility pieces (seats, powered TVs, porta potties)
+            Vector3i cropAt = Vector3i.zero;                       // round TG1: one model-block crop's cell (the base tour)
+            bool hasCrop = false;
             byte[] fk = facKinds;
             long key = WorldChunkCache.MakeChunkKey(cx, cz);
             List<FacPiece> prevPieces;                             // round FA1 (review fix 7): a TV whose power is not attached yet keeps its last lit bit
@@ -466,9 +485,9 @@ namespace SurvivorCommunity
                 {
                     case KBed: n[2]++; (beds ?? (beds = new List<Vector3i>())).Add(p); break;
                     case KFacility: n[3]++; (stations ?? (stations = new List<Vector3i>())).Add(p); break;
-                    case KCrop: n[4]++; break;
-                    case KMedCrop: med++; break;              // round FP1
-                    case KOtherCrop: other++; break;
+                    case KCrop: n[4]++; if (!hasCrop) { cropAt = p; hasCrop = true; } break;    // round TG1: cropAt
+                    case KMedCrop: med++; if (!hasCrop) { cropAt = p; hasCrop = true; } break;              // round FP1
+                    case KOtherCrop: other++; if (!hasCrop) { cropAt = p; hasCrop = true; } break;
                     case KRadio: ScRadio.NoteRadio(p); break;
                     case KDefense: defences++; break;
                 }
@@ -476,6 +495,7 @@ namespace SurvivorCommunity
             // round rt1 (I6): this chunk's bed and station cells for the shelter cache (a chunk with none drops its list)
             if (beds != null) bedCells[key] = beds; else bedCells.Remove(key);
             if (stations != null) stationCells[key] = stations; else stationCells.Remove(key);
+            if (hasCrop) homes.Current.CropCells[key] = cropAt; else homes.Current.CropCells.Remove(key);    // round TG1
             NoteSites(key, sites);                       // round m1f
             if (ScFacilityKinds.NoteChunk(ScRegistry.Community, key, pieces)) facChanged = true;   // round FA1: an empty list marks it counted
             // a dew collector picked up or broken: its level goes with it (this chunk's entries only - it is loaded and settled)
@@ -633,7 +653,9 @@ namespace SurvivorCommunity
             }
             long t0 = Stopwatch.GetTimestamp();
             int layers;
-            try { VoxelPass(ch, cx, cz, home, r, out food, out med, out other, out layers); }
+            Vector3i crop;
+            bool hasCrop;
+            try { VoxelPass(ch, cx, cz, home, r, out food, out med, out other, out layers, out crop, out hasCrop); }
             catch (Exception e)
             {
                 voxelBroken = true;
@@ -647,6 +669,7 @@ namespace SurvivorCommunity
             if (vc == null) { vc = new VoxelCount(); st.Voxel[key] = vc; }
             vc.Chunk = ch;
             vc.Food = food; vc.Med = med; vc.Other = other;
+            vc.Crop = crop; vc.HasCrop = hasCrop;          // round TG1
             uint h = unchecked((uint)(key ^ (key >> 32)) * 2654435761u);
             vc.Due = now + VoxelSeconds * (0.75f + 0.5f * ((h >> 22) / 1024f));
         }
@@ -658,9 +681,12 @@ namespace SurvivorCommunity
         /// nearly every underground layer is), is skipped whole; nothing above the chunk's highest block (its height map) is
         /// read; per cell, two array reads and a table lookup. layers = the layers read.
         /// </summary>
-        private static void VoxelPass(Chunk ch, int cx, int cz, Vector3i home, int r, out int food, out int med, out int other, out int layers)
+        private static void VoxelPass(Chunk ch, int cx, int cz, Vector3i home, int r, out int food, out int med, out int other, out int layers,
+                                      out Vector3i crop, out bool hasCrop)
         {
             food = med = other = layers = 0;
+            crop = Vector3i.zero;                  // round TG1: the first crop's cell (the base tour)
+            hasCrop = false;
             ChunkBlockLayer[] all = ch.m_BlockLayers;
             byte[] vk = voxelKinds;
             if (all == null || vk == null) return;
@@ -688,6 +714,7 @@ namespace SurvivorCommunity
                     int x = x0 + (o & 15), z = z0 + ((o >> 4) & 15), y = (li << 2) + (o >> 8);
                     if (r > 0 && (Math.Abs(x - home.x) > r || Math.Abs(z - home.z) > r)) continue;
                     if (!ScZone.Contains(new Vector3i(x, y, z))) continue;
+                    if (!hasCrop) { crop = new Vector3i(x, y, z); hasCrop = true; }      // round TG1
                     if (kind == KMedCrop) med++;
                     else if (kind == KOtherCrop) other++;
                     else food++;

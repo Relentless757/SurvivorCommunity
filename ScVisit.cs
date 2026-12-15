@@ -126,6 +126,7 @@ namespace SurvivorCommunity
             shown.Clear();
             converted = started = seen = accepted = refused = left = ended = cleaned = 0;
             favorEscorts = together = questGone = 0;
+            ScTour.Reset();                  // round TG1: the tours go with the escorts
         }
 
         // ------------------------------------------------------------------ the stage word (the registry text) ----
@@ -723,6 +724,7 @@ namespace SurvivorCommunity
         private static void Stop(Prospect p, EntityAlive npc, EntityPlayer pl, string why, string tellKey)
         {
             int id = p != null ? p.Id : npc != null ? npc.entityId : -1;
+            ScTour.Drop(id, why);                   // round TG1: her tour ends with the escort (she waits where she stands, below)
             Escort was;
             escorts.TryGetValue(id, out was);
             escorts.Remove(id);
@@ -976,6 +978,7 @@ namespace SurvivorCommunity
         /// </summary>
         private static void TickLook(Prospect p, EntityAlive npc, int cid, float now)
         {
+            if (ScTour.Touring(p.Id)) return;                    // round TG1: her tour of the home sees to her look (ScTour)
             if (!ScZone.HasHome || !ScZone.Contains(npc.position)) { lookSince.Remove(p.Id); return; }
             EntityPlayer witness = null;
             int leader = EscortLeader(npc);
@@ -993,16 +996,72 @@ namespace SurvivorCommunity
             if (witness == null) { lookSince.Remove(p.Id); return; }
             float t;
             if (!lookSince.TryGetValue(p.Id, out t)) { lookSince[p.Id] = now; return; }
+            // round TG1 (D3): a visitor her leader brought tours the home instead, once both have been in the claim SettleSeconds
+            // (ScTour: null started; "" she cannot - the clock below; else not now - she waits for it, the clock paused)
+            if (leader > 0 && escorts.ContainsKey(p.Id) && ScTour.Wants(p.Id))
+            {
+                if (now - t < ScTour.SettleSeconds) return;
+                string why = ScTour.Start(p, npc, witness, TourBad(p));
+                if (why == null) { lookSince.Remove(p.Id); return; }
+                if (why.Length > 0) { lookSince[p.Id] = now - ScTour.SettleSeconds; return; }
+            }
             if (now - t < ScConfig.VisitLookSeconds) return;
+            MarkSeen(p, npc, witness, ScConfig.VisitLookSeconds + " s with " + witness.PlayerDisplayName);
+        }
+
+        /// <summary>
+        /// D8, the look done: Seen, today's favor rolled, the player (witness) told. Round TG1: shared by the look clock and the
+        /// base tour (TourDone); how: the log's words for the look. The community in scope holds her record. Saves.
+        /// </summary>
+        private static void MarkSeen(Prospect p, EntityAlive npc, EntityPlayer witness, string how)
+        {
             lookSince.Remove(p.Id);
             p.Stage = VisitStage.Seen;
-            string how = p.Favour == FavourKind.None ? RollFavour(p, npc) : "";
+            string roll = p.Favour == FavourKind.None ? RollFavour(p, npc) : "";
             ScCommunity.SetSynced(npc, "sc_favour", FavourMark(p));
             seen++;
             ScRegistry.SaveAtomic();
-            ScCommunity.TellKey(witness, "scVisitLooked", "", p.Name);
-            ScLog.Out(p.Name + " has had a look around " + ScRegistry.Current.Label + "'s home (" + ScConfig.VisitLookSeconds + " s with " + witness.PlayerDisplayName + ") - her verdict is next; today's favor: " + ScFavours.Describe(p)
-                      + (how.Length > 0 ? " (round FV3's roll: " + how + ")" : "") + " (round FV2)");
+            if (witness != null) ScCommunity.TellKey(witness, "scVisitLooked", "", p.Name);
+            ScLog.Out(p.Name + " has had a look around " + ScRegistry.Current.Label + "'s home (" + how + ") - her verdict is next; today's favor: " + ScFavours.Describe(p)
+                      + (roll.Length > 0 ? " (round FV3's roll: " + roll + ")" : "") + " (round FV2)");
+        }
+
+        /// <summary>
+        /// Round TG1 (ScTour): her stops' bad lines - the community's morale below the bar her verdict will use (T1 VisitMoraleT1,
+        /// T2 and T3 VisitMoraleSkilled); never for a desperate survivor or a held favor (a yes all the same). Community in scope.
+        /// </summary>
+        private static bool TourBad(Prospect p)
+        {
+            if (p == null || p.Desperate || p.Held) return false;
+            return ScRegistry.Community.Morale < (p.Tier >= 2 ? ScConfig.VisitMoraleSkilled : ScConfig.VisitMoraleT1);
+        }
+
+        /// <summary>
+        /// Round TG1 (ScTour, every tick): the leader of this escort while she is still a visitor shown the home (Visiting), else 0;
+        /// cid: the community that courts her (its scope for the tour); bad: TourBad now.
+        /// </summary>
+        internal static int TourLeader(int id, out int cid, out bool bad)
+        {
+            cid = -1;
+            bad = false;
+            Escort e;
+            if (!escorts.TryGetValue(id, out e)) return 0;
+            Prospect p = Held(e);
+            if (p == null || p.Stage != VisitStage.Visiting) return 0;
+            cid = e.Cid;
+            using (ScRegistry.Use(e.Cid)) bad = TourBad(p);
+            return e.LeaderId;
+        }
+
+        /// <summary>Round TG1 (ScTour): her tour is over, her leader the witness - she has seen the home (MarkSeen). False when she is no visitor now.</summary>
+        internal static bool TourDone(EntityAlive npc, EntityPlayer witness, string how)
+        {
+            Escort e;
+            if (npc == null || !escorts.TryGetValue(npc.entityId, out e)) return false;
+            Prospect p = Held(e);
+            if (p == null || p.Stage != VisitStage.Visiting) return false;
+            using (ScRegistry.Use(e.Cid)) MarkSeen(p, npc, witness, how);
+            return true;
         }
 
         /// <summary>
@@ -1117,6 +1176,7 @@ namespace SurvivorCommunity
         public static void OnJoined(EntityAlive npc)
         {
             if (npc == null) return;
+            ScTour.Drop(npc.entityId, "she joined");        // round TG1
             escorts.Remove(npc.entityId);
             lookSince.Remove(npc.entityId);
             ScCommunity.ClearSynced(npc, EscortCvar);
@@ -1131,6 +1191,7 @@ namespace SurvivorCommunity
         {
             if (npc == null || !ScCommunity.IsHost) return;
             lookSince.Remove(npc.entityId);
+            ScTour.Drop(npc.entityId, "she died");           // round TG1
             Escort e;
             bool session = escorts.TryGetValue(npc.entityId, out e);
             if (!session && !IsEscortBody(npc)) return;
@@ -1188,7 +1249,8 @@ namespace SurvivorCommunity
             return "home visits (round FV2): escorts now " + escorts.Count + ", looking " + lookSince.Count + ", leaving " + leavers.Count
                    + "; this session: started " + started + ", seen " + seen + ", yes " + accepted + ", no " + refused + ", left " + left
                    + ", escorts ended " + ended + ", leftovers cleaned " + cleaned + ", old prospects converted " + converted
-                   + "; favor escorts (round FV3) started " + favorEscorts + ", cleared together " + together + ", ended with the quest gone " + questGone;
+                   + "; favor escorts (round FV3) started " + favorEscorts + ", cleared together " + together + ", ended with the quest gone " + questGone
+                   + "; " + ScTour.Line();
         }
     }
 }

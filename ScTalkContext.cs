@@ -232,6 +232,8 @@ namespace SurvivorCommunity
             joinAfter.Clear();
             encAfter.Clear();                 // round MP5 (part E)
             ScEncTalk.Reset();                // round MP5 (part E): the client's enclave reply and picks (ModApi.cs is not this part's file)
+            ScMet.Reset();                    // round TG1: who has met whom - the session's part (the records are the registry's)
+            ScGoodbyes.Reset();               // round TG1: the goodbyes waiting and their cooldowns
             sent = answered = closes = 0;
             // round mt1 (part H): the client's held talks, and its tick (hooked into ModEvents.GameUpdate here, once per process,
             // as ScQuestNet's below: ModApi's GameUpdate handler is not this part's to edit)
@@ -444,11 +446,18 @@ namespace SurvivorCommunity
         {
             try
             {
-                if (ScCommunity.IsHost || g == null) return;          // the server's requirements read the registry
+                if (g == null) return;
                 XUi xui = g.xui;
                 EntityNPC npc = xui != null && xui.Dialog != null ? xui.Dialog.Respondent : null;
                 EntityPlayerLocal lp = xui != null && xui.playerUI != null ? xui.playerUI.entityPlayer : null;
                 if (npc == null || lp == null) return;
+                // round TG1: every machine - the talk counts as a meeting (ScMet), its state before it kept for this talk's opener
+                ScMet.OnTalkOpened(npc, lp);
+                if (ScCommunity.IsHost)
+                {
+                    ScTour.OnTalkWith(npc.entityId);                  // round TG1: a talk stops her tour of the home
+                    return;                                           // the server's requirements read the registry
+                }
                 openNpc = npc.entityId;
                 // the statement it opened on, only when that is the first one the phases pick (a fresh talk): a talk reopened at a
                 // return statement (after the trade window, the hold-E ring's jump into a page) is never re-picked
@@ -969,6 +978,8 @@ namespace SurvivorCommunity
                 EntityAlive npc = w != null ? ScNpc.As(w.GetEntity(npcId)) : null;
                 if (npc == null || npc.IsDead()) return;
                 if ((npc.position - p.position).sqrMagnitude > TalkRange * TalkRange) return;
+                ScMet.NoteTalk(p, npc);                     // round TG1: the server's record of who has met whom (the client counted it itself)
+                ScTour.OnTalkWith(npc.entityId);            // round TG1: a talk stops her tour of the home
                 // round mt1 (part H): the talk hold for this remote talker (Patches_Craft's postfix does it for the host's own), started
                 // BEFORE the facts are built and sent - its force-sent Owner cvar is queued to the client first. The first holder keeps
                 // her: another player's hold or shift means no link for this one (and a tell)
@@ -1011,11 +1022,21 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Round mt1 (part H), server (ProcessPackage): a remote talker's client says its talk with this member is over.</summary>
-        internal static void OnTalkClosed(ClientInfo sender, int npcId)
+        /// <summary>
+        /// Round mt1 (part H), server (ProcessPackage): a remote talker's client says its talk with this member is over. Round TG1:
+        /// flags - NetPackageScTalkContext.ClosedHold (the hold ends, as before) and ClosedGoodbye (its talk window with any
+        /// survivor closed: her goodbye, ScGoodbyes.OnRemoteClose, which checks the rest).
+        /// </summary>
+        internal static void OnTalkClosed(ClientInfo sender, int npcId, int flags)
         {
             try
             {
+                if ((flags & NetPackageScTalkContext.ClosedGoodbye) != 0 && sender != null && ScCommunity.IsHost)
+                {
+                    EntityPlayer talker = ScPlayers.ByEntity(sender.entityId);
+                    if (talker != null && !(talker is EntityPlayerLocal) && ScNet.ClientMatches(talker)) ScGoodbyes.OnRemoteClose(talker, npcId);
+                }
+                if ((flags & NetPackageScTalkContext.ClosedHold) == 0) return;
                 EntityPlayer p;
                 Member m;
                 if (!HoldSender(sender, npcId, out p, out m)) return;

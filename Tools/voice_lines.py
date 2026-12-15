@@ -43,6 +43,11 @@ beside it holding the words it says (for whoever records it):
    reloading, gathering arrows, end), and cleaning the latrines (start, during, end; round INT10) - keyed
    activity.<activity>.<phase>.<n>, their words in this table and in Localization.csv's scActivity<Activity><Phase>_<n>Said
    rows (check says when the two differ).
+   TG1 (2026-12-15, every line approved by the user as drafted): the talk lines (family group "talk", TALK) - a quick
+   return (opener.back: talked to again soon after), the base tour (tour.start, tour.<stop>.<good|bad>, tour.end) and the
+   goodbyes when a talk window closes (bye.<who>) - keyed as their families, their words in this table and in
+   Localization.csv's sc<Family>_<n>Said rows (scOpenerBack_1Said, scTourKitchenGood_1Said, scByeMemberUp_1Said; check
+   says when the two differ). They ship as words only (a caption, no recording) until they are recorded.
 2. The V2 lines ("new"), grouped in families so a recording round can run one family at a time (NEW, in this order):
    - greet    SC's own greetings, greet.<stranger|recruit|member|follower|enclave>.<n> (ScGreetings);
    - chatter  members at home talking to nobody in particular, chatter.<n> (ScGreetings);
@@ -64,7 +69,7 @@ raiders' families alone. The game never mixes the two sets (ScVoice.RaiderVoices
 
     python -I Tools/voice_lines.py list [--new] [--family F[,F]] [--voice FOLDER] [--tsv]
         every line's key and the words it says; --new only the V2 lines; --family only those families (dialog, radio,
-        horde, smalltalk, own, morale, hello, activity, greet, chatter, taunt, xn, ack, vc); --voice only the lines that voice
+        horde, smalltalk, own, morale, hello, activity, talk, greet, chatter, taunt, xn, ack, vc); --voice only the lines that voice
         has no clip for yet (a raider voice: of the raiders' families); --tsv key<TAB>words
     python -I Tools/voice_lines.py check [--keys]
         the lines (a token with no spoken part, a key used twice), ScVoiceLines.cs, then per voice (the residents', then
@@ -79,7 +84,7 @@ raiders' families alone. The game never mixes the two sets (ScVoice.RaiderVoices
         write <key>.txt (the words it says) into every voice folder that exists (--voice: that one, made if missing) -
         the raiders' families into the raider voices only, every other family into the residents' only
     python -I Tools/voice_lines.py gencs
-        write ScVoiceLines.cs from NEW, OWN, MORALE, HELLO, GREET_TAGS, ALIASES and ACTIVITY
+        write ScVoiceLines.cs from NEW, OWN, MORALE, HELLO, GREET_TAGS, ALIASES, ACTIVITY and TALK
 """
 import csv
 import io
@@ -863,10 +868,13 @@ MORALE = [
 #   guest    a guest's line (any guest at your home);
 #   favor    also only while her favor is still open;
 #   refused  also only from a refused guest (she may still be won over).
+# Round TG1 (2026-12-15): a prospect line that speaks of an offer the player made - only said to someone who did make her
+# one (ScMet: a join row picked):
+#   offer    "Still thinking about that offer?", "Come to talk about joining up?" (GREET_TAGS).
 # (key, Localization row, tags, words): the words are the caption and the sidecar; the row holds the same English (check
 # says when they differ). Recorded with a tone tag in front, which never reaches the words.
 HELLO_TAGS = ("up", "any", "low", "home", "back", "greet", "talk", "visitor", "band", "neutral", "friendly", "allied",
-              "guest", "favor", "refused")
+              "guest", "favor", "refused", "offer")
 HELLO_MOODS = ("up", "any", "low")
 HELLO = [
     # A. members, upbeat: Steady only
@@ -945,9 +953,9 @@ GREET_TAGS = {
     "greet.stranger.4": "greet,talk",
     "greet.stranger.5": "greet",
     "greet.stranger.6": "greet,talk",
-    "greet.recruit.1": "greet,talk",
+    "greet.recruit.1": "greet,talk,offer",
     "greet.recruit.2": "greet,talk",
-    "greet.recruit.4": "greet,talk",
+    "greet.recruit.4": "greet,talk,offer",
     "greet.enclave.1": "neutral",
     "greet.enclave.2": "neutral,friendly,allied",
     "greet.enclave.3": "friendly,allied",
@@ -1097,10 +1105,105 @@ ACTIVITY = (
     ])
 )
 
+# Round TG1 (2026-12-15; research tg1 TG1_DRAFT.md - the user approved every line as drafted): the talk lines.
+#   opener.back            a survivor met lately opens a talk with one of these instead of a stranger's or prospect's line
+#                          (ScOpeners; a trusted band's person too, in place of its own opener statement);
+#   tour.start, tour.end   the base tour's first and last line (ScTour);
+#   tour.<stop>.good/bad   her reaction at a stop (TALK_STOPS); bad while community morale is below her verdict's bar (a
+#                          desperate survivor: always good);
+#   bye.member.up / low    your member's goodbye when you close her talk window (ScGoodbyes), by her greeting band: Steady
+#                          and Thriving / Uneasy and Breaking;
+#   bye.follower           someone following you; bye.stranger a wild survivor; bye.prospect a prospect, a guest at your
+#                          home or a trusted band's person; bye.enclave.neutral / friendly an enclave's person by standing
+#                          (friendly: allied too).
+# (key, Localization row, words): the words are the caption and the sidecar; the row holds the same English (check says when
+# they differ). Each family is a shuffle bag. Words only until recorded: the game shows the caption and plays nothing.
+TALK_STOPS = ("kitchen", "infirmary", "gym", "range", "lounge", "latrine", "recreation", "crops", "beds", "storage", "guard")
+
+
+def talk_rows(family, words):
+    """Round TG1: a talk family's lines as (key, Localization row, words), numbered from 1 - the row sc<Family>_<n>Said with
+    the family's parts capitalized (tour.kitchen.good: scTourKitchenGood_1Said)."""
+    row = "sc" + "".join(part.capitalize() for part in family.split("."))
+    return [("%s.%d" % (family, i + 1), "%s_%dSaid" % (row, i + 1), w) for i, w in enumerate(words)]
+
+
+TALK = (
+    talk_rows("opener.back", [
+        "Something else?",
+        "Still here. What is it?",
+        "Forget something?",
+        "Yeah? I'm listening.",
+    ])
+    + talk_rows("tour.start", [
+        "Mind if I have a look around?",
+        "Let me see how you live.",
+    ])
+    + talk_rows("tour.kitchen.good", ["A real kitchen. You actually cook here?"])
+    + talk_rows("tour.kitchen.bad", ["The kitchen's fine. The people eating from it don't look it."])
+    + talk_rows("tour.infirmary.good", ["A proper infirmary. That's rare these days."])
+    + talk_rows("tour.infirmary.bad", ["Good to have a sickbay. Looks like it gets plenty of use."])
+    + talk_rows("tour.gym.good", ["Somebody here keeps in shape. Good."])
+    + talk_rows("tour.gym.bad", ["Gym's nice. Hard to train when you're this worn down."])
+    + talk_rows("tour.range.good", ["A firing range. Everyone should know how to shoot."])
+    + talk_rows("tour.range.bad", ["Shooting range. Hope they're practicing, not just letting off steam."])
+    + talk_rows("tour.lounge.good", ["A place to sit and breathe. I like that."])
+    + talk_rows("tour.lounge.bad", ["Nice chairs. Nobody looks rested, though."])
+    + talk_rows("tour.latrine.good", ["An actual latrine. You don't know how much that matters."])
+    + talk_rows("tour.latrine.bad", ["At least the latrine works."])
+    + talk_rows("tour.recreation.good", ["Games? If you've got time for games, you're doing alright."])
+    + talk_rows("tour.recreation.bad", ["Games, and nobody playing. That says something."])
+    + talk_rows("tour.crops.good", ["Fresh crops. Real food, not just cans."])
+    + talk_rows("tour.crops.bad", ["The plants look healthier than your people."])
+    + talk_rows("tour.beds.good", ["Beds. Real beds, off the floor."])
+    + talk_rows("tour.beds.bad", ["Plenty of beds. Doesn't look like anyone sleeps well."])
+    + talk_rows("tour.storage.good", ["Well stocked. Somebody here plans ahead."])
+    + talk_rows("tour.storage.bad", ["Lots of boxes. I hope there's something in them."])
+    + talk_rows("tour.guard.good", ["Someone on watch. That's how you stay alive."])
+    + talk_rows("tour.guard.bad", ["Your lookout looks dead on their feet."])
+    + talk_rows("tour.end", [
+        "Alright, I've seen enough.",
+        "Okay. I've had my look.",
+    ])
+    + talk_rows("bye.member.up", [
+        "See you around, boss.",
+        "I'll be here.",
+        "Take care out there.",
+        "Back to it, then.",
+    ])
+    + talk_rows("bye.member.low", [
+        "Yeah. Okay.",
+        "Try to come back in one piece.",
+        "I'll manage.",
+    ])
+    + talk_rows("bye.follower", [
+        "Lead the way.",
+        "Right behind you.",
+    ])
+    + talk_rows("bye.stranger", [
+        "Watch yourself out there.",
+        "Alright. Go on, then.",
+        "Stay friendly and we'll get along.",
+    ])
+    + talk_rows("bye.prospect", [
+        "I'll be around.",
+        "Don't be a stranger.",
+        "Let me know.",
+    ])
+    + talk_rows("bye.enclave.neutral", [
+        "We're done here.",
+        "Move along, then.",
+    ])
+    + talk_rows("bye.enclave.friendly", [
+        "Safe travels, friend.",
+        "Come by anytime.",
+    ])
+)
+
 NEW = [("greet", GREET), ("chatter", CHATTER), ("taunt", TAUNT), ("xn", XN), ("ack", ACK), ("vc", VC)]
-# round vo10: morale; vo11: hello; vo13: activity
-FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity"] + [f for f, _ in NEW]
-NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity")   # left out of --new and cost's "new (V2)"
+# round vo10: morale; vo11: hello; vo13: activity; round TG1: talk
+FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk"] + [f for f, _ in NEW]
+NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk")   # left out of --new and cost's "new (V2)"
 
 
 # ------------------------------------------------------------------------------------------------------- the lines ----
@@ -1304,6 +1407,37 @@ def activity_lines(problems):
     return out
 
 
+def talk_lines(problems):
+    """Round TG1: key -> the words said, for every talk line (TALK). A key outside opener.back.<n>, tour.start.<n>, tour.end.<n>,
+    tour.<stop>.<good|bad>.<n> (the stops of TALK_STOPS), bye.<member.up|member.low|follower|stranger|prospect|enclave.neutral|
+    enclave.friendly>.<n>, a key used twice, a token, or a Localization row missing or with other words than the table's goes to
+    problems; so does a stop with no good or no bad line."""
+    words = english()
+    stops = "|".join(TALK_STOPS)
+    pat = re.compile(r"^(opener\.back|tour\.(start|end|(" + stops + r")\.(good|bad))|bye\.(member\.up|member\.low|follower|stranger|prospect|"
+                     r"enclave\.neutral|enclave\.friendly))\.\d+$")
+    out = {}
+    for k, row, said in TALK:
+        if not pat.match(k):
+            problems.append("%s is not a talk line's key (opener.back, tour.start, tour.end, tour.<stop>.<good|bad>, bye.<who>)" % k)
+        elif k in out:
+            problems.append("%s is two lines" % k)
+        elif "{" in said:
+            problems.append("%s has a token: %s" % (k, said))
+        else:
+            out[k] = said
+        loc = words.get(row)
+        if loc is None:
+            problems.append("no Localization row %s for the talk line %s" % (row, k))
+        elif loc != said:
+            problems.append("%s's words differ from its Localization row %s: \"%s\" / \"%s\"" % (k, row, said, loc))
+    for stop in TALK_STOPS:
+        for how in ("good", "bad"):
+            if not any(k.startswith("tour.%s.%s." % (stop, how)) for k, _, _ in TALK):
+                problems.append("the tour stop %s has no %s line" % (stop, how))
+    return out
+
+
 def new_lines(problems):
     """key -> (family, words) for every V2 line, in family order. A key used twice, or with a token, goes to problems."""
     out = {}
@@ -1322,8 +1456,8 @@ def new_lines(problems):
 
 def every_line(problems):
     """key -> (family, words): the dialog lines, the radio lines (R2), the horde warnings (vo4), the small talk (U3), SC's
-    own lines (m1w), the low-morale lines (vo10), the greetings and openers (vo11), the activity lines (vo13), then the V2
-    lines."""
+    own lines (m1w), the low-morale lines (vo10), the greetings and openers (vo11), the activity lines (vo13), the talk lines
+    (TG1), then the V2 lines."""
     out = {k: ("dialog", v) for k, v in lines(problems).items()}
     for k, v in radio_lines(problems).items():
         if k in out:
@@ -1360,6 +1494,11 @@ def every_line(problems):
             problems.append("%s is both an activity line and another line" % k)
         else:
             out[k] = ("activity", v)
+    for k, v in talk_lines(problems).items():       # round TG1
+        if k in out:
+            problems.append("%s is both a talk line and another line" % k)
+        else:
+            out[k] = ("talk", v)
     for k, v in new_lines(problems).items():
         if k in out:
             problems.append("%s is both a dialog line and a V2 line" % k)
@@ -1452,7 +1591,7 @@ def cs_table():
     """ScVoiceLines.cs as gencs writes it."""
     o = []
     o.append("// <auto-generated>")
-    o.append("// Written by Tools/voice_lines.py gencs from its V2 families, OWN, MORALE, HELLO, GREET_TAGS, ALIASES and ACTIVITY.")
+    o.append("// Written by Tools/voice_lines.py gencs from its V2 families, OWN, MORALE, HELLO, GREET_TAGS, ALIASES, ACTIVITY and TALK.")
     o.append("// Edit the lines there and run it again;")
     o.append("// \"python -I Tools/voice_lines.py check\" says when this file is stale.")
     o.append("// </auto-generated>")
@@ -1496,7 +1635,8 @@ def cs_table():
     o.append("        /// English, ... - more lines of the families greet.member, greet.stranger, greet.recruit and greet.enclave, and the")
     o.append("        /// family opener.member. ScBarks captions them from the row (each machine in its own language), the English when")
     o.append("        /// the row is missing. Tags: up, any, low, home, back, greet, talk, visitor, band, neutral, friendly,")
-    o.append("        /// allied; round FV3 (option H3): guest, favor, refused (a guest waiting at your home).")
+    o.append("        /// allied; round FV3 (option H3): guest, favor, refused (a guest waiting at your home); round TG1: offer (said only")
+    o.append("        /// after the player made her an offer).")
     o.append("        /// </summary>")
     o.append("        public static readonly string[] Hello =")
     o.append("        {")
@@ -1531,6 +1671,18 @@ def cs_table():
     o.append("        public static readonly string[] Activity =")
     o.append("        {")
     for k, row, said in ACTIVITY:
+        o.append("            %s, %s, %s," % (cs_string(k), cs_string(row), cs_string(said)))
+    o.append("        };")
+    o.append("")
+    # round TG1: the talk lines
+    o.append("        /// <summary>")
+    o.append("        /// Round TG1: the talk lines (ScOpeners, ScTour, ScGoodbyes), as key, Localization row, English, ... - the families")
+    o.append("        /// opener.back, tour.start, tour.&lt;stop&gt;.&lt;good|bad&gt;, tour.end and bye.&lt;who&gt;. ScBarks captions them from")
+    o.append("        /// the row (each machine in its own language), the English when the row is missing. Words only until recorded.")
+    o.append("        /// </summary>")
+    o.append("        public static readonly string[] Talk =")
+    o.append("        {")
+    for k, row, said in TALK:
         o.append("            %s, %s, %s," % (cs_string(k), cs_string(row), cs_string(said)))
     o.append("        };")
     o.append("")
@@ -1794,8 +1946,8 @@ def main():
         with io.open(CS_TABLE, "w", encoding="utf-8", newline="\n") as f:
             f.write(cs_table())
         print("ScVoiceLines.cs: %d V2 lines in %d families, %d own lines, %d morale lines, %d hello lines, %d greet tags, %d aliases, "
-              "%d activity lines" % (sum(len(r) for _, r in NEW), len(NEW), len(OWN), len(MORALE), len(HELLO), len(GREET_TAGS),
-                                     len(ALIASES), len(ACTIVITY)))
+              "%d activity lines, %d talk lines" % (sum(len(r) for _, r in NEW), len(NEW), len(OWN), len(MORALE), len(HELLO), len(GREET_TAGS),
+                                                      len(ALIASES), len(ACTIVITY), len(TALK)))
         for p in problems:
             print("PROBLEM " + p)
     else:
