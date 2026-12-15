@@ -11701,14 +11701,17 @@ tables), raider band rules (rolls pass `raider`; automatic outfits are both side
 everyone with a record or a `ScLookKeep` entry keep theirs. A record-less body's backstop roll (`ScLooks.LookSeed`)
 changes when the installed packs change, as it does when a listed pack is added. Looks are rolled on the server and sent
 by name (`NetPackageScLook`). A client builds its own table too, from the server's blocks.xml and items but its own
-0-XNPCCore `Settings.xml` (read per machine, point 1), and uses it for the readouts, for its placeholder roll (`ScLooks.Get`:
-a body whose look has not come from the server yet is rolled locally, seeded by `LookSeed`, until the server's replaces
-it) and for the member inventory panel's quote (`ArmorSexFits`, next to 0-XNPCCore's own wardrobe check, which also uses
-the local settings). **Rule (review):** a client's `Wanted` (`StageGear`, `RestageGear`) checks a piece's sex by the
+0-XNPCCore `Settings.xml` (read per machine, point 1), and uses it for the readouts and for its placeholder roll
+(`ScLooks.ForEntity`, ScLooks.cs ~274-330: a body whose look has not come from the server yet is rolled locally, seeded by
+`LookSeed`, until the server's replaces it). The member inventory panel's quote and change (`ArmorSexFits`, next to
+0-XNPCCore's own wardrobe check) run on the server only (ScActionsGear's `[ScAction]` handlers). **Rule (review):** a client's `Wanted` (`StageGear`, `RestageGear`) checks a piece's sex by the
 `Outfits` table only, never by the automatic outfits' sexes (`ItemSex(item, withAuto: false)` when `ScNet.IsClient`): the
 look is the server's, so a client whose 0-XNPCCore sex lists differ still shows every piece the server put on. With the
 same `Settings.xml` everywhere the client's table equals the server's; with different ones only a placeholder and the
-readouts differ.
+readouts differ. The other way round (delta review): the server sends the look's gear as stored (`EncodeGear`), not
+filtered by its own `Wanted`, so a client shows every piece the server's look names, even one the server itself leaves
+off as the wrong sex - possible only for a look stored before the server's 0-XNPCCore sex lists or a pack changed, or one
+whose sex `Sync`/`Apply` rewrote to the body's. Visual only and rare; a fresh roll always agrees.
 
 **7. Death and effects.** Worn armor is never dropped: vanilla `EntityAlive.dropItemOnDeath` drops inventory and
 `equipment.DropItems()` only for `!hasAI` (EntityAlive.cs:5617-5642); SCore's V4 NPCs drop their loot container and

@@ -3687,7 +3687,7 @@ These are the ones you are most likely to change. The file has many more.
 | `WeaponQualityByTier` | 1-2,2-4,3-5 | NPC weapons' and attachments' quality range for T1, T2 and T3; never above 5 |
 | `OutfitTierWeights` | 1/0.5/0.25,0.6/1/0.6,0.3/0.7/1 | How likely a light / medium / heavy mod outfit is, for T1, T2 and T3 |
 | `AutoOutfits` | true | <!-- AWAITING APPROVAL (round AO1): these three rows --> Also dress survivors and raiders in the armor packs 0-XNPCCore uses that SC has no outfit entry for (section 15); false: only SC's own outfit list |
-| `AutoOutfitPackWeight` / `AutoOutfitPackWeights` | 2 / (empty) | One such pack's weight among the outfits, shared by all its sets (SC's listed packs weigh 0.5 to 3 for each side, most of them 2 to 3); the second gives a pack its own, `pack:weight,...` (0: never) |
+| `AutoOutfitPackWeight` / `AutoOutfitPackWeights` | 2 / (empty) | One such pack's weight among the outfits, shared by all its sets (SC's listed packs weigh 0.5 to 3 for each side counting every tier, most of them 2 to 3; fewer fit at T1); the second gives a pack its own, `pack:weight,...` (0: never) |
 | `AutoOutfitExclude` | (empty) | Packs, sets (their ArmorGroup) or items never worn, comma-separated; a trailing `*` matches the start of a name |
 | `MedsResupply` | true | Members restock their own medical supplies from the stockpile, 1 medical at a time; false: you manage them by hand |
 | `MedsResupplyBelow` / `MedsResupplyRunBelow` | 1 / 2 | Restock at home below this many first aid bandages and kits; before a run, below the second (0: never) |

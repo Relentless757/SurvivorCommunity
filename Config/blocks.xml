@@ -1206,12 +1206,13 @@
 			     Outfits table above (or a vanilla set in SurvivorGearSets / RaiderGearSets) does not name becomes an
 			     outfit of its own: rolled within SurvivorOutfitShare / RaiderOutfitShare like the entries above, for
 			     both sides and every tier, for the sex its meshes fit, weighed by OutfitTierWeights for its armor
-			     class (light, medium or heavy, as 0-XNPCCore sorts it: cosmetic armor counts as light, and a set it
-			     cannot class, armor without a lightArmor / mediumArmor / heavyArmor tag, is unclassed: factor 1), its
-			     pieces swapping only with the same pack's. A pack is the mod the meshes come from. AutoOutfits: false =
+			     class (light, medium or heavy, as 0-XNPCCore sorts it: cosmetic armor, with no effects, counts as
+			     light; a set with a piece that has effects but no lightArmor / mediumArmor / heavyArmor tag is
+			     unclassed: factor 1), its pieces swapping only with the same pack's. A pack is the mod the meshes come from. AutoOutfits: false =
 			     only the Outfits table. AutoOutfitPackWeight: one pack's weight in all, shared by its sets (a pack of
 			     ten sets weighs as much as a pack of one, before OutfitTierWeights and the sexes its sets fit; the packs
-			     above weigh 0.5 to 3 for each side, most of them 2 to 3). AutoOutfitPackWeights: a pack's own weight
+			     above weigh 0.5 to 3 for each side counting every tier, most of them 2 to 3; fewer fit at T1).
+			     AutoOutfitPackWeights: a pack's own weight
 			     instead, "pack:weight,..." (0 = that pack never). AutoOutfitExclude: pack, set (ArmorGroup) or item names
 			     never worn, comma-separated; a trailing * matches the start of a name. Survivors who already exist keep
 			     their clothes. sc gear auto lists the packs, their sets and the odds. -->
