@@ -204,8 +204,8 @@ The user's decisions 1 to 5 (2026-12-15). A mod sets `sc_morale_extra` or `sc_mo
 community the highest value per name among its online players counts, the names are summed and held to
 `MoraleExtraMax` (25), and the result joins the round of drinks in the Activity part (no part of its own). SC writes
 `sc_in_home` on every online player (1 inside their own community's home zone, else 0). **Protocol 32** (unchanged: the
-derived block's new `mextra=` is text an older client ignores). No new Harmony target, no save key. **Not deployed**
-(built in scratch only). **Untested in game.**
+derived block's new `mextra=` is text an older client ignores). No new Harmony target, no save key. **Deployed to 3.5
+on 2026-12-15 at 12:37** (6c3f1d41, the live DLL `ef1858791b2d3ba4c229ba7ece9fe3ef`, with the user's go-ahead). **Untested in game.**
 
 Useful: `sc morale extra` (the cap, the community's total, the last reading per name and who gives it, every online
 player's community, `sc_in_home` and add-on cvars), `sc morale` (the breakdown: the round of drinks and "From other mods"
