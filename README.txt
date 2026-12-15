@@ -3050,8 +3050,10 @@ Looks
 - <!-- AWAITING APPROVAL (round AO1): this bullet --> Other armor packs too. An armor pack that 0-XNPCCore dresses its
   own NPCs in (a Visible Clothing style pack) now dresses SC's survivors and raiders as well, even when SC has no entry
   for it: each of its sets becomes one more outfit, rolled the same way, for the sex its meshes fit. A pack counts once
-  however many sets it has, so a big pack does not crowd out the rest ("AutoOutfitPackWeight", section 20).
-  "sc gear auto" lists what was found. People who already exist keep their clothes.
+  however many sets it has (before the tier and sex factors), so a big pack does not crowd out the rest
+  ("AutoOutfitPackWeight", section 20). "sc gear auto" lists what was found. People who already exist keep their
+  clothes. After adding or removing an armor mod, or changing 0-XNPCCore's armor settings, restart the game, not just
+  the world.
 - A look is kept. Members, recruits, enclave and band people keep theirs in their records. A survivor the world saves
   without one - a companion you hired the normal way, a survivor made with the console - keeps the face and clothes it
   was given too, saved with the community's file. (Earlier builds gave such a survivor a new look at every load.)
@@ -4014,8 +4016,9 @@ NPCs and voices
 - AutoOutfits = true: <!-- AWAITING APPROVAL (round AO1): these three rows --> Also dress survivors and raiders in the
   armor packs 0-XNPCCore uses that SC has no outfit entry for (section 15); false: only SC's own outfit list
 - AutoOutfitPackWeight / AutoOutfitPackWeights = 2 / (empty): One such pack's weight among the outfits, shared by all
-  its sets (SC's listed packs weigh about 2 to 3 each); the second gives a pack its own, "pack:weight,..." (0: never)
-- AutoOutfitExclude = (empty): Packs, sets (their ArmorGroup) or items never worn, comma-separated; a trailing ""
+  its sets (SC's listed packs weigh 0.5 to 3 for each side, most of them 2 to 3); the second gives a pack its own,
+  "pack:weight,..." (0: never)
+- AutoOutfitExclude = (empty): Packs, sets (their ArmorGroup) or items never worn, comma-separated; a trailing "*"
   matches the start of a name
 - MedsResupply = true: Members restock their own medical supplies from the stockpile, 1 medical at a time; false: you
   manage them by hand
