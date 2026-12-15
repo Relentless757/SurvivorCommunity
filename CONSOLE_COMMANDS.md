@@ -156,7 +156,7 @@ drinks), the last reading's cvar names with the highest value of each and the pl
 then every online player: their community (or none, or no home), their `sc_in_home` and whether they are inside the
 home now, and their `sc_morale_extra` cvars as the server sees them. The server reads the cvars every 2 seconds; a
 cvar set in a client's own game <!-- AWAITING APPROVAL (round ME1 review fix): this clause --> shows here usually within
-about 6 seconds, rarely up to 12.
+about 6 seconds, rarely up to about 20.
 Example: `cvar set sc_morale_extra_test 10`, then a few seconds later `sc morale extra`; `cvar set sc_morale_extra_test 0` ends it
 
 ### `sc xp <id|name> <cardio|wits|fighting|shooting|spec> <n>` [CHEAT]

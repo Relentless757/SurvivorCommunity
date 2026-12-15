@@ -698,7 +698,7 @@ the round of drinks. The names below are a supported interface and will not chan
 - <!-- AWAITING APPROVAL (round ME1 review fix): this bullet --> **Set it on the player, without a leading dot.** The
   server reads the cvars every 2 seconds. A buff runs on the server's copy of the player too, so a value your buff sets
   counts within a few seconds. A value set only in the player's own game, such as with the console's `cvar set`, reaches
-  the server with the game's buff sync: usually within about 6 seconds, rarely up to 12. A name that starts with a dot
+  the server with the game's buff sync: usually within about 6 seconds, rarely up to about 20. A name that starts with a dot
   (`.sc_morale_extra_mymod`) never leaves the player's game, so the server never sees it.
 - <!-- AWAITING APPROVAL (round ME1 review fix): this bullet --> **Base the value on what the server can see.** Since
   your buff also runs on the server's copy of the player, give its requirements something both copies know, such as
