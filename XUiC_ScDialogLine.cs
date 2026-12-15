@@ -69,6 +69,7 @@ namespace SurvivorCommunity
             try { ScGoodbyes.OnTalkWindowClosed(talkNpc); }
             catch (Exception e) { ScLog.Once("dialogline-goodbye", e); }
             talkNpc = null;
+            ScTalkContext.OnTalkWindowClosed();     // the TG1 review's S3: a client tells the server its talk is over (the base tour waits on it)
             ScVoice.OnTalkClosed();
             ScOpeners.TalkClosed();         // round vo10: the next talk rolls its opener again (round vo11: ScOpeners keeps the talk's state)
             Clear();

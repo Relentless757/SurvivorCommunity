@@ -201,8 +201,10 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Round TG1 (2026-12-15): recognized after a real absence, the base tour, goodbyes
 
 Three changes from the round's draft (decisions D1 to D4; the user approved its 49 lines as written on 2026-12-15).
-**Protocol 32.** The new lines ship as words only (captions, no clips) until they are recorded: `sc voice bye`'s last
-goodbye says "words only (not recorded yet)". **Not deployed.**
+**Protocol 32.** The 49 lines are recorded in all 16 voices (round vo18): `sc voice bye`'s last goodbye says "recorded,
+<voice>". The round's review fixes (same day) are in the steps below: a rejoin (M1), an order given mid-tour (S1), a
+remote talk window holding the tour (S3), `sc met`'s changes reaching a client, a goodbye pending across a pause.
+**Not deployed.**
 
 **A. Recognition only after a real absence (D1, D2).** Useful: `sc met [id|name]` shows your record of a survivor
 (never met, met lately, back after a while), `sc met <id|name> away 4` moves your last time together 4 game hours back,
@@ -213,19 +215,20 @@ goodbye says "words only (not recorded yet)". **Not deployed.**
    Still thinking about that offer?". Talk: her opener is a stranger's (or the stock line). `sc met <name>`: met
    lately.
 2. Close the talk, walk away 25 m and come back within a minute: no greeting as you walk up. Talk again: she opens with
-   "Something else?", "Still here. What is it?", "Forget something?" or "Yeah? I'm listening." (words on screen).
+   "Something else?", "Still here. What is it?", "Forget something?" or "Yeah? I'm listening.".
 3. `sc met <name> away 4` (or wait 3 game hours away from her), walk up: a known survivor's greeting ("Oh, it's you.
    Come on over." and the like), never one about an offer. Talk: a friendly opener.
-4. Ask her to join (any join row), close, `sc met <name> away 4`, walk up again: now "You again. Still thinking about
-   that offer?" and "Come to talk about joining up?" may come too (`sc voice hello known <name>` plays the pool now).
+4. Ask her to join (any join row, "I could use someone like you in my community." before you have a home too), close,
+   `sc met <name> away 4`, walk up again: now "You again. Still thinking about that offer?" and "Come to talk about
+   joining up?" may come too (`sc voice hello known <name>` plays the pool now).
 5. A drifter band that trusts you: its people greet as a band the first time and after time apart; right after a talk,
    nothing as you walk up, and a talk opens with an `opener.back` line instead of the band's stock greeting.
 6. Your members, followers, a guest waiting at your home, enclave people: greetings and openers as before.
 7. Save, quit, load: `sc met <name>` still shows the record (the save's `met=` lines). `ScMetAwayHours` 0 in the
    config: greetings and openers as in pre-release 6.
 
-**B. The base tour (D3).** Useful: `sc tour` (each tour, its stops, the counts), `sc members` (the prospect list, its visit line), the log's
-`tours ... home with` line (her stops) and `tour of the home stops (...)`.
+**B. The base tour (D3).** Useful: `sc tour` (each tour, its stops, the counts), `sc members` (the prospect list, its
+visit line), the log's `tours ... home with` line (her stops) and `tour of the home stops (...)`.
 
 8. Ask a survivor out in the world to join, "Come with me. I'll show you.", and walk into your land claim with her. A
    few seconds later she says "Mind if I have a look around?" (or "Let me see how you live.") and walks off to her
@@ -237,38 +240,53 @@ goodbye says "words only (not recorded yet)". **Not deployed.**
    A desperate survivor (`sc members` shows it) always says the good ones.
 10. After the last stop she walks back to you, says "Alright, I've seen enough." or "Okay. I've had my look.", follows
     you again, and the "has seen your home" message shows: ask "So, what do you think?" as before. The whole tour about
-    two minutes.
+    two minutes. Her head no longer turns toward the last stop.
 11. Stop it: open a talk with her mid-tour (or let a zombie come near her, or walk out of the claim): she follows you
     again at once; within about 20 s of things being calm the tour picks up with the kinds she has not seen yet. After
     3 stopped tours she has her look the old way (about 20 s beside you).
-12. A base with no facility, crops, beds, storage or guard: no tour, the old 20 s look. A survivor you hired the normal
+12. Give her an order mid-tour (tell her to stay or wait there): the tour stops (`tour of the home stops (she was given
+    another order) - her order stands`) and she keeps to your order; she does not walk back to you. Tell her to follow
+    you: within about 20 s the tour picks up. Tell her to stay before you walk into the claim: no tour while she stays
+    (`sc tour` shows "she is not following"); after a minute and a half she has her look the old way.
+13. A base with no facility, crops, beds, storage or guard: no tour, the old 20 s look. A survivor you hired the normal
     way, or one asked while already inside your claim: the old look. `VisitTour` false: always the old look.
-13. A stop out of reach (a box behind a wall): she gives up that leg after about 8 s without progress and goes to the
+14. A stop out of reach (a box behind a wall): she gives up that leg after about 8 s without progress and goes to the
     next (`Verbose` logs `skips`).
 
 **C. Goodbyes (D4).** Useful: `sc voice bye [id|name]` (what she would say now, or why not), `sc voice bye <id|name> say`.
 
-14. Close a talk with your member at Steady: "See you around, boss.", "I'll be here.", "Take care out there." or "Back
+15. Close a talk with your member at Steady: "See you around, boss.", "I'll be here.", "Take care out there." or "Back
     to it, then.", with a hand wave. At low morale (Uneasy or Breaking): "Yeah. Okay.", "Try to come back in one
     piece." or "I'll manage." with a slow nod.
-15. Your member following you: "Lead the way." or "Right behind you." with a nod. A wild survivor: a stranger's goodbye
+16. Your member following you: "Lead the way." or "Right behind you." with a nod. A wild survivor: a stranger's goodbye
     with a nod. A prospect or a guest at your home: "I'll be around.", "Don't be a stranger." or "Let me know.". An
     enclave's person: Neutral "We're done here." / "Move along, then.", Friendly or Allied "Safe travels, friend." /
     "Come by anytime." with a wave.
-16. Close a second talk with the same survivor within a minute: no goodbye. Give an order from the talk ("Follow me"):
+17. Close a second talk with the same survivor within a minute: no goodbye. Give an order from the talk ("Follow me"):
     her answer, and no goodbye after it. Open her trade window from the talk: no goodbye while it is open.
-17. A raider, a hostile enclave's person, a survivor asleep or down: no goodbye. `TalkGoodbyes` false: none at all.
+18. A raider, a hostile enclave's person, a survivor asleep or down: no goodbye. `TalkGoodbyes` false: none at all.
+19. Single player: close a talk and press Escape at once (the game pauses): no goodbye after you resume (`sc voice bye`
+    counts "none: the game was paused").
 
 **D. Multiplayer (dedicated server, two clients).**
 
-18. Client A talks to a wild survivor, closes, comes back within a minute: no greeting, the quick-return opener;
+20. Client A talks to a wild survivor, closes, comes back within a minute: no greeting, the quick-return opener;
     client B (who has never talked to her) gets a stranger's greeting and opener. `scl met <name>` on A shows A's own
     copy; `sc met <name>` from A shows the server's.
-19. A closes a talk with a member: only A hears and reads the goodbye, with the gesture seen by both. B close by does
+21. From A: `sc met <name> away 4` - the reply ends "sent to <A>'s game", and `scl met <name>` on A shows the same
+    (back after a while); walk up: a known survivor's greeting. `sc met <name> forget` from A: `scl met <name>` on A
+    shows never met.
+22. A talks to a wild survivor, quits to the menu and joins again within a minute: walk up to her - no greeting, and a
+    talk opens with the quick-return opener, not a stranger's (A's records came back: `scl met <name>` shows met
+    lately).
+23. A closes a talk with a member: only A hears and reads the goodbye, with the gesture seen by both. B close by does
     not get A's goodbye line.
-20. A escorts a visitor into the claim: she tours, B sees her walk and hears the tour lines near her (each client reads
+24. A escorts a visitor into the claim: she tours, B sees her walk and hears the tour lines near her (each client reads
     them in its own language). A opening a talk with her mid-tour stops it on the server.
-21. A client with the previous build (protocol 31) is told the versions differ (as before).
+25. B opens a talk with A's touring visitor and keeps it open for a minute: the tour stops and does not pick up while
+    B's talk window is open (`sc tour` shows "a player's talk with her"); B closes it, and within about 20 s the tour
+    picks up.
+26. A client with the previous build (protocol 31) is told the versions differ (as before).
 
 ## Round kw1 (2026-12-13): a raider holds the weapon it carries
 

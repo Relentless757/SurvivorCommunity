@@ -174,12 +174,13 @@ need: morale 50 or more, morale 80 or more (a skilled survivor), or nothing (a d
    land claim they ask "Mind if I have a look around?" and walk to four places your base has (a facility, the crops,
    the beds, the storage, a guard on watch), with a word and a gesture at each. Then they come back to you, say
    they've seen enough and follow you again, about two minutes in all. While your morale is below what they will need,
-   their words sound doubtful (a desperate survivor's never do). A fight, an enemy in sight, a talk with them, another
-   order or you leaving the claim stops the tour: they follow you again and carry on once things are calm, skipping the
-   places they already saw (after three stopped tours, or a minute and a half without the chance, they just look around
-   instead). Your hired companion, a survivor who was already inside your claim when you asked, and a base with none of
-   those places keep the plain look around: after about 20 seconds inside your land claim with you there, they have
-   seen enough. "VisitTour" (section 20) turns the tour off.
+   their words sound doubtful (a desperate survivor's never do). A fight, an enemy in sight, a talk with them or you
+   leaving the claim stops the tour: they follow you again and carry on once things are calm, skipping the places they
+   already saw. An order you give them stops it too, and they do as you said: the tour waits until they follow you
+   again. After three stopped tours, or a minute and a half without the chance, they just look around instead. Your
+   hired companion, a survivor who was already inside your claim when you asked, and a base with none of those places
+   keep the plain look around: after about 20 seconds inside your land claim with you there, they have seen enough.
+   "VisitTour" (section 20) turns the tour off.
 3. Their verdict. Ask "So, what do you think?" They judge your community's morale right then:
    - an ordinary survivor (tier 1) says yes at morale 50 or more;
    - a skilled survivor (tier 2 or 3) needs 80 or more;

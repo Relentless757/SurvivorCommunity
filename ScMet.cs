@@ -42,6 +42,11 @@ namespace SurvivorCommunity
         public bool Offered;
         /// <summary>Session only: the last proximity look that found her near (real time, Time.unscaledTime); below 0 never.</summary>
         public float LastNear = -1f;
+        /// <summary>
+        /// The TG1 review's NIT (sc met on a server): how a client takes this record from kind 5 - 0 merged (the session's send),
+        /// ScMet.SyncReplace taken as it is, ScMet.SyncForget dropped. Never saved.
+        /// </summary>
+        public byte Sync;
 
         public string Key { get { return ScMet.KeyOf(Player, Who); } }
     }
@@ -50,6 +55,8 @@ namespace SurvivorCommunity
     {
         /// <summary>State's answers.</summary>
         public const int Off = -1, Never = 0, Recent = 1, Back = 2;
+        /// <summary>ScMetRecord.Sync's bits (kind 5's per-record flags, bits 1 and 2).</summary>
+        public const byte SyncReplace = 2, SyncForget = 4;
         /// <summary>The player counts as with her within this many meters (horizontal).</summary>
         public const float NearMeters = 20f;
         /// <summary>The proximity look runs this often (real seconds), on the server and on a client.</summary>
@@ -69,7 +76,7 @@ namespace SurvivorCommunity
         /// <summary>Server: the remote players (entity id) sent their records this session.</summary>
         private static readonly HashSet<int> synced = new HashSet<int>();
         private static readonly List<Entity> near = new List<Entity>();
-        private static readonly List<string> stale = new List<string>();
+        private static readonly HashSet<string> stale = new HashSet<string>(StringComparer.Ordinal);
         private static float nextTick, nextPrune;
         /// <summary>The talker's machine: the state at the last talk's open, before that talk counted (ScOpeners reads it).</summary>
         private static int snapNpc = -1, snapState = Off;
@@ -88,6 +95,15 @@ namespace SurvivorCommunity
             snapState = Off;
             snapOffered = false;
             talksNoted = offersNoted = observed = sentRecords = gotRecords = pruned = 0;
+        }
+
+        /// <summary>
+        /// Server (the TG1 review's M1): this remote player left, or said hello again - his records go to him again at the next
+        /// tick (7DTD keeps his entity id on a rejoin, and his game's copy started empty).
+        /// </summary>
+        internal static void ForgetPlayer(int entityId)
+        {
+            synced.Remove(entityId);
         }
 
         // ------------------------------------------------------------------ keys ----
@@ -188,10 +204,21 @@ namespace SurvivorCommunity
 
         private static ulong Absence(ScMetRecord r, ulong now, float realNow)
         {
+            Clamp(r, now);
             bool together = r.LastNear >= 0f && realNow - r.LastNear <= PresenceGapSeconds;
             if (together) return r.Away;
             ulong last = Math.Max(r.Seen, r.Talked);
             return now > last ? now - last : 0UL;
+        }
+
+        /// <summary>
+        /// The TG1 review's NIT: the world time set back (settime) - a time in the future becomes now, so the gaps count from
+        /// here instead of staying 0 until the clock catches up.
+        /// </summary>
+        private static void Clamp(ScMetRecord r, ulong now)
+        {
+            if (r.Seen > now) r.Seen = now;
+            if (r.Talked > now) r.Talked = now;
         }
 
         /// <summary>
@@ -219,6 +246,7 @@ namespace SurvivorCommunity
         /// <summary>She was near the player now: a time together starts (its Away the gap before it) or goes on.</summary>
         private static void Observe(ScMetRecord r, ulong now, float realNow)
         {
+            Clamp(r, now);
             bool together = r.LastNear >= 0f && realNow - r.LastNear <= PresenceGapSeconds;
             if (!together)
             {
@@ -233,6 +261,7 @@ namespace SurvivorCommunity
         /// <summary>A talk with her: they are together now, with no gap.</summary>
         private static void Talk(ScMetRecord r, ulong now, float realNow)
         {
+            Clamp(r, now);
             r.Talked = Math.Max(r.Talked, now);
             if (now > r.Seen) r.Seen = now;
             r.Away = 0UL;
@@ -392,7 +421,19 @@ namespace SurvivorCommunity
             {
                 if (s == null || string.IsNullOrEmpty(s.Who)) continue;
                 ScMetRecord r;
+                // the TG1 review's NIT: sc met forget / away / offer on the server reach this player's copy as they are
+                if ((s.Sync & SyncForget) != 0) { mine.Remove(s.Who); gotRecords++; continue; }
                 if (!mine.TryGetValue(s.Who, out r)) { mine[s.Who] = r = new ScMetRecord { Player = ScPlayers.LocalKey, Who = s.Who }; }
+                if ((s.Sync & SyncReplace) != 0)
+                {
+                    r.Talked = s.Talked;
+                    r.Seen = s.Seen;
+                    r.Away = s.Away;
+                    r.Offered = s.Offered;
+                    r.LastNear = -1f;
+                    gotRecords++;
+                    continue;
+                }
                 r.Talked = Math.Max(r.Talked, s.Talked);
                 if (s.Seen > r.Seen) { r.Seen = s.Seen; if (r.LastNear < 0f) r.Away = s.Away; }
                 r.Offered |= s.Offered;
@@ -410,23 +451,28 @@ namespace SurvivorCommunity
             foreach (KeyValuePair<string, ScMetRecord> kv in all) if (Gone(w, kv.Value, now, true)) stale.Add(kv.Key);
             if (all.Count - stale.Count > MaxRecords)
             {
+                // the TG1 review's NIT: the oldest go, never a survivor still courted somewhere
                 var rest = new List<ScMetRecord>();
-                foreach (KeyValuePair<string, ScMetRecord> kv in all) if (!stale.Contains(kv.Key)) rest.Add(kv.Value);
+                foreach (KeyValuePair<string, ScMetRecord> kv in all) if (!stale.Contains(kv.Key) && !Courted(kv.Value)) rest.Add(kv.Value);
                 rest.Sort((a, b) => Math.Max(a.Seen, a.Talked).CompareTo(Math.Max(b.Seen, b.Talked)));
-                for (int i = 0; i < rest.Count - MaxRecords; i++) stale.Add(rest[i].Key);
+                int over = all.Count - stale.Count - MaxRecords;
+                for (int i = 0; i < rest.Count && i < over; i++) stale.Add(rest[i].Key);
             }
-            for (int i = 0; i < stale.Count; i++) all.Remove(stale[i]);
+            foreach (string k in stale) all.Remove(k);
             pruned += stale.Count;
             if (stale.Count > 0) ScLog.Verbose("met: " + stale.Count + " record(s) forgotten, " + all.Count + " kept");
             stale.Clear();
         }
 
-        /// <summary>Client: its own records, by the same rules as far as it can tell (no prospects or bands here: age and a dead or member body).</summary>
+        /// <summary>
+        /// Client: its own records, as far as it can tell - a dead body or a member now. Never by age (the TG1 review's S4: a
+        /// client cannot tell a prospect the server keeps; the server ages its records and sends them again each session).
+        /// </summary>
         private static void PruneMine(World w, ulong now)
         {
             stale.Clear();
             foreach (KeyValuePair<string, ScMetRecord> kv in mine) if (Gone(w, kv.Value, now, false)) stale.Add(kv.Key);
-            for (int i = 0; i < stale.Count; i++) mine.Remove(stale[i]);
+            foreach (string k in stale) mine.Remove(k);
             stale.Clear();
         }
 
@@ -453,8 +499,18 @@ namespace SurvivorCommunity
                 }
             }
             else return true;
+            if (!server) return false;                                    // the TG1 review's S4: a client never ages a record
+            Clamp(r, now);
             ulong last = Math.Max(r.Seen, r.Talked);
             return !prospect && now > last && now - last > (ulong)ForgetDays * TicksPerDay;
+        }
+
+        /// <summary>Server: a wild survivor's record whose survivor is still a prospect of some community (never pruned for room).</summary>
+        private static bool Courted(ScMetRecord r)
+        {
+            int id;
+            return r != null && r.Who != null && r.Who.Length > 1 && r.Who[0] == 'e'
+                   && int.TryParse(r.Who.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out id) && ScRegistry.GetProspect(id) != null;
         }
 
         // ------------------------------------------------------------------ the save ----
@@ -521,12 +577,14 @@ namespace SurvivorCommunity
                     if (r == null) return Who(npc) + ": no record to forget";
                     if (ScCommunity.IsHost) ScRegistry.WorldState.Met.Remove(r.Key);
                     else mine.Remove(who);
-                    return Who(npc) + ": forgotten - never met";
+                    return Who(npc) + ": forgotten - never met" + SendOne(player, new ScMetRecord { Player = r.Player, Who = who }, SyncForget);
                 case "offer":
+                    if (r == null) break;
                     r.Offered = true;
                     break;
                 case "away":
                 {
+                    if (r == null) break;
                     float h;
                     if (!float.TryParse(arg ?? "", NumberStyles.Float, CultureInfo.InvariantCulture, out h) || h < 0f) return "sc met [id|name] away <hours>";
                     ulong back = (ulong)Math.Round(h * TicksPerHour);
@@ -539,11 +597,28 @@ namespace SurvivorCommunity
                 }
             }
             if (r == null) return Who(npc) + " (" + who + "): never met - a talk starts the record";
+            string sent = verb == "offer" || verb == "away" ? SendOne(player, r, SyncReplace) : "";
             float realNow = Time.unscaledTime;
             bool together = r.LastNear >= 0f && realNow - r.LastNear <= PresenceGapSeconds;
             return Who(npc) + " (" + who + "): " + Word(StateOf(r, now, realNow)) + " - last talk " + (r.Talked > 0UL ? Hours(now > r.Talked ? now - r.Talked : 0UL) + " ago" : "never")
                    + ", last seen " + Hours(now > r.Seen ? now - r.Seen : 0UL) + " ago" + (together ? ", together now after " + Hours(r.Away) + " apart" : "")
-                   + (r.Offered ? ", an offer made" : ", no offer made") + "; back lines after " + ScConfig.ScMetAwayHours.ToString("0.#", CultureInfo.InvariantCulture) + " game hours apart";
+                   + (r.Offered ? ", an offer made" : ", no offer made") + "; back lines after " + ScConfig.ScMetAwayHours.ToString("0.#", CultureInfo.InvariantCulture) + " game hours apart"
+                   + sent;
+        }
+
+        /// <summary>
+        /// Server, sc met forget / offer / away for a remote player (the TG1 review's NIT): that record goes to his game's copy at
+        /// once (kind 5, taken as it is or dropped), which decides his greetings and openers. "" for anyone else.
+        /// </summary>
+        private static string SendOne(EntityPlayer player, ScMetRecord r, byte sync)
+        {
+            if (!ScCommunity.IsHost || player == null || player is EntityPlayerLocal || r == null) return "";
+            if (!ScNet.ClientMatches(player)) return " (not sent: " + player.PlayerDisplayName + "'s game has no SC of this version)";
+            ClientInfo ci = ScNet.Cm != null && ScNet.Cm.Clients != null ? ScNet.Cm.Clients.ForEntityId(player.entityId) : null;
+            if (ci == null) return " (not sent: " + player.PlayerDisplayName + " is not connected)";
+            var copy = new ScMetRecord { Player = r.Player, Who = r.Who, Talked = r.Talked, Seen = r.Seen, Away = r.Away, Offered = r.Offered, Sync = sync };
+            ci.SendPackage(NetPackageManager.GetPackage<NetPackageScTalkContext>().SetupMet(new List<ScMetRecord> { copy }));
+            return "; sent to " + player.PlayerDisplayName + "'s game";
         }
 
         /// <summary>sc met: the counts.</summary>

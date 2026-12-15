@@ -279,6 +279,7 @@ namespace SurvivorCommunity
                 ScGoodbyes.LocalTick(); // round TG1: a closed talk's goodbye, once its wait is over (the talker's machine)
                 ScTour.Tick();          // round TG1: the base tours (the server; paces itself)
             }
+            else ScGoodbyes.OnPaused(); // the TG1 review's NIT: a goodbye waiting as the game paused is not said after it
             ScClipCache.Tick();     // round m1p: the clip cache's idle sweep and memory bound (works every 30 s)
 #if SC_V34
             if (ScNet.IsClient) ScRadioTalk.ClientTick();   // round MP4: a client's own radio queue (the server's ticker plays the host's)

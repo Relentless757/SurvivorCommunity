@@ -221,6 +221,20 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, float> relinkAt = new Dictionary<int, float>();
         private static float nextMarkScan;
         private static int relinks;
+        /// <summary>
+        /// The TG1 review's S3, client: the NPCs this machine told the server it opened a talk with (kind 0) since its talk window
+        /// last closed - each gets a kind 4 flagged ClosedTalk at the close (OnTalkWindowClosed).
+        /// </summary>
+        private static readonly HashSet<int> openSent = new HashSet<int>();
+        /// <summary>
+        /// The TG1 review's S3, server: the remote talks open now, by (player entity id, NPC id), since when (unscaled time) - from
+        /// the client's kind 0 until its kind 4 (any flag), RemoteTalkCapSeconds at most; and those closed lately, when. The base
+        /// tour waits while one is open (RemoteTalkOpen); a remote goodbye needs one (RemoteTalked).
+        /// </summary>
+        private static readonly Dictionary<long, float> remoteOpen = new Dictionary<long, float>();
+        private static readonly Dictionary<long, float> remoteClosed = new Dictionary<long, float>();
+        private static readonly List<long> remoteScratch = new List<long>();
+        public const float RemoteTalkCapSeconds = 300f;
 
         /// <summary>Every machine, at world start and shutdown.</summary>
         public static void Reset()
@@ -233,6 +247,9 @@ namespace SurvivorCommunity
             encAfter.Clear();                 // round MP5 (part E)
             ScEncTalk.Reset();                // round MP5 (part E): the client's enclave reply and picks (ModApi.cs is not this part's file)
             ScMet.Reset();                    // round TG1: who has met whom - the session's part (the records are the registry's)
+            openSent.Clear();                 // the TG1 review's S3
+            remoteOpen.Clear();
+            remoteClosed.Clear();
             ScGoodbyes.Reset();               // round TG1: the goodbyes waiting and their cooldowns
             sent = answered = closes = 0;
             // round mt1 (part H): the client's held talks, and its tick (hooked into ModEvents.GameUpdate here, once per process,
@@ -471,6 +488,7 @@ namespace SurvivorCommunity
                 // again, a recruit verdict that changed) - the rows wait for this talk's answer, as on a first talk
                 facts.Remove(npc.entityId);
                 ScNet.Cm.SendToServer(NetPackageManager.GetPackage<NetPackageScTalkContext>().SetupOpen(npc.entityId, journalDone));
+                openSent.Add(npc.entityId);                // the TG1 review's S3: its close is told (OnTalkWindowClosed)
                 sent++;
             }
             catch (Exception e)
@@ -812,6 +830,7 @@ namespace SurvivorCommunity
             relinkAt[npc.entityId] = now;
             bool journalDone = ScQuests.FavourQuestDone(lp, npc.entityId);
             ScNet.Cm.SendToServer(NetPackageManager.GetPackage<NetPackageScTalkContext>().SetupOpen(npc.entityId, journalDone));
+            openSent.Add(npc.entityId);                    // the TG1 review's S3: its close is told
             sent++;
             relinks++;
             ScLog.Verbose("talk context: the talk with " + npc.entityId + " is still open - the server is asked to link her again");
@@ -979,6 +998,7 @@ namespace SurvivorCommunity
                 if (npc == null || npc.IsDead()) return;
                 if ((npc.position - p.position).sqrMagnitude > TalkRange * TalkRange) return;
                 ScMet.NoteTalk(p, npc);                     // round TG1: the server's record of who has met whom (the client counted it itself)
+                NoteRemoteOpen(sender.entityId, npc.entityId);   // the TG1 review's S3: open until his kind 4
                 ScTour.OnTalkWith(npc.entityId);            // round TG1: a talk stops her tour of the home
                 // round mt1 (part H): the talk hold for this remote talker (Patches_Craft's postfix does it for the host's own), started
                 // BEFORE the facts are built and sent - its force-sent Owner cvar is queued to the client first. The first holder keeps
@@ -1031,6 +1051,8 @@ namespace SurvivorCommunity
         {
             try
             {
+                // the TG1 review's S3: any close of his ends his talk's record (the goodbye below reads it as closed lately)
+                if (sender != null && ScCommunity.IsHost) NoteRemoteClosed(sender.entityId, npcId);
                 if ((flags & NetPackageScTalkContext.ClosedGoodbye) != 0 && sender != null && ScCommunity.IsHost)
                 {
                     EntityPlayer talker = ScPlayers.ByEntity(sender.entityId);
@@ -1048,6 +1070,89 @@ namespace SurvivorCommunity
             catch (Exception e)
             {
                 ScLog.Once("talk-closed-server", e);
+            }
+        }
+
+        // ------------------------------------------------------------------ the TG1 review's S3: remote talks ----
+
+        private static long TalkKey(int playerId, int npcId) { return ((long)playerId << 32) | (uint)npcId; }
+
+        private static void NoteRemoteOpen(int playerId, int npcId)
+        {
+            long k = TalkKey(playerId, npcId);
+            if (remoteOpen.Count > 256) remoteOpen.Clear();
+            remoteOpen[k] = Time.unscaledTime;
+            remoteClosed.Remove(k);
+        }
+
+        private static void NoteRemoteClosed(int playerId, int npcId)
+        {
+            long k = TalkKey(playerId, npcId);
+            if (!remoteOpen.Remove(k)) return;
+            if (remoteClosed.Count > 256) remoteClosed.Clear();
+            remoteClosed[k] = Time.unscaledTime;
+        }
+
+        /// <summary>Server: a remote player's talk with this NPC is open now (his kind 0 and no kind 4 yet, RemoteTalkCapSeconds at most).</summary>
+        internal static bool RemoteTalkOpen(int npcId)
+        {
+            if (remoteOpen.Count == 0) return false;
+            float now = Time.unscaledTime;
+            bool open = false;
+            remoteScratch.Clear();
+            foreach (KeyValuePair<long, float> kv in remoteOpen)
+            {
+                if (now - kv.Value > RemoteTalkCapSeconds) { remoteScratch.Add(kv.Key); continue; }
+                if ((int)(kv.Key & 0xFFFFFFFFL) == npcId) open = true;
+            }
+            for (int i = 0; i < remoteScratch.Count; i++) remoteOpen.Remove(remoteScratch[i]);
+            remoteScratch.Clear();
+            return open;
+        }
+
+        /// <summary>
+        /// Server: this remote player has a talk with this NPC open (within the cap), or closed one within closedWithin seconds
+        /// (ScGoodbyes.OnRemoteClose: a goodbye only after a talk of his).
+        /// </summary>
+        internal static bool RemoteTalked(int playerId, int npcId, float closedWithin)
+        {
+            long k = TalkKey(playerId, npcId);
+            float at, now = Time.unscaledTime;
+            if (remoteOpen.TryGetValue(k, out at) && now - at <= RemoteTalkCapSeconds) return true;
+            return remoteClosed.TryGetValue(k, out at) && now - at <= closedWithin;
+        }
+
+        /// <summary>Server (ModApi, a player left): his talks' records go.</summary>
+        internal static void ForgetRemoteTalks(int playerId)
+        {
+            remoteScratch.Clear();
+            foreach (long k in remoteOpen.Keys) if ((int)(k >> 32) == playerId) remoteScratch.Add(k);
+            foreach (long k in remoteClosed.Keys) if ((int)(k >> 32) == playerId && !remoteScratch.Contains(k)) remoteScratch.Add(k);
+            for (int i = 0; i < remoteScratch.Count; i++)
+            {
+                remoteOpen.Remove(remoteScratch[i]);
+                remoteClosed.Remove(remoteScratch[i]);
+            }
+            remoteScratch.Clear();
+        }
+
+        /// <summary>
+        /// Client (XUiC_ScDialogLine.OnClose): the talk window closed - the server is told for each NPC it was told this window
+        /// opened a talk with (kind 4 flagged ClosedTalk), so its record of the open talk ends (the base tour waits on it).
+        /// </summary>
+        internal static void OnTalkWindowClosed()
+        {
+            try
+            {
+                if (openSent.Count == 0 || ScCommunity.IsHost) { openSent.Clear(); return; }
+                if (ScNet.IsClient && ScNet.Cm != null && ScNet.ServerMatches && ScNet.ServerKnows<NetPackageScTalkContext>())
+                    foreach (int id in openSent)
+                        ScNet.Cm.SendToServer(NetPackageManager.GetPackage<NetPackageScTalkContext>().SetupTalkClosed(id, NetPackageScTalkContext.ClosedTalk));
+                openSent.Clear();
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("talk-window-closed", e);
             }
         }
 

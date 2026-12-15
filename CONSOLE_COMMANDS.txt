@@ -1647,11 +1647,12 @@ Other voice subcommands:
   a voice within 20 m): never met, met lately or back after a while, the last talk, the last time you were together,
   and whether you made an offer. "forget" drops the record (never met), "offer" marks an offer made, "away <hours>"
   moves your last time together that many in-game hours back ("away 4" brings the back-after-a-while lines). This is
-  the server's record; on a client your game keeps its own copy for your greetings and openers ("scl met").
+  the server's record; on a client your game keeps its own copy for your greetings and openers ("scl met"), and
+  "forget", "offer" and "away" here change that copy too.
 - "scl met [id|name] [forget | offer | away <hours>]": the same, on your own game's copy (any player).
-- "sc tour" [READ]: the base tours: "VisitTour", each tour now (who, the stop she is at or walking to, her stops) and
-  this session's counts (started, done, stopped, ended with the escort, stops out of reach, homes with nothing to
-  tour, lines, gestures).
+- "sc tour" [READ]: the base tours: "VisitTour", each tour now (who, the stop she is at or walking to, her stops),
+  each survivor whose tour waits to start (why, and for how long) and this session's counts (started, done, stopped,
+  ended with the escort, stops out of reach, homes with nothing to tour, lines, gestures).
 - "sc voice activity" [READ]: round vo13's activity lines (a member at the gym, at the range, and later cleaning the
   latrines): the switch and its pacing ("ActivityVoice", "ActivityVoiceGapSeconds", "ActivityVoiceChance"), how many
   members are in an activity and how many lines wait, the moments marked (a string's score, a reload, arrows gathered)

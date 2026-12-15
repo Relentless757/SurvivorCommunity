@@ -255,6 +255,10 @@ namespace SurvivorCommunity
                     {
                         if (_d.ClientInfo != null) ScAmmo.ForgetPlayer(_d.ClientInfo.entityId);
                         if (_d.ClientInfo != null) ScNet.ForgetClient(_d.ClientInfo.entityId);   // round MP0
+                        // the TG1 review's M1 and S3: his met records go to him again when he rejoins (the same entity id), and
+                        // his open talks end
+                        if (_d.ClientInfo != null) ScMet.ForgetPlayer(_d.ClientInfo.entityId);
+                        if (_d.ClientInfo != null) ScTalkContext.ForgetRemoteTalks(_d.ClientInfo.entityId);
                         // round MP7 (final check): M1 + M2 - their party invites (either way) and verified party join end
                         if (_d.ClientInfo != null) ScParties.ForgetPlayer(_d.ClientInfo.entityId, _d.ClientInfo.InternalId != null ? _d.ClientInfo.InternalId.CombinedString : null);
                         // round vo11 (review): their homecoming window (a rejoin is a fresh join)

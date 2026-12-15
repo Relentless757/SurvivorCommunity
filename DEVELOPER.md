@@ -11223,8 +11223,10 @@ after ammo was handed over (`HoldDrawAfterChat`'s ammo flag).
 
 Round TG1 (2026-12-15; the round's decisions D1 to D4, its 49 lines approved by the user as written). **Protocol 32**
 (ScNet's history line): `NetPackageScTalkContext` version 6 - kind 4 (TalkClosed) carries a flags byte (`ClosedHold` 1,
-the old meaning; `ClosedGoodbye` 2, a client asking for its goodbye) and kind 5 (Met) sends a client its own player's met
-records. No new Harmony target, no new reflection. New files: `ScMet.cs`, `ScTour.cs`, `ScGoodbyes.cs`.
+the old meaning; `ClosedGoodbye` 2, a client asking for its goodbye; `ClosedTalk` 4, its talk window with her closed)
+and kind 5 (Met) sends a client its own player's met records (per record bit 1 "take it as it is", bit 2 "drop it", for
+`sc met` on the server). No new Harmony target, no new reflection. New files: `ScMet.cs`, `ScTour.cs`, `ScGoodbyes.cs`.
+The round's review fixes (2026-12-15) are folded into the text below and listed at its end.
 
 **1. Recognition only after a real absence (`ScMet`, `ScGreetings`, `ScOpeners`).** The bug: a wild survivor became a
 prospect at the first talk (`ScTalkContext.Build`: `ScFavours.Ensure`), and a prospect greets from `greet.recruit`, so
@@ -11242,8 +11244,8 @@ a talk.
   and the talk opens with `opener.back` (`ScOpeners.QuickPick`); **Back** - `greet.recruit`'s lines through
   `ScGreetings.Known`: 2 and 5 to 8 always, 1 and 4 (tagged `offer` in `Tools/voice_lines.py`'s `GREET_TAGS`) only after
   an offer. Members, followers, guests waiting at the home and enclave people are unchanged.
-- An offer: `DialogActionScMetOffer` (`ScMetOffer` in `dialogs.xml` on `scJoinPoi`, `scJoinSupplies` and
-  `scVisitJoinAsk`); a client's goes to the server as the op `met.offer`.
+- An offer: `DialogActionScMetOffer` (`ScMetOffer` in `dialogs.xml` on `scJoinPoi`, `scJoinSupplies`, `scJoinNoHome`
+  and `scVisitJoinAsk`); a client's goes to the server as the op `met.offer`.
 - A trusted band's talk: its stock statement `scBandGreetTrusted` gives way to `opener.back` when met recently
   (`ScOpeners.BandOpener`, once per talk).
 - Presence: `ScMet.Tick` (from `ScTicker`) every 3 s, on the server for every online player and on a client for its own:
@@ -11251,17 +11253,23 @@ a talk.
   its gap.
 - The save: `[world]` `met=player:who:talked:seen:away:flags` lines (`ScWorldState.Met`; an older build drops them).
   Pruned every minute: a dead body, a member, a band gone or turned raider, anyone not seen for 3 game days unless she is
-  still a prospect somewhere; 3000 records at most (the oldest go).
+  still a prospect somewhere; 3000 records at most (the oldest go, never a survivor still courted). A time in the future
+  (the world clock set back) is taken as now (`Clamp`).
 - A client keeps its own player's copy (`ScMet.mine`): the server sends it once per session (kind 5, the newest 400) and
-  the client keeps it in step itself (its talks, offers and presence ticks), so its opener is decided at once.
+  the client keeps it in step itself (its talks, offers and presence ticks), so its opener is decided at once. A session
+  is the client's: `ScMet.ForgetPlayer` (his disconnect in `ModApi`, his hello in `ScNet.ClientHello`) sends it again
+  after a rejoin, which keeps his entity id while his game's copy starts empty. A client prunes its copy only for a dead
+  body or a member, never by age (it cannot tell a prospect another community keeps; the server ages its own records).
+  `sc met <who> forget | offer | away` on the server sends that one record to the player's game at once.
 - `ScMetAwayHours` 0 turns the gate off (the greetings and openers of round vo11).
 
 **2. The base tour (`ScTour`, `ScVisit`).** Host only, main thread, ticked from `ScBarks.Tick` (4 times a second while
 any tour runs).
 - When: a visitor shown the home (`VisitStage.Visiting`) with an escort (`ScVisit`'s, so with a leader) once she and
   her leader have been inside the claim `SettleSeconds` (3 s) - `ScVisit.TickLook` calls `ScTour.Start` instead of
-  running the look clock. A hired companion (no escort), a visitor already inside the claim when asked (no leader) and
-  `VisitTour` false keep the old clock. `Start` answers null (started), "" (cannot: no stop at all, or the tries used
+  running the look clock, and only while she follows him (`CurrentOrder` Follow; any other order is "not now"). A hired
+  companion (no escort), a visitor already inside the claim when asked (no leader) and `VisitTour` false keep the old
+  clock. `Start` answers null (started), "" (cannot: no stop at all, or the tries used
   up - the old clock goes on) or a reason (not now: the clock waits; 90 s of "not now" gives way to the old clock).
 - The stops (`Gather`): the facilities with an anchored site (`ScFacilityKinds.Derive`: kitchen, infirmary, gym, range,
   lounge, latrine, recreation), a crop cell per chunk (`ScScan.CropCells`: new `ScanState.CropCells` from the model-block
@@ -11276,15 +11284,22 @@ any tour runs).
   pool `tour`; a looping clip for 2.5 to 3 s; the storage stop's `loot_open_in`, `loot_open_loop`, `loot_open_out`; the
   first step tried again for up to 4 s while the guard task still walks her the last meter), at least 7 s. Then she walks back to within 3.5 m of her leader (re-aimed every 3 s, at most 30 s), says `tour.end`,
   follows him again (`DropPath`, `buffOrderGuard` off, the Follow order, `SetLeaderAndOwner`) and `ScVisit.TourDone`
-  marks her Seen (`MarkSeen`: the look clock's old ending, shared).
+  marks her Seen (`MarkSeen`: the look clock's old ending, shared). The look position the stops gave her is cleared
+  (`SetLookPosition(Vector3.zero)`, vanilla's "none") however the tour ends.
 - It stops (`Abort`: she follows again; another try 20 s later, at most 3 a session): her leader dead, gone or out of
   the claim, her out of the claim, down or busy (`ScSocial.BodyWhy` with talkOk: a fight, an enemy in sight, healing,
-  a posture...), a base attack, another order given to her, a talk opened with her (`ScTour.OnTalkWith` from
-  `ScTalkContext` on the host and for a remote talker). Her escort ending (`ScVisit.Stop`, `OnDied`, `OnJoined`, the
-  shutdown) drops the tour as it is. A cap of 210 s ends a tour that has seen a stop.
+  a posture...), a base attack, a talk opened with her (`ScTour.OnTalkWith` from `ScTalkContext` on the host and for a
+  remote talker) or a remote player's talk window still open with her (`ScTalkContext.RemoteTalkOpen`: from his kind 0
+  until his kind 4 flagged `ClosedTalk`, sent by `ScTalkContext.OnTalkWindowClosed` from `XUiC_ScDialogLine.OnClose`;
+  5 minutes at most; his disconnect ends it). Another order given to her mid-tour stops it too but leaves her order as
+  it is (no Follow; the try counts and the retry waits until she follows again). An error in the tick ends it as
+  `Abort` does (`Fail`). Her escort ending (`ScVisit.Stop`, `OnDied`, `OnJoined`, the shutdown) drops the tour as it
+  is; joining or dying also forgets her tries and the kinds she saw (`ScTour.Forget`, as a finished tour does). A cap
+  of 210 s ends a tour that has seen a stop.
 - The lines go through the new `ScBarks.SayTalk`: everyone in earshot hears them (`NetPackageScVoice` kind 0 with the
   Localization row as the caption, `CaptionLoc`), her clip where one of her voices has it, else the words alone.
-- `sc tour` shows it; the prospect list's visit line ends with its counts.
+- `sc tour` shows it, and each survivor whose tour waits to start (the last "not now" and for how long); the prospect
+  list's visit line ends with its counts.
 
 **3. Goodbyes (`ScGoodbyes`).** `XUiC_ScDialogLine` keeps the respondent (`talkNpc`) and its `OnClose` calls
 `ScGoodbyes.OnTalkWindowClosed` before `ScVoice.OnTalkClosed` (so a talk line still playing counts as her answer). The
@@ -11298,16 +11313,19 @@ another community's member - `bye.stranger`; an escort or a hire with him - `bye
 `bye.enclave.friendly` with a wave, others none), recruit, guest or trusted band `bye.prospect` (a nod or a wave), a
 member away `bye.member.up`, anyone else `bye.stranger`. The line goes the way of a line said as a talk closes
 (`ScVoice.SayAfterTalk` on the host; `NetPackageScVoice` kind 1 to a remote talker, its caption from the Localization
-row, its voice when recorded); the gesture is queued (`ScGestures.QueueGoodbye`, pool `goodbye`). `ScVoice` notes
-parting lines (`NoteParted`, `PartedWithin`) and `ScBarks` the lines said on a body (`NoteSpoke`, `SpokeWithin`) for the
-answered rule. `TalkGoodbyes` false turns it off; `sc voice bye` shows and tests it.
+row, its voice when recorded). A remote talker's goodbye also needs his talk with her seen open by the server (open now,
+or closed within 15 s: `ScTalkContext.RemoteTalked`), and a goodbye waiting its 0.75 s as the game pauses is dropped
+(`ScGoodbyes.OnPaused`: its wait runs on real time). The gesture is queued (`ScGestures.QueueGoodbye`, pool
+`goodbye`). `ScVoice` notes parting lines (`NoteParted`, `PartedWithin`) and `ScBarks` the lines said on a body
+(`NoteSpoke`, `SpokeWithin`) for the answered rule. `TalkGoodbyes` false turns it off; `sc voice bye` shows and tests
+it.
 
 **The lines.** 49 lines (`opener.back` 4, `tour.start` 2, `tour.<stop>.<good|bad>` 22, `tour.end` 2, `bye.*` 19) are
 the `TALK` table in `Tools/voice_lines.py`; `gencs` writes them to `ScVoiceLines.cs`'s `Talk` table (key, Localization
 row, words) and the rows are in `Localization.csv` (`sc<Family>_<n>Said`, e.g. `scOpenerBack_1Said`,
 `scTourKitchenGood_1Said`, `scByeMemberUp_1Said`). `ScBarks.Build` registers them as families with their rows, so each
-plays a voice's clip where it has one and shows its words otherwise; none is recorded yet (`check` counts `talk 0/49` in
-every voice). Recording them needs no code change: the clips go beside the others and `rescan` finds them.
+plays a voice's clip where it has one and shows its words otherwise. All 49 are recorded in the 16 voices since round
+vo18 (`check` counts `talk 49/49` in every voice).
 
 **Gestures.** `ScGestures` has two more pools, `tour` (13) and `goodbye` (14), with FreeWhy's talk rules (a talk's own
 holds are not busy). `PlayNow` plays one at once (the tour's steps, with a looping clip's length); `QueueGoodbye` faces
@@ -11317,6 +11335,15 @@ Not verified without the game: SCore's guard task walks at its panic speed, so s
 5 m it turns her toward her leader (`CombatUtils.TurnToFaceEntity`), so she may face him rather than the stop; whether a
 stand spot beside a block is always reachable (a skipped leg is logged in Verbose); the goodbye's 0.75 s wait against
 an order's answer that takes longer to start; a band's person's goodbye when the band trusts another community.
+
+**The review fixes (2026-12-15, same protocol 32: the round was never deployed).** M1: a rejoining player gets his met
+records again (`ScMet.ForgetPlayer`). S1: the tour starts only while she follows, and an order given mid-tour stands.
+S2: an error in a tour's tick ends it as `Abort` does, so the 3 tries hold. S3: a remote talk window open with her
+holds the tour until it closes (`ClosedTalk`). S4: a client never ages its copy of the met records. Also: the room
+prune keeps courted survivors and uses a set, a world clock set back is clamped, `sc met`'s changes on the server
+reach the player's copy, `scJoinNoHome` counts as an offer, a remote goodbye needs a talk of his the server saw, a
+goodbye pending across a pause is dropped, the tour's per-survivor bookkeeping goes when she joins, dies or finishes,
+and her look position is cleared when the tour ends.
 
 ## How it hangs together (for modders)
 

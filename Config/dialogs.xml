@@ -137,6 +137,8 @@
 			<requirement type="ScHasHome, SurvivorCommunity" requirementtype="Hide" value="not" />
 			<!-- the tooltip says how: Start a community here on a claim's radial, or Set as community home when its claim is gone -->
 			<action type="ScNeedHomeTip, SurvivorCommunity" />
+			<!-- the TG1 review: the same join words as scJoinPoi - an offer made, for her back-again openers (ScMet) -->
+			<action type="ScMetOffer, SurvivorCommunity" />
 		</response>
 		<statement id="scNoHomeReply" text="scNoHomeReply_text">
 			<response_entry id="done" />

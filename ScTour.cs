@@ -87,6 +87,8 @@ namespace SurvivorCommunity
             public int Index, Phase, Seen, Skipped;
             public float StartedAt, Until, LegSince, Best, BestAt, SteerAt = -1f, ClipAt, ClipGiveUp;
             public bool ClipPlayed;
+            /// <summary>The tour set her look position (Arrive): cleared when the tour ends, however it ends (ClearLook).</summary>
+            public bool Looked;
             public readonly Queue<ClipStep> Clips = new Queue<ClipStep>();
         }
 
@@ -96,6 +98,8 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, float> retryAt = new Dictionary<int, float>();
         private static readonly Dictionary<int, float> talkAt = new Dictionary<int, float>();
         private static readonly Dictionary<int, float> waitSince = new Dictionary<int, float>();
+        /// <summary>The TG1 review: the last "not now" per survivor waiting for her tour (sc tour shows it).</summary>
+        private static readonly Dictionary<int, string> waitWhy = new Dictionary<int, string>();
         private static readonly List<int> scratch = new List<int>();
         private static readonly System.Random rnd = new System.Random();
         private static float nextTick;
@@ -110,6 +114,7 @@ namespace SurvivorCommunity
             retryAt.Clear();
             talkAt.Clear();
             waitSince.Clear();
+            waitWhy.Clear();
             nextTick = 0f;
             started = finished = aborted = dropped = legsSkipped = noStops = lines = clips = 0;
         }
@@ -133,9 +138,12 @@ namespace SurvivorCommunity
         {
             float since;
             float now = Time.time;
+            if (waitWhy.Count > 128) waitWhy.Clear();
+            waitWhy[id] = why;
             if (!waitSince.TryGetValue(id, out since)) { waitSince[id] = now; return why; }
             if (now - since < GiveUpSeconds) return why;
             waitSince.Remove(id);
+            waitWhy.Remove(id);
             tries[id] = MaxTries;
             ScLog.Out("a visitor's tour could not start for " + GiveUpSeconds + " s (" + why + ") - she has her look the old way (round TG1)");
             return "";
@@ -155,7 +163,31 @@ namespace SurvivorCommunity
             if (!tours.TryGetValue(id, out t)) return;
             tours.Remove(id);
             dropped++;
+            World w = ScCommunity.World;
+            ClearLook(t, w != null ? ScNpc.As(ScNpc.Loaded(w, id)) : null);
             ScLog.Out(t.Name + "'s tour of the home ends (" + why + ") (round TG1)");
+        }
+
+        /// <summary>
+        /// ScVisit (she joined or died) and Finish (the TG1 review's NIT): her tour's bookkeeping goes - the kinds she saw, her
+        /// tries, the waits.
+        /// </summary>
+        internal static void Forget(int id)
+        {
+            seenKinds.Remove(id);
+            tries.Remove(id);
+            retryAt.Remove(id);
+            waitSince.Remove(id);
+            waitWhy.Remove(id);
+            talkAt.Remove(id);
+        }
+
+        /// <summary>The TG1 review's NIT: the look position the tour gave her goes (vanilla's "none", as its AI tasks clear it).</summary>
+        private static void ClearLook(Tour t, EntityAlive npc)
+        {
+            if (t == null || !t.Looked) return;
+            t.Looked = false;
+            if (npc != null && !npc.IsDead()) npc.SetLookPosition(Vector3.zero);
         }
 
         // ------------------------------------------------------------------ the start (ScVisit.TickLook, community in scope) ----
@@ -172,9 +204,12 @@ namespace SurvivorCommunity
             if (w == null || !ScCommunity.IsHost) return "";
             float at;
             if (retryAt.TryGetValue(npc.entityId, out at) && Time.time < at) return NotNow(npc.entityId, "the wait after a stopped tour");
+            // the TG1 review's S1: a tour only while she follows her leader - an order he gave her (stay, guard, wander) stands
+            if (EntityUtilities.GetCurrentOrder(npc.entityId) != EntityUtilities.Orders.Follow) return NotNow(npc.entityId, "she is not following (an order she was given)");
             string busy = BusyWhy(npc, leader);
             if (busy != null) return NotNow(npc.entityId, busy);
             waitSince.Remove(npc.entityId);
+            waitWhy.Remove(npc.entityId);
             HashSet<string> seen = SeenOf(npc.entityId);
             int need = Math.Max(0, StopCount - seen.Count);
             var t = new Tour { Id = npc.entityId, LeaderId = leader.entityId, Name = p.Name ?? ScCommunity.DisplayName(npc), Bad = bad, StartedAt = Time.time };
@@ -232,6 +267,7 @@ namespace SurvivorCommunity
             if (talkAt.TryGetValue(npc.entityId, out at) && Time.time - at < TalkSeconds) return "a talk with her";
             bool dialog;
             if (ScWork.TalkOpen(npc, out dialog)) return "a talk with her";
+            if (ScTalkContext.RemoteTalkOpen(npc.entityId)) return "a player's talk with her";      // the TG1 review's S3
             return null;
         }
 
@@ -464,11 +500,7 @@ namespace SurvivorCommunity
                 Tour t;
                 if (!tours.TryGetValue(id, out t)) continue;
                 try { TickOne(w, t, now); }
-                catch (Exception e)
-                {
-                    ScLog.Once("tour-tick", e);
-                    tours.Remove(id);
-                }
+                catch (Exception e) { Fail(w, t, e, now); }
             }
             scratch.Clear();
         }
@@ -483,12 +515,13 @@ namespace SurvivorCommunity
             EntityPlayer leader = w.GetEntity(t.LeaderId) as EntityPlayer;
             using (ScRegistry.Use(cid))
             {
+                // the TG1 review's S1: an order given to her mid-tour stands - the tour stops and leaves her to it
+                if ((int)npc.Buffs.GetCustomVar("CurrentOrder") != (int)EntityUtilities.Orders.Guard) { Abort(t, npc, leader, "she was given another order", now, false); return; }
                 string why = BusyWhy(npc, leader);
-                if (why == null && (int)npc.Buffs.GetCustomVar("CurrentOrder") != (int)EntityUtilities.Orders.Guard) why = "she was given another order";
-                if (why != null) { Abort(t, npc, leader, why, now); return; }
+                if (why != null) { Abort(t, npc, leader, why, now, true); return; }
                 if (now - t.StartedAt > MaxSeconds && t.Phase != PhaseBack)
                 {
-                    if (t.Seen == 0) { Abort(t, npc, leader, "the tour took too long", now); return; }
+                    if (t.Seen == 0) { Abort(t, npc, leader, "the tour took too long", now, true); return; }
                     BeginBack(t, now);
                 }
                 switch (t.Phase)
@@ -544,6 +577,7 @@ namespace SurvivorCommunity
 
         private static void Arrive(Tour t, EntityAlive npc, Stop s, float now)
         {
+            t.Looked = true;
             t.Phase = PhaseDwell;
             t.Seen++;
             float secs = 0f;
@@ -629,13 +663,18 @@ namespace SurvivorCommunity
             float secs;
             string key;
             if (ScBarks.SayTalk(npc, ScBarks.KeysOf("tour.end"), "the tour ends", leader, out key, out secs) != null) lines++;
+            ClearLook(t, npc);
             Refollow(npc, t.LeaderId);
             ScVisit.TourDone(npc, leader, "a tour: " + t.Seen + " stop(s) this try, " + SeenOf(t.Id).Count + " kind(s) seen in all"
                              + (t.Skipped > 0 ? ", " + t.Skipped + " out of reach" : "") + ", with " + leader.PlayerDisplayName);
+            Forget(t.Id);
         }
 
-        /// <summary>The tour stops: she follows her leader again; another try RetrySeconds later (at most MaxTries a session).</summary>
-        private static void Abort(Tour t, EntityAlive npc, EntityPlayer leader, string why, float now)
+        /// <summary>
+        /// The tour stops: another try RetrySeconds later (at most MaxTries a session). refollow: she follows her leader again -
+        /// only while the tour's Guard order is still hers (the TG1 review's S1: an order given to her stands).
+        /// </summary>
+        private static void Abort(Tour t, EntityAlive npc, EntityPlayer leader, string why, float now, bool refollow)
         {
             tours.Remove(t.Id);
             aborted++;
@@ -643,9 +682,35 @@ namespace SurvivorCommunity
             tries.TryGetValue(t.Id, out n);
             tries[t.Id] = n + 1;
             retryAt[t.Id] = now + RetrySeconds;
-            Refollow(npc, t.LeaderId);
-            ScLog.Out(t.Name + "'s tour of the home stops (" + why + ") - she follows " + (leader != null ? leader.PlayerDisplayName : "her leader") + " again"
+            ClearLook(t, npc);
+            bool follow = refollow && npc != null && !npc.IsDead() && (int)npc.Buffs.GetCustomVar("CurrentOrder") == (int)EntityUtilities.Orders.Guard;
+            if (follow) Refollow(npc, t.LeaderId);
+            ScLog.Out(t.Name + "'s tour of the home stops (" + why + ")" + (follow ? " - she follows " + (leader != null ? leader.PlayerDisplayName : "her leader") + " again" : " - her order stands")
                       + (n + 1 < MaxTries ? "; another try once it is calm" : "; no more tries this session - her look goes the old way") + " (round TG1)");
+        }
+
+        /// <summary>
+        /// The TG1 review's S2: an error in her tour's tick ends it as Abort does (she follows again, the try counts, so MaxTries
+        /// holds) - in its own try; failing that too, the try is counted all the same.
+        /// </summary>
+        private static void Fail(World w, Tour t, Exception e, float now)
+        {
+            ScLog.Once("tour-tick", e);
+            int n;
+            tries.TryGetValue(t.Id, out n);
+            try
+            {
+                EntityAlive npc = w != null ? ScNpc.As(ScNpc.Loaded(w, t.Id)) : null;
+                EntityPlayer leader = w != null ? w.GetEntity(t.LeaderId) as EntityPlayer : null;
+                Abort(t, npc, leader, "an error: " + e.GetType().Name, now, true);
+            }
+            catch (Exception e2)
+            {
+                ScLog.Once("tour-fail", e2);
+                tours.Remove(t.Id);
+                tries[t.Id] = n + 1;                       // once, whether or not Abort got as far as counting it
+                retryAt[t.Id] = now + RetrySeconds;
+            }
         }
 
         /// <summary>She follows her leader again (ScVisit.Hire's shape; her Leader never changed).</summary>
@@ -690,6 +755,16 @@ namespace SurvivorCommunity
                 sb.Append("\n  ").Append(t.Name).Append(" (").Append(t.Id).Append("): ");
                 sb.Append(t.Phase == PhaseStart ? "starting" : t.Phase == PhaseWalk ? "walking to stop " + (t.Index + 1) : t.Phase == PhaseDwell ? "at stop " + (t.Index + 1) : "walking back");
                 sb.Append(" of ").Append(t.Stops.Count).Append(", ").Append((now - t.StartedAt).ToString("0")).Append(" s in").Append(t.Bad ? ", bad lines" : "").Append(" - ").Append(Describe(t));
+            }
+            // the TG1 review: a survivor whose tour waits - why, and for how long (90 s of it gives way to the old look)
+            foreach (KeyValuePair<int, float> kv in waitSince)
+            {
+                string why;
+                waitWhy.TryGetValue(kv.Key, out why);
+                int n;
+                tries.TryGetValue(kv.Key, out n);
+                sb.Append("\n  ").Append(kv.Key).Append(": waiting to start - ").Append(why ?? "?").Append(", for ").Append((now - kv.Value).ToString("0"))
+                  .Append(" s of ").Append(GiveUpSeconds.ToString("0")).Append(", tries ").Append(n).Append(" of ").Append(MaxTries);
             }
             return sb.ToString();
         }

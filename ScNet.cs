@@ -82,10 +82,12 @@ namespace SurvivorCommunity
         // favor at all and the partner as a plain guest; a 30 server would not know the op.
         // 32: round TG1 (2026-12-15, met records, the base tour, goodbyes) - NetPackageScTalkContext version 6: kind 4
         // (TalkClosed) gains a flags byte (bit 0 the talk hold ends, bit 1 her goodbye may be said - any survivor, not only a
-        // held member), and a new kind 5 (Met: the player's records of who they have met, server to client once per
-        // session); the op met.offer through NetPackageScAction (a join row picked); NetPackageScVoice's KindTalk may carry
-        // a caption now (a goodbye with no recording yet shows its words on the talker's machine). A 31 client would
-        // misread kind 4 and never get kind 5; a 31 server would not know the op.
+        // held member; the round's review: bit 2 the talk window with her closed), and a new kind 5 (Met: the player's
+        // records of who they have met, server to client once per session and again after a rejoin; the review: a record's
+        // flags bit 1 "take it as it is" and bit 2 "drop it", sc met's changes on the server); the op met.offer
+        // through NetPackageScAction (a join row picked); NetPackageScVoice's KindTalk may carry a caption now (a goodbye with no
+        // recording yet shows its words on the talker's machine). A 31 client would misread kind 4 and never get kind 5; a
+        // 31 server would not know the op.
 
         /// <summary>This build's id (the assembly's module version id, short) - logged beside a protocol mismatch.</summary>
         public static readonly string Build = MakeBuild();
@@ -193,6 +195,7 @@ namespace SurvivorCommunity
         private static void ClientHello(ClientInfo sender, int protocol, string build)
         {
             clientProtocol[sender.entityId] = protocol;
+            ScMet.ForgetPlayer(sender.entityId);       // the TG1 review's M1: a hello is a fresh session - his met records go to him again
             if (protocol != Protocol)
             {
                 ScLog.Warn("player " + sender.playerName + " runs SurvivorCommunity protocol " + protocol + " (build " + build

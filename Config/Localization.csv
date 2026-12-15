@@ -3651,7 +3651,7 @@ scQuestPartnerDesc,UI,Quest,,,,"Find the survivor's partner in the marked buildi
 scQuestPartnerOffer,UI,Quest,,,,Bring their partner home and they will both join you.
 scObjectivePartner,UI,Quest,,,,Find {0} in {1} and bring them home
 # round TG1 - the talk lines: a quick return (opener.back), the base tour (tour.start, a stop's good or bad line, tour.end) and
-#   the goodbyes when a talk window closes (bye.<who>) - the captions; words only until recorded (the recordings will say the same)
+#   the goodbyes when a talk window closes (bye.<who>) - the captions (recorded in every voice since round vo18)
 scOpenerBack_1Said,UI,Tooltip,,,,Something else?
 scOpenerBack_2Said,UI,Tooltip,,,,Still here. What is it?
 scOpenerBack_3Said,UI,Tooltip,,,,Forget something?

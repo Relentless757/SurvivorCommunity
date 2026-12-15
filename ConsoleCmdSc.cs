@@ -1628,7 +1628,6 @@ namespace SurvivorCommunity
             return ScLooks.FindOutfit(name) != null;
         }
 
-        /// <summary>A loaded player-body survivor or raider by member id/name, entity id, or display-name substring (within 200 m).</summary>
         /// <summary>
         /// Round TG1: sc met [id|name] [forget | offer | away &lt;hours&gt;] - the record of the sender and that survivor (the
         /// nearest within 20 m with none named; with none near, the counts): the server's with sc, a client's own copy with scl.
@@ -1655,9 +1654,11 @@ namespace SurvivorCommunity
             if (npc == null && lp != null) npc = ScVoice.Nearest(lp.position, 20f);
             if (npc == null && verb.Length > 0) { Output("[SC] met: no survivor with a voice within 20 m"); return; }
             Output("[SC] met: " + ScMet.Console(npc, lp, verb, arg));
-            if (senderRemote) Output("[SC] met: the server's record - your game keeps its own copy for your greetings and openers (scl met shows it)");
+            // the TG1 review's NIT: forget / offer / away here reach his game's copy too (ScMet.SendOne says so)
+            if (senderRemote && verb.Length == 0) Output("[SC] met: the server's record - your game keeps its own copy for your greetings and openers (scl met shows it)");
         }
 
+        /// <summary>A loaded player-body survivor or raider by member id/name, entity id, or display-name substring (within 200 m).</summary>
         private static EntityAlive FindBodyNpc(string key)
         {
             int id;

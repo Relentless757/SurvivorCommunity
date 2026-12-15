@@ -30,8 +30,10 @@ namespace SurvivorCommunity
     ///   kind 2: bool completed
     ///   kind 3: byte flags  bit 0: the talk window with her is open (the hold's cap clock restarts)
     ///   kind 4: nothing more before version 6 (a hold's end); version 6: byte flags - bit 0 the talk hold ends (ScWork.RemoteClosed),
-    ///           bit 1 her goodbye may be said (ScGoodbyes.OnRemoteClose)
-    ///   kind 5: uint16 n, then per record: string who (e&lt;entity id&gt; / b&lt;band id&gt;), byte flags (bit 0: an offer made),
+    ///           bit 1 her goodbye may be said (ScGoodbyes.OnRemoteClose), bit 2 the talk window with her closed (the TG1 review's
+    ///           S3: the server's record of a remote talk open, ScTalkContext.RemoteTalkOpen)
+    ///   kind 5: uint16 n, then per record: string who (e&lt;entity id&gt; / b&lt;band id&gt;), byte flags (bit 0: an offer made; bit 1:
+    ///           take it as it is, bit 2: drop it - sc met's changes on the server, the TG1 review's NIT),
     ///           uint64 talked, uint64 seen, uint64 away (world times; at most ScMet.MaxSync records)
     ///   kind 1 (ScTalkFacts):
     ///     byte   flags      bit 0 Recruit, 1 HasHome, 2 Started, 3 Done, 4 PoiCleared, 5 Linked (round mt1: the server linked her
@@ -88,8 +90,8 @@ namespace SurvivorCommunity
         public const byte KindHeld = 3, KindTalkClosed = 4;
         /// <summary>Round TG1: a client's records of who it has met (ScMet), server to client.</summary>
         public const byte KindMet = 5;
-        /// <summary>Round TG1: kind 4's flags - the talk hold ends; her goodbye may be said.</summary>
-        public const byte ClosedHold = 1, ClosedGoodbye = 2;
+        /// <summary>Round TG1: kind 4's flags - the talk hold ends; her goodbye may be said; the talk window with her closed (the TG1 review's S3).</summary>
+        public const byte ClosedHold = 1, ClosedGoodbye = 2, ClosedTalk = 4;
         private const byte Version = 6;     // round mt1 (part H): 2 (kinds 3, 4 and the facts' Linked bit); round MP5 (part E): 3 (the facts' enclave block); round FV2: 4 (the visit block); round FV3: 5 (the favor block); round TG1: 6 (kind 4's flags, kind 5)
         /// <summary>A string is cut to this many characters (names and the band's facts are far shorter).</summary>
         private const int MaxString = 512;
@@ -156,7 +158,7 @@ namespace SurvivorCommunity
                 for (int i = 0; i < records.Count && met.Count < ScMet.MaxSync; i++)
                 {
                     ScMetRecord r = records[i];
-                    if (r != null) met.Add(new ScMetRecord { Player = r.Player, Who = r.Who, Talked = r.Talked, Seen = r.Seen, Away = r.Away, Offered = r.Offered });
+                    if (r != null) met.Add(new ScMetRecord { Player = r.Player, Who = r.Who, Talked = r.Talked, Seen = r.Seen, Away = r.Away, Offered = r.Offered, Sync = r.Sync });
                 }
             return this;
         }
@@ -218,7 +220,9 @@ namespace SurvivorCommunity
             for (int i = 0; i < n; i++)
             {
                 var rec = new ScMetRecord { Who = Cut(r.ReadString()) };
-                rec.Offered = (r.ReadByte() & 1) != 0;
+                byte flags = r.ReadByte();
+                rec.Offered = (flags & 1) != 0;
+                rec.Sync = (byte)(flags & (ScMet.SyncReplace | ScMet.SyncForget));       // the TG1 review's NIT (sc met's changes)
                 rec.Talked = r.ReadUInt64();
                 rec.Seen = r.ReadUInt64();
                 rec.Away = r.ReadUInt64();
@@ -236,7 +240,7 @@ namespace SurvivorCommunity
             {
                 ScMetRecord rec = list[i] ?? new ScMetRecord();
                 w.Write(Cut(rec.Who));
-                w.Write((byte)(rec.Offered ? 1 : 0));
+                w.Write((byte)((rec.Offered ? 1 : 0) | (rec.Sync & (ScMet.SyncReplace | ScMet.SyncForget))));
                 w.Write(rec.Talked);
                 w.Write(rec.Seen);
                 w.Write(rec.Away);

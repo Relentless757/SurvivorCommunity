@@ -1177,6 +1177,7 @@ namespace SurvivorCommunity
         {
             if (npc == null) return;
             ScTour.Drop(npc.entityId, "she joined");        // round TG1
+            ScTour.Forget(npc.entityId);                    // the TG1 review's NIT: her tour's bookkeeping too
             escorts.Remove(npc.entityId);
             lookSince.Remove(npc.entityId);
             ScCommunity.ClearSynced(npc, EscortCvar);
@@ -1192,6 +1193,7 @@ namespace SurvivorCommunity
             if (npc == null || !ScCommunity.IsHost) return;
             lookSince.Remove(npc.entityId);
             ScTour.Drop(npc.entityId, "she died");           // round TG1
+            ScTour.Forget(npc.entityId);                     // the TG1 review's NIT: her tour's bookkeeping too
             Escort e;
             bool session = escorts.TryGetValue(npc.entityId, out e);
             if (!session && !IsEscortBody(npc)) return;

@@ -38,6 +38,8 @@ namespace SurvivorCommunity
         public const float AnsweredSeconds = 4f;
         /// <summary>The server's reach for a remote talker's goodbye (meters, 3D): he closed the talk a moment ago.</summary>
         private const float ReachMeters = 15f;
+        /// <summary>The server's reach in time: his talk with her closed this recently (ScTalkContext.RemoteTalked).</summary>
+        private const float TalkSeenSeconds = 15f;
 
         // the talker's machine: the close waiting its turn
         private static int pendingNpc = -1;
@@ -77,6 +79,18 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("goodbye-closed", e);
             }
+        }
+
+        /// <summary>
+        /// ScBarks.Tick while the game is paused (the TG1 review's NIT): a close waiting its turn is dropped - its wait runs on real
+        /// time, so a goodbye would otherwise come right after the pause, long after the talk.
+        /// </summary>
+        internal static void OnPaused()
+        {
+            if (pendingNpc < 0) return;
+            pendingNpc = -1;
+            pendingLine = false;
+            Count("none: the game was paused");
         }
 
         /// <summary>ScBarks.Tick (every frame, not while paused): a close whose wait is over is checked and said (host) or asked for (client).</summary>
@@ -152,6 +166,8 @@ namespace SurvivorCommunity
                 EntityAlive npc = w != null ? ScNpc.As(w.GetEntity(npcId)) : null;
                 if (npc == null || npc.IsDead()) return;
                 if ((npc.position - talker.position).sqrMagnitude > ReachMeters * ReachMeters) { Skip(npc, "the talker is out of reach"); return; }
+                // the TG1 review's NIT: only after a talk of his with her that the server saw open (his kind 0)
+                if (!ScTalkContext.RemoteTalked(talker.entityId, npcId, TalkSeenSeconds)) { Skip(npc, "no talk of his with her open lately"); return; }
                 SayFor(talker, npc);
             }
             catch (Exception e)
