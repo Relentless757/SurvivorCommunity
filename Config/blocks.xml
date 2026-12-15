@@ -711,7 +711,6 @@
 			<property name="VisitLookSeconds" value="20" />
 			<property name="VisitRefusedDays" value="2" />
 			<property name="MaxGuests" value="3" />
-			<!-- AWAITING APPROVAL (round TG1): the comment below -->
 			<!-- VisitTour: a survivor you bring to your home yourself takes a short tour of it instead of standing beside you:
 			     she walks to four places your base has (a facility, the crops, the beds, the storage, a guard on watch), says
 			     a word at each, comes back to you and follows you again, about two minutes in all. Her words sound doubtful
@@ -1998,7 +1997,6 @@
 			<property name="OpenerQuietSeconds" value="120" />
 			<property name="ScGreetVisitors" value="true" />
 			<property name="ScGreetColdFollowers" value="true" />
-			<!-- AWAITING APPROVAL (round TG1): the comment below -->
 			<!-- ScMetAwayHours (with GreetMoodLines): a wild survivor, a prospect or a drifter band that trusts you greets you
 			     and opens a talk as someone who knows you only after you have been apart for this many in-game hours; back
 			     sooner, she says "Something else?" or the like and no greeting as you walk up. Someone you have never talked

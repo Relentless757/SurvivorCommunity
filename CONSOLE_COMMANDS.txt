@@ -1624,7 +1624,6 @@ Other voice subcommands:
   open / refused) and each enclave standing's), each member's greeting band with her mood and community morale, and this
   machine's talk openers this session (member, stranger, prospect, visitor, quiet re-talks, the stock line kept by
   chance, no recording).
-<!-- AWAITING APPROVAL (round TG1): "known" and its words in the entry below -->
 - "sc voice hello <steady|uneasy|away|opener|stranger|recruit|known|visitor|band|guest|neutral|friendly|allied>
   [id|name]": that survivor (or the nearest with a voice within 20 m) says a line of that pool to you now, whoever they
   are to you and whatever the pacing ("uneasy" rolls its subdued half; "away" and "opener" use her own greeting band;
@@ -1637,7 +1636,6 @@ Other voice subcommands:
   quiet re-talk's line, the low-morale opener's chance or why it is held, the pool of lines with its chance, how many
   are recorded and in which voice, and an example. Nothing is played. A client's own talks are decided on its own
   machine.
-<!-- AWAITING APPROVAL (round TG1): the four entries below -->
 - "sc voice bye [id|name] [say]" [READ without "say"]: the goodbyes as a talk closes: "TalkGoodbyes", this session's
   goodbyes and skips by reason, the last one, and which goodbye that survivor (or the nearest with a voice within 20 m)
   would say to you now, or why none (who she is to you, the minute between two, a line she just said). "say" says it

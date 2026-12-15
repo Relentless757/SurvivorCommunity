@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING APPROVAL (round TG1): this section -->
 ## Recruiting and voices (sections 3 and 16)
 
 - **A tour of your home.** A survivor you bring home to see your place now takes a short tour before their verdict:

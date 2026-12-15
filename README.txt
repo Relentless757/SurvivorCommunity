@@ -169,7 +169,6 @@ need: morale 50 or more, morale 80 or more (a skilled survivor), or nothing (a d
      them up again. They also stop and wait if they lose you (more than 150 m away for a minute), if you leave the game,
      or when the game is saved and closed.
    - If your party is already full, they wait where they are. Make room and ask them again.
-<!-- AWAITING APPROVAL (round TG1): step 2 below -->
 2. They look around. A survivor you brought yourself takes a short tour: a few seconds after you are both inside your
    land claim they ask "Mind if I have a look around?" and walk to four places your base has (a facility, the crops,
    the beds, the storage, a guard on watch), with a word and a gesture at each. Then they come back to you, say
@@ -3123,7 +3122,6 @@ Greetings, chatter and taunts
   low-morale opener above, which keeps its own chance. Wild survivors open about 3 talks in 4 warily ("Hold it there.
   What do you want?") and prospects in a friendly way ("I remember you. What's the word?"); the rest keep "Hello
   friend". Talk to the same survivor again within 2 minutes and the same line shows without being said again.
-<!-- AWAITING APPROVAL (round TG1): the two entries below -->
 - They remember you after a while. A wild survivor, a prospect or a drifter band that trusts you greets you and opens
   a talk as someone who knows you ("Oh, it's you. Come on over.") only once you have been apart for 3 in-game hours or
   more. Come back to them sooner and they say nothing as you walk up, and a talk opens with a short "Something else?"
@@ -3480,7 +3478,6 @@ Community
   (rolled once, when you first ask; written "1:0.70" and so on, the tiers split by a vertical bar)
 - VisitLookSeconds = 20: Seconds a survivor spends inside your land claim, with you there, before they have seen your
   home
-<!-- AWAITING APPROVAL (round TG1): the entry below -->
 - VisitTour = true: A survivor you bring home yourself tours your base (four places, about two minutes) before they
   have seen your home (section 3); false: they look around beside you for "VisitLookSeconds"
 - VisitRefusedDays = 2: Game days a survivor who said no stays at your home before leaving for good
@@ -4087,7 +4084,6 @@ NPCs and voices
   visitor's line; false: they say nothing
 - ScGreetColdFollowers = true: Your member following you does not greet you at Breaking, as at home; hires and enlisted
   allies still do
-<!-- AWAITING APPROVAL (round TG1): the two entries below -->
 - ScMetAwayHours = 3: In-game hours apart before a wild survivor, a prospect or a drifter band that trusts you greets
   you as someone who knows you (section 16); back sooner, no greeting and a short "Something else?"; 0: off
 - TalkGoodbyes = true: A survivor says goodbye with a nod or a wave when you close a talk (section 16); false: no
