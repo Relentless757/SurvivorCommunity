@@ -695,16 +695,15 @@ the round of drinks. The names below are a supported interface and will not chan
   shared limit, and morale never goes above 100.
 - **Who counts:** a player in a community that has a home. A player in no community, or in one without a home, counts
   toward nothing.
-- <!-- AWAITING APPROVAL (round ME1 review fix): this bullet --> **Set it on the player, without a leading dot.** The
-  server reads the cvars every 2 seconds. A buff runs on the server's copy of the player too, so a value your buff sets
+- **Set it on the player, without a leading dot.** The server reads the cvars every 2 seconds. A buff runs on the server's copy of the player too, so a value your buff sets
   counts within a few seconds. A value set only in the player's own game, such as with the console's `cvar set`, reaches
   the server with the game's buff sync: usually within about 6 seconds, rarely up to about 20. A name that starts with a dot
   (`.sc_morale_extra_mymod`) never leaves the player's game, so the server never sees it.
-- <!-- AWAITING APPROVAL (round ME1 review fix): this bullet --> **Base the value on what the server can see.** Since
+- **Base the value on what the server can see.** Since
   your buff also runs on the server's copy of the player, give its requirements something both copies know, such as
   `sc_in_home` or the player's buffs. A requirement on a cvar that starts with a dot, or on anything only the player's
   own game knows, makes the two copies disagree and the bonus flicker.
-- <!-- AWAITING APPROVAL (round ME1 review fix): this bullet --> **To end it, set it back to 0** with `ModifyCVar`, or
+- **To end it, set it back to 0** with `ModifyCVar`, or
   use `RemoveCVar`, which sets 0 too. It doesn't count while the player is offline, but **the game saves a player's
   cvars**, so a value left above 0 counts again when they come back (SC itself saves nothing). Drive it from a buff with
   a duration and set 0 when the buff is removed, as the example below does.
