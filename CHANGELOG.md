@@ -21,8 +21,8 @@ Changes since pre-release 6.
 
 - <!-- AWAITING APPROVAL (round SP1): this bullet --> **Fewer hitches from survivors at the edge of your view distance.** A
   survivor standing near the edge of the area your game keeps loaded was unloaded and built again each time you crossed
-  that edge, a short hitch every time. The ground around them now stays loaded until the edge of your loaded area is
-  more than a couple of chunks (about 32 m) past them (`NpcKeepLoaded`, `NpcKeepLoadedMargin`, `NpcKeepLoadedMax`). In
+  that edge, a short hitch every time. The ground around them now stays loaded until they are more than a couple of
+  chunks (about 32 m) outside the area your game keeps loaded (`NpcKeepLoaded`, `NpcKeepLoadedMargin`, `NpcKeepLoadedMax`). In
   multiplayer a survivor also stays in a player's
   game a little past the usual 80 m, so walking back and forth at that distance no longer rebuilds them either.
 

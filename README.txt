@@ -3465,7 +3465,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 - Outpost Claim Block - What it is: A land claim that becomes an outpost when placed in a cleared building away from
   home; it looks like the land claim block; How to get it: Backpack: 5 small stones, 5 cloth, 5 scrap iron
 - Small / Medium / Large bundles (food, water, medical, ammo, materials, fuel, luxury) - What it is: 3 / 5 / 7 stockpile
-  units by default, luxuries 2 / 3 / 4 ("BundleUnits", section 20); open one for an assortment of goods; How to get it:
+  units by default, luxuries 2 / 3 / 4 ("BundleUnits*", section 20); open one for an assortment of goods; How to get it:
   Packing station, loot, air drops, trader quest rewards, allied supply drops
 - Allied Supply Crate - What it is: Supply drop from an allied enclave; How to get it: Radio: an ally's Supply drop
 - Remains - What it is: A missing survivor's body (Search the body); How to get it: Placed by an enclave's
@@ -3595,8 +3595,8 @@ Community
 - CampfireMinSeconds / CampfireMaxSeconds = 30 / 60: How long each one stays at the fire
 - CampfireMaxPeople / CampfireTalkGapSeconds = 8 / 20: Most people at one fire at a time, and seconds between two
   conversations there
-- CampfireBlocks / CampfireLit = campfire / true: The blocks that count as a campfire (names, or a prefix ending in "");
-  the fire shows lit while they sit at it (no fuel used)
+- CampfireBlocks / CampfireLit = campfire / true: The blocks that count as a campfire (names, or a prefix ending in
+  "*"); the fire shows lit while they sit at it (no fuel used)
 - StreamerNames = false: Give your viewers' names from a text file to the new survivors SC makes (section 3)
 - StreamerNamesFile = StreamerNames.txt: The names file, in "%APPDATA%\7DaysToDie\SurvivorCommunity\" (or a full path)
 - StreamerNamesFor = survivors: Who gets the names: "survivors", "raiders" or "all"
@@ -3643,7 +3643,7 @@ Community
 - InfluenceKills = the table in section 5: What killing a special zombie pays: "class:amount" entries separated by
   commas, each class an entity class name as the game writes it ("zombieScreamer:8,zombieChuck:15,..."). A class's
   variants and the classes that extend it pay the same; the nearest class listed decides, so a type listed on its own
-  keeps its own amount, and "0" stops it (that class and its children pay nothing). "name:5" matches every class whose
+  keeps its own amount, and "0" stops it (that class and its children pay nothing). "name*:5" matches every class whose
   name starts with "name". A class not listed pays nothing, and an empty value turns kill Influence off.
   "sc influence kills" lists what each entry pays for in your game
 - InfluenceKillsByFollowers = true: A kill by a member who is following you pays you. false: only your own kills pay
@@ -4208,10 +4208,10 @@ NPCs and voices
 - MaleLongHairChance = 0.05: The share of new men with hair who get one of the long styles ("SurvivorLongHairsMale"); 0:
   never, 1: always
 - SurvivorLongHairsMale = Vanity Vault's long, side-swept and loose cuts; vanilla's "ponytail", "midpart_long",
-  "sidepart_long": The styles "MaleLongHairChance" covers; a trailing "" matches the start of a name. Men already met
+  "sidepart_long": The styles "MaleLongHairChance" covers; a trailing "*" matches the start of a name. Men already met
   keep their hair
 - SurvivorNoRollHairsMale = Vanity Vault's ponytail, side ponytail and pigtails: Styles a new man never gets; a trailing
-  "" matches the start of a name. Unlike an excluded style, a man already met who wears one keeps it
+  "*" matches the start of a name. Unlike an excluded style, a man already met who wears one keeps it
 
 Raiders, outposts and the world
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

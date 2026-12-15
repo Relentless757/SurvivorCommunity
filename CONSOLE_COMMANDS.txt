@@ -742,9 +742,9 @@ sc meds [READ]
 Members' medical restock (round md1) and healing (rounds k2, k2b): the setting and its keys ("MedsResupply..."), the
 healing line ("MedicSafeDistance", "MedicMaxWait", "HealBackOff", "Regen...", the health regenerated this session), the
 mix as this world resolved it, the stockpile's Meds with the reserve kept for tonight's injured and what is left to
-spare, today's restocks, the "meds-" counters, and one line per loaded member: her heal items (first aid kits plus first
-aid bandages, window and bag), cloth bandages, her last restock and the next one allowed at home, DUE (or DUE - an
-EMERGENCY) or why not, her health and her regeneration; then round k2b's back-off-to-heal totals and its "heal-"
+spare, today's restocks, the "meds-*" counters, and one line per loaded member: her heal items (first aid kits plus
+first aid bandages, window and bag), cloth bandages, her last restock and the next one allowed at home, DUE (or DUE - an
+EMERGENCY) or why not, her health and her regeneration; then round k2b's back-off-to-heal totals and its "heal-*"
 counters.
 
 sc meds <id|name> [READ]
@@ -1475,7 +1475,7 @@ sc retreat [READ]
 ~~~~~~~~~~~~~~~~~
 Badly hurt members (README section 4, "When they are badly hurt"): the setting and its keys ("RetreatHome",
 "Retreat...", "Shelter...", "StandOff..."), how many members are retreating now (sheltering, kiting hurt) and this
-session's totals, the "retreat-" counters and the weapon counters ("x5-retreat-"), the shelter spots found in the base
+session's totals, the "retreat-*" counters and the weapon counters ("x5-retreat-*"), the shelter spots found in the base
 in one line (how many, how many are roofed rooms, when the base was last searched), and one line per loaded member:
 "SHELTER" or "KITE" with why, the threat and how long it has been clear; for a shelter, the spot, "FIGHTING BACK" while
 they fight what reached them, and how long nothing has been after them; for "KITE", how far they back off; or "none"
@@ -1525,7 +1525,7 @@ face is rolled, without making anyone, and prints one line per sex: how many cam
 (men) or "SurvivorBaldChanceFemale" (women); for men, how many of those with hair have a long style
 ("SurvivorLongHairsMale", README section 20) against "MaleLongHairChance", and how many a style a new man never gets
 ("SurvivorNoRollHairsMale": 0 expected, with those styles in the game named); and every hairstyle's count, most common
-first ("" marks a long one for men). The rolls use a random generator of their own, so nothing in the world or the save
+first ("*" marks a long one for men). The rolls use a random generator of their own, so nothing in the world or the save
 changes. Example: "sc look sim 2000"
 
 sc paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll]
@@ -1681,7 +1681,7 @@ Other voice subcommands:
   openers), the voice routes (the order wheel's replies, one line at a time, spoken refusals and greetings: their
   switches and this session's counts), and SC's loaded clips: how many, about how many MB, the limits ("VoiceClipCache",
   "VoiceClipCacheMB", "VoiceClipIdleMinutes") and how many were dropped.
-- "sc voice line <words>" [READ]: the clip key a phrase maps to (case, punctuation and any "emote" aside) and whether
+- "sc voice line <words>" [READ]: the clip key a phrase maps to (case, punctuation and any "*emote*" aside) and whether
   the nearest survivor has it.
 
 
@@ -1811,17 +1811,17 @@ While on, each build of 30 ms or more logs one line:
 
 The frame is that frame's whole time (the next frame's delta). The stages, largest first, include the build's brackets
 ("CompleteEntity", "SpawnEntityInWorld"), "WaitForLoadingComplete (sync assets)" (a forced build loading its assets in
-the frame), "ApplyToEntity (Read)", "InitEModel (model)", "EntityAlive.PostInit", "EModelSDCS." and "EModelSdcsNpc."
-(the model, its meshes), "SDCSUtils." (CreateVizTP, Stitch, setupEquipment, the hair, ApplySwatchToGameObject with every
-mod's patches on it), SCore's "V4 Read", "V4 PostInit", "V4 PostInitBody", "V4 UpdateWeapon", "V4 SetupHarvestItems" and
-the like, "SCore UpdateHandItem", Vanity Vault's hair ("Vanity Vault TryLoadHair"), Locked and Loaded's arming
-("L&L NpcMagazines.Arm"), Voice Control's per-body setup ("VC ..."), "AssetBundle.LoadAsset", "Resources.Load",
-"Object.Instantiate" (the non-generic ones: a generic "Instantiate<T>(original)" clones without them and is not
-counted), and each of SC's own patch bodies on those methods as "SC <Class>.<Method>". Times are inclusive (a stage
-includes the stages it calls), so they add up to more than the total. "report" (also bare "sc spawnprobe"): the builds
-by class (count, average, max, how many over 30 ms), the top stages inside builds, the same stages outside builds, and
-the targets that were missing (a mod that is not installed). "sc spawnprobe" runs on the server (in single player, in
-your game); "scl spawnprobe" probes your own game, where a client builds each body the server sends. Example:
+the frame), "ApplyToEntity (Read)", "InitEModel (model)", "EntityAlive.PostInit", "EModelSDCS.*" and "EModelSdcsNpc.*"
+(the model, its meshes), "SDCSUtils.*" (CreateVizTP, Stitch, setupEquipment, the hair, ApplySwatchToGameObject with
+every mod's patches on it), SCore's "V4 Read", "V4 PostInit", "V4 PostInitBody", "V4 UpdateWeapon",
+"V4 SetupHarvestItems" and the like, "SCore UpdateHandItem", Vanity Vault's hair ("Vanity Vault TryLoadHair"), Locked
+and Loaded's arming ("L&L NpcMagazines.Arm"), Voice Control's per-body setup ("VC ..."), "AssetBundle.LoadAsset",
+"Resources.Load", "Object.Instantiate" (the non-generic ones: a generic "Instantiate<T>(original)" clones without them
+and is not counted), and each of SC's own patch bodies on those methods as "SC <Class>.<Method>". Times are inclusive (a
+stage includes the stages it calls), so they add up to more than the total. "report" (also bare "sc spawnprobe"): the
+builds by class (count, average, max, how many over 30 ms), the top stages inside builds, the same stages outside
+builds, and the targets that were missing (a mod that is not installed). "sc spawnprobe" runs on the server (in single
+player, in your game); "scl spawnprobe" probes your own game, where a client builds each body the server sends. Example:
 "sc spawnprobe on", then walk about, then "sc spawnprobe report" and "sc spawnprobe off"
 
 

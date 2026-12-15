@@ -207,8 +207,8 @@ margin past it, so crossing that edge back and forth no longer unloads and rebui
 survivor walks about in its middle 3 x 3 chunks. A remote player keeps such a body in their game up to the margin (32 m)
 past vanilla's 80 m. **B:** `sc spawnprobe on | off | report` times every entity build (off by default and when the world
 closes; nothing saved). `ScMet.Gone` no longer forces a body that is still being built. The review fixes (S1-S3, N1-N9)
-are in: a hold starts only inside a player's own area (no chain of holds outward), the area moves only when its survivor
-leaves its middle, survivors in vehicles and 0-XNPCCore's job areas are skipped, the probe goes off with the world.
+are in: a hold starts only inside a player's own area (no hold is ever centered more than the margin past a player's
+edge), the area moves only when its survivor leaves its middle (half a chunk in from its edge: delta review SF1), survivors in vehicles and 0-XNPCCore's job areas are skipped, the probe goes off with the world.
 **Protocol 32** (unchanged). No save key. One more patch class, on a method SC already patches
 (`NetEntityDistributionEntry::updatePlayerEntity`), with its own check: the start-up lines `patching: N class(es) applied`
 and "patch verification: all N targets patched" each count one more than before. **Not deployed. Untested in game.**

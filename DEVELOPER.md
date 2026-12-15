@@ -11485,9 +11485,12 @@ second, and on the frame after a framework body enters the world (`World.EntityL
   radius (viewDim + 1): the excess (0 is the outermost loaded ring, 1 the first ring outside it). **A hold starts only for
   a body inside some player's own loaded area**, from -2 (`Lead`: two rings inside the edge) to 0. **One that has a hold
   keeps it** out to `NpcKeepLoadedMargin` (2) and in to -3, and is let go only past either. "Has a hold" means the body
-  was held on the last pass, or it stands in the core of a hold that exists (below). So a body loaded only because another
-  hold reaches past the players' areas never gets a hold of its own: holds do not chain outward, and a one-chunk wiggle of
-  a player at the margin drops a hold and does not take it again (the body is then past 0).
+  was held on the last pass, or it stands in the core of a hold that exists (below). So a body that never stood inside a
+  player's area or a hold's core gets no hold, and no hold is ever centered more than the margin past a player's edge (a
+  body that joined another hold's core and walks out of it gets one of its own there, within the same margin; delta review
+  N-a). A one-chunk wiggle of a player at the margin drops a hold and does not take it again (the body is then past 0 and
+  no longer counted as held). Letting go of every hold at once (no player, the setting off, not the host) also forgets
+  which body had which (delta review N-b), so a stale record cannot start a hold past the edge afterward.
 - **The cap:** at most `NpcKeepLoadedMax` (8) holds. Kept first: holds that exist (nearest first), then bodies past every
   player's loaded edge (they unload the moment they lose their hold; nearest first), then bodies inside a player's area,
   the one nearest its edge first (vanilla keeps the deeper ones loaded anyway); ties by chunk key.
@@ -11502,10 +11505,13 @@ second, and on the frame after a framework body enters the world (`World.EntityL
   beyond the view distance (main-thread mesh copies ahead of time, saved when the player comes back); collision-only would
   be cheaper and draws nothing there. The flag changing makes a new observer before
   the old one goes. The worst case is 8 x 49 = 392 chunks; outside the players' own areas a hold adds 7 to 35 chunks
-  (3 to 5 of its rings past the edge), about 280 at most with 8, each with its memory and its region file reads.
+  along a straight edge (1 to 5 columns of 7 for excess -2 to +2) and up to 45 at a corner (7 x 7 less 2 x 2), so about 360
+  at most with 8, each with its memory and its region file reads.
 - **Moves (hysteresis):** a body keeps the hold it has while it stands in that hold's meshed 3 x 3 core (chunks
-  Cx-1..Cx+1, Cz-1..Cz+1) at least 2 blocks (`CoreInset`) from the core's outer edge, so the block to each side of it is in
-  a meshed chunk and CanUpdateEntity never stops it. Only past that does the hold move: a new one centered on the body's
+  Cx-1..Cx+1, Cz-1..Cz+1) at least 8 blocks (`CoreInset`, half a chunk) from the core's outer edge. The check runs once a
+  second, so the inset must cover a second of walking or running: with 2 (the first fix) a walker reached the core's last
+  block row between passes and CanUpdateEntity (the block to each side must be in a meshed chunk) stopped it until the
+  hold moved (delta review SF1); with 8 at least 7 meshed blocks remain, and CanUpdateEntity never stops it. Only past that does the hold move: a new one centered on the body's
   chunk, the old one dropped in the same pass, new ones first, so a chunk both cover is never let go in between. A body
   without a hold of its own that stands in another hold's core joins that hold (no new area). Each body's hold is kept in
   a map (body id to hold key) from pass to pass. Why: a hold moved one-for-one with the body's chunk moved on almost every
