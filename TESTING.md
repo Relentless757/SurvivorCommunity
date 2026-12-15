@@ -206,8 +206,8 @@ automatic outfit: rolled inside `SurvivorOutfitShare` / `RaiderOutfitShare` (0.3
 both sides, for the sex 0-XNPCCore gives its pieces, by `OutfitTierWeights` for the pool's armor class, pieces swapping
 only within the pack. One weight per pack (`AutoOutfitPackWeight` 2), split evenly across its sets. Settings
 `AutoOutfits`, `AutoOutfitPackWeight`, `AutoOutfitPackWeights`, `AutoOutfitExclude`; new command `sc gear auto`.
-**Protocol 32** (unchanged): looks still travel as item names. No save key, no new patch. **Not deployed. Untested in
-game.**
+**Protocol 32** (unchanged): looks still travel as item names. No save key, no new patch. **Deployed 2026-12-15 16:59** (DLL `53de6a07`, commit bd2be088, with round SP1 merged) to the 3.5 install. **Untested
+in game.**
 
 On the test install (3.5: LittleRedSonja's five packs, all listed in Outfits, plus two Visible Clothing style packs
 that are not, one with 14 sets and one with 1) the expected share of new NPCs in an automatic outfit, man/woman:
