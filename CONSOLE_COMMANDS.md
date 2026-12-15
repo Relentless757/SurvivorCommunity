@@ -993,14 +993,14 @@ Name alone: shows their paints and what the lists offer [READ]. Otherwise sets, 
 Example: `sc paint Dana tattoo Maori 03/Royal Lapis`
 
 ### `sc gear <id|name> <Set|Outfit|none>` [CHEAT]
-Dresses a loaded survivor in a whole armor set or outfit, or strips them. `sc gear` with too few arguments lists the sets and outfits. <!-- AWAITING APPROVAL (round AO1): the rest of this paragraph --> An automatic outfit (see `sc gear auto`) works too, by its set name (`groupX`) or that name without `group`; a slot with several variants gets one of them.
+Dresses a loaded survivor in a whole armor set or outfit, or strips them. `sc gear` with too few arguments lists the sets and outfits. An automatic outfit (see `sc gear auto`) works too, by its set name (`groupX`) or that name without `group`; a slot with several variants gets one of them.
 
 ### `sc gear sim [n] [hostile] [T1|T2|T3] [any] [male|female]` [READ]
 Clothes roll statistics. Round GE1: the mod outfits by armor class (light/medium/heavy/untagged) and the quality 6 items capped
 this session. Round AO1: how many of the mod outfits were automatic ones, and how many automatic outfits there are.
 
 ### `sc gear auto` [READ]
-<!-- AWAITING APPROVAL (round AO1): this entry --> The automatic outfits: the armor packs 0-XNPCCore dresses its own NPCs in that SC has no outfit entry for. Shows the settings (`AutoOutfits`, `AutoOutfitPackWeight`, `AutoOutfitPackWeights`, `AutoOutfitExclude`), how many sets 0-XNPCCore's armor pool has and how many were left out (base game sets, sets SC names already, excluded ones), then each pack with its weight, what each of its sets gets, and the chance a new survivor or raider wears one of its sets at T1, T2 and T3 (man/woman), then each set with its armor class, the sex it fits and how many variants each slot has. Last, the chance of any automatic outfit and of SC's listed outfits. The chances are worked out from the settings, not rolled; `sc gear sim` rolls them.
+The automatic outfits: the armor packs 0-XNPCCore dresses its own NPCs in that SC has no outfit entry for. Shows the settings (`AutoOutfits`, `AutoOutfitPackWeight`, `AutoOutfitPackWeights`, `AutoOutfitExclude`), how many sets 0-XNPCCore's armor pool has and how many were left out (base game sets, sets SC names already, excluded ones), then each pack with its weight, what each of its sets gets, and the chance a new survivor or raider wears one of its sets at T1, T2 and T3 (man/woman), then each set with its armor class, the sex it fits and how many variants each slot has. Last, the chance of any automatic outfit and of SC's listed outfits. The chances are worked out from the settings, not rolled; `sc gear sim` rolls them.
 
 ### `sc anim <id|name>` [READ]
 Animator diagnostics for a survivor (controller, clips, parameters).

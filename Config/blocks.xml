@@ -156,7 +156,6 @@
 			     out), so survivors at the edge of your view distance are not unloaded and rebuilt as you move (round hz) -->
 			<property name="HomeKeepLoaded" value="true" />
 			<property name="HomeKeepLoadedRange" value="250" />
-			<!-- AWAITING APPROVAL (round SP1): the comment below -->
 			<!-- a survivor near the edge of a player's view distance keeps the ground around them loaded (round SP1), so walking
 			     along that edge does not unload and rebuild them over and over (each rebuild is a short hitch). This counts every
 			     survivor body (strangers, recruits, members away from home, guests, enclave people, raiders); members inside a
@@ -1199,7 +1198,6 @@
 				<property name="TWD_Rick" value="head=armorUnisexRickTWDHelmet,chest=armorUnisexRickTWDOutfit,hands=armorUnisexRickTWDGloves,feet=armorUnisexRickTWDBoots,sex=any,side=survivor,tier=1,weight=1,mix=TWD" />
 				<property name="TWD_Negan" value="head=armorUnisexNeganTWDHelmet,chest=armorUnisexNeganTWDOutfit,hands=armorUnisexNeganTWDGloves,feet=armorUnisexNeganTWDBoots,sex=any,side=raider,tier=1,weight=1,mix=TWD" />
 			</property>
-			<!-- AWAITING APPROVAL (round AO1): the comment below -->
 			<!-- Automatic outfits (round AO1): the armor packs 0-XNPCCore dresses its own NPCs in (any armor with a
 			     Visible Clothing style mesh and an ArmorGroup, minus 0-XNPCCore's own armor exclusions in its
 			     Settings.xml) are worn by SurvivorCommunity's survivors and raiders too. Each set from a mod that the

@@ -3047,13 +3047,12 @@ Looks
 - Clothes come from vanilla's armor sets by tier (light sets likelier early, heavy ones later), or now and then a whole
   outfit from a supported armor pack, if installed. Outfits follow the tier the same way: light ones likelier early and
   rarer late ("OutfitTierWeights", section 20).
-- <!-- AWAITING APPROVAL (round AO1): this bullet --> Other armor packs too. An armor pack that 0-XNPCCore dresses its
-  own NPCs in (a Visible Clothing style pack) now dresses SC's survivors and raiders as well, even when SC has no entry
-  for it: each of its sets becomes one more outfit, rolled the same way, for the sex its meshes fit. A pack counts once
-  however many sets it has (before the tier and sex factors), so a big pack does not crowd out the rest
-  ("AutoOutfitPackWeight", section 20). "sc gear auto" lists what was found. People who already exist keep their
-  clothes. After adding or removing an armor mod, or changing 0-XNPCCore's armor settings, restart the game, not just
-  the world.
+- Other armor packs too. An armor pack that 0-XNPCCore dresses its own NPCs in (a Visible Clothing style pack) now
+  dresses SC's survivors and raiders as well, even when SC has no entry for it: each of its sets becomes one more
+  outfit, rolled the same way, for the sex its meshes fit. A pack counts once however many sets it has (before the tier
+  and sex factors), so a big pack does not crowd out the rest ("AutoOutfitPackWeight", section 20). "sc gear auto" lists
+  what was found. People who already exist keep their clothes. After adding or removing an armor mod, or changing
+  0-XNPCCore's armor settings, restart the game, not just the world.
 - A look is kept. Members, recruits, enclave and band people keep theirs in their records. A survivor the world saves
   without one - a companion you hired the normal way, a survivor made with the console - keeps the face and clothes it
   was given too, saved with the community's file. (Earlier builds gave such a survivor a new look at every load.)
@@ -3567,11 +3566,11 @@ Community
   (their roam, the walk to the campfire, the walk back to their post, a run's legs); false: every walk takes a planned
   route. Fights always take routes
 - HomeKeepLoaded / HomeKeepLoadedRange = true / 250: Keep the home zone loaded while you are within this many meters
-- NpcKeepLoaded / NpcKeepLoadedMargin / NpcKeepLoadedMax = true / 2 / 8: <!-- AWAITING APPROVAL (round SP1): this row
-  --> Keep the ground around a survivor near the edge of your view distance loaded, so walking along that edge does not
-  rebuild them over and over (a short hitch each time). They are let go once you are more than the margin in chunks (16
-  m each) farther away, and at most this many areas are kept at once, those already kept first. In multiplayer the
-  margin also keeps a survivor in a player's game that much past the game's 80 m (0: no extra distance)
+- NpcKeepLoaded / NpcKeepLoadedMargin / NpcKeepLoadedMax = true / 2 / 8: Keep the ground around a survivor near the edge
+  of your view distance loaded, so walking along that edge does not rebuild them over and over (a short hitch each
+  time). They are let go once you are more than the margin in chunks (16 m each) farther away, and at most this many
+  areas are kept at once, those already kept first. In multiplayer the margin also keeps a survivor in a player's game
+  that much past the game's 80 m (0: no extra distance)
 - AutoHomeFirstClaim = false: true: your first land claim becomes the home by itself, as before (false: you start a
   community from a claim's radial)
 - CommunityFriendlyFire = false: true lets your shots hurt your own members
@@ -4013,8 +4012,8 @@ NPCs and voices
 - WeaponQualityByTier = 1-2,2-4,3-5: NPC weapons' and attachments' quality range for T1, T2 and T3; never above 5
 - OutfitTierWeights = 1/0.5/0.25,0.6/1/0.6,0.3/0.7/1: How likely a light / medium / heavy mod outfit is, for T1, T2 and
   T3
-- AutoOutfits = true: <!-- AWAITING APPROVAL (round AO1): these three rows --> Also dress survivors and raiders in the
-  armor packs 0-XNPCCore uses that SC has no outfit entry for (section 15); false: only SC's own outfit list
+- AutoOutfits = true: Also dress survivors and raiders in the armor packs 0-XNPCCore uses that SC has no outfit entry
+  for (section 15); false: only SC's own outfit list
 - AutoOutfitPackWeight / AutoOutfitPackWeights = 2 / (empty): One such pack's weight among the outfits, shared by all
   its sets (SC's listed packs weigh 0.5 to 3 for each side counting every tier, most of them 2 to 3; fewer fit at T1);
   the second gives a pack its own, "pack:weight,..." (0: never)

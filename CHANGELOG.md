@@ -19,7 +19,7 @@ Changes since pre-release 6.
 
 ## Smoother play near survivors (section 20)
 
-- <!-- AWAITING APPROVAL (round SP1): this bullet --> **Fewer hitches from survivors at the edge of your view distance.** A
+- **Fewer hitches from survivors at the edge of your view distance.** A
   survivor standing near the edge of the area your game keeps loaded was unloaded and built again each time you crossed
   that edge, a short hitch every time. The ground around them now stays loaded until they are more than a couple of
   chunks (about 32 m) outside the area your game keeps loaded (`NpcKeepLoaded`, `NpcKeepLoadedMargin`, `NpcKeepLoadedMax`). In
@@ -28,7 +28,7 @@ Changes since pre-release 6.
 
 ## Clothes from other armor packs (sections 15 and 20)
 
-- <!-- AWAITING APPROVAL (round AO1): this bullet --> **Survivors and raiders wear your other armor packs.** With
+- **Survivors and raiders wear your other armor packs.** With
   SurvivorCommunity on, survivors and raiders used to dress only in vanilla sets and the packs SC lists by name, so a
   Visible Clothing style pack that 0-XNPCCore's NPCs wear never showed up on them. Now every set 0-XNPCCore would dress
   its NPCs in that comes from a mod SC does not list joins SC's outfits: rolled like the listed ones, for both sides and

@@ -24,26 +24,24 @@ Recruiting and voices (sections 3 and 16)
 Smoother play near survivors (section 20)
 -----------------------------------------
 
-- <!-- AWAITING APPROVAL (round SP1): this bullet --> Fewer hitches from survivors at the edge of your view distance. A
-  survivor standing near the edge of the area your game keeps loaded was unloaded and built again each time you crossed
-  that edge, a short hitch every time. The ground around them now stays loaded until they are more than a couple of
-  chunks (about 32 m) outside the area your game keeps loaded ("NpcKeepLoaded", "NpcKeepLoadedMargin",
-  "NpcKeepLoadedMax"). In multiplayer a survivor also stays in a player's game a little past the usual 80 m, so walking
-  back and forth at that distance no longer rebuilds them either.
+- Fewer hitches from survivors at the edge of your view distance. A survivor standing near the edge of the area your
+  game keeps loaded was unloaded and built again each time you crossed that edge, a short hitch every time. The ground
+  around them now stays loaded until they are more than a couple of chunks (about 32 m) outside the area your game keeps
+  loaded ("NpcKeepLoaded", "NpcKeepLoadedMargin", "NpcKeepLoadedMax"). In multiplayer a survivor also stays in a
+  player's game a little past the usual 80 m, so walking back and forth at that distance no longer rebuilds them either.
 
 
 Clothes from other armor packs (sections 15 and 20)
 ---------------------------------------------------
 
-- <!-- AWAITING APPROVAL (round AO1): this bullet --> Survivors and raiders wear your other armor packs. With
-  SurvivorCommunity on, survivors and raiders used to dress only in vanilla sets and the packs SC lists by name, so a
-  Visible Clothing style pack that 0-XNPCCore's NPCs wear never showed up on them. Now every set 0-XNPCCore would dress
-  its NPCs in that comes from a mod SC does not list joins SC's outfits: rolled like the listed ones, for both sides and
-  every tier, for the sex its meshes fit, by its armor class (light, medium or heavy). Each pack weighs the same however
-  many sets it has (before the tier and sex factors), so one big pack does not crowd out the rest ("AutoOutfits",
-  "AutoOutfitPackWeight", "AutoOutfitPackWeights", "AutoOutfitExclude"). New survivors and raiders only: people who
-  already exist keep their clothes. "sc gear auto" lists the packs, their sets and the odds. As with SC's listed
-  outfits, worn armor is never dropped when they die.
+- Survivors and raiders wear your other armor packs. With SurvivorCommunity on, survivors and raiders used to dress only
+  in vanilla sets and the packs SC lists by name, so a Visible Clothing style pack that 0-XNPCCore's NPCs wear never
+  showed up on them. Now every set 0-XNPCCore would dress its NPCs in that comes from a mod SC does not list joins SC's
+  outfits: rolled like the listed ones, for both sides and every tier, for the sex its meshes fit, by its armor class
+  (light, medium or heavy). Each pack weighs the same however many sets it has (before the tier and sex factors), so one
+  big pack does not crowd out the rest ("AutoOutfits", "AutoOutfitPackWeight", "AutoOutfitPackWeights",
+  "AutoOutfitExclude"). New survivors and raiders only: people who already exist keep their clothes. "sc gear auto"
+  lists the packs, their sets and the odds. As with SC's listed outfits, worn armor is never dropped when they die.
 
 
 Morale from other mods (sections 4 and 20)
