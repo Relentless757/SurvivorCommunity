@@ -489,6 +489,7 @@ bars: below `LowMoraleThreshold`, 25 by default), the same steps as the words be
 | Territory | +2 per producing outpost (up to +6); a lost outpost costs 5, fading a point a day |
 | Defended the base | +4 per base attack held (up to +10), fading a point a day; losses from fights you missed |
 | A round of drinks | +15 while it lasts (section 4, The round of drinks) |
+| From other mods | <!-- AWAITING APPROVAL (round ME1): this row --> Up to +25 from other mods that support it, while they give it (section 4, For mod authors: adding morale from your mod) |
 | A feast | +10 while it lasts, +1 per level of the cook above the first (section 4, The feast) |
 | Rationing | **-15** while its penalty lasts (section 4, Rationing) |
 | Recreation | Game night, the pool tournament and card night: **+10**, **+6** and **+4** while each lasts, more with an entertainer at home; **at most +15** together (section 4, Recreation) |
@@ -680,6 +681,51 @@ On the community window's **Facilities** tab, the **Lounge** hosts **Pour a roun
 - Gives **+15 morale for 15 minutes** of real play time (the clock stops while the game is paused).
 - Once per game day. It is meant for the days after a death.
 - Free residents still gather around a campfire while it lasts.
+
+<!-- AWAITING APPROVAL (round ME1): this section -->
+### For mod authors: adding morale from your mod
+
+Another mod can lift a community's morale with no code of its own: it sets a cvar on the player, and SC counts it like
+the round of drinks. The names below are a supported interface and will not change.
+
+- **The cvar:** `sc_morale_extra`, or one with your mod's own name: any cvar whose name starts with `sc_morale_extra_`,
+  such as `sc_morale_extra_guitar`. The value is in **morale points**. 0, a negative value or no cvar gives nothing.
+- **How it adds up:** per community, over its players who are online. For each cvar name the highest value any of them
+  has counts (two players giving the same one count once). The names are then added up and rounded to a whole point, to
+  at most `MoraleExtraMax` (25 by default, section 20; 0 turns this off). That adds to the round of drinks, with no
+  shared limit, and morale never goes above 100.
+- **Who counts:** a player in a community that has a home. A player in no community, or in one without a home, counts
+  toward nothing.
+- **Set it on the player, without a leading dot.** The server reads the cvars every 2 seconds. In multiplayer, a cvar set
+  in a player's own game reaches the server with the game's own buff sync, about 5 to 6 seconds later. A name that starts
+  with a dot (`.sc_morale_extra_mymod`) never leaves the player's game, so the server never sees it.
+- **To end it, set it back to 0** with `ModifyCVar`, or use `RemoveCVar`, which sets 0 too. It also ends when the
+  player goes offline. Nothing is saved: after a load it counts again once the server sees the cvar.
+- **`sc_in_home`:** SC keeps this cvar on every online player, in that player's own game too: **1** while they are inside
+  their own community's home (the land claim area around it), else **0** (no community, no home, or outside it). It
+  follows within about a second. Read it; don't set it.
+- The community window's morale list shows the total on a line of its own, and the console command `sc morale extra`
+  shows what each player gives.
+
+An example: a buff that gives your community +10 morale while it lasts, and only while you are at home.
+
+```xml
+<buff name="buffMyModMorale" hidden="true">
+  <duration value="300"/>
+  <stack_type value="replace"/>
+  <effect_group>
+    <triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="sc_morale_extra_mymod" operation="set" value="10">
+      <requirement name="CVarCompare" cvar="sc_in_home" operation="Equals" value="1"/>
+    </triggered_effect>
+    <triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="sc_morale_extra_mymod" operation="set" value="0">
+      <requirement name="CVarCompare" cvar="sc_in_home" operation="NotEquals" value="1"/>
+    </triggered_effect>
+    <triggered_effect trigger="onSelfBuffRemove" action="ModifyCVar" cvar="sc_morale_extra_mymod" operation="set" value="0"/>
+  </effect_group>
+</buff>
+```
+
+Without SC nothing reads the cvar, so the buff does no harm when SC isn't installed.
 
 ### Recreation
 
@@ -3425,6 +3471,7 @@ These are the ones you are most likely to change. The file has many more.
 | `BondKillPerDay` | 3 | At most this many kills on a member give her Bond in a day (0: kills give none) |
 | `BondLoyalAt` | 8 | The Progress page says "Trust: loyal" from this Bond ("wary" from minus this) |
 | `DrinksLuxury` / `DrinksFood` / `DrinksMorale` / `DrinksMinutes` | 4 / 1 / 15 / 15 | The round of drinks |
+| `MoraleExtraMax` | 25 | <!-- AWAITING APPROVAL (round ME1): this row --> The most morale other mods may add to a community (section 4, For mod authors: adding morale from your mod), on top of the round of drinks; 0 turns it off (0 to 100) |
 | `FeastFood` / `FeastMorale` / `FeastMoralePerLevel` / `FeastStamina` / `FeastStaminaPerLevel` / `FeastMinutes` | 3 / 10 / 1 / 10 / 2 / 60 | The feast: its food cost, morale and max stamina at a level-1 cook, what each level above adds, and how long it lasts |
 | `RationShare` / `RationMorale` / `RationStamina` / `RationMinutes` | 0.5 / 15 / 15 / 60 | Rationing: the share of the day's food eaten (rounded up), and its morale and max stamina penalty and how long that lasts |
 | `FacilityLevelCost` | 6,12 | Materials for levels 2 and 3 of the lounge, the kitchen, the infirmary, the gym and the range |

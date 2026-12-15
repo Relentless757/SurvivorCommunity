@@ -17,6 +17,17 @@ Changes since pre-release 6.
   you (`TalkGoodbyes`; section 16).
 - **Multiplayer:** the server and every client need this version (the protocol is now 32).
 
+<!-- AWAITING APPROVAL (round ME1): this section -->
+## Morale from other mods (sections 4 and 20)
+
+- **Other mods can add morale.** A mod that sets the cvar `sc_morale_extra`, or one named `sc_morale_extra_<its name>`,
+  on a player adds that much morale to the player's community, on top of the round of drinks: for each name the highest
+  value among the community's online players, the names added up, at most `MoraleExtraMax` (25). Morale still never
+  goes above 100. The community window lists it as its own line, and `sc morale extra` shows who gives what. For mod
+  authors: section 4, For mod authors: adding morale from your mod, with an example buff.
+- **`sc_in_home`.** Every online player now carries this cvar, also in their own game: 1 inside their own community's
+  home, else 0. Other mods may read it, for example to give their bonus only at home.
+
 # Survivor Community 0.1.0 pre-release 6
 
 Everything that changed since pre-release 5. This is the first build for 7 Days to Die 3.5, and for 3.5 only

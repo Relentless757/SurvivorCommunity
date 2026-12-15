@@ -70,6 +70,8 @@ Most useful for testing
 - sc value <item>: What one piece is worth at the packing station, now and before round pv1; for a bundle, its units.
   [READ]
 - sc morale [n]: Morale breakdown; "n" overrides it for the session ("-1" clears).
+- sc morale extra: <!-- AWAITING APPROVAL (round ME1): this row --> Morale from other mods: the cvars each online player
+  gives, the total and its cap, and each player's "sc_in_home". [READ]
 - sc spawn [hostile] [male|female] [T1|T2|T3] [weapon]: A survivor stranger, or a raider, in front of you. [CHEAT]
 - sc recruit <id|name>: Join a loaded survivor to the community without the favor. [CHEAT]
 -
@@ -225,6 +227,18 @@ sc morale [n] [CHEAT when n is given]
 Without "n": recomputes and prints the morale breakdown plus low-morale days, threat, death penalty, enclave loss,
 allies and nests near home. With "n" (0-100): sets a session-only override; "-1" clears it. Example: "sc morale 20",
 then "sc morale -1"
+
+<!-- AWAITING APPROVAL (round ME1): this entry -->
+
+sc morale extra [READ]
+~~~~~~~~~~~~~~~~~~~~~~
+Morale from other mods (README section 4, For mod authors: adding morale from your mod). Prints "MoraleExtraMax", your
+community's total from other mods and how it sits in its morale (the line "From other mods" beside the round of drinks),
+the last reading's cvar names with the highest value of each and the player who has it, the sum and the cap, then every
+online player: their community (or none, or no home), their "sc_in_home" and whether they are inside the home now, and
+their "sc_morale_extra" cvars as the server sees them. The server reads the cvars every 2 seconds; a cvar set in a
+client's own game shows here about 5 to 6 seconds later. Example: "cvar set sc_morale_extra_test 10", then a few seconds
+later "sc morale extra"; "cvar set sc_morale_extra_test 0" ends it
 
 sc xp <id|name> <cardio|wits|fighting|shooting|spec> <n> [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1624,12 +1638,12 @@ Other voice subcommands:
   open / refused) and each enclave standing's), each member's greeting band with her mood and community morale, and this
   machine's talk openers this session (member, stranger, prospect, visitor, quiet re-talks, the stock line kept by
   chance, no recording).
-- "sc voice hello <steady|uneasy|away|opener|stranger|recruit|known|visitor|band|guest|neutral|friendly|allied>
-  [id|name]": that survivor (or the nearest with a voice within 20 m) says a line of that pool to you now, whoever they
-  are to you and whatever the pacing ("uneasy" rolls its subdued half; "away" and "opener" use her own greeting band;
-  "guest" a guest's lines for where she stands now: her favor still open, refused, or any guest; "known" the lines of
-  someone who knows you, the ones about an offer included); a recording is still needed ("VoiceBarkDebug" shows a
-  silent one).
+-
+  "sc voice hello <steady|uneasy|away|opener|stranger|recruit|known|visitor|band|guest|neutral|friendly|allied> [id|name]":
+  that survivor (or the nearest with a voice within 20 m) says a line of that pool to you now, whoever they are to you
+  and whatever the pacing ("uneasy" rolls its subdued half; "away" and "opener" use her own greeting band; "guest" a
+  guest's lines for where she stands now: her favor still open, refused, or any guest; "known" the lines of someone who
+  knows you, the ones about an offer included); a recording is still needed ("VoiceBarkDebug" shows a silent one).
 - "sc voice hello back [on|off]": your homecoming window opens now ("on", the default: the "you came back" lines may
   play for "ScGreetBackSeconds") or closes ("off"). Host only.
 - "sc voice opener [id|name]" [READ]: what that survivor's (or the nearest one's) next talk with you would open with: a
@@ -1641,16 +1655,16 @@ Other voice subcommands:
   would say to you now, or why none (who she is to you, the minute between two, a line she just said). "say" says it
   now, the minute and the answered rule left out. Decided on the server.
 - "sc met [id|name] [forget | offer | away <hours>]" [READ without a word]: the record of whom you have met. Nobody
-  named and nobody near: how many records there are and this session's counts. For that survivor (or the nearest with
-  a voice within 20 m): never met, met lately or back after a while, the last talk, the last time you were together,
-  and whether you made an offer. "forget" drops the record (never met), "offer" marks an offer made, "away <hours>"
-  moves your last time together that many in-game hours back ("away 4" brings the back-after-a-while lines). This is
-  the server's record; on a client your game keeps its own copy for your greetings and openers ("scl met"), and
-  "forget", "offer" and "away" here change that copy too.
+  named and nobody near: how many records there are and this session's counts. For that survivor (or the nearest with a
+  voice within 20 m): never met, met lately or back after a while, the last talk, the last time you were together, and
+  whether you made an offer. "forget" drops the record (never met), "offer" marks an offer made, "away <hours>" moves
+  your last time together that many in-game hours back ("away 4" brings the back-after-a-while lines). This is the
+  server's record; on a client your game keeps its own copy for your greetings and openers ("scl met"), and "forget",
+  "offer" and "away" here change that copy too.
 - "scl met [id|name] [forget | offer | away <hours>]": the same, on your own game's copy (any player).
-- "sc tour" [READ]: the base tours: "VisitTour", each tour now (who, the stop she is at or walking to, her stops),
-  each survivor whose tour waits to start (why, and for how long) and this session's counts (started, done, stopped,
-  ended with the escort, stops out of reach, homes with nothing to tour, lines, gestures).
+- "sc tour" [READ]: the base tours: "VisitTour", each tour now (who, the stop she is at or walking to, her stops), each
+  survivor whose tour waits to start (why, and for how long) and this session's counts (started, done, stopped, ended
+  with the escort, stops out of reach, homes with nothing to tour, lines, gestures).
 - "sc voice activity" [READ]: round vo13's activity lines (a member at the gym, at the range, and later cleaning the
   latrines): the switch and its pacing ("ActivityVoice", "ActivityVoiceGapSeconds", "ActivityVoiceChance"), how many
   members are in an activity and how many lines wait, the moments marked (a string's score, a reload, arrows gathered)
@@ -1814,6 +1828,11 @@ These are the game's own commands ("help <command>" shows the full usage of any 
   medium meds bundle straight into your bag). Bundle names follow
   "scBundle<Food|Meds|Ammo|Materials|Fuel|Water|Luxury><Small|Medium|Large>".
 - "buff god" / "debuff god": god mode on/off (turn on "dm" first). Handy when raiders are hostile.
+- <!-- AWAITING APPROVAL (round ME1): this item --> "cvar set <name> <value>", "cvar get <name>",
+  "cvar list <part of a name>": your own player's cvars ("cvar list sc_" lists SC's). "cvar set sc_morale_extra_test 10"
+  stands in for a mod that gives morale ("sc morale extra"), and "cvar get sc_in_home" shows whether SC counts you as at
+  home. In multiplayer it runs in your own game, so a value you set reaches the server with the game's buff sync, a few
+  seconds later.
 - "settime <day> <hour> <minute>" (alias "st"): moves the clock, for example "settime 5 8 0" for day 5, 8:00. Careful:
   "settime day" and "settime night" jump to day 1 (noon) and day 2 (midnight), which can undo days of progress;
   "settime <time>" takes ticks (1000 = one hour).

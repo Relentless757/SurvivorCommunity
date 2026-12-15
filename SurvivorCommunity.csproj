@@ -143,6 +143,7 @@
     <Compile Include="ScScan.cs" />
     <Compile Include="Objectives.cs" />
     <Compile Include="ScMorale.cs" />
+    <Compile Include="ScMoraleExtra.cs" />
     <Compile Include="ScRuns.cs" />
     <Compile Include="ScStorage.cs" />
     <!-- linked storage: 3.4 has no ITileEntityLootable, so the 3.4 build compiles its own edition of the class -->

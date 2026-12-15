@@ -40,7 +40,10 @@ namespace SurvivorCommunity
             public int Defence;
             /// <summary>Thirst (round wl): -20 while the last rollover ran short of water (a water outpost's cistern floors it), else 0.</summary>
             public int Water;
-            /// <summary>Activities (round wl): the round of drinks while it lasts.</summary>
+            /// <summary>
+            /// Activities (round wl): the round of drinks while it lasts. Round ME1: plus the morale other mods give through the
+            /// sc_morale_extra cvars (ScMoraleExtra.Shown() of it; no part of its own, so parts= and the protocol stay as they were).
+            /// </summary>
             public int Activity;
             /// <summary>Round fd1: the feast while it lasts (+), rationing's penalty while it lasts (-).</summary>
             public int Feast, Rationing;
@@ -121,7 +124,7 @@ namespace SurvivorCommunity
             // round wl: thirst works like hunger (a water outpost's cistern is the canteen's twin); the round of drinks
             p.WaterDays = ScEconomy.DaysOf(c.Get(Resource.Water), ScEconomy.WaterShortfall());
             if (c.Thirsty) p.Water = ScOutpostPerks.PerkActive(Resource.Water) ? Math.Max(-20, ScConfig.OutpostCisternFloor) : -20;
-            p.Activity = ScActivities.MoraleBonus();
+            p.Activity = ScActivities.MoraleBonus() + ScMoraleExtra.Value();     // round ME1: other mods' morale adds to the round's
             p.Feast = ScActivities.FeastMoraleNow();               // round fd1
             p.Rationing = ScActivities.RationMoraleNow();
             // E6: the allies, an ally's Comfort in Numbers, and the groups lost lately
@@ -289,7 +292,11 @@ namespace SurvivorCommunity
             if (ScRegistry.Members.Count > 0 || ScRegistry.Community.HomeWater > 0)
                 sb.Append('\n').Append(Term("scMoraleWater", p.Water)).Append(DaysLeft(p.WaterDays))
                   .Append(' ').Append(string.Format(Localization.Get("scMoraleWaterMade"), ScRegistry.Community.HomeWater));
-            if (p.Activity != 0) sb.Append('\n').Append(Term("scMoraleActivity", p.Activity)).Append(" (").Append(ScActivities.TimeLeft()).Append(')');
+            // round ME1: the Activity part is the round of drinks plus other mods' morale (ScMoraleExtra), each on its own line
+            int extra = Math.Min(Math.Max(0, ScMoraleExtra.Shown()), Math.Max(0, p.Activity));
+            int drinks = p.Activity - extra;
+            if (drinks != 0) sb.Append('\n').Append(Term("scMoraleActivity", drinks)).Append(" (").Append(ScActivities.TimeLeft()).Append(')');
+            if (extra != 0) sb.Append('\n').Append(Term("scMoraleAddons", extra));
             if (p.Feast != 0) sb.Append('\n').Append(Term("scMoraleFeast", p.Feast)).Append(" (").Append(ScActivities.FeastTimeLeft()).Append(')');      // round fd1
             if (p.Rationing != 0) sb.Append('\n').Append(Term("scMoraleRationing", p.Rationing)).Append(" (").Append(ScActivities.RationTimeLeft()).Append(')');
             sb.Append('\n').Append(Term("scMoraleMeds", p.Meds));

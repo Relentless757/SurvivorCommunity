@@ -1260,7 +1260,10 @@ namespace SurvivorCommunity
             int members = ScRegistry.Members.Count;
             AddPart(p.Food, Localization.Get("scMoraleFood") + ScMorale.FoodDaysText(p), "ui_game_symbol_fork");   // round MF1: " (4 days left)"
             AddPart(p.Water, Localization.Get("scMoraleWater"), "ui_game_symbol_thirst");
-            AddPart(p.Activity, string.Format(Localization.Get("scMoraleActivityLeft"), ScActivities.TimeLeft()), "ui_game_symbol_beer");
+            // round ME1: the Activity part is the round of drinks plus other mods' morale (ScMoraleExtra): two rows
+            int extra = Math.Min(Math.Max(0, ScMoraleExtra.Shown()), Math.Max(0, p.Activity));
+            AddPart(p.Activity - extra, string.Format(Localization.Get("scMoraleActivityLeft"), ScActivities.TimeLeft()), "ui_game_symbol_beer");
+            AddPart(extra, Localization.Get("scMoraleAddons"), "ui_game_symbol_add");
             AddPart(p.Feast, string.Format(Localization.Get("scMoraleFeastLeft"), ScActivities.FeastTimeLeft()), "ui_game_symbol_fork");          // round fd1
             AddPart(p.Rationing, string.Format(Localization.Get("scMoraleRationingLeft"), ScActivities.RationTimeLeft()), "ui_game_symbol_hunger");
             AddPart(p.Meds, Localization.Get("scMoraleMeds"), "ui_game_symbol_medical");

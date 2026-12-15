@@ -144,6 +144,10 @@ namespace SurvivorCommunity
                 // community's tick with him, and the 60 s grace after his disconnect never ran
                 try { ScVisit.TickEscorts(w); }
                 catch (Exception e) { ScLog.Once("fv2-escorts-tick", e); }
+                // round ME1: other mods' morale (the sc_morale_extra cvars, every 2 s) and sc_in_home on every online player (every
+                // 1 s); before the online check, so a community whose players all left drops its add-on morale (its own try)
+                try { ScMoraleExtra.Tick(); }
+                catch (Exception e) { ScLog.Once("me1-extra-tick", e); }
                 // round MP0: no longer the local player - a dedicated server has none. With nobody online there is nothing
                 // to tick (a dedicated server's world time stands still with no players). Round MP6 (core): each community with a
                 // player online ticks, inside its own scope, with its own anchor; the world steps run in the first one's pass

@@ -42,6 +42,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc give <res> <n>` | Add to the stockpile (`sc give mats 10`; negative takes). [CHEAT] |
 | `sc value <item>` | What one piece is worth at the packing station, now and before round pv1; for a bundle, its units. [READ] |
 | `sc morale [n]` | Morale breakdown; `n` overrides it for the session (`-1` clears). |
+| `sc morale extra` | <!-- AWAITING APPROVAL (round ME1): this row --> Morale from other mods: the cvars each online player gives, the total and its cap, and each player's `sc_in_home`. [READ] |
 | `sc spawn [hostile] [male\|female] [T1\|T2\|T3] [weapon]` | A survivor stranger, or a raider, in front of you. [CHEAT] |
 | `sc recruit <id\|name>` | Join a loaded survivor to the community without the favor. [CHEAT] |
 | `sc favor [pick [raiders] \| items \| <id\|name> roll [kind] [as <Specialty>] \| <id\|name> crew [kill\|end] \| keepsake ... \| debt ... \| partner ...]` | Prospects' favors; the building each tier would be sent to (or a raider crew would hold); the skill asks' items; roll a favor again; a survivor's raider crew; a keepsake's box, a debt's state and a partner's. [`roll`, `crew kill`, `crew end`, `keepsake ... place\|break\|lose`, `debt ... check\|paid\|unpaid`, `partner ... spawn\|tp\|found\|despawn\|kill`: CHEAT] |
@@ -147,6 +148,16 @@ Example: `sc day`
 ### `sc morale [n]` [CHEAT when `n` is given]
 Without `n`: recomputes and prints the morale breakdown plus low-morale days, threat, death penalty, enclave loss, allies and nests near home. With `n` (0-100): sets a session-only override; `-1` clears it.
 Example: `sc morale 20`, then `sc morale -1`
+
+<!-- AWAITING APPROVAL (round ME1): this entry -->
+### `sc morale extra` [READ]
+Morale from other mods (README section 4, For mod authors: adding morale from your mod). Prints `MoraleExtraMax`, your
+community's total from other mods and how it sits in its morale (the line "From other mods" beside the round of
+drinks), the last reading's cvar names with the highest value of each and the player who has it, the sum and the cap,
+then every online player: their community (or none, or no home), their `sc_in_home` and whether they are inside the
+home now, and their `sc_morale_extra` cvars as the server sees them. The server reads the cvars every 2 seconds; a
+cvar set in a client's own game shows here about 5 to 6 seconds later.
+Example: `cvar set sc_morale_extra_test 10`, then a few seconds later `sc morale extra`; `cvar set sc_morale_extra_test 0` ends it
 
 ### `sc xp <id|name> <cardio|wits|fighting|shooting|spec> <n>` [CHEAT]
 Adds `n` skill XP (or specialty XP with `spec`) to a member, re-applies their bonuses and prints their stars.
@@ -1159,6 +1170,10 @@ These are the game's own commands (`help <command>` shows the full usage of any 
 - `cm` (`creativemenu`): the creative menu on/off.
 - `giveself <item> [quality] [count] [putInInventory] [spawnWithMods]`: gives you an item (quality defaults to 6, count to 1). SC examples: `giveself scHandheldRadio` (the handheld radio), `giveself scBundleMedsMedium 1 1 true` (one medium meds bundle straight into your bag). Bundle names follow `scBundle<Food|Meds|Ammo|Materials|Fuel|Water|Luxury><Small|Medium|Large>`.
 - `buff god` / `debuff god`: god mode on/off (turn on `dm` first). Handy when raiders are hostile.
+- <!-- AWAITING APPROVAL (round ME1): this item --> `cvar set <name> <value>`, `cvar get <name>`, `cvar list <part of a name>`:
+  your own player's cvars (`cvar list sc_` lists SC's). `cvar set sc_morale_extra_test 10` stands in for a mod that gives morale (`sc morale extra`),
+  and `cvar get sc_in_home` shows whether SC counts you as at home. In multiplayer it runs in your own game, so a value
+  you set reaches the server with the game's buff sync, a few seconds later.
 - `settime <day> <hour> <minute>` (alias `st`): moves the clock, for example `settime 5 8 0` for day 5, 8:00. Careful: `settime day` and `settime night` jump to day 1 (noon) and day 2 (midnight), which can undo days of progress; `settime <time>` takes ticks (1000 = one hour).
 - `sg <pref> <value>` (`setgamepref`): changes a game setting for this session, for example `sg MaxSpawnedZombies 64`.
 - `le` (`listents`): lists all entities with their ids.

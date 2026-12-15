@@ -144,6 +144,7 @@ namespace SurvivorCommunity
                 ScTower.Reset();
                 ScFacilities.Reset();
                 ScActivities.Reset();
+                ScMoraleExtra.Reset();                 // round ME1: other mods' morale and its poll, per community
                 ScRecreation.Reset();                  // round FT2: recreation's real clocks, per community
                 ScStockpile.Reset();                   // round HC1: when hunger and thirst last ended (sc status)
                 ScFacilityTab.Reset();                 // round m1f: the Facilities tab

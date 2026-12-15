@@ -88,6 +88,9 @@ namespace SurvivorCommunity
         // through NetPackageScAction (a join row picked); NetPackageScVoice's KindTalk may carry a caption now (a goodbye with no
         // recording yet shows its words on the talker's machine). A 31 client would misread kind 4 and never get kind 5; a
         // 31 server would not know the op.
+        // Still 32: round ME1 (2026-12-15, morale from other mods) changes no package - the derived block's new mextra= (the
+        // add-on part of the Activity term, only while above 0) is text a 32 client without it ignores (it shows the whole
+        // Activity term as the round of drinks), parts= keeps its layout, and sc_in_home is a vanilla cvar the server sets.
 
         /// <summary>This build's id (the assembly's module version id, short) - logged beside a protocol mismatch.</summary>
         public static readonly string Build = MakeBuild();

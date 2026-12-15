@@ -2908,7 +2908,7 @@ The two mods talk only through CVars on the local player; without SurvivorOrigin
 `MaxMembers`, `MaxFollowers`, `PostRadius`, `ResidentRoamZone`, `ResidentRoamPauseMin`, `ResidentRoamPauseMax`,
 `ResidentRoamZoneMargin`, `HomeKeepLoaded`, `HomeKeepLoadedRange`, `XnpcWarmWeapons`, `StuckSeconds`, `DefendBaseRadius`, `MemberFoodPerDay`, `AmmoPerRangedDay`, `MemberWaterPerDay`, `PointsPerBundle*`
 (Food, Meds, Ammo, Materials, Fuel, Water, Luxury), `LuxuryItems`, `WellBlocks`, `WellWaterPerLevel`, `WellsPlaceLevelOne`, `DewCollectorBlocks`,
-`DewWaterPerLevel`, `FacilityUpgradeCost`, `DrinksLuxury`, `DrinksFood`, `DrinksMorale`, `DrinksMinutes`, `ValueOverrides`, `FuelItems`, `BundleOpen`, `BundleOpenValueShare`, `BundleOpen<Res>` (the seven pools), `BedsBySleepingBag`, `BedBlocks`, `BedBlocksExclude`, `FacilityBlocks`, `LowMoraleDays`, `MissingDaysToPurge`, `RunRiskBase`,
+`DewWaterPerLevel`, `FacilityUpgradeCost`, `DrinksLuxury`, `DrinksFood`, `DrinksMorale`, `DrinksMinutes`, `MoraleExtraMax` (round ME1), `ValueOverrides`, `FuelItems`, `BundleOpen`, `BundleOpenValueShare`, `BundleOpen<Res>` (the seven pools), `BedsBySleepingBag`, `BedBlocks`, `BedBlocksExclude`, `FacilityBlocks`, `LowMoraleDays`, `MissingDaysToPurge`, `RunRiskBase`,
 `RunYieldBase`, `RunWitsStarsPerBundle`, `RunSpecialistStarsPerBundle`, `HighMoraleRunBundles`, `RescueBundles`,
 `SuppliesFavours`, `PoiFavourRange`, `TraitsPerRecruit`, `DebugLogging`, and the
 `Traits` table (weight, `eats=`, `nohungermood=`, morale/mood offsets, starting skill bonus, preferred
@@ -11344,6 +11344,78 @@ prune keeps courted survivors and uses a set, a world clock set back is clamped,
 reach the player's copy, `scJoinNoHome` counts as an offer, a remote goodbye needs a talk of his the server saw, a
 goodbye pending across a pause is dropped, the tour's per-survivor bookkeeping goes when she joins, dies or finishes,
 and her look position is cleared when the tour ends.
+
+## Morale from other mods: the sc_morale_extra cvars and sc_in_home (round ME1)
+
+Round ME1 (2026-12-15; the user's decisions 1 to 5). A stable, code-free interface for other mods (the README's
+"For mod authors: adding morale from your mod" is the contract; its names never change). It replaces reflecting into
+SC's internals (one add-on reached the drinks bonus that way, and broke when `ScRegistry.Community` became a property).
+**Protocol 32** (no bump: no package changed), no new Harmony target, no new reflection, no save key. New file:
+`ScMoraleExtra.cs`. Setting: `MoraleExtraMax` (25, 0 to 100; 0 = off).
+
+**1. Reading (`ScMoraleExtra.Tick`, server only, from `ScTicker.OnGameUpdate`).** It runs once a second before the
+online check (in its own try), so a community whose players all left drops its value. Every `PollSeconds` (2) it
+walks `ScPlayers.All` and each player's `Buffs.CVars` (a `CaseInsensitiveStringDictionary<float>`; the struct
+enumerator, no allocation): a name equal to `sc_morale_extra` or starting with `sc_morale_extra_` (any case), a value
+`> 0` (0, negatives and NaN count nothing). Only a player whose `ScPlayers.TryCommunityOf` gives a community other than
+`NoCommunity` that `HasHome` counts. Per community and name the highest value wins (two players giving the same name
+count once; the reused `Agg` dictionaries keep the name's max and its player's name for the console). Then `Settle`
+sums each community's names as floats, rounds half up (`Whole`: nothing for 0 or less, at most `MoraleExtraMax`) and
+compares with the stored value (`ScHomeState<State>`, per community, never saved). A change stores it, recomputes that
+community's morale at once in its scope (`ScMorale.Recompute`) with `ScMorale.HudDue()` (the HUD's `sc_morale` in this
+second's pass) and logs `morale from other mods (round ME1): <community> +N (was +M; <names>), morale now X`. An
+unchanged value does nothing.
+
+**2. Where it goes.** `ScMorale.Compute`: `p.Activity = ScActivities.MoraleBonus() + ScMoraleExtra.Value()` - the
+round of drinks' part, so `parts=` keeps its layout. It adds to the drinks with no shared cap; the total is clamped
+to 0..100 there as before (`p.Total`, `FedTotal` and the override are all clamped), so morale never passes 100. For
+the display the part is split again: the derived block carries `mextra=` (`ScMoraleExtra.MirrorKey`, only while above
+0) and `ScMoraleExtra.Shown()` reads it on a client (the server's own value on the host). `ScMorale.Breakdown` prints
+the drinks line (`Activity - extra`, with its time left) and a new `scMoraleAddons` line ("From other mods +N");
+`XUiC_ScCommunity.BuildMoraleParts` adds the same as its own row (icon `ui_game_symbol_add`). A 32 client without ME1
+ignores `mextra=` and shows the whole part as the drinks.
+
+**3. `sc_in_home` (written).** Every `HomeSeconds` (1) on every online player: 1 when the player has a community with a
+home (as above) and `ScZone.ContainsFor(cid, p.GetBlockPosition())`, else 0. Written only when the server's copy differs
+(`ScCommunity.SetSynced`, force-sent). Separate from `sc_inzone` (ScLeadership: community players only, for the
+Leadership skill).
+
+**4. The multiplayer facts (vanilla 3.5, read in the decompile; its BUILD.txt matches the vanilla 3.5 DLL).**
+- `EntityBuffs.SetCustomVar(name, value, _netSync = true, op, _forceSendToClients = false)` sends at once
+  (`SetCustomVarNetwork`, `NetPackageModifyCVar`) only when `_netSync && (parent.isEntityRemote || name[0] == '%' ||
+  force) && name[0] != '.' && name[0] != '_'`, and only on a change. `SetCustomVarNetwork`: the server sends to every
+  client, a client to the server.
+- On the server a client's player is remote (`GameManager.RequestToSpawnPlayer` sets `isEntityRemote = true`). So the
+  server's write of `sc_in_home` goes out at once, and `NetPackageModifyCVar.ProcessPackage` sets it in the client's
+  game (`SetCustomVar(name, value, IsServer = false, op)`: no echo).
+- In a client's own game its player is not remote (`EntityPlayerLocal`: `isEntityRemote = false`), so a cvar set there
+  (a buff's `ModifyCVar`, the console's `cvar set`) is not sent at once unless its name starts with `%`. It reaches the
+  server with the owner's periodic buff sync: `EntityStats.Tick` (owner only: `!isEntityRemote && !IsDead()`) ->
+  `PlayerEntityStats.TickWait`, every 10 ticks with `waitTicks == 6` counting `netSyncWaitTicks` down from 10 - about
+  every 5.5 s - sends `NetPackageEntityStatsBuff` (`Buffs.Write(netSync: true)`), which the server reads into the remote
+  entity (`EntityBuffs.Read`: `SetCustomVar(name, v, netSync: false)` per cvar; it never removes one) and passes on to
+  the other clients. `EntityBuffs.Write` skips names starting with `.`, so those never reach the server; with netSync it
+  writes the cvars changed since the last sync, and the others every other sync. Zeros are written, so setting 0 ends
+  an add-on's morale; `EntityBuffs.RemoveCustomVar` alone sends nothing, but 3.5's `MinEventActionRemoveCVar` sets 0.
+- `MinEventActionModifyCVar.Execute` sets with netSync `(target.isEntityRemote && !self.isEntityRemote) ||
+  _params.IsLocal`; `CanExecute` refuses names starting with `_` (read-only cvars).
+- The race: a client's periodic sync can carry its older `sc_in_home` back to the server between a server write and its
+  arrival. The next 1 s pass sees the server's copy differ from the wanted value and writes again, so it settles (the
+  same pattern as `sc_morale`).
+- Single player and the listen host: the local player is read and written directly.
+- Vanilla's console `cvar` (`ConsoleCmdCVar`, `IsExecuteOnClient`): `cvar set <name> <float>` on your own player, in
+  your own game - the add-on's path exactly, so it is the test tool; `cvar get <name>`; `cvar list <filter>` (the filter
+  is required); `-p <entity id>` acts on another player through `SetCustomVarNetwork`.
+
+**5. Console.** `sc morale extra` [READ] (`ScMoraleExtra.Report`): the setting, the session's polls, changes and
+`sc_in_home` writes, the community's value and its Activity split, the last poll's names (max and player each), then
+every online player (community or none, home or not, `sc_in_home` against inside-or-not, their add-on cvars).
+
+**6. Departures and judgment calls.** `MoraleExtraMax` 0 keeps `sc_in_home` written (only the counting is off). The
+whole-point rounding happens after the sum and before the cap is applied as an int (fractions from several names add
+up). Dead players still online count (their cvars stay). A player who leaves takes their values with them at the next
+poll. Nothing is saved: after a load the value is back at the first poll that sees the cvars (the game saves a player's
+cvars itself).
 
 ## How it hangs together (for modders)
 

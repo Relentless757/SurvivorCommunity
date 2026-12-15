@@ -198,6 +198,61 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round ME1 (2026-12-15): morale from other mods (the sc_morale_extra cvars) and sc_in_home
+
+The user's decisions 1 to 5 (2026-12-15). A mod sets `sc_morale_extra` or `sc_morale_extra_<name>` on a player; per
+community the highest value per name among its online players counts, the names are summed and held to
+`MoraleExtraMax` (25), and the result joins the round of drinks in the Activity part (no part of its own). SC writes
+`sc_in_home` on every online player (1 inside their own community's home zone, else 0). **Protocol 32** (unchanged: the
+derived block's new `mextra=` is text an older client ignores). No new Harmony target, no save key. **Not deployed**
+(built in scratch only). **Untested in game.**
+
+Useful: `sc morale extra` (the cap, the community's total, the last reading per name and who gives it, every online
+player's community, `sc_in_home` and add-on cvars), `sc morale` (the breakdown: the round of drinks and "From other mods"
+on their own lines), vanilla `cvar set <name> <value>`, `cvar get <name>` and `cvar list sc_` (your own player). The log
+says `morale from other mods (round ME1): community ... +N (was +M; <names>), morale now X` on every change.
+
+**A. Single player (or the host).**
+
+1. With a community home: stand at home, `cvar get sc_in_home`: 1. Walk out of the land claim: 0 within a second or two;
+   back in: 1. `sc morale extra` shows the same and "inside the home zone: yes/no" beside it.
+2. Note the morale (`sc morale`). `cvar set sc_morale_extra_test 10`: within 2 seconds the log line `+10 (was +0; ...)`,
+   `sc morale` shows the morale 10 higher with the line "From other mods +10", and the community window's morale list
+   has a "From other mods +10" row (a plus icon). The buff bar's morale icon follows within a few seconds.
+3. `cvar set sc_morale_extra 5`: +15 (the two names add up). `cvar set sc_morale_extra_other 20`: +25, not +35 (the cap,
+   `MoraleExtraMax`). `sc morale extra` lists the three names, their sum 35 and the cap 25.
+4. Pour a round of drinks (or `sc drinks on`): the breakdown shows the round's +15 and "From other mods +25" on two
+   lines; the total morale goes up by both, and never above 100 (`sc morale` with the rest high).
+5. `cvar set sc_morale_extra_test -5` and `cvar set sc_morale_extra 0`: those two count nothing (+20 from the third).
+   `cvar set sc_morale_extra_other 0`: +0, the window's row and the breakdown line go; the log says `+0 (was +20; no
+   add-on cvar above 0)`.
+6. `cvar set sc_morale_extra_test 2.4` and `cvar set sc_morale_extra 0.2`: +3 (2.6 rounded). Clear both.
+7. `MoraleExtraMax` 0 in `Config/blocks.xml`: `cvar set sc_morale_extra_test 10` adds nothing, `sc morale extra` says
+   it is off; `sc_in_home` still follows you. Back to 25.
+8. Save and quit with a value set, load: the morale from other mods is back once the cvar is read again (the game saves
+   the player's cvars; SC saves nothing of it). Set it to 0 afterwards.
+9. A world with no community home yet (or PerPlayer before you start one): `sc_in_home` 0 everywhere,
+   `cvar set sc_morale_extra_test 10` counts for nothing (`sc morale extra`: "no home" and "counted for nothing").
+10. An add-on buff: the README's example in a test mod (or a mod that supports it), at home and away: +10 at home, 0
+    once you walk out, 0 when the buff ends.
+
+**B. Multiplayer (a dedicated server, or a host and a client).**
+
+11. On the client: `cvar get sc_in_home` at home and away: it follows within a second or two of crossing the edge of
+    the land claim (the server sets it in the client's game).
+12. On the client: `cvar set sc_morale_extra_test 10`. About 5 to 6 seconds later (the game's own buff sync, then SC's
+    2-second reading) the server's log has the `+10` line; `sc morale extra` (on any machine: it runs on the server)
+    names the client's player; the client's community window shows "From other mods +10" and the morale 10 higher (the
+    window's copy every 2 seconds). Then `cvar set sc_morale_extra_test 0` on the client: gone the same way.
+13. Two players of the same community, both `cvar set sc_morale_extra_test 10`: +10, not +20 (one name counts once);
+    one sets 10 and the other `cvar set sc_morale_extra_test2 10`: +20.
+14. PerPlayer or PerParty with two communities: one player's value lifts only their own community's morale; the other
+    community's window shows no "From other mods" row. A player of a community with no home counts for nothing.
+15. The client that gave the value leaves the game: within 2 seconds the server's log says `+0`, and the morale drops
+    back.
+16. A client on an older build (protocol 32 without round ME1) still joins; with a value set, its window shows the whole
+    Activity part as the round of drinks (expected; one build for all is the rule).
+
 ## Round TG1 (2026-12-15): recognized after a real absence, the base tour, goodbyes
 
 Three changes from the round's draft (decisions D1 to D4; the user approved its 49 lines as written on 2026-12-15).

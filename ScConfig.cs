@@ -228,6 +228,12 @@ namespace SurvivorCommunity
         /// <summary>Real minutes the round of drinks lifts morale (only while the game runs unpaused).</summary>
         public static float DrinksMinutes = 15f;
         /// <summary>
+        /// Round ME1 (the user 2026-12-15): the most morale other mods may add through the sc_morale_extra cvars (ScMoraleExtra),
+        /// per community - the highest value per cvar name among its online players, the names summed, then held to this. It adds
+        /// to the round of drinks (no shared cap); morale itself stays at most 100. 0 turns the interface off (sc_in_home stays).
+        /// </summary>
+        public static int MoraleExtraMax = 25;
+        /// <summary>
         /// Round fd1 (the user 2026-11-21): "Prepare a feast" - with a cook at home and a campfire (CampfireBlocks) in the base,
         /// FeastFood food buys +FeastMorale morale and +FeastStamina max stamina for the members and the player for FeastMinutes
         /// real minutes, once a game day; each cook level above the first adds FeastMoralePerLevel and FeastStaminaPerLevel.
@@ -1614,6 +1620,7 @@ namespace SurvivorCommunity
             FacilityUpgradeCost = new[] { 4, 8, 12, 16 };
             WellsPlaceLevelOne = true;
             DrinksLuxury = 4; DrinksFood = 1; DrinksMorale = 15; DrinksMinutes = 15f;
+            MoraleExtraMax = 25;                       // round ME1
             FeastFood = 3; FeastMorale = 10; FeastMoralePerLevel = 1; FeastStamina = 10; FeastStaminaPerLevel = 2; FeastMinutes = 60f;   // round fd1
             RationShare = 0.5f; RationMorale = 15; RationStamina = 15; RationMinutes = 60f;
             OutpostCisternFloor = -10;
@@ -2203,6 +2210,7 @@ namespace SurvivorCommunity
                 ParseInt(p, "DrinksFood", ref DrinksFood, 0, 1000);
                 ParseInt(p, "DrinksMorale", ref DrinksMorale, 0, 100);
                 ParseFloat(p, "DrinksMinutes", ref DrinksMinutes, 0.1f, 1440f);
+                ParseInt(p, "MoraleExtraMax", ref MoraleExtraMax, 0, 100);        // round ME1
                 ParseInt(p, "FeastFood", ref FeastFood, 0, 1000);                 // round fd1
                 ParseInt(p, "FeastMorale", ref FeastMorale, 0, 100);
                 ParseInt(p, "FeastMoralePerLevel", ref FeastMoralePerLevel, 0, 100);
@@ -3221,6 +3229,7 @@ namespace SurvivorCommunity
                           + " wells=" + WellBlocks.Count + "x" + WellWaterPerLevel + " dew=" + DewCollectorBlocks.Count + "x" + DewWaterPerLevel
                           + " upgrades=" + string.Join("/", Array.ConvertAll(FacilityUpgradeCost, x => x.ToString())) + (WellsPlaceLevelOne ? " (wells place L1)" : "")
                           + " drinks=" + DrinksLuxury + "lux+" + DrinksFood + "food +" + DrinksMorale + " for " + DrinksMinutes + "min"
+                          + " MoraleExtraMax=" + MoraleExtraMax
                           + " secondWeapon=" + SurvivorSecondWeapon + " firearmChance=" + SurvivorFirearmChance + " meleeOnly=" + SurvivorMeleeOnlyChance + "/" + RaiderMeleeOnlyChance
                           + " classByGamestage=" + XnpcClassByGamestage + " rangedMainChance=" + SurvivorRangedMainChance
                           + " xnpcWeapons=" + XnpcWeapons.Count + " xnpcSpawnAmmo=" + XnpcSpawnAmmo + "/" + XnpcSpawnArrows

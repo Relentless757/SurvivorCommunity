@@ -170,16 +170,16 @@ need: morale 50 or more, morale 80 or more (a skilled survivor), or nothing (a d
      or when the game is saved and closed.
    - If your party is already full, they wait where they are. Make room and ask them again.
 2. They look around. A survivor you brought yourself takes a short tour: a few seconds after you are both inside your
-   land claim they ask "Mind if I have a look around?" and walk to four places your base has (a facility, the crops,
-   the beds, the storage, a guard on watch), with a word and a gesture at each. Then they come back to you, say
-   they've seen enough and follow you again, about two minutes in all. While your morale is below what they will need,
-   their words sound doubtful (a desperate survivor's never do). A fight, an enemy in sight, a talk with them or you
-   leaving the claim stops the tour: they follow you again and carry on once things are calm, skipping the places they
-   already saw. An order you give them stops it too, and they do as you said: the tour waits until they follow you
-   again. After three stopped tours, or a minute and a half without the chance, they just look around instead. Your
-   hired companion, a survivor who was already inside your claim when you asked, and a base with none of those places
-   keep the plain look around: after about 20 seconds inside your land claim with you there, they have seen enough.
-   "VisitTour" (section 20) turns the tour off.
+   land claim they ask "Mind if I have a look around?" and walk to four places your base has (a facility, the crops, the
+   beds, the storage, a guard on watch), with a word and a gesture at each. Then they come back to you, say they've seen
+   enough and follow you again, about two minutes in all. While your morale is below what they will need, their words
+   sound doubtful (a desperate survivor's never do). A fight, an enemy in sight, a talk with them or you leaving the
+   claim stops the tour: they follow you again and carry on once things are calm, skipping the places they already saw.
+   An order you give them stops it too, and they do as you said: the tour waits until they follow you again. After three
+   stopped tours, or a minute and a half without the chance, they just look around instead. Your hired companion, a
+   survivor who was already inside your claim when you asked, and a base with none of those places keep the plain look
+   around: after about 20 seconds inside your land claim with you there, they have seen enough. "VisitTour" (section 20)
+   turns the tour off.
 3. Their verdict. Ask "So, what do you think?" They judge your community's morale right then:
    - an ordinary survivor (tier 1) says yes at morale 50 or more;
    - a skilled survivor (tier 2 or 3) needs 80 or more;
@@ -515,6 +515,8 @@ window and the Home Status dot are green from 50, amber below 50 and red below 2
 - Territory: +2 per producing outpost (up to +6); a lost outpost costs 5, fading a point a day
 - Defended the base: +4 per base attack held (up to +10), fading a point a day; losses from fights you missed
 - A round of drinks: +15 while it lasts (section 4, The round of drinks)
+- From other mods: <!-- AWAITING APPROVAL (round ME1): this row --> Up to +25 from other mods that support it, while
+  they give it (section 4, For mod authors: adding morale from your mod)
 - A feast: +10 while it lasts, +1 per level of the cook above the first (section 4, The feast)
 - Rationing: -15 while its penalty lasts (section 4, Rationing)
 - Recreation: Game night, the pool tournament and card night: +10, +6 and +4 while each lasts, more with an entertainer
@@ -716,6 +718,51 @@ On the community window's Facilities tab, the Lounge hosts Pour a round (Prepare
 - Gives +15 morale for 15 minutes of real play time (the clock stops while the game is paused).
 - Once per game day. It is meant for the days after a death.
 - Free residents still gather around a campfire while it lasts.
+
+<!-- AWAITING APPROVAL (round ME1): this section -->
+
+For mod authors: adding morale from your mod
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Another mod can lift a community's morale with no code of its own: it sets a cvar on the player, and SC counts it like
+the round of drinks. The names below are a supported interface and will not change.
+
+- The cvar: "sc_morale_extra", or one with your mod's own name: any cvar whose name starts with "sc_morale_extra_", such
+  as "sc_morale_extra_guitar". The value is in morale points. 0, a negative value or no cvar gives nothing.
+- How it adds up: per community, over its players who are online. For each cvar name the highest value any of them has
+  counts (two players giving the same one count once). The names are then added up and rounded to a whole point, to at
+  most "MoraleExtraMax" (25 by default, section 20; 0 turns this off). That adds to the round of drinks, with no shared
+  limit, and morale never goes above 100.
+- Who counts: a player in a community that has a home. A player in no community, or in one without a home, counts toward
+  nothing.
+- Set it on the player, without a leading dot. The server reads the cvars every 2 seconds. In multiplayer, a cvar set in
+  a player's own game reaches the server with the game's own buff sync, about 5 to 6 seconds later. A name that starts
+  with a dot (".sc_morale_extra_mymod") never leaves the player's game, so the server never sees it.
+- To end it, set it back to 0 with "ModifyCVar", or use "RemoveCVar", which sets 0 too. It also ends when the player
+  goes offline. Nothing is saved: after a load it counts again once the server sees the cvar.
+- "sc_in_home": SC keeps this cvar on every online player, in that player's own game too: 1 while they are inside their
+  own community's home (the land claim area around it), else 0 (no community, no home, or outside it). It follows within
+  about a second. Read it; don't set it.
+- The community window's morale list shows the total on a line of its own, and the console command "sc morale extra"
+  shows what each player gives.
+
+An example: a buff that gives your community +10 morale while it lasts, and only while you are at home.
+
+    <buff name="buffMyModMorale" hidden="true">
+      <duration value="300"/>
+      <stack_type value="replace"/>
+      <effect_group>
+        <triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="sc_morale_extra_mymod" operation="set" value="10">
+          <requirement name="CVarCompare" cvar="sc_in_home" operation="Equals" value="1"/>
+        </triggered_effect>
+        <triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="sc_morale_extra_mymod" operation="set" value="0">
+          <requirement name="CVarCompare" cvar="sc_in_home" operation="NotEquals" value="1"/>
+        </triggered_effect>
+        <triggered_effect trigger="onSelfBuffRemove" action="ModifyCVar" cvar="sc_morale_extra_mymod" operation="set" value="0"/>
+      </effect_group>
+    </buff>
+
+Without SC nothing reads the cvar, so the buff does no harm when SC isn't installed.
 
 Recreation
 ~~~~~~~~~~
@@ -3122,18 +3169,18 @@ Greetings, chatter and taunts
   low-morale opener above, which keeps its own chance. Wild survivors open about 3 talks in 4 warily ("Hold it there.
   What do you want?") and prospects in a friendly way ("I remember you. What's the word?"); the rest keep "Hello
   friend". Talk to the same survivor again within 2 minutes and the same line shows without being said again.
-- They remember you after a while. A wild survivor, a prospect or a drifter band that trusts you greets you and opens
-  a talk as someone who knows you ("Oh, it's you. Come on over.") only once you have been apart for 3 in-game hours or
-  more. Come back to them sooner and they say nothing as you walk up, and a talk opens with a short "Something else?"
-  or "Forget something?". Someone you have never talked to greets you as a stranger, and the lines about your offer
-  ("You again. Still thinking about that offer?") come only after you have asked them to join. Each player has their
-  own record of whom they have met. "ScMetAwayHours" (section 20) sets the time; 0 brings back the greetings of the
-  previous version.
+- They remember you after a while. A wild survivor, a prospect or a drifter band that trusts you greets you and opens a
+  talk as someone who knows you ("Oh, it's you. Come on over.") only once you have been apart for 3 in-game hours or
+  more. Come back to them sooner and they say nothing as you walk up, and a talk opens with a short "Something else?" or
+  "Forget something?". Someone you have never talked to greets you as a stranger, and the lines about your offer ("You
+  again. Still thinking about that offer?") come only after you have asked them to join. Each player has their own
+  record of whom they have met. "ScMetAwayHours" (section 20) sets the time; 0 brings back the greetings of the previous
+  version.
 - Goodbyes. When you close a talk, the survivor says goodbye with a nod or a wave, in a line that fits who they are to
   you: your member ("See you around, boss.", or "Try to come back in one piece." when morale is low), someone following
   you ("Lead the way."), a stranger, a prospect or a guest ("Don't be a stranger."), or an enclave's people by their
-  standing. At most one goodbye a minute from each survivor, and none when their last words in the talk were an
-  answer. "TalkGoodbyes" (section 20) turns them off.
+  standing. At most one goodbye a minute from each survivor, and none when their last words in the talk were an answer.
+  "TalkGoodbyes" (section 20) turns them off.
 - Strangers, visitors, enclaves and bands. Wild survivors and prospects have more greetings. On a server with several
   communities, another community's member greets you as a visitor ("Didn't expect company. What brings you by?") instead
   of with a member's line. An enclave's people greet you by their standing: the guarded lines only while it is Neutral,
@@ -3478,8 +3525,8 @@ Community
   (rolled once, when you first ask; written "1:0.70" and so on, the tiers split by a vertical bar)
 - VisitLookSeconds = 20: Seconds a survivor spends inside your land claim, with you there, before they have seen your
   home
-- VisitTour = true: A survivor you bring home yourself tours your base (four places, about two minutes) before they
-  have seen your home (section 3); false: they look around beside you for "VisitLookSeconds"
+- VisitTour = true: A survivor you bring home yourself tours your base (four places, about two minutes) before they have
+  seen your home (section 3); false: they look around beside you for "VisitLookSeconds"
 - VisitRefusedDays = 2: Game days a survivor who said no stays at your home before leaving for good
 - MaxGuests = 3: Most survivors visiting or waiting at your home at once (0: no cap)
 - EscortLeashMeters / EscortLeashSeconds = 150 / 60: A survivor coming with you stops and waits where they stand when
@@ -3640,6 +3687,9 @@ Needs and morale
 - BondKillPerDay = 3: At most this many kills on a member give her Bond in a day (0: kills give none)
 - BondLoyalAt = 8: The Progress page says "Trust: loyal" from this Bond ("wary" from minus this)
 - DrinksLuxury / DrinksFood / DrinksMorale / DrinksMinutes = 4 / 1 / 15 / 15: The round of drinks
+- MoraleExtraMax = 25: <!-- AWAITING APPROVAL (round ME1): this row --> The most morale other mods may add to a
+  community (section 4, For mod authors: adding morale from your mod), on top of the round of drinks; 0 turns it off (0
+  to 100)
 - FeastFood / FeastMorale / FeastMoralePerLevel / FeastStamina / FeastStaminaPerLevel / FeastMinutes = 3 / 10 / 1 / 10 /
   2 / 60: The feast: its food cost, morale and max stamina at a level-1 cook, what each level above adds, and how long
   it lasts

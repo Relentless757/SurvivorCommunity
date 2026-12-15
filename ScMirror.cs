@@ -789,6 +789,9 @@ namespace SurvivorCommunity
             if (c.RationLeft > 0f) Kv(sb, "ration", Mathf.CeilToInt(c.RationLeft));
             // round FT2: recreation's whole minutes left (FT2 review: minutes, so the block changes once a minute)
             if (c.RecBoosts.Count > 0) Kv(sb, ScRecreation.MirrorKey, ScRecreation.EncodeLeft(c.RecBoosts));
+            // round ME1: how much of the Activity part is other mods' morale (only while above 0; an older client ignores the key)
+            int extra = ScMoraleExtra.Value();
+            if (extra > 0) Kv(sb, ScMoraleExtra.MirrorKey, extra);
             Kv(sb, "parts", EncodeParts(ScMorale.Compute()));
             Kv(sb, "radio", ScOutposts.RadioOnlineAnywhere() ? 1 : 0);
             Kv(sb, "noise", ScNoise.Current().ToString("0.#", CultureInfo.InvariantCulture));
