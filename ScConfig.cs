@@ -307,14 +307,14 @@ namespace SurvivorCommunity
         // ---- a survivor's own area kept loaded (round SP1, ScNpcHold) ----
         /// <summary>
         /// Round SP1: a loaded survivor body (any SCore framework NPC on an SDCS body) near the edge of a player's loaded area keeps
-        /// the chunks round it loaded, so walking along that edge does not unload and rebuild the body over and over. The same
+        /// the chunks around it loaded, so walking along that edge does not unload and rebuild the body over and over. The same
         /// switch keeps such a body sent to a remote player NpcKeepLoadedMargin x 16 m past vanilla's 80 m before it is taken off
         /// that player's game (the client rebuilds it each time it comes back).
         /// </summary>
         public static bool NpcKeepLoaded = true;
         /// <summary>Round SP1: held while any player's loaded area reaches to within this many chunks of the body.</summary>
         public static int NpcKeepLoadedMargin = 2;
-        /// <summary>Round SP1: at most this many held areas at once, nearest to a player first.</summary>
+        /// <summary>Round SP1: at most this many held areas at once (those already held first; ScNpcHold.WantOrder).</summary>
         public static int NpcKeepLoadedMax = 8;
         /// <summary>
         /// Round 32a: false (the default) - the community home is opt-in, started only from a land claim's radial ("Start a

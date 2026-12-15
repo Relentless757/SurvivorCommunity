@@ -22,17 +22,24 @@ namespace SurvivorCommunity
     /// save (Chunk.OnLoad 3265-3294, SpawnEntityAsync 3357-3371). A player's own observer has viewDim = the view distance
     /// (GameManager.cs:2123 the host's, at most 12; 3438 a remote player's, never visual; 3522 a client's own).
     ///
-    /// This holds a small observer of its own round each such body (GameManager.AddChunkObserver, the same mechanism as the home
-    /// hold and vanilla's air drops) while a player's loaded area reaches to within NpcKeepLoadedMargin chunks of it, and lets
-    /// it go when none does, when the body dies, despawns or unloads, at the cap (NpcKeepLoadedMax, nearest first) and at world
-    /// shutdown. Host only, main thread, once a second and on the frame a framework body enters the world.
+    /// This holds a small observer of its own around each such body (GameManager.AddChunkObserver, the same mechanism as the home
+    /// hold and vanilla's air drops). A hold starts only while the body is inside some player's own loaded area (no more than
+    /// Lead chunks inside its edge), so a body loaded only by another hold farther out never gets one of its own and holds do
+    /// not chain outward; it is kept while any player's loaded area reaches to within NpcKeepLoadedMargin chunks of the body,
+    /// and let go when none does, when the body dies, despawns, unloads or gets into a vehicle, at the cap (NpcKeepLoadedMax:
+    /// holds that exist first) and at world shutdown. Host only, main thread, once a second and on the frame a framework body
+    /// enters the world.
     ///
-    /// The hold's size: viewDim 2, rings 0..3 round the body's chunk (7 x 7 chunks). A chunk is lit only when its 8 neighbors are
+    /// The hold's size: viewDim 2, rings 0..3 around its chunk (7 x 7 chunks). A chunk is lit only when its 8 neighbors are
     /// loaded and decorated (ChunkManager.cs:789-797) and meshed only when its 8 neighbors are lit (1046), so a hold of viewDim d
     /// meshes rings 0..d-1. Entity.CanUpdateEntity (Entity.cs:3672-3694) stops a body whose chunk, or the chunk one block to any
     /// side, has no collision mesh yet (Chunk.GetAvailable = IsCollisionMeshGenerated, Chunk.cs:687): viewDim 1 would mesh the
     /// body's chunk alone, and a body in its outer block row would freeze; 2 is the smallest that meshes the body's chunk and the
-    /// eight round it. The hold moves with the body (a new one on the body's new chunk, the old one dropped in the same pass).
+    /// eight around it. A body keeps the hold it has while it stands in that hold's meshed 3 x 3 core at least CoreInset blocks
+    /// from the core's outer edge (so the block to each side of it is meshed too); only past that does the hold move (a new one
+    /// centered on the body's chunk, the old one dropped in the same pass), so a survivor pacing across a chunk line does not
+    /// move it: each move loads and unloads a 7-chunk strip three rings out, and Chunk.OnUnload force-finishes any build still
+    /// pending there (Chunk.cs:3314-3324). A body standing in another hold's core joins that hold instead of making its own.
     /// Visual meshes when the host's own player is one of the players near it (vanilla builds them for the local player's own
     /// observer only), collision meshes only otherwise (a dedicated server, or a hold kept for a remote player: vanilla makes
     /// those for chunks with an entity on or next to them, ChunkManager.cs:1051).
@@ -47,8 +54,10 @@ namespace SurvivorCommunity
     {
         /// <summary>The hold's viewDim: rings 0..3 loaded (7 x 7 chunks), 0..2 lit, 0..1 (3 x 3) meshed.</summary>
         internal const int HoldViewDim = 2;
-        /// <summary>A hold starts when the body is this many chunks inside a player's loaded edge, or nearer the edge.</summary>
+        /// <summary>A hold starts when the body is this many chunks inside a player's loaded edge, or nearer the edge (never past it).</summary>
         private const int Lead = 2;
+        /// <summary>A body keeps its hold while it stands at least this many blocks inside the hold's meshed 3 x 3 core.</summary>
+        private const int CoreInset = 2;
         private const float CheckSeconds = 1f;
         private const float WakeSeconds = 0.25f;
 
@@ -73,6 +82,8 @@ namespace SurvivorCommunity
             public int Excess;
             public bool Local;
             public EntityAlive Body;
+            /// <summary>The cap's order: 0 on a hold that exists, 1 past every player's loaded edge, 2 inside a player's area.</summary>
+            public int Rank;
         }
 
         private struct Keeper
@@ -81,11 +92,18 @@ namespace SurvivorCommunity
             public bool Local;
         }
 
+        /// <summary>
+        /// Who keeps a hold at the cap: holds that exist first (nearest first), then bodies past every player's loaded edge, which
+        /// unload the moment they have none (nearest first), then bodies inside a player's area, the one nearest its edge first
+        /// (vanilla keeps the deeper ones loaded anyway).
+        /// </summary>
         private sealed class WantOrder : IComparer<Want>
         {
             public int Compare(Want a, Want b)
             {
-                int c = a.Excess.CompareTo(b.Excess);
+                int c = a.Rank.CompareTo(b.Rank);
+                if (c != 0) return c;
+                c = a.Rank == 2 ? b.Excess.CompareTo(a.Excess) : a.Excess.CompareTo(b.Excess);
                 return c != 0 ? c : a.Key.CompareTo(b.Key);
             }
         }
@@ -96,8 +114,12 @@ namespace SurvivorCommunity
         private static readonly List<ChunkManager.ChunkObserver> homeObservers = new List<ChunkManager.ChunkObserver>();
         private static readonly List<long> dropKeys = new List<long>();
         private static readonly WantOrder order = new WantOrder();
-        private static HashSet<int> heldNow = new HashSet<int>();
-        private static HashSet<int> heldBefore = new HashSet<int>();
+        /// <summary>Each held body's hold (body id to the hold's key): this pass's, and the last pass's.</summary>
+        private static Dictionary<int, long> heldNow = new Dictionary<int, long>();
+        private static Dictionary<int, long> heldBefore = new Dictionary<int, long>();
+        /// <summary>0-XNPCCore's own job-area holds (SdcsJobAreaObserver.observers, body id to observer), read once; null without it.</summary>
+        private static Dictionary<int, ChunkManager.ChunkObserver> xnpcJobAreas;
+        private static bool xnpcJobAreasLooked;
         private static World hooked;
         private static bool wake;
         private static float nextCheck, nextWake;
@@ -113,6 +135,7 @@ namespace SurvivorCommunity
             Unhook();
             heldNow.Clear();
             heldBefore.Clear();
+            Patches_NpcHold.Patch_TrackKeep.Reset();
             wake = false;
             nextCheck = 0f;
             nextWake = 0f;
@@ -170,9 +193,9 @@ namespace SurvivorCommunity
             {
                 EntityAlive e = alives[i];
                 if (!Relevant(e)) continue;
-                int cx = World.toChunkXZ(Utils.Fastfloor(e.position.x));
-                int cz = World.toChunkXZ(Utils.Fastfloor(e.position.z));
-                long key = WorldChunkCache.MakeChunkKey(cx, cz);
+                float px = e.position.x, pz = e.position.z;
+                int cx = World.toChunkXZ(Utils.Fastfloor(px));
+                int cz = World.toChunkXZ(Utils.Fastfloor(pz));
                 int best = int.MaxValue;
                 bool local = false;
                 for (int k = 0; k < keepers.Count; k++)
@@ -182,17 +205,31 @@ namespace SurvivorCommunity
                     if (d < best) best = d;
                     if (kp.Local && d <= margin) local = true;
                 }
-                // a held one stays a ring deeper inside before it is let go, so a player at that line does not make and drop it
-                int inner = holds.ContainsKey(key) ? -Lead - 1 : -Lead;
-                if (best < inner || best > margin) continue;
+                // the hold it had while it stands well inside that hold's meshed core, else one whose core it stands in (no new area)
+                long prevKey;
+                bool wasHeld = heldNow.TryGetValue(e.entityId, out prevKey);   // still the last pass's map (swapped below)
+                Hold on = null;
+                if (wasHeld && holds.TryGetValue(prevKey, out on) && !InCore(on, px, pz)) on = null;
+                if (on == null) on = CoreHolding(px, pz);
+                // a hold starts only for a body inside some player's own loaded area (excess 0 or less); one that has a hold keeps
+                // it out to the margin, and stays a ring deeper inside before it is let go, so a player at either line does not make
+                // and drop it. A body loaded only by another hold farther out never gets one of its own: holds do not chain outward.
+                bool continuing = wasHeld || on != null;
+                int inner = continuing ? -Lead - 1 : -Lead;
+                int outer = continuing ? margin : 0;
+                if (best < inner || best > outer) continue;
                 if (InHomeHold(cx, cz)) continue;                 // the home hold keeps it loaded and meshed already
-                wants.Add(new Want { Key = key, Cx = cx, Cz = cz, Excess = best, Local = local, Body = e });
+                if (on != null)
+                    wants.Add(new Want { Key = on.Key, Cx = on.Cx, Cz = on.Cz, Excess = best, Local = local, Body = e, Rank = 0 });
+                else
+                    wants.Add(new Want { Key = WorldChunkCache.MakeChunkKey(cx, cz), Cx = cx, Cz = cz, Excess = best, Local = local, Body = e,
+                                         Rank = best > 0 ? 1 : 2 });
             }
             wants.Sort(order);
 
             // a hold keeps last pass's ids until this pass takes it again, so one dropped below can tell its bodies moved on
             foreach (KeyValuePair<long, Hold> kv in holds) { kv.Value.Seen = false; kv.Value.LocalWants = false; }
-            HashSet<int> swap = heldBefore; heldBefore = heldNow; heldNow = swap;
+            Dictionary<int, long> swap = heldBefore; heldBefore = heldNow; heldNow = swap;
             heldNow.Clear();
             int cap = Math.Max(1, ScConfig.NpcKeepLoadedMax);
             int kept = 0;
@@ -217,7 +254,7 @@ namespace SurvivorCommunity
                     h.Ids.Clear();
                 }
                 h.Ids.Add(x.Body.entityId);
-                heldNow.Add(x.Body.entityId);
+                heldNow[x.Body.entityId] = h.Key;
                 if (x.Local) h.LocalWants = true;
             }
 
@@ -241,7 +278,7 @@ namespace SurvivorCommunity
                 }
                 made++;
                 if (AllHeldBefore(h)) { movedCount++; ScLog.Verbose("npc hold: moved to chunk " + h.Cx + "," + h.Cz + " with " + Names(w, h)); }
-                else ScLog.Out("npc hold: keeping the area round " + Names(w, h) + " loaded (chunk " + h.Cx + "," + h.Cz + ", "
+                else ScLog.Out("npc hold: keeping the area around " + Names(w, h) + " loaded (chunk " + h.Cx + "," + h.Cz + ", "
                                + Edge(h.Excess) + (visual ? ", visual meshes" : ", collision meshes") + ")");
             }
             dropKeys.Clear();
@@ -256,7 +293,8 @@ namespace SurvivorCommunity
                 released++;
                 if (!LastIdsHeldNow(h))
                     ScLog.Out("npc hold: let go of chunk " + h.Cx + "," + h.Cz + " (held " + (int)(now - h.Since) + " s; its survivor is "
-                              + "farther than " + margin + " chunk(s) past every player's loaded area, gone, dead, or over the cap of " + cap + ")");
+                              + "farther than " + margin + " chunk(s) past every player's loaded area, deep inside one, gone, dead, in a vehicle, "
+                              + "or over the cap of " + cap + ")");
             }
         }
 
@@ -264,13 +302,57 @@ namespace SurvivorCommunity
         /// The bodies this keeps loaded: SCore's framework NPCs (EntityAliveSDX, EntityAliveSDXV4) on an SDCS body - SC's survivors of
         /// every kind (strangers, prospects, members, guests, enclave people, raiders) and 0-XNPCCore's own on the same body. A
         /// vanilla trader is not one: its body is a plain prefab, cheap to build, and it stands in a trader area vanilla manages.
+        /// Nor is a body in a vehicle (driving or riding): 0-XNPCCore holds a lone driver's area itself (SdcsDriveChunkHold), a
+        /// driver would move a hold of SC's every second, and a rider goes where its driver goes. Nor one 0-XNPCCore keeps a job
+        /// area loaded for (SdcsJobAreaObserver: a hired NPC in loot mode).
         /// </summary>
         private static bool Relevant(EntityAlive e)
         {
-            return e != null && ScNpc.IsFramework(e) && !e.IsDead() && !e.IsMarkedForUnload() && e.emodel is EModelSDCS;
+            return e != null && ScNpc.IsFramework(e) && !e.IsDead() && !e.IsMarkedForUnload() && e.emodel is EModelSDCS
+                   && e.AttachedToEntity == null && !XnpcJobArea(e.entityId);
         }
 
-        /// <summary>Is this chunk in the meshed core of a home hold (rings 0..viewDim-1 round its center)?</summary>
+        /// <summary>
+        /// 0-XNPCCore keeps this body's job area loaded (its SdcsJobAreaObserver.observers, a private static readonly dictionary read
+        /// once by reflection: the same instance for the whole game). False without that 0-XNPCCore.
+        /// </summary>
+        private static bool XnpcJobArea(int id)
+        {
+            if (!xnpcJobAreasLooked)
+            {
+                xnpcJobAreasLooked = true;
+                try
+                {
+                    Type t = ScTypes.Find("SdcsJobAreaObserver");
+                    FieldInfo f = t != null ? t.GetField("observers", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static) : null;
+                    xnpcJobAreas = f != null ? f.GetValue(null) as Dictionary<int, ChunkManager.ChunkObserver> : null;
+                    if (xnpcJobAreas == null)
+                        ScLog.Verbose("npc hold: 0-XNPCCore's job-area holds not found - a hired NPC in loot mode may get a hold of SC's too");
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("npchold-jobarea", e);
+                }
+            }
+            return xnpcJobAreas != null && xnpcJobAreas.Count > 0 && xnpcJobAreas.ContainsKey(id);
+        }
+
+        /// <summary>Does a body here stand in this hold's meshed 3 x 3 core, at least CoreInset blocks from its outer edge?</summary>
+        private static bool InCore(Hold h, float px, float pz)
+        {
+            return px >= (h.Cx - 1) * 16 + CoreInset && px <= (h.Cx + 2) * 16 - CoreInset
+                && pz >= (h.Cz - 1) * 16 + CoreInset && pz <= (h.Cz + 2) * 16 - CoreInset;
+        }
+
+        /// <summary>A hold (from the last pass) whose core a body here stands in, or null.</summary>
+        private static Hold CoreHolding(float px, float pz)
+        {
+            foreach (KeyValuePair<long, Hold> kv in holds)
+                if (kv.Value.Observer != null && InCore(kv.Value, px, pz)) return kv.Value;
+            return null;
+        }
+
+        /// <summary>Is this chunk in the meshed core of a home hold (rings 0..viewDim-1 around its center)?</summary>
         private static bool InHomeHold(int cx, int cz)
         {
             for (int i = 0; i < homeObservers.Count; i++)
@@ -286,7 +368,7 @@ namespace SurvivorCommunity
         private static bool AllHeldBefore(Hold h)
         {
             if (h.Ids.Count == 0) return false;
-            for (int i = 0; i < h.Ids.Count; i++) if (!heldBefore.Contains(h.Ids[i])) return false;
+            for (int i = 0; i < h.Ids.Count; i++) if (!heldBefore.ContainsKey(h.Ids[i])) return false;
             return true;
         }
 
@@ -294,7 +376,7 @@ namespace SurvivorCommunity
         private static bool LastIdsHeldNow(Hold h)
         {
             if (h.Ids.Count == 0) return false;
-            for (int i = 0; i < h.Ids.Count; i++) if (!heldNow.Contains(h.Ids[i])) return false;
+            for (int i = 0; i < h.Ids.Count; i++) if (!heldNow.ContainsKey(h.Ids[i])) return false;
             return true;
         }
 
@@ -390,7 +472,7 @@ namespace SurvivorCommunity
                 for (int i = 0; i < homeObservers.Count; i++)
                 {
                     ChunkManager.ChunkObserver o = homeObservers[i];
-                    output("  home hold round " + (int)o.position.x + "," + (int)o.position.z + " (viewDim " + o.viewDim + "): survivors in its "
+                    output("  home hold at " + (int)o.position.x + "," + (int)o.position.z + " (viewDim " + o.viewDim + "): survivors in its "
                            + (2 * o.viewDim - 1) + " x " + (2 * o.viewDim - 1) + " core need no hold of their own");
                 }
                 ReportTracking(w, output);
@@ -422,8 +504,8 @@ namespace SurvivorCommunity
                 }
             }
             output("  remote players: " + n + " survivor/player pair(s) kept past vanilla's range now (up to "
-                   + (ScConfig.NpcKeepLoaded ? ScConfig.NpcKeepLoadedMargin * 16 : 0) + " m more; " + Patches_NpcHold.Patch_TrackKeep.Kept
-                   + " removal(s) held off since the game started)");
+                   + (ScConfig.NpcKeepLoaded ? ScConfig.NpcKeepLoadedMargin * 16 : 0) + " m more); " + Patches_NpcHold.Patch_TrackKeep.Kept
+                   + " time(s) a survivor stayed in a player's game past it since the game started");
         }
     }
 
@@ -443,8 +525,13 @@ namespace SurvivorCommunity
         [HarmonyPatch]
         public static class Patch_TrackKeep
         {
-            /// <summary>Calls that kept a body sent (sc holds), since the game started.</summary>
+            /// <summary>For sc holds: keeps started (a survivor/player pair that went past the range and stayed), since the game started.</summary>
             internal static int Kept;
+            /// <summary>The survivor/player pairs being kept now (entity id in the high half, player id in the low); per world.</summary>
+            private static readonly HashSet<long> keeping = new HashSet<long>();
+
+            /// <summary>ScNpcHold.Reset: a new world reuses entity ids.</summary>
+            internal static void Reset() { keeping.Clear(); }
 
             public static MethodBase Target()
             {
@@ -476,11 +563,15 @@ namespace SurvivorCommunity
                     float dz = _ep.position.z - (float)(__instance.encodedPos.z / 32);
                     float d2 = dx * dx + dz * dz;
                     float range = __instance.trackingDistanceThreshold;
-                    if (d2 <= range * range) return true;                       // vanilla: sends it, or nothing to do
                     float keep = range + ScConfig.NpcKeepLoadedMargin * 16f;
-                    if (d2 > keep * keep) return true;                          // vanilla: takes it off
-                    if (!__instance.trackedPlayers.Contains(_ep)) return true;  // vanilla: nothing to do
-                    Kept++;
+                    long pair = ((long)t.entityId << 32) | (uint)_ep.entityId;
+                    // within range (vanilla sends it, or nothing to do), farther out (vanilla takes it off), or not sent yet
+                    if (d2 <= range * range || d2 > keep * keep || !__instance.trackedPlayers.Contains(_ep))
+                    {
+                        if (keeping.Count > 0) keeping.Remove(pair);
+                        return true;
+                    }
+                    if (keeping.Add(pair)) Kept++;                              // counted once per stretch past the range
                     return false;                                               // sent already, and stays sent
                 }
                 catch (Exception e)

@@ -84,8 +84,8 @@ Most useful for testing
   [READ]
 - sc holds: The survivors' areas kept loaded near the edge of a player's view distance (round SP1), the home holds, and
   survivors kept in a remote player's game past 80 m. [READ]
-- sc spawnprobe on|off|report: Times every entity build while on (off by default, nothing saved): one log line per build
-  of 30 ms or more, with its stages. [READ]
+- sc spawnprobe on|off|report: Times every entity build while on (a debugging tool: off by default and when the world
+  closes, nothing saved): one log line per build of 30 ms or more, with its stages. [READ]
 - sc team [id|name]: Team strength: each member's side against the enemies, matched or not, melee-led or why not; one
   member with everything counted. [READ]
 - sc meds [id|name]: Medical restock and healing: the setting, the stockpile's spare Meds, the counters and each
@@ -1782,24 +1782,30 @@ sc holds [READ] (round SP1)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 The survivors' areas kept loaded ("NpcKeepLoaded", "NpcKeepLoadedMargin", "NpcKeepLoadedMax"). A survivor body (any of
 SCore's NPC classes on the player-like body: strangers, prospects, members away from home, guests, enclave people,
-raiders, 0-XNPCCore's own) whose chunk is near the edge of a player's loaded area keeps a 7 x 7 chunk area around it
-loaded, so it is not unloaded and built again each time that player crosses a chunk line. The first lines: the settings,
-how many areas are held now, and since the world started how many were made (and of those, moved with their survivor to
-a new chunk), let go, and the survivors the last pass left without one at the cap. Then one line per held area: its
-chunk (and the block at its corner), the survivors in it with their ids, how far it is past (or inside) the edge of the
-nearest player's loaded area, visual or collision meshes, and how long it has been held. Then each home hold
-("HomeKeepLoaded") with its core: survivors in it need no area of their own. Last, on the server: every survivor kept in
-a remote player's game past vanilla's 80 m (with the distance) and how many removals were held off since the game
-started. A client's own list is empty: the server holds the areas. The log says
-"npc hold: keeping the area round <name> (<id>) loaded ..." when an area starts and "npc hold: let go of chunk ..." when
-it ends (moves with a walking survivor are only in the verbose log). Example: "sc holds"
+raiders, 0-XNPCCore's own) inside a player's loaded area and near its edge gets a 7 x 7 chunk area loaded around it,
+kept until that player is more than "NpcKeepLoadedMargin" chunks farther away, so it is not unloaded and built again
+each time that player crosses a chunk line. The area stays put while the survivor walks about in its middle 3 x 3 chunks
+and moves only when the survivor leaves them; another survivor standing in those chunks shares it. Survivors in a
+vehicle (0-XNPCCore holds a lone driver's area itself) and hired ones 0-XNPCCore keeps a job area loaded for get none.
+The first lines: the settings, how many areas are held now, and since the world started how many were made (and of
+those, moved with their survivor to a new chunk), let go, and the survivors the last pass left without one at the cap.
+Then one line per held area: its chunk (and the block at its corner), the survivors in it with their ids, how far it is
+past (or inside) the edge of the nearest player's loaded area, visual or collision meshes, and how long it has been
+held. Then each home hold ("HomeKeepLoaded") with its core: survivors in it need no area of their own. Last, on the
+server: every survivor kept in a remote player's game past vanilla's 80 m (with the distance) and how many times a
+survivor stayed in a player's game past it since the game started (once per survivor and player each time the player
+goes past the 80 m). A client's own list is empty: the server holds the areas. The log says
+"npc hold: keeping the area around <name> (<id>) loaded ..." when an area starts and "npc hold: let go of chunk ..."
+when it ends (moves with a walking survivor are only in the verbose log). Example: "sc holds"
 
 sc spawnprobe [on | off | report] [READ] (round SP1)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Times every entity build, for the hitch when a survivor (or anything else) appears. Off by default and at every game
-start; nothing is saved. "on" patches the build path (several dozen methods, with SC's own patches on them; a short
-hitch once; it says how many) and "off" takes every one of those patches back. While on, each build of 30 ms or more
-logs one line:
+Times every entity build, for the hitch when a survivor (or anything else) appears. A debugging tool: off by default, at
+every game start and once the world closes (quitting to the menu switches it off; its counts stay for "report"); nothing
+is saved. "on" patches the build path (about 60 methods, several of them called often, with SC's own patches on them; a
+short hitch once; it says how many): the game rebuilds each of those methods, so other mods' patches that rewrite them
+run again, and every call costs a little more. Leave it off in normal play. "off" takes every one of those patches back.
+While on, each build of 30 ms or more logs one line:
 
 "spawn probe: <class> "<name>" (<id>) <total> ms, frame <ms> ms: <stage> <ms> x<calls>, ..."
 

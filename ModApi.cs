@@ -106,6 +106,7 @@ namespace SurvivorCommunity
                 ScHomeLink.Reset();
                 ScHomeHold.Reset();
                 try { ScNpcHold.Reset(); } catch (Exception e) { ScLog.Once("npchold-reset", e); }   // round SP1
+                try { ScSpawnProbe.GameStarting(); } catch (Exception e) { ScLog.Once("spawnprobe-start", e); }   // round SP1: a probe left on goes off
                 ScWeaponWarm.Reset();
                 ScGarrison.Reset();
                 ScScouting.Reset();
@@ -237,8 +238,9 @@ namespace SurvivorCommunity
                     ScStreamerNames.OnWorldShuttingDown();
                     // round lk1: the kept looks squared with the bodies the world's save is about to write (its own try)
                     ScLookKeep.OnWorldShuttingDown();
-                    // round SP1: the survivors' held areas go back while the world is still there (own try)
-                    try { ScNpcHold.Reset(); ScSpawnProbe.WorldShuttingDown(); } catch (Exception e) { ScLog.Once("npchold-shutdown", e); }
+                    // round SP1: the survivors' held areas go back while the world is still there, and sc spawnprobe goes off (own try)
+                    try { ScNpcHold.Reset(); } catch (Exception e) { ScLog.Once("npchold-shutdown", e); }
+                    try { ScSpawnProbe.WorldShuttingDown(); } catch (Exception e) { ScLog.Once("spawnprobe-shutdown", e); }
                     ScPortraits.Reset(); ScHomeLink.Reset(); ScHomeHold.Reset(); ScWeaponWarm.Reset(); ScRegistry.FlushAndReset();
                 });
                 ModEvents.GameShutdown.RegisterHandler((ref ModEvents.SGameShutdownData _d) => { ScPortraits.Reset(); ScRegistry.FlushAndReset(); });
@@ -496,11 +498,30 @@ namespace SurvivorCommunity
         {
             public string Label;
             public MethodBase Method;
+            /// <summary>Round SP1: when set, this patch method of SC's must be on Method (a second patch class on a shared target).</summary>
+            public MethodInfo Patch;
         }
 
         private static void Add(List<Target> list, string label, MethodBase m)
         {
             list.Add(new Target { Label = label, Method = m });
+        }
+
+        /// <summary>Round SP1: an entry for one patch method on a target another entry already lists (VerifyPatches checks it is there).</summary>
+        private static void AddPatch(List<Target> list, string label, MethodBase m, MethodInfo patch)
+        {
+            list.Add(new Target { Label = label, Method = m, Patch = patch });
+        }
+
+        /// <summary>Round SP1: is this patch method of SC's (Harmony id) among the target's prefixes, postfixes or finalizers?</summary>
+        private static bool HasPatch(MethodBase target, MethodInfo patch, string id)
+        {
+            HarmonyLib.Patches info = HarmonyLib.Harmony.GetPatchInfo(target);
+            if (info == null) return false;
+            foreach (HarmonyLib.Patch p in info.Prefixes) if (p.owner == id && p.PatchMethod == patch) return true;
+            foreach (HarmonyLib.Patch p in info.Postfixes) if (p.owner == id && p.PatchMethod == patch) return true;
+            foreach (HarmonyLib.Patch p in info.Finalizers) if (p.owner == id && p.PatchMethod == patch) return true;
+            return false;
         }
 
         /// <summary>X2c's targets (0-XNPCCore 3.4.03 only); a separate method so a missing type fails here, not in ExpectedTargets.</summary>
@@ -813,8 +834,9 @@ namespace SurvivorCommunity
             Add(t, "EModelSDCS::SetVisible", Patches_Vanity.Patch_SetVisible.Target());
             // ScLooks.cs (round MP1) - the server sends a body's look to a client right before the body
             Add(t, "NetEntityDistributionEntry::updatePlayerEntity", Patches_LookNet.Patch_TrackStart.Target());
-            // (ScNpcHold.cs, round SP1: Patches_NpcHold.Patch_TrackKeep's prefix shares this entry - a survivor stays sent to a remote
-            // player a little past vanilla's range)
+            // ScNpcHold.cs (round SP1) - a survivor stays sent to a remote player a little past vanilla's range (its own prefix there)
+            AddPatch(t, "NetEntityDistributionEntry::updatePlayerEntity (Patch_TrackKeep)", Patches_NpcHold.Patch_TrackKeep.Target(),
+                     AccessTools.Method(typeof(Patches_NpcHold.Patch_TrackKeep), "Prefix"));
             // ScAmmo.cs - a remote player's open NPC inventory window holds off the ammo move and medical use out of it
             Add(t, "NetPackageHarvestInventoryRequest::ProcessPackage", ScAmmo.RemoteOpenTarget());
             Add(t, "NetPackageHarvestInventoryUpdate::ProcessPackage", ScAmmo.RemoteCloseTarget());
@@ -1112,6 +1134,7 @@ namespace SurvivorCommunity
                 Target t = expected[i];
                 if (t.Method == null) { missing++; ScLog.Err("MISSING PATCH " + t.Label + " - method not found (signature changed?)"); }
                 else if (!patched.Contains(t.Method)) { missing++; ScLog.Err("MISSING PATCH " + t.Label + " - no patch applied"); }
+                else if (t.Patch != null && !HasPatch(t.Method, t.Patch, h.Id)) { missing++; ScLog.Err("MISSING PATCH " + t.Label + " - its patch is not on it"); }
                 else { ok++; patchedLabels.Add(t.Label); }      // t88: listed by LogPatchedTargets with DebugLogging
             }
             foreach (MethodBase m in patched)

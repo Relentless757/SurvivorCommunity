@@ -12,7 +12,7 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round SP1 (2026-12-15): "sc spawnprobe on | off | report" - times every entity build while on, for the hitch a survivor's
-    /// build makes. Off (the default, and after every game start) nothing is patched and it costs nothing. "on" patches each
+    /// build makes. Off (the default, at every game start and once the world closes) nothing is patched and it costs nothing. "on" patches each
     /// target below with its own Harmony id (a prefix at Priority.First, a void finalizer at Priority.Last, so other mods'
     /// prefixes and postfixes on a target are inside its time); "off" takes every one of them back (UnpatchSelf). Each target is
     /// patched in its own try; one that is missing or fails is listed and skipped. Main thread only: a call on any other thread
@@ -131,6 +131,12 @@ namespace SurvivorCommunity
         private static void Off(Action<string> output)
         {
             if (!active && harmony == null) { output("[SC] spawn probe: already off"); return; }
+            Stop("", output);
+        }
+
+        /// <summary>Unpatches everything and writes the builds not yet written (without their frame's time); output may be null.</summary>
+        private static void Stop(string why, Action<string> output)
+        {
             active = false;
             try { if (harmony != null) harmony.UnpatchSelf(); }
             catch (Exception e) { ScLog.Err("spawn probe: unpatching failed: " + e.Message); }
@@ -142,9 +148,9 @@ namespace SurvivorCommunity
             current = null;
             bracketDepth = 0;
             opened.Clear();
-            string line = "spawn probe: off - " + n + " target(s) unpatched; " + builds + " build(s) timed (spawnprobe report still shows them)";
+            string line = "spawn probe: off" + why + " - " + n + " target(s) unpatched; " + builds + " build(s) timed (spawnprobe report still shows them)";
             ScLog.Out(line);
-            output("[SC] " + line);
+            if (output != null) output("[SC] " + line);
         }
 
         private static void ResetCounts()
@@ -561,14 +567,22 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>A world going down: builds not yet written are dropped (the next frame's time would be the load's).</summary>
+        /// <summary>
+        /// A world going down (ModEvents.WorldShuttingDown) or a game starting (GameStarting, in case a world closed without the
+        /// first): a probe still on is switched off, so nothing stays patched through the menu or into the next world. Its counts
+        /// stay for spawnprobe report.
+        /// </summary>
         public static void WorldShuttingDown()
         {
+            if (active || harmony != null) { Stop(" (the world closed)", null); return; }
             pending.Clear();
             current = null;
             bracketDepth = 0;
             opened.Clear();
         }
+
+        /// <summary>GameStarting: as WorldShuttingDown, in case a world closed without it.</summary>
+        public static void GameStarting() { WorldShuttingDown(); }
 
         private static void Finish(Record r, double frameMs)
         {

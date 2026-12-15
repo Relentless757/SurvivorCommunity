@@ -160,10 +160,12 @@
 			<!-- a survivor near the edge of a player's view distance keeps the ground around them loaded (round SP1), so walking
 			     along that edge does not unload and rebuild them over and over (each rebuild is a short hitch). This counts every
 			     survivor body (strangers, recruits, members away from home, guests, enclave people, raiders); members inside a
-			     home kept loaded by HomeKeepLoaded need none. NpcKeepLoaded: on or off. NpcKeepLoadedMargin: a survivor is let go
+			     home kept loaded by HomeKeepLoaded, and survivors in a vehicle, need none. NpcKeepLoaded: on or off.
+			     NpcKeepLoadedMargin: a survivor is let go
 			     once every player's loaded area is more than this many chunks (16 m each) away; in multiplayer it is also how
 			     much farther than the game's 80 m a survivor stays in a player's game before the body is taken out of it (0: no
-			     extra distance). NpcKeepLoadedMax: at most this many areas held at once, nearest first (each 7 x 7 chunks). -->
+			     extra distance). NpcKeepLoadedMax: at most this many areas held at once, those already held first (each 7 x 7
+			     chunks). -->
 			<property name="NpcKeepLoaded" value="true" />
 			<property name="NpcKeepLoadedMargin" value="2" />
 			<property name="NpcKeepLoadedMax" value="8" />

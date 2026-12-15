@@ -3563,8 +3563,8 @@ Community
 - NpcKeepLoaded / NpcKeepLoadedMargin / NpcKeepLoadedMax = true / 2 / 8: <!-- AWAITING APPROVAL (round SP1): this row
   --> Keep the ground around a survivor near the edge of your view distance loaded, so walking along that edge does not
   rebuild them over and over (a short hitch each time). They are let go once you are more than the margin in chunks (16
-  m each) farther away, and at most this many areas are kept at once, nearest first. In multiplayer the margin also
-  keeps a survivor in a player's game that much past the game's 80 m (0: no extra distance)
+  m each) farther away, and at most this many areas are kept at once, those already kept first. In multiplayer the
+  margin also keeps a survivor in a player's game that much past the game's 80 m (0: no extra distance)
 - AutoHomeFirstClaim = false: true: your first land claim becomes the home by itself, as before (false: you start a
   community from a claim's radial)
 - CommunityFriendlyFire = false: true lets your shots hurt your own members
