@@ -252,80 +252,103 @@ Useful: `sc gear auto`, `sc gear sim 4000 T1` (and `T2`, `T3`, `hostile`), `sc g
 ## Round SP1 (2026-12-15): survivors' areas kept loaded near the edge of the view distance; sc spawnprobe
 
 Two parts. **A:** a survivor body (any SCore NPC on the player-like body: strangers, prospects, members away from home,
-guests, enclave people, raiders) whose chunk is near the edge of a player's loaded area keeps a 7 x 7 chunk area around
-it loaded (`NpcKeepLoaded` true, `NpcKeepLoadedMargin` 2 chunks, `NpcKeepLoadedMax` 8), so crossing that edge back and
-forth no longer unloads and rebuilds it; a remote player keeps such a body in their game up to the margin (32 m) past
-vanilla's 80 m. **B:** `sc spawnprobe on | off | report` times every entity build (off by default; nothing saved).
-`ScMet.Gone` no longer forces a body that is still being built. **Protocol 32** (unchanged). No save key. One more patch
-class, on a method SC already patches (`NetEntityDistributionEntry::updatePlayerEntity`): the start-up line `patching: N
-class(es) applied` counts one more, and "patch verification: all N targets patched" keeps the same N as before.
-**Not deployed. Untested in game.**
+guests, enclave people, raiders) inside a player's loaded area and near its edge gets a 7 x 7 chunk area loaded around
+it (`NpcKeepLoaded` true, `NpcKeepLoadedMargin` 2 chunks, `NpcKeepLoadedMax` 8), kept until every player is more than the
+margin past it, so crossing that edge back and forth no longer unloads and rebuilds it; the area stays put while the
+survivor walks about in its middle 3 x 3 chunks. A remote player keeps such a body in their game up to the margin (32 m)
+past vanilla's 80 m. **B:** `sc spawnprobe on | off | report` times every entity build (off by default and when the world
+closes; nothing saved). `ScMet.Gone` no longer forces a body that is still being built. The review fixes (S1-S3, N1-N9)
+are in: a hold starts only inside a player's own area (no chain of holds outward), the area moves only when its survivor
+leaves its middle, survivors in vehicles and 0-XNPCCore's job areas are skipped, the probe goes off with the world.
+**Protocol 32** (unchanged). No save key. One more patch class, on a method SC already patches
+(`NetEntityDistributionEntry::updatePlayerEntity`), with its own check: the start-up lines `patching: N class(es) applied`
+and "patch verification: all N targets patched" each count one more than before. **Not deployed. Untested in game.**
 
 Useful: `sc holds` (the held areas, the home holds, remote players' kept survivors), `sc spawnprobe report`, the log's
 `npc hold:` and `spawn probe:` lines, `[EntityAsync] force spawning pending entity` (should now be rare for the same
 survivor). Your view distance is in the game's Video options (the loaded area is that many chunks plus one around you;
-the host's own is at most 12).
+the host's own is at most 12). "Excess" below is how far a survivor's chunk is past the edge of your loaded area (0: the
+outermost loaded ring; negative: inside it), as `sc holds` shows it.
 
 **A. Single player (or the host).**
 
 1. Start-up: the log has no `MISSING PATCH`, and `patching: ... none failed`. `sc holds` says `NpcKeepLoaded True, margin
    2 chunk(s), at most 8 held, each 7 x 7 chunks (viewDim 2)` and `0 held now`.
 2. Spawn a stranger (`sc spawn`), note her id, and walk straight away from her. While she is still well inside your view
-   nothing is held. A little before she would leave your loaded area, the log says `npc hold: keeping the area round
-   <name> (<id>) loaded (chunk x,z, 2 chunk(s) inside the edge of the nearest player's loaded area, visual meshes)`, and
-   `sc holds` lists her chunk.
+   nothing is held. A little before she would leave your loaded area (2 chunks inside its edge), the log says `npc hold:
+   keeping the area around <name> (<id>) loaded (chunk x,z, 2 chunk(s) inside the edge of the nearest player's loaded
+   area, visual meshes)`, and `sc holds` lists her area.
 3. Keep walking: `sc holds` shows her 1, then 2 chunk(s) past the edge. One chunk more (about 16 m) and the log says
    `npc hold: let go of chunk ...`; she unloads then (as before, one rebuild when you come back).
-4. The hitch itself: stand where she is 1 or 2 chunks past your edge (step 3) and walk 20 to 30 m back and forth across
-   that line for a minute. No new `force spawning pending entity npcSdcsSurvivor... (<her id>)` line, no new `npc hold:
-   keeping` line for her, and no stutter. Before this round each crossing rebuilt her.
-5. Look toward her from the edge: the ground around her may show at full detail a little beyond your usual view distance
-   (her area has visual meshes). Note if it looks odd (pop-in of a few chunks at the horizon) - that is the trade for
-   having her area ready when you come back.
-6. Walk back toward her: she is there at once, walking about (not frozen): her area was meshed.
-7. A survivor walking while held (a band on the road, a member following a runner's route, or `sc spawn` then let her
-   wander): with `DebugLogging` on, `npc hold: moved to chunk ...` lines follow her; `sc holds` shows one area for her,
-   at her current chunk. She never stops at a chunk line.
-8. Two survivors in one chunk: one area, both names. Several survivors spread out at the edge: one area each, at most
-   `NpcKeepLoadedMax`; with `NpcKeepLoadedMax` 1 in `Config/blocks.xml`, only the nearest is held and `sc holds` says how
-   many were left out at the cap.
-9. Kill a held survivor (or let a band leave): within a second her area goes (`let go of chunk ...`), `sc holds` empty.
-10. Members at home: stand at the edge of your view distance from your base. `sc holds` lists the home hold, and no area
+4. The hitch itself: walk back until she is held again (step 2), then away until she is 1 chunk past your edge, and walk
+   20 to 30 m back and forth there (her excess between 0 and 2) for a minute. No new `force spawning pending entity
+   npcSdcsSurvivor... (<her id>)` line, no new `npc hold:` line for her, and no stutter. Before this round each crossing
+   of the edge rebuilt her.
+5. The let-go line: from step 3 (let go at excess 3), walk back and forth across that line. She is let go once and **not**
+   held again when you step back (she is past your area, and a hold starts only inside it); only when you come close
+   enough that she loads again (excess 0 or less) is she built once and held again. No line of holds forms outward: other
+   survivors beyond her, loaded only by her area, get no area of their own (`sc holds` lists only her) unless they walk
+   into her area's middle.
+6. Look toward her from the edge: near her, the full-detail ground at the edge of your view may reach up to 2 chunks
+   farther than elsewhere (her area loads the chunks your own edge needs before it can be drawn), and her area's middle 3 x
+   3 chunks may show past your usual view distance (visual meshes). Note if it looks odd (a few chunks popping in at the
+   horizon).
+7. Walk back toward her: she is there at once, walking about (not frozen): her area was meshed.
+8. Held survivors keep living: one at excess -1 to +2 now walks, fights and runs her AI where the game used to freeze or
+   unload her. Find a held survivor with a zombie nearby (or spawn one by her with the creative menu) from the edge: she
+   fights; zombies in held areas stay loaded and count toward the game's zombie limits. Note the frame rate and memory
+   with 8 areas held (each adds up to 7 x 7 chunks, mostly past your view).
+9. A survivor walking while held (a band on the road, or `sc spawn` then let her wander): with `DebugLogging` on, while
+   she walks about within a chunk or two of where her area started there is no `npc hold: moved` line; `sc holds` shows
+   her area's chunk, which can be a chunk off from hers. She never stops at a chunk line. When she walks on (about 16 m or
+   more one way), `npc hold: moved to chunk ...` follows her, once per such stretch, not once per chunk line.
+10. Two survivors close together (within her area's middle 3 x 3 chunks): one area, both names. Several survivors spread
+    out at the edge: one area each, at most `NpcKeepLoadedMax`; with `NpcKeepLoadedMax` 1 in `Config/blocks.xml`, only
+    one is held (the one already held keeps hers) and `sc holds` says how many were left out at the cap.
+11. A survivor in a vehicle: a member driving on a supply run, or one riding with you, near your edge: no area of SC's for
+    her (`sc holds` does not list her; 0-XNPCCore holds a lone driver's area itself). When she gets out at the edge, she
+    is held again within a second.
+12. Kill a held survivor (or let a band leave): within a second her area goes (`let go of chunk ...`), `sc holds` empty.
+13. Members at home: stand at the edge of your view distance from your base. `sc holds` lists the home hold, and no area
     for residents inside its core (the home hold keeps them already). A member on her way home outside the base is held
     like a stranger.
-11. `NpcKeepLoaded` false in `Config/blocks.xml`: nothing is held (`sc holds`: `0 held now`); the old behavior returns.
+14. `NpcKeepLoaded` false in `Config/blocks.xml`: nothing is held (`sc holds`: `0 held now`); the old behavior returns.
     Back to true.
-12. Save and quit, load: `sc holds` starts at 0 and fills again within a second or two of the first survivor near your
+15. Save and quit, load: `sc holds` starts at 0 and fills again within a second or two of the first survivor near your
     edge. Quitting with areas held logs nothing odd (they are let go before the world closes).
-13. The probe: `sc spawnprobe report` before anything: "off, never on this session". `sc spawnprobe on`: one line with
-    how many targets were patched (several dozen) and which are missing (only mods you do not have, such as Vanity Vault
-    or Locked and Loaded; `SDX ...` lines are not listed). Spawn three strangers (`sc spawn`), walk away and back past the
+16. The probe: `sc spawnprobe report` before anything: "off, never on this session". `sc spawnprobe on`: one line with
+    how many targets were patched (about 60) and which are missing (only mods you do not have, such as Vanity Vault or
+    Locked and Loaded; `SDX ...` lines are not listed). Spawn three strangers (`sc spawn`), walk away and back past the
     edge, wait for a band. Each build of 30 ms or more logs `spawn probe: npcSdcs... "<name>" (<id>) N ms, frame M ms:
     ...` with its stages (CompleteEntity, ApplyToEntity (Read), V4 Read, V4 PostInit, EModelSdcsNpc..., SDCSUtils...,
     Object.Instantiate, SC ...). `sc spawnprobe report`: builds by class, top stages, the same outside builds.
-14. `sc spawnprobe off`: "N target(s) unpatched"; no more `spawn probe:` lines; `report` still shows the totals. Turn it
+17. `sc spawnprobe off`: "N target(s) unpatched"; no more `spawn probe:` lines; `report` still shows the totals. Turn it
     on and off twice more: no errors, and the game plays as before (menus, crafting, a zombie horde: nothing slows down
     with it off).
-15. With the probe on for a few minutes of normal play: no exceptions in the log, no menu or window errors.
+18. With the probe on for a few minutes of normal play: no exceptions in the log, no menu or window errors.
+19. Probe on, then quit to the main menu: the log says `spawn probe: off (the world closed) - N target(s) unpatched`.
+    Load the save again: no `spawn probe:` build lines; `sc spawnprobe report` says it is off and still shows the totals.
 
 **B. Multiplayer (a dedicated server, or a host and a client).**
 
-16. Server log: the same start-up lines as step 1. On a dedicated server the areas have collision meshes only (`sc holds`
+20. Server log: the same start-up lines as step 1. On a dedicated server the areas have collision meshes only (`sc holds`
     on the server's console or from an admin client: `collision meshes`).
-17. A client walks away from a survivor as in steps 2-3: the server's log has the `npc hold:` lines for the client's
+21. A client walks away from a survivor as in steps 2-5: the server's log has the `npc hold:` lines for the client's
     loaded area (the client's view distance as the server allows it).
-18. Remote players' rebuilds: on the client, `scl spawnprobe on`. Walk away from a survivor until about 90 m (past
+22. Remote players' rebuilds: on the client, `scl spawnprobe on`. Walk away from a survivor until about 90 m (past
     vanilla's 80 m): she stays in your game; `sc holds` (from the client as admin, or the server console) lists her under
-    `kept for a remote player` with the distance. Walk back and forth between 70 and 110 m: no new `spawn probe:` line for
-    her on the client (before this round each crossing of 80 m rebuilt her there). Past about 112 m she leaves your game;
-    coming back under 80 m builds her once (one `spawn probe:` line).
-19. A survivor riding in your vehicle as you drive past 80 m and back: still seated in the client's game (0-XNPCCore's
+    `kept for a remote player` with the distance, and the count of times a survivor stayed past 80 m goes up by one (not
+    by about 20 a second). Walk back and forth between 70 and 110 m: no new `spawn probe:` line for her on the client
+    (before this round each crossing of 80 m rebuilt her there); the count goes up by one each time you go past 80 m.
+    Past about 112 m she leaves your game; coming back under 80 m builds her once (one `spawn probe:` line).
+23. A survivor riding in your vehicle as you drive past 80 m and back: still seated in the client's game (0-XNPCCore's
     seat resend is unchanged).
-20. Two clients at different distances: each keeps or drops the survivor on their own; one far away does not keep it for
+24. Two clients at different distances: each keeps or drops the survivor on their own; one far away does not keep it for
     the other.
-21. `NpcKeepLoaded` false on the server: the client drops her at 80 m again, as in vanilla.
-22. `scl spawnprobe off` on the client; `scl spawnprobe report` still answers. On a dedicated server's own console `scl`
-    only says it belongs in a player's game; `sc spawnprobe` there probes the server's builds.
+25. `NpcKeepLoaded` false on the server: the client drops her at 80 m again, as in vanilla.
+26. `scl spawnprobe off` on the client; `scl spawnprobe report` still answers. The client disconnecting with it on: its
+    log says `spawn probe: off (the world closed)`. On a dedicated server's own console `scl` only says it belongs in a
+    player's game; `sc spawnprobe` there probes the server's builds.
 
 ## Round ME1 (2026-12-15): morale from other mods (the sc_morale_extra cvars) and sc_in_home
 

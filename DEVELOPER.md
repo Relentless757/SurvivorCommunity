@@ -11445,7 +11445,7 @@ the build. Round SP1 keeps such a body's area loaded (`ScNpcHold`) and adds a pr
 
 **1. How vanilla lets an area go (3.5).**
 - Chunk observers (`ChunkManager.ChunkObserver`, ChunkManager.cs:10-58) are the only thing that keeps chunks loaded. One
-  of viewDim `d` holds rings 0..d+1 round its chunk, a (2d + 3) x (2d + 3) square (DetermineChunksToLoad,
+  of viewDim `d` holds rings 0..d+1 around its chunk, a (2d + 3) x (2d + 3) square (DetermineChunksToLoad,
   ChunkManager.cs:1193-1199). `GameManager.AddChunkObserver` / `RemoveChunkObserver` (GameManager.cs:3808, 3813;
   ChunkManager.cs:371-390) set `isInternalForceUpdate`, so the next pass takes them in.
 - The players' own: the host's local player `AddChunkObserver(pos, true, min(12, view distance), -1)`
@@ -11480,27 +11480,55 @@ second, and on the frame after a framework body enters the world (`World.EntityL
   (`ScNpc.IsFramework`), alive, not marked for unload, on an `EModelSDCS` body: SC's survivors of every kind and
   0-XNPCCore's own on the same body. Not vanilla traders: their body is a plain prefab, cheap to build, and they stand in a
   trader area. Not a body inside the meshed core (rings 0..viewDim-1) of a home hold (`ScHomeHold.Observers`): that hold
-  keeps it already, and residents would use up the cap.
+  keeps it already, and residents would use up the cap. Not a body in a vehicle (`AttachedToEntity`, driving or riding):
+  0-XNPCCore holds a lone driver's area itself (`SdcsDriveChunkHold`), a driver would move a hold of SC's every second,
+  and a rider goes where its driver goes. Not a body 0-XNPCCore keeps a job area loaded for (`SdcsJobAreaObserver`, a hired
+  NPC in loot mode): its private static `observers` dictionary (body id to observer) is read once by reflection, the same
+  instance for the whole game, and looked up by id; without it (another 0-XNPCCore) nothing is skipped.
 - **When:** per body, its chunk's distance from each player's observer (Chebyshev, in chunks) less that player's loaded
-  radius (viewDim + 1): the excess. A body with an excess from -2 (`Lead`: two rings inside the loaded edge) to
-  `NpcKeepLoadedMargin` (2) is held; a held one is let go only deeper than -3, or past the margin. Bodies sharing a chunk
-  share one hold. Nearest first (the excess, then the chunk key), at most `NpcKeepLoadedMax` (8) holds.
+  radius (viewDim + 1): the excess (0 is the outermost loaded ring, 1 the first ring outside it). **A hold starts only for
+  a body inside some player's own loaded area**, from -2 (`Lead`: two rings inside the edge) to 0. **One that has a hold
+  keeps it** out to `NpcKeepLoadedMargin` (2) and in to -3, and is let go only past either. "Has a hold" means the body
+  was held on the last pass, or it stands in the core of a hold that exists (below). So a body loaded only because another
+  hold reaches past the players' areas never gets a hold of its own: holds do not chain outward, and a one-chunk wiggle of
+  a player at the margin drops a hold and does not take it again (the body is then past 0).
+- **The cap:** at most `NpcKeepLoadedMax` (8) holds. Kept first: holds that exist (nearest first), then bodies past every
+  player's loaded edge (they unload the moment they lose their hold; nearest first), then bodies inside a player's area,
+  the one nearest its edge first (vanilla keeps the deeper ones loaded anyway); ties by chunk key.
 - **The hold:** `AddChunkObserver(chunk center, visual, 2, -1)`: rings 0..3 loaded (7 x 7 chunks), 0..2 lit, 0..1 (3 x 3)
   meshed. viewDim 1 would mesh the body's chunk alone, and a body in its outer block row would freeze (CanUpdateEntity
-  needs the chunk one block over too); 2 is the smallest that meshes the body's chunk and the eight round it. Visual
+  needs the chunk one block over too); 2 is the smallest that meshes the body's chunk and the eight around it. Visual
   meshes when the host has a local player within the margin of it (single player, a listen server's host), collision
-  meshes otherwise (a dedicated server, or a hold kept for a remote player). The flag changing makes a new observer before
-  the old one goes. The worst case is 8 x 49 = 392 chunks, mostly overlapping the players' own areas.
-- **Moves:** a body that walks into another chunk gets a hold there and the old one goes in the same pass, new ones
-  first, so a chunk both cover is never let go in between (the old hold's 3 x 3 core already meshes the new chunk).
-- **Let go:** a body past the margin from every player, dead, unloaded or despawned (gone from `EntityAlives` or marked
-  for unload), over the cap, `NpcKeepLoaded` false, no player in the world, not the host, and every hold at world start
-  and shutdown (`ScNpcHold.Reset` from GameStarting and WorldShuttingDown, its own try, before `ScRegistry.FlushAndReset`).
-- **Cost:** one pass a second over `EntityAlives` with a type test per entity, the players per candidate, and no
-  allocation but the log lines (a `List` sort with a cached comparer; `ScHomeHold.Observers` makes one list a pass).
-- **Log:** `npc hold: keeping the area round <names> loaded (chunk x,z, <edge>, visual|collision meshes)` when a body
+  meshes otherwise (a dedicated server, or a hold kept for a remote player). The flag only matters past the local
+  player's own loaded square: chunks inside it are in the viewing set through the player's visual observer anyway
+  (ChunkManager.cs:1228-1236), and once a hold loads their outer neighbors they get lit and meshed, so the player's
+  full-detail edge bulges by up to 2 rings near a held body either way. Past the square, a visual hold draws its 3 x 3 core
+  beyond the view distance (main-thread mesh copies ahead of time, saved when the player comes back); collision-only would
+  be cheaper and draws nothing there. The flag changing makes a new observer before
+  the old one goes. The worst case is 8 x 49 = 392 chunks; outside the players' own areas a hold adds 7 to 35 chunks
+  (3 to 5 of its rings past the edge), about 280 at most with 8, each with its memory and its region file reads.
+- **Moves (hysteresis):** a body keeps the hold it has while it stands in that hold's meshed 3 x 3 core (chunks
+  Cx-1..Cx+1, Cz-1..Cz+1) at least 2 blocks (`CoreInset`) from the core's outer edge, so the block to each side of it is in
+  a meshed chunk and CanUpdateEntity never stops it. Only past that does the hold move: a new one centered on the body's
+  chunk, the old one dropped in the same pass, new ones first, so a chunk both cover is never let go in between. A body
+  without a hold of its own that stands in another hold's core joins that hold (no new area). Each body's hold is kept in
+  a map (body id to hold key) from pass to pass. Why: a hold moved one-for-one with the body's chunk moved on almost every
+  pass for a survivor pacing across a chunk line, and each move loads and unloads a 7-chunk strip three rings out (a build
+  still pending there is force-finished by Chunk.OnUnload, Chunk.cs:3314-3324, the very hitch this is for) and makes
+  `DetermineChunksToLoad` recompute the union. Now a survivor pacing across a chunk line does not move it, and one walking away moves it about once per 16 blocks.
+- **Let go:** a body past the margin from every player or deeper than -3 inside one, dead, unloaded or despawned (gone
+  from `EntityAlives` or marked for unload), in a vehicle, over the cap, `NpcKeepLoaded` false, no player in the world,
+  not the host, and every hold at world start and shutdown (`ScNpcHold.Reset` from GameStarting and WorldShuttingDown, its
+  own try, before `ScRegistry.FlushAndReset`).
+- **Cost:** one pass a second over `EntityAlives` with a type test per entity, then per candidate the players and the
+  holds (at most the cap), and no allocation but the log lines (a `List` sort with a cached comparer; `ScHomeHold.Observers`
+  makes one list a pass).
+- **Log:** `npc hold: keeping the area around <names> loaded (chunk x,z, <edge>, visual|collision meshes)` when a body
   is first held, `npc hold: let go of chunk x,z (held N s; ...)` when no body of it is held anywhere any more; moves and
   mesh-flag changes are verbose only. `sc holds` lists them all (CONSOLE_COMMANDS section 14).
+- **What a held body does:** at an excess from -1 to +2 vanilla would have frozen it (no collision mesh around it) or
+  unloaded it; held, it keeps ticking (AI, walking, fighting). Zombies in the held chunks are loaded and tick too, and count
+  toward the game's spawn caps as any loaded zombie does.
 - Related: `ScMet.Gone` now looks a body up with `ScNpc.Loaded` (a body still being built reads as not loaded, so not
   gone), like SC's other lookups that must not force a build.
 
@@ -11510,7 +11538,8 @@ entity and every player each update, NetEntityDistribution.cs:176-187) within `t
 `EntityNPC`, which SCore's classes are, NetEntityDistribution.cs:54-71), and takes it off that player's game
 (`NetPackageEntityRemove`, reason Unloaded) the moment the player is farther, with no margin. A client walking along 80 m
 from a survivor rebuilds it each time. `Patches_NpcHold.Patch_TrackKeep`, a prefix on the same method SC's
-`Patch_TrackStart` prefixes (one ExpectedTargets entry for both), skips vanilla's body for that call only when the entity
+`Patch_TrackStart` prefixes (its own ExpectedTargets entry: `AddPatch` names the patch method, and VerifyPatches checks
+it is among the target's patches of SC's through `Harmony.GetPatchInfo`), skips vanilla's body for that call only when the entity
 is a framework NPC, the player is remote, the player already has it, and the player is past the 80 m but within
 `NpcKeepLoadedMargin` x 16 m more: the only thing vanilla would do there is the removal. Everything else runs vanilla.
 Every prefix still runs (HarmonyX ANDs their results), so `Patch_TrackStart` and 0-XNPCCore's `SdcsRiderSeatResendPatch`
@@ -11518,11 +11547,16 @@ Every prefix still runs (HarmonyX ANDs their results), so `Patch_TrackStart` and
 and a type test for every entity, then for framework NPCs the vanilla distance test. With `NpcKeepLoaded` false or the
 margin 0 it is vanilla. The client's game keeps the body up to 112 m away; that player's chunks there may already be gone
 (the body then stands still in the client's game until the server's next update reaches a loaded chunk); the server keeps
-sending its moves to that player, as for any tracked entity.
+sending its moves to that player, as for any tracked entity. `sc holds` counts a keep once per survivor/player stretch past
+the range (a set of the pairs being kept, cleared with the holds at each world), not once per call (about 20 a second).
 
 **4. The probe (`ScSpawnProbe`, `sc spawnprobe on | off | report`, `scl spawnprobe` on a client).** Its own Harmony id
-`SurvivorCommunity.SpawnProbe`: `on` patches, `off` is `UnpatchSelf`; off (the default, at every start) nothing is
-patched. Each target: a prefix (Priority.First) and a void finalizer (Priority.Last) taking `__originalMethod`, the same
+`SurvivorCommunity.SpawnProbe`: `on` patches, `off` is `UnpatchSelf`; off (the default, at every game start, and once
+the world closes: `ScSpawnProbe.WorldShuttingDown` from WorldShuttingDown and GameStarting stops a probe still on, with
+one log line, and keeps its counts for `report`) nothing is patched. A debugging tool: `on` re-patches about 60 methods
+on the build path, several of them hot (`Object.Instantiate`, `Resources.Load`, `AssetBundle.LoadAsset`, every SDCS
+build step), so Harmony rebuilds each one and other mods' transpilers on them run again, and every call pays for the
+prefix and finalizer; leave it off in normal play. Each target: a prefix (Priority.First) and a void finalizer (Priority.Last) taking `__originalMethod`, the same
 pattern the 3.4 timing probe proved on this HarmonyX (md5 `042f382f`, the same in 3.5): other mods' prefixes and
 postfixes on a target fall inside its time, an exception keeps its trace, a stage called inside itself is timed once
 (depth count), and a call off the main thread (`ThreadManager.MainThreadId`) is ignored. Each target is patched in its own
@@ -11557,12 +11591,14 @@ try (a failed one is unpatched again: HarmonyX keeps a patch whose build threw) 
   the top 8 outside them; the missing targets.
 
 **5. Departures and judgment calls.** viewDim 2, not 1 (point 2). The client margin reuses `NpcKeepLoadedMargin` x 16 m
-rather than a fourth setting. Holds start two rings inside the edge (`Lead`), not at it, so one exists before the player
-turns back; hold ids are the chunk, so two bodies in one chunk cost one hold. Home holds' cores are skipped. The probe's
-TryComplete bracket opens only for the call that builds (it is called every frame while assets load). A hold loads up to
-three rings past its survivor's chunk, so entities there (other survivors, zombies) can be loaded that the players' own
-areas would not have loaded yet: once per approach, kept while the hold lasts, never flapping (a body loaded that way is
-held itself only within the margin, so holds do not chain outward).
+rather than a fourth setting. Holds start up to two rings inside the edge (`Lead`), not at it, so one exists before the
+player turns back, and never past it. A hold is a chunk, so bodies in one hold's core cost one hold. Home holds' cores,
+bodies in vehicles and 0-XNPCCore's job areas are skipped. The probe's TryComplete bracket opens only for the call that
+builds (it is called every frame while assets load). A hold loads up to three rings past its hold chunk, so entities
+there (other survivors, zombies, animals) can be loaded that the players' own areas would not have loaded yet, and are
+unloaded again when the hold goes; that hold goes when its survivor is past the margin and comes back only when the
+survivor is inside a player's own area again, so it does not come and go with a player wiggling at the margin. Such a body
+gets no hold of its own unless it walks into a held core (point 2, "When").
 
 ## Automatic outfits: 0-XNPCCore's armor pool (round AO1)
 
