@@ -244,14 +244,22 @@ visit line), the log's `tours ... home with` line (her stops) and `tour of the h
 11. Stop it: open a talk with her mid-tour (or let a zombie come near her, or walk out of the claim): she follows you
     again at once; within about 20 s of things being calm the tour picks up with the kinds she has not seen yet. After
     3 stopped tours she has her look the old way (about 20 s beside you).
-12. Give her an order mid-tour (tell her to stay or wait there): the tour stops (`tour of the home stops (she was given
-    another order) - her order stands`) and she keeps to your order; she does not walk back to you. Tell her to follow
-    you: within about 20 s the tour picks up. Tell her to stay before you walk into the claim: no tour while she stays
-    (`sc tour` shows "she is not following"); after a minute and a half she has her look the old way.
+12. Give her an order mid-tour. Through her talk window: opening the talk stops the tour first (`a talk with her`, she
+    follows you again), then the order you pick there stands - tell her to stay and she stays. Without a talk (a Voice
+    Control phrase or an order wheel): the tour stops (`tour of the home stops (she was given another order) - her
+    order stands`) and she keeps to your order; she does not walk back to you. While she stays inside the claim there is
+    no tour (`sc tour` lists her as waiting: "she is not following"); after a minute and a half with you there she has
+    her look the old way. Tell her to follow you instead: within about 20 s the tour picks up. (Told to stay before you
+    reach the claim, she stays outside it and has no look at all until she follows you in.)
 13. A base with no facility, crops, beds, storage or guard: no tour, the old 20 s look. A survivor you hired the normal
     way, or one asked while already inside your claim: the old look. `VisitTour` false: always the old look.
 14. A stop out of reach (a box behind a wall): she gives up that leg after about 8 s without progress and goes to the
     next (`Verbose` logs `skips`).
+
+(Known gaps (the delta review of 5b6a7cfa, nits left for a later pass): a job order from 0-XNPCCore (loot, harvest, mine,
+craft or repair here) given mid-tour without a talk is not seen as another order - the tour carries on and she follows
+you again at its end; after an escort ends while her tour waits, a later escort of her in the same session may fall back
+to the old look at its first "not now"; her head does not stay turned to you after the end line.)
 
 **C. Goodbyes (D4).** Useful: `sc voice bye [id|name]` (what she would say now, or why not), `sc voice bye <id|name> say`.
 
