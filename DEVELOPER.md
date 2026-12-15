@@ -2124,6 +2124,9 @@ vanilla's.
   is `GearTierWeights` with T3's light weight 0.3: about 18% of T3 survivors' outfits are light, 34-38% before). The 3.4
   packs tag every chest piece, so no entry needs `class=`. GNS_CasualGuy and TWD_Daryl dress raiders too (`side=both`),
   so early raiders in a mod outfit no longer all wear Coyote. A piece's quality is `GearQualityByTier`'s, capped at 5.
+- **Automatic outfits** (round AO1): every set of 0-XNPCCore's armor pool from a mod that the `Outfits` table and the
+  vanilla set lists do not name is an outfit too, one weight per pack; see "Automatic outfits: 0-XNPCCore's armor pool
+  (round AO1)".
 - How: 0-XNPCCore builds and animates the body (its `EModelSdcsNpc` model and controller); this mod hands it the
   look before the first build (`Patches_Xnpc.cs`) and adds the few fixes it lacks for these classes
   (`Patches_Sdcs.cs`: the eyes, hit colliders shots can reach, the jump animation, the get-up, and freeing a
@@ -2920,6 +2923,7 @@ plus the milestone-3 numbers `MeleePerStar`, `RangedPerStar`,
 `StartSkillCap`, and for the player-body survivors `SurvivorGearSets`, `SurvivorGearPieceChance`, `SurvivorGearAlwaysChest`, `SurvivorGearMixChance`,
 `SurvivorGearQualityMin/Max` (sc gear), `GearSetTiers`, `GearSetLastTier`, `GearTierWeights`, `GearQualityByTier`, `SurvivorOutfitShare`, `RaiderOutfitShare`, the `Outfits` table,
 `WeaponQualityByTier` and `OutfitTierWeights` (round GE1),
+`AutoOutfits`, `AutoOutfitPackWeight`, `AutoOutfitPackWeights` and `AutoOutfitExclude` (round AO1),
 `SurvivorBaldChance` (men; round HS1's `SurvivorBaldChanceFemale` women), `SurvivorFacialHairChance`, round HS1's
 `MaleLongHairChance`, `SurvivorLongHairsMale` and `SurvivorNoRollHairsMale`, the looks never rolled
 `SurvivorExcludeSkins` / `SurvivorExcludeEyes` /
@@ -11559,6 +11563,114 @@ TryComplete bracket opens only for the call that builds (it is called every fram
 three rings past its survivor's chunk, so entities there (other survivors, zombies) can be loaded that the players' own
 areas would not have loaded yet: once per approach, kept while the hold lasts, never flapping (a body loaded that way is
 held itself only within the margin, so holds do not chain outward).
+
+## Automatic outfits: 0-XNPCCore's armor pool (round AO1)
+
+Without SC, 0-XNPCCore dresses its NPCs from its own armor pool, so any Visible Clothing style armor pack shows up on
+them. SC dresses its bodies itself (`ScLooks.RollGear`) from its vanilla set lists and its `Outfits` table, and keeps
+0-XNPCCore's look applier off them, so a pack the table does not name never showed up on SC's people. Round AO1 adds
+every set of that pool that comes from a mod and that SC does not name already as an **automatic outfit**
+(`ScAutoOutfits.cs`, settings in `ScConfigAutoOutfits.cs`). Protocol 32 (unchanged: no package or save format changed).
+Game 3.5 decompile, BUILD.txt md5 `6cc091bf231e7dead461891a87484cad`; 0-XNPCCore 3.5.00's `NPCSdcsCharacters.dll` md5
+`68bc56f4bc52da644a456cfac6ab71df`, decompiled with ilspycmd (the only third-party DLL read for this round; file:line
+below are that decompile's).
+
+**1. 0-XNPCCore's pool (3.5.00).**
+- `SdcsArmorSets.All` (global namespace) is built **once per process**, at the first read of `All`, `PieceByName` or
+  `PieceByHash` (`s_built`, SdcsArmorSets.cs:9, 22-28), from `ItemClass.list` (:40): every `ItemClassArmor` with
+  `SDCSData`, except DLC and Twitch Drops meshes (`LookRollRules.IsDlcPrefab`: `@:DLC/`, `@:TwitchDrops/`; :49), the
+  groups and items its `Config/Settings.xml` excludes (`SdcsArmorExcludeGroups`, default `groupPreacher`;
+  `SdcsArmorExcludeItems`; per item `SdcsArmorExclude`), one set per `ArmorGroup` entry (an item in several groups is in
+  each). **Trap:** a read before the items are in latches an empty pool for 0-XNPCCore's own NPCs too, so SC never reads
+  it before its config is parsed, a world exists and the items are in (`ItemClass.nameToItem`: `ItemClass.list` is
+  allocated empty before they load, ItemClass.cs:981-984) (`ScAutoOutfits.EnsureBuilt`, first called from
+  `OnGameStartDone`, which a client runs only once its tables are in).
+- `LookRollRules.BuildSets` (LookRollRules.cs:420-461) sorts the sets by group, Ordinal; each slot's variants are sorted
+  too, and a set with an empty slot is dropped (`BuildOneSet`, :464-545). The set's `Weight` is its heaviest piece's
+  (`GateRank`, :609: Cosmetic < Light < Medium < Heavy = Unknown); a piece with no effect groups is Cosmetic
+  (`ClassifyWeight`, :211).
+- Sex: each piece has one (`Settings.xml` `SdcsArmorFemaleOnly` / `SdcsArmorMaleOnly`, per item `SdcsArmorSex`, else
+  with `SdcsArmorSexDetect` the mesh or item name; a `{sex}` mesh is unisex). `SexView` (:547-585) drops the pieces of
+  the other sex from a man's and a woman's view; a view with an empty slot is null, so the set is that sex's only.
+  `LookRollRules.ForSex(set, isMale)` (:402-413) returns the view; every set in `All` has its views built. Per item,
+  `SdcsArmorSets.PieceByName(item, out piece).Sex` (SdcsArmorSets.cs:195) is the piece's own sex. 0-XNPCCore reads
+  `Settings.xml` from its own folder on each machine (`AvatarSdcsNpcController.SdcsEnsureSettingsDoc`,
+  AvatarSdcsNpcController.cs:15269-15312), not from the server.
+
+**2. "From a mod" and the pack (vanilla 3.5).**
+- `XmlPatcher.ReadPatchXmlWithFixedModFolders` rewrites `@modfolder:` to `@modfolder(<Mod.Name>):` in every mod XML file
+  as it is read (XmlPatcher.cs:96), and `ItemClass` keeps the SDCS `Prefab` string as it is (ItemClass.cs:905); only
+  loading resolves it (`ModManager.TryPatchModPathString`, ModManager.cs:196-224). So a mod's mesh reads
+  `#@modfolder(<Mod.Name>):Resources/<bundle>.unity3d?<asset>` after load. `ModManager.loadedMods` is keyed by `Mod.Name`
+  (ModManager.cs:112), the ModInfo name, not the folder. Nothing records which mod added or changed an item (the XML
+  patcher's "Element appended by" comment stays in the XML).
+- Every vanilla SDCS mesh starts with `@:` (3.5's items.xml: 188 of them, 67 `@:Entities`, 99 `@:DLC/`, 22
+  `@:TwitchDrops/`). So a set is **from a mod** when any of its pieces' meshes does not start with `@:`, and its **pack**
+  is the mod named in the first `@modfolder(...)` found (body armor first, then head, hands, feet); a mod mesh without
+  one gives its bundle's file name, a mesh outside any bundle `other`. Settings accept a pack by its mod name, folder
+  name or display name (`PackNames`).
+- A new mod item that reuses a vanilla mesh reads as base game and is skipped (it looks like the vanilla set anyway). A
+  mod that points a vanilla item at its own bundle makes that set "from a mod", but the vanilla lists (point 3) still
+  cover the sets SC lists.
+
+**3. Which sets.** Skipped: base game sets (point 2); any set with a piece (any variant) named in any `Outfits` entry,
+installed or not, or in a vanilla set of `SurvivorGearSets` or `RaiderGearSets` (`ScLooks.SetItem`); `AutoOutfitExclude`
+by pack, group or item (an excluded item is dropped from its slot; a view left with an empty slot is gone, as in
+0-XNPCCore); items this world does not have. So listed packs keep their hand-set sides, tiers and weights, and a vanilla
+set SC leaves out on purpose stays out. On the 3.5 test install the pool has 48 sets: 15 base game, 18 LittleRedSonja
+sets all named by `Outfits`, and 15 from two Visible Clothing style packs SC does not list (one of 14 sets: 3 heavy, 4
+light, 7 medium; one of 1 medium set; all unisex).
+
+**4. As outfits.** Each becomes an `OutfitDef` with `Auto`, `Pack`, `MaleVariants` / `FemaleVariants` (null for a sex it
+does not fit) and `Items` = the first variant per slot (for readouts). Id = its ArmorGroup; `Sex` from the views (both:
+0, men only: 1, women only: 2); both sides; `Tier` 0 (every band); `Class` from the pool's weight (Cosmetic and Light:
+light, Medium, Heavy; Unknown: none, so `OutfitTierWeights` gives 1); `Mix` = `auto:<pack>`, so pieces swap only within
+the pack, never with a listed outfit or vanilla. **Weight:** the pack's (`AutoOutfitPackWeight` 2, or its
+`AutoOutfitPackWeights` entry) divided by its number of sets, then `OutfitTierWeights` as for any outfit. The default 2
+is the middle of what the listed packs weigh per side (survivors: VanillaReVamp 2, SomeTraders 1.7, GNS 3, TactiGirls 2
+(women), TWD 3; raiders: 3, 0.5, 3, 2.5, 2). Odds of an automatic outfit for a new NPC on the test install, man/woman
+(each pack about half):
+
+| | T1 | T2 | T3 |
+|---|---|---|---|
+| Survivors | 13.0 / 12.0% | 13.5 / 10.8% | 10.8 / 9.2% |
+| Raiders | 14.7 / 14.7% | 12.6 / 11.5% | 11.5 / 10.6% |
+
+(Weight 1: survivors 8.0/7.2, 8.4/6.4, 6.4/5.3%; weight 3: 16.4/15.3, 17.0/14.1, 14.0/12.2%.) The mod outfits as a whole
+stay at the 35% share; automatic ones take part of it from the listed ones.
+
+**5. Who reads the outfit table.** `RollOutfit`: listed entries first, then automatic ones, one `fit` list; a slot's piece
+comes from `ScLooks.Piece`, which for a listed entry is its item with no draw, so with no automatic outfits every roll
+(seeded ones too) is what it was; an automatic outfit draws a variant only when its slot has more than one. `WearSet`
+(`sc gear`, `sc spawn ... <Set>`) the same. `FindOutfit` also finds an automatic outfit by group, or group without
+`group`; `InstalledOutfits` lists them (`sc gear` usage; `SimulateGear` counts listed only for "installed outfits x/y").
+`ItemSex` falls back to the automatic outfits' per-piece sex (point 1), so `ArmorSexFits` (round n12: the member
+inventory panel, `ScMemberEquip.ArmorRefusal`) and `Wanted` (a stored look's piece of the wrong sex is left off) cover
+them. `SimulateGear` matches the chest against every automatic variant. Unchanged: `ScWardrobe` (0-XNPCCore's own
+tables), raider band rules (rolls pass `raider`; automatic outfits are both sides), `Look` and `NetPackageScLook`.
+
+**6. Saves, old looks, multiplayer.** A look is stored as item names, so nothing new is saved: members, recruits and
+everyone with a record or a `ScLookKeep` entry keep theirs. A record-less body's backstop roll (`ScLooks.LookSeed`)
+changes when the installed packs change, as it does when a listed pack is added. Looks are rolled on the server and sent
+by name; a client builds its own table only for readouts and `ItemSex`, from the server's blocks.xml and items, so it
+matches as long as 0-XNPCCore's `Settings.xml` (read per machine, point 1) matches too, as 0-XNPCCore needs anyway.
+
+**7. Death and effects.** Worn armor is never dropped: vanilla `EntityAlive.dropItemOnDeath` drops inventory and
+`equipment.DropItems()` only for `!hasAI` (EntityAlive.cs:5617-5642); SCore's V4 NPCs drop their loot container and
+class loot bag only (`EntityAliveSDXV4.dropItemOnDeath`, Features/NPCv4/Scripts/EntityAliveSDXV4.Lifecycle.cs:223-232;
+the legacy `EntityAliveSDX.dropItemOnDeath`, Scripts/Entities/EntityAliveSDX.cs:2034, the same); SC's `DropWindow`
+(Patches_Npc.cs:130-) adds the window, the bag, items a player handed a member (`ScHanded`) and a raider's pair weapons.
+A pack's armor acts on the NPC wearing it as on a player: `Equipment` fires `onSelfEquipStart` / `Stop` / `Update` on the
+wearer's `MinEventContext` (Equipment.cs:486, 531, 699), so passives (resistances, speed, stamina, carry, noise, max
+health) and equip triggers (buffs, cvars) run on the NPC; set bonuses that hang off a player-only buff do not. SC's own
+`SurvivorArmorResist` / `RaiderArmorResist` still scale the protection.
+
+**8. Departures and judgment calls.** Per-pack overrides take `pack:weight` like every other SC weighted list (an `=`
+works too). The split is static (weight / number of sets), not per side or per sex: a pack whose sets are mostly one sex
+weighs less for the other. Cosmetic sets count as light. A vanilla-mesh mod item is base game (point 2). The pack name
+is the mod's ModInfo name (what the log and `sc gear auto` show), also matched by folder and display name. The table is
+built lazily per world and logged once (`automatic outfits (round AO1): ...`); `sc gear auto` works out the chances
+from the settings rather than by rolling.
 
 ## How it hangs together (for modders)
 

@@ -25,6 +25,18 @@ Changes since pre-release 6.
   of it (`NpcKeepLoaded`, `NpcKeepLoadedMargin`, `NpcKeepLoadedMax`). In multiplayer a survivor also stays in a player's
   game a little past the usual 80 m, so walking back and forth at that distance no longer rebuilds them either.
 
+## Clothes from other armor packs (sections 15 and 20)
+
+- <!-- AWAITING APPROVAL (round AO1): this bullet --> **Survivors and raiders wear your other armor packs.** With
+  SurvivorCommunity on, survivors and raiders used to dress only in vanilla sets and the packs SC lists by name, so a
+  Visible Clothing style pack that 0-XNPCCore's NPCs wear never showed up on them. Now every set 0-XNPCCore would dress
+  its NPCs in that comes from a mod SC does not list joins SC's outfits: rolled like the listed ones, for both sides and
+  every tier, for the sex its meshes fit, by its armor class (light, medium or heavy). Each pack weighs the same however
+  many sets it has, so one big pack does not crowd out the rest (`AutoOutfits`, `AutoOutfitPackWeight`,
+  `AutoOutfitPackWeights`, `AutoOutfitExclude`). New survivors and raiders only: people who already exist keep their
+  clothes. `sc gear auto` lists the packs, their sets and the odds. As with SC's listed outfits, worn armor is never
+  dropped when they die.
+
 ## Morale from other mods (sections 4 and 20)
 
 - **Other mods can add morale.** A mod that sets the cvar `sc_morale_extra`, or one named `sc_morale_extra_<its name>`,

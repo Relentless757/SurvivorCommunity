@@ -171,6 +171,18 @@ namespace SurvivorCommunity
         public int Class = -1;
         /// <summary>Round GE1: the class read from the body armor's tags, once (-2: not read yet).</summary>
         public int TagClass = -2;
+        /// <summary>
+        /// Round AO1: an automatic outfit - one of 0-XNPCCore's armor sets from a mod pack that nothing above names
+        /// (ScAutoOutfits builds them; Id is its ArmorGroup, Items the first variant of each slot). Never parsed from the config.
+        /// </summary>
+        public bool Auto;
+        /// <summary>Round AO1: the mod an automatic outfit's meshes come from (its pack); "" for an Outfits entry.</summary>
+        public string Pack = "";
+        /// <summary>
+        /// Round AO1: an automatic outfit's item variants by slot (Head, Chest, Hands, Feet) for a man and for a woman,
+        /// one picked per roll (ScLooks.Piece); null for the sex that cannot wear it, and for an Outfits entry.
+        /// </summary>
+        public string[][] MaleVariants, FemaleVariants;
     }
 
     /// <summary>
@@ -1802,6 +1814,7 @@ namespace SurvivorCommunity
             ResetFacilityBonus();                  // round FB2 (ScConfigFacilityBonus.cs): the Range's and the Gym's bonuses
             ResetFarmBoost();                      // round FB3 (ScConfigFarmBoost.cs): the Farm's Boost Yields
             ResetGear();                           // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
+            ResetAutoOutfits();                    // round AO1 (ScConfigAutoOutfits.cs): 0-XNPCCore's armor pool as automatic outfits
             ResetNames();                          // round 30 (ScConfigNames.cs): streamer names
             ResetSkins();                          // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
 #if SC_V34
@@ -3063,6 +3076,7 @@ namespace SurvivorCommunity
                 ParseFacilityBonus(p);             // round FB2 (ScConfigFacilityBonus.cs): the Range's and the Gym's bonuses
                 ParseFarmBoost(p);                 // round FB3 (ScConfigFarmBoost.cs): the Farm's Boost Yields
                 ParseGear(p);                      // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
+                ParseAutoOutfits(p);               // round AO1 (ScConfigAutoOutfits.cs): 0-XNPCCore's armor pool as automatic outfits
                 ParseNames(p);                     // round 30 (ScConfigNames.cs): streamer names
                 ParseSkins(p);                     // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
 #if SC_V34
@@ -3401,6 +3415,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: facility bonuses FB2 " + FacilityBonusLine());   // round FB2 (ScConfigFacilityBonus.cs)
                 ScLog.Out("config: farm boost FB3 " + FarmBoostLine());   // round FB3 (ScConfigFarmBoost.cs)
                 ScLog.Out("config: gear by tier GE1 " + GearLine());   // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
+                ScLog.Out("config: automatic outfits AO1 " + AutoOutfitsLine());   // round AO1 (ScConfigAutoOutfits.cs)
                 ScLog.Out("config: life skills " + LifeSkillsLine());   // round m1t (ScConfigTraits.cs); ms/m1all
                 ScLog.Out("config: medical restock " + MedsLine());   // round md1 (ScMedic.Restock)
                 ScLog.Out("config: healing " + HealLine());   // round k2 (ScMedic)

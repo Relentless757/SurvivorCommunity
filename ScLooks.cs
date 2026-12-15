@@ -872,9 +872,11 @@ namespace SurvivorCommunity
         private static bool RollOutfit(Look look, GameRandom rnd, bool raider, int band, int qMin, int qMax)
         {
             float share = raider ? ScConfig.RaiderOutfitShare : ScConfig.SurvivorOutfitShare;
-            if (share <= 0f || ScConfig.Outfits.Count == 0) return false;
+            List<OutfitDef> auto = share > 0f ? ScAutoOutfits.All : null;     // round AO1: 0-XNPCCore's pool's other mod sets
+            if (share <= 0f || (ScConfig.Outfits.Count == 0 && auto.Count == 0)) return false;
             var fit = new List<OutfitDef>();
             foreach (OutfitDef o in ScConfig.Outfits) if (Fits(o, look.Male, raider, band)) fit.Add(o);
+            foreach (OutfitDef o in auto) if (Fits(o, look.Male, raider, band)) fit.Add(o);    // round AO1: after the table's
             if (fit.Count == 0 || Chance(rnd) >= share) return false;
             OutfitDef main = PickOutfit(fit, rnd, band);
             if (main == null) return false;
@@ -884,11 +886,12 @@ namespace SurvivorCommunity
             {
                 bool must = slot == ChestSlot && ScConfig.SurvivorGearAlwaysChest;
                 if (!must && Chance(rnd) >= ScConfig.SurvivorGearPieceChance) continue;
-                string item = main.Items[slot];
+                string item = Piece(main, slot, look.Male, rnd);       // round AO1: an automatic outfit's variant
                 if (mates != null && mates.Count > 0 && Chance(rnd) < ScConfig.SurvivorGearMixChance)
                 {
                     OutfitDef other = PickOutfit(mates, rnd, band);
-                    if (other != null && Has(other.Items[slot])) item = other.Items[slot];
+                    string swap = other != null ? Piece(other, slot, look.Male, rnd) : "";
+                    if (Has(swap)) item = swap;
                 }
                 if (!Has(item)) continue;
                 look.Gear[slot] = item;
@@ -897,7 +900,10 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>A mod outfit by its id ("TG_HitGirl") or the id past its pack prefix ("HitGirl"); null if none.</summary>
+        /// <summary>
+        /// A mod outfit by its id ("TG_HitGirl") or the id past its pack prefix ("HitGirl"); null if none. Round AO1: then an
+        /// automatic outfit by its ArmorGroup ("groupX"), or by that name past "group" ("X").
+        /// </summary>
         public static OutfitDef FindOutfit(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;
@@ -907,18 +913,26 @@ namespace SurvivorCommunity
                 int u = o.Id.IndexOf('_');
                 if (u >= 0 && string.Equals(o.Id.Substring(u + 1), name, StringComparison.OrdinalIgnoreCase)) return o;
             }
+            List<OutfitDef> auto = ScAutoOutfits.All;
+            foreach (OutfitDef o in auto) if (string.Equals(o.Id, name, StringComparison.OrdinalIgnoreCase)) return o;
+            foreach (OutfitDef o in auto)
+                if (o.Id.StartsWith("group", StringComparison.OrdinalIgnoreCase) && string.Equals(o.Id.Substring(5), name, StringComparison.OrdinalIgnoreCase)) return o;
             return null;
         }
 
-        /// <summary>The ids of the mod outfits whose pack is installed.</summary>
-        public static List<string> InstalledOutfits()
+        /// <summary>The ids of the mod outfits whose pack is installed (round AO1: and of the automatic ones, unless withAuto is false).</summary>
+        public static List<string> InstalledOutfits(bool withAuto = true)
         {
             var ids = new List<string>();
             foreach (OutfitDef o in ScConfig.Outfits) if (Has(o.Items[ChestSlot])) ids.Add(o.Id);
+            if (withAuto) foreach (OutfitDef o in ScAutoOutfits.All) ids.Add(o.Id);
             return ids;
         }
 
-        /// <summary>0 any, 1 male only, 2 female only: the sex of the first single-sex Outfits entry listing this item.</summary>
+        /// <summary>
+        /// 0 any, 1 male only, 2 female only: the sex of the first single-sex Outfits entry listing this item. Round AO1: else
+        /// the automatic outfits' (0-XNPCCore's detection: a piece only one sex's view of its set has).
+        /// </summary>
         private static int ItemSex(string item)
         {
             foreach (OutfitDef o in ScConfig.Outfits)
@@ -926,7 +940,42 @@ namespace SurvivorCommunity
                 if (o.Sex == 0) continue;
                 for (int i = 0; i < 4; i++) if (string.Equals(o.Items[i], item, StringComparison.OrdinalIgnoreCase)) return o.Sex;
             }
-            return 0;
+            return ScAutoOutfits.SexOf(item);
+        }
+
+        /// <summary>
+        /// Round AO1: an outfit's piece for this slot - an Outfits entry's own item (no draw, so its rolls are as before), an
+        /// automatic outfit's variant for the wearer's sex (one draw only when the slot has more than one); "" when none.
+        /// </summary>
+        internal static string Piece(OutfitDef o, int slot, bool male, GameRandom rnd)
+        {
+            if (o == null) return "";
+            if (!o.Auto) return o.Items[slot];
+            string[][] v = male ? o.MaleVariants : o.FemaleVariants;
+            if (v == null || v[slot] == null || v[slot].Length == 0) return "";
+            if (v[slot].Length == 1) return v[slot][0];
+            return v[slot][rnd != null ? rnd.RandomRange(0, v[slot].Length) : 0];
+        }
+
+        /// <summary>
+        /// Round AO1: the chance that a new NPC of this side, band (0-2) and sex wears an outfit `which` picks - the outfit
+        /// share times those outfits' part of the OutfitWeight of every outfit that fits (Outfits and automatic), as
+        /// RollOutfit draws it (sc gear auto).
+        /// </summary>
+        internal static float OutfitOdds(Predicate<OutfitDef> which, bool raider, int band, bool male)
+        {
+            float share = raider ? ScConfig.RaiderOutfitShare : ScConfig.SurvivorOutfitShare;
+            float total = 0f, part = 0f;
+            foreach (List<OutfitDef> list in new[] { ScConfig.Outfits, ScAutoOutfits.All })
+                foreach (OutfitDef o in list)
+                {
+                    if (!Fits(o, male, raider, band)) continue;
+                    float w = OutfitWeight(o, band);
+                    if (w <= 0f) continue;
+                    total += w;
+                    if (which(o)) part += w;
+                }
+            return total > 0f ? share * part / total : 0f;
         }
 
         /// <summary>
@@ -951,7 +1000,8 @@ namespace SurvivorCommunity
                 if (!SexFits(outfit.Sex, look.Male) || !Has(outfit.Items[ChestSlot])) return false;
                 for (int slot = 0; slot < 4; slot++)
                 {
-                    string item = Has(outfit.Items[slot]) ? outfit.Items[slot] : "";
+                    string pick = Piece(outfit, slot, look.Male, rnd);     // round AO1: an automatic outfit's variant
+                    string item = Has(pick) ? pick : "";
                     look.Gear[slot] = item;
                     look.Quality[slot] = ScGearQuality.Cap(item.Length > 0 && rnd != null ? rnd.RandomRange(qMin, qMax + 1) : qMin, "outfit piece");
                 }
@@ -1482,7 +1532,7 @@ namespace SurvivorCommunity
                 {
                     // a mesh built for the other sex (an old record, a hand edit): left off rather than shown broken
                     ScLog.Once("looks-sex-" + look.Gear[i] + (look.Male ? "-m" : "-f"), "armor " + look.Gear[i] + " is built for "
-                               + (look.Male ? "women" : "men") + " only (Outfits) - not put on a " + (look.Male ? "man" : "woman"));
+                               + (look.Male ? "women" : "men") + " only (Outfits, or an automatic outfit) - not put on a " + (look.Male ? "man" : "woman"));
                     continue;
                 }
                 int slot = SlotOf(look.Gear[i], i);
@@ -1501,7 +1551,10 @@ namespace SurvivorCommunity
             return new ItemValue(ic.Id, q, q, false);
         }
 
-        /// <summary>Round n12: is this armor right for a man (male) or a woman by SC's own outfit table (ScConfig.Outfits' sex)?</summary>
+        /// <summary>
+        /// Round n12: is this armor right for a man (male) or a woman by SC's own outfit table (ScConfig.Outfits' sex)? Round AO1:
+        /// and by the automatic outfits' (ItemSex).
+        /// </summary>
         internal static bool ArmorSexFits(string item, bool male)
         {
             return SexFits(ItemSex(item), male);
@@ -1692,7 +1745,7 @@ namespace SurvivorCommunity
             World w = ScCommunity.World;
             GameRandom rnd = w != null ? w.GetGameRandom() : null;
             var look = new Look();
-            int outfits = 0, bare = 0, pieces = 0, qSum = 0, qLo = 99, qHi = 0;
+            int outfits = 0, autoOutfits = 0, bare = 0, pieces = 0, qSum = 0, qLo = 99, qHi = 0;     // round AO1: autoOutfits
             var byOutfit = new Dictionary<string, int>();
             var classes = new int[4];      // light, medium, heavy, unlisted
             var outfitClasses = new int[4];   // round GE1: the mod outfits' light, medium, heavy, untagged
@@ -1712,9 +1765,11 @@ namespace SurvivorCommunity
                 if (chest.Length == 0) { bare++; continue; }
                 OutfitDef o = null;
                 foreach (OutfitDef d in ScConfig.Outfits) if (string.Equals(d.Items[ChestSlot], chest, StringComparison.OrdinalIgnoreCase)) { o = d; break; }
+                if (o == null) foreach (OutfitDef d in ScAutoOutfits.All) if (ScAutoOutfits.Has(d, ChestSlot, chest)) { o = d; break; }   // round AO1
                 if (o != null)
                 {
                     outfits++;
+                    if (o.Auto) autoOutfits++;
                     int oc = OutfitClass(o);
                     outfitClasses[oc >= 0 && oc <= 2 ? oc : 3]++;
                     int c;
@@ -1730,7 +1785,8 @@ namespace SurvivorCommunity
             var sb = new StringBuilder();
             sb.Append("[SC] ").Append(n).Append(raider ? " raider" : " survivor").Append(" outfits (")
               .Append(sex == 1 ? "men, " : sex == 2 ? "women, " : "").Append(band >= 0 ? "band " + band : "band unknown").Append("): ")
-              .Append(outfits).Append(" mod outfits (").Append((100.0 * outfits / Math.Max(1, n)).ToString("0.0")).Append("%)");
+              .Append(outfits).Append(" mod outfits (").Append((100.0 * outfits / Math.Max(1, n)).ToString("0.0")).Append("%")
+              .Append(", automatic ").Append(autoOutfits).Append(" = ").Append((100.0 * autoOutfits / Math.Max(1, n)).ToString("0.0")).Append("%)");   // round AO1
             if (byOutfit.Count > 0)
             {
                 var top = new List<KeyValuePair<string, int>>(byOutfit);
@@ -1745,7 +1801,8 @@ namespace SurvivorCommunity
             sb.Append(", vanilla light/medium/heavy/other ").Append(classes[0]).Append('/').Append(classes[1]).Append('/').Append(classes[2]).Append('/').Append(classes[3]);
             if (bare > 0) sb.Append(", ").Append(bare).Append(" without body armor");
             if (pieces > 0) sb.Append(", quality ").Append(qLo).Append('-').Append(qHi).Append(" avg ").Append(((double)qSum / pieces).ToString("0.00", CultureInfo.InvariantCulture));
-            sb.Append(" (installed outfits ").Append(InstalledOutfits().Count).Append('/').Append(ScConfig.Outfits.Count).Append(')');
+            sb.Append(" (installed outfits ").Append(InstalledOutfits(false).Count).Append('/').Append(ScConfig.Outfits.Count)
+              .Append(", automatic ").Append(ScAutoOutfits.All.Count).Append(')');   // round AO1
             sb.Append(", Q6 capped this session ").Append(ScGearQuality.Capped);   // round GE1
             return sb.ToString();
         }

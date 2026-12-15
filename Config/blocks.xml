@@ -1197,6 +1197,24 @@
 				<property name="TWD_Rick" value="head=armorUnisexRickTWDHelmet,chest=armorUnisexRickTWDOutfit,hands=armorUnisexRickTWDGloves,feet=armorUnisexRickTWDBoots,sex=any,side=survivor,tier=1,weight=1,mix=TWD" />
 				<property name="TWD_Negan" value="head=armorUnisexNeganTWDHelmet,chest=armorUnisexNeganTWDOutfit,hands=armorUnisexNeganTWDGloves,feet=armorUnisexNeganTWDBoots,sex=any,side=raider,tier=1,weight=1,mix=TWD" />
 			</property>
+			<!-- AWAITING APPROVAL (round AO1): the comment below -->
+			<!-- Automatic outfits (round AO1): the armor packs 0-XNPCCore dresses its own NPCs in (any armor with a
+			     Visible Clothing style mesh and an ArmorGroup, minus 0-XNPCCore's own armor exclusions in its
+			     Settings.xml) are worn by SurvivorCommunity's survivors and raiders too. Each set from a mod that the
+			     Outfits table above (or a vanilla set in SurvivorGearSets / RaiderGearSets) does not name becomes an
+			     outfit of its own: rolled within SurvivorOutfitShare / RaiderOutfitShare like the entries above, for
+			     both sides and every tier, for the sex its meshes fit, weighed by OutfitTierWeights for its armor
+			     class (light, medium or heavy, as 0-XNPCCore sorts it), its pieces swapping only with the same pack's.
+			     A pack is the mod the meshes come from. AutoOutfits: false = only the Outfits table. AutoOutfitPackWeight:
+			     one pack's weight in all, shared by its sets (a pack of ten sets weighs as much as a pack of one; the
+			     installed packs above weigh about 2 to 3 for each side). AutoOutfitPackWeights: a pack's own weight
+			     instead, "pack:weight,..." (0 = that pack never). AutoOutfitExclude: pack, set (ArmorGroup) or item names
+			     never worn, comma-separated; a trailing * matches the start of a name. Survivors who already exist keep
+			     their clothes. sc gear auto lists the packs, their sets and the odds. -->
+			<property name="AutoOutfits" value="true" />
+			<property name="AutoOutfitPackWeight" value="2" />
+			<property name="AutoOutfitPackWeights" value="" />
+			<property name="AutoOutfitExclude" value="" />
 			<!-- Survivors in your community are safe from your own shots; everyone else is not. True lets you
 			     hurt your own people too. -->
 			<property name="CommunityFriendlyFire" value="false" />

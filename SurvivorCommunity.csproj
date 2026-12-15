@@ -175,6 +175,8 @@
     <Compile Include="ScBandits.cs" />
     <Compile Include="ScGearQuality.cs" />            <!-- round GE1: gear by tier - weapon and attachment quality, the Q6 cap -->
     <Compile Include="ScConfigGear.cs" />             <!-- round GE1: WeaponQualityByTier, OutfitTierWeights, day spawns by gamestage -->
+    <Compile Include="ScAutoOutfits.cs" />            <!-- round AO1: 0-XNPCCore's armor pool's other mod sets as automatic outfits -->
+    <Compile Include="ScConfigAutoOutfits.cs" />      <!-- round AO1: AutoOutfits, AutoOutfitPackWeight(s), AutoOutfitExclude -->
     <Compile Include="ScAmmo.cs" />
     <Compile Include="ScGunRounds.cs" />      <!-- round wg2: shots, reloads, orphan reloads, drain guard, autos -->
     <Compile Include="ScWatchStow.cs" />      <!-- round wg3: a guard's talk stow ends once the talk is over -->

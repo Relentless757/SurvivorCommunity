@@ -1365,10 +1365,10 @@ sc spawn [hostile|raider] [male|female] [T1|T2|T3] [weapon] [weapon|meleeonly] [
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Spawns an NPC in front of you: a survivor stranger (3 m away), or with "hostile" a raider (6 m away). Each weapon word
 fixes that kind of its pair: an item name, its short name, or "melee" / "bow" / "firearm" for one of that family.
-"meleeonly" carries no ranged weapon. The lead words only apply to raiders. "Set" is an armor set or outfit name. It is
-saved with the world. "sc weapons" lists weapon words. Note: a raider of the 0-XNPCCore bandit classes carries one
-weapon from its class list and no lead; leave out "ranged-lead" / "melee-lead" and name at most one weapon. Example:
-"sc spawn hostile male T2 Rifle"
+"meleeonly" carries no ranged weapon. The lead words only apply to raiders. "Set" is an armor set or outfit name (round
+AO1: an automatic outfit's too, see "sc gear auto"). It is saved with the world. "sc weapons" lists weapon words. Note:
+a raider of the 0-XNPCCore bandit classes carries one weapon from its class list and no lead; leave out "ranged-lead" /
+"melee-lead" and name at most one weapon. Example: "sc spawn hostile male T2 Rifle"
 
 sc weapons [READ]
 ~~~~~~~~~~~~~~~~~
@@ -1538,12 +1538,25 @@ Vault 3.3 (the paints come from it); without it, it says Vanity Vault is not loa
 sc gear <id|name> <Set|Outfit|none> [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Dresses a loaded survivor in a whole armor set or outfit, or strips them. "sc gear" with too few arguments lists the
-sets and outfits.
+sets and outfits. <!-- AWAITING APPROVAL (round AO1): the rest of this paragraph --> An automatic outfit (see
+"sc gear auto") works too, by its set name ("groupX") or that name without "group"; a slot with several variants gets
+one of them.
 
 sc gear sim [n] [hostile] [T1|T2|T3] [any] [male|female] [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Clothes roll statistics. Round GE1: the mod outfits by armor class (light/medium/heavy/untagged) and the quality 6 items
-capped this session.
+capped this session. Round AO1: how many of the mod outfits were automatic ones, and how many automatic outfits there
+are.
+
+sc gear auto [READ]
+~~~~~~~~~~~~~~~~~~~
+<!-- AWAITING APPROVAL (round AO1): this entry --> The automatic outfits: the armor packs 0-XNPCCore dresses its own
+NPCs in that SC has no outfit entry for. Shows the settings ("AutoOutfits", "AutoOutfitPackWeight",
+"AutoOutfitPackWeights", "AutoOutfitExclude"), how many sets 0-XNPCCore's armor pool has and how many were left out
+(base game sets, sets SC names already, excluded ones), then each pack with its weight, what each of its sets gets, and
+the chance a new survivor or raider wears one of its sets at T1, T2 and T3 (man/woman), then each set with its armor
+class, the sex it fits and how many variants each slot has. Last, the chance of any automatic outfit and of SC's listed
+outfits. The chances are worked out from the settings, not rolled; "sc gear sim" rolls them.
 
 sc anim <id|name> [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~

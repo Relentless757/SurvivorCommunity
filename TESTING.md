@@ -198,6 +198,57 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round AO1 (2026-12-15): survivors and raiders wear the armor packs 0-XNPCCore uses (automatic outfits)
+
+Every set in 0-XNPCCore's armor pool (`SdcsArmorSets.All`: the armor with an SDCS mesh and an ArmorGroup, less its
+Settings.xml exclusions) that comes from a mod and that SC's Outfits table or vanilla set lists do not name becomes an
+automatic outfit: rolled inside `SurvivorOutfitShare` / `RaiderOutfitShare` (0.35) like an Outfits entry, every band,
+both sides, for the sex 0-XNPCCore gives its pieces, by `OutfitTierWeights` for the pool's armor class, pieces swapping
+only within the pack. One weight per pack (`AutoOutfitPackWeight` 2), split evenly across its sets. Settings
+`AutoOutfits`, `AutoOutfitPackWeight`, `AutoOutfitPackWeights`, `AutoOutfitExclude`; new command `sc gear auto`.
+**Protocol 32** (unchanged): looks still travel as item names. No save key, no new patch. **Not deployed. Untested in
+game.**
+
+On the test install (3.5: LittleRedSonja's five packs, all listed in Outfits, plus two Visible Clothing style packs
+that are not, one with 14 sets and one with 1) the expected share of new NPCs in an automatic outfit, man/woman:
+survivors T1 13.0/12.0%, T2 13.5/10.8%, T3 10.8/9.2%; raiders T1 14.7/14.7%, T2 12.6/11.5%, T3 11.5/10.6%, each pack
+about half of it. The listed outfits still get the rest of the 35%.
+
+Useful: `sc gear auto`, `sc gear sim 4000 T1` (and `T2`, `T3`, `hostile`), `sc gear <id> <set>`, `sc spawn [hostile]
+[male|female] [T1|T2|T3] <set>`, the log's `config: automatic outfits AO1` and `automatic outfits (round AO1):` lines.
+
+**A. Single player (or the host).**
+
+1. Start a world: the log has `[SC] config: automatic outfits AO1 on, pack weight 2` and, once the world is in,
+   `[SC] automatic outfits (round AO1): 15 set(s) from 2 pack(s): <pack> 14 (weight 2), <pack> 1 (weight 2); 0-XNPCCore's
+   armor pool 48 set(s): 15 base game, 18 named by SC already, 0 excluded` (the counts of the test install; a pack is
+   named by its mod's ModInfo name). No `auto-outfits-build` error.
+2. `sc gear auto`: both packs, weight 2, the big pack's sets 0.14 each, the small one's 2; each set with a class
+   (light / medium / heavy) and "both sexes"; the chance lines match the numbers above. LittleRedSonja's sets are under
+   "named by SC already"; no vanilla set name appears in a pack.
+3. `sc gear sim 4000 T1`, then `T2` and `T3`: the `automatic` share is close to the average of the man/woman figures
+   above (T1 about 12.5%), the mod outfits as a whole about 35%. `sc gear sim 4000 hostile T1`: about 14.7%.
+4. `sc spawn female T2 <a set from sc gear auto>` and `sc spawn male T2 <another>`: each wears that pack's pieces, shown
+   right on the body (no missing parts, no mesh of the other sex). `sc gear <id> <set>` on a spawned stranger does the
+   same; a slot with several variants may differ between two tries.
+5. Spawn 20 or so plain strangers (`sc spawn`) and raiders (`sc spawn hostile`) across tiers: a few wear a pack set; a
+   person in one never mixes pieces from two packs or with vanilla pieces.
+6. Load a save made before this build: members, recruits and enclave people keep their clothes.
+7. Kill a raider in an automatic outfit and loot them: no armor piece drops (only their loot and, now and then, a
+   weapon, as before). Same for a stranger.
+8. Watch a pack-dressed survivor in a fight for a while: no new errors or warnings in the log from the armor's own
+   effects (speed, carry, stamina and so on act on the NPC as they would on you; set bonuses are player-only).
+9. Settings (each followed by a new world or a restart): `AutoOutfits` false: the log line says `off (AutoOutfits
+   false)`, `sc gear auto` lists none, `sc gear sim` shows `automatic 0`. `AutoOutfitExclude` = the small pack's mod
+   name: 14 set(s) from 1 pack, 1 excluded. `AutoOutfitPackWeights` = `<big pack's name>:1`: that pack at weight 1
+   (`(AutoOutfitPackWeights)`), its sets 0.07 each, its chances about half.
+
+**B. Multiplayer (dedicated server or a host, and a client).**
+
+1. The client's log has the same `automatic outfits (round AO1):` line as the server's (built once its tables are in).
+2. A survivor or raider spawned on the server wears the same pieces in the client's game as on the server.
+3. On the client, `sc gear auto` lists the same packs, sets and chances as on the server.
+
 ## Round SP1 (2026-12-15): survivors' areas kept loaded near the edge of the view distance; sc spawnprobe
 
 Two parts. **A:** a survivor body (any SCore NPC on the player-like body: strangers, prospects, members away from home,

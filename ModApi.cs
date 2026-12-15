@@ -354,6 +354,10 @@ namespace SurvivorCommunity
             ScBundleDesc.Apply();
             // round md1: MedsResupplyMix validated against this game's items like the pools above (one line, warnings once)
             ScMedic.ResolveMix();
+            // round AO1: 0-XNPCCore's armor pool's other mod sets as automatic outfits, built now (one line) - the config and
+            // this world's items are in, so its pool (built once per process at the first read) is complete
+            try { ScAutoOutfits.EnsureBuilt(); }
+            catch (Exception e) { ScLog.Once("gamestartdone-autooutfits", e); }
             // round nc4 (Q10): one line when SC turns on 0-SCore's Craft from Storage (or upgrade/repair from storage) over its own config
             Patch_UpgradeRepairFromStorage.NoteAtStart();
             // Locked & Loaded's NPC magazines (M11): bound once per game, its state logged every game
