@@ -147,22 +147,39 @@ namespace SurvivorCommunity
             }
             foreach (OutfitDef o in made) o.Weight = PackWeight(o.Pack) / sets[o.Pack];
             table.AddRange(made);
+            // which sexes' views hold each item, over every automatic outfit (1: a man's, 2: a woman's)
+            var views = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (OutfitDef o in table)
                 for (int s = 0; s < 4; s++)
-                    foreach (string[][] v in new[] { o.MaleVariants, o.FemaleVariants })
-                        if (v != null) foreach (string it in v[s]) NoteSex(it);
+                {
+                    if (o.MaleVariants != null) foreach (string it in o.MaleVariants[s]) MarkView(views, it, 1);
+                    if (o.FemaleVariants != null) foreach (string it in o.FemaleVariants[s]) MarkView(views, it, 2);
+                }
+            foreach (var kv in views) NoteSex(kv.Key, kv.Value);
+        }
+
+        private static void MarkView(Dictionary<string, int> views, string item, int bit)
+        {
+            int was;
+            views.TryGetValue(item, out was);
+            views[item] = was | bit;
         }
 
         /// <summary>
         /// A piece's own sex as 0-XNPCCore decided it (its wardrobe table: Settings.xml lists, SdcsArmorSex, the mesh name),
-        /// not its set's: a set's view can drop a sex for one piece only, which says nothing about the others.
+        /// not its set's: a set's view can drop a sex for one piece only, which says nothing about the others. Round AO1
+        /// review: never a sex ruled out that a view of an automatic outfit holds the item for (views = MarkView's bits).
+        /// The wardrobe table keeps one answer per item, the first one-sex result over all its ArmorGroups (PieceSexOf), while
+        /// the sets' views are built per group, so an item in two groups with one of them on SdcsArmorFemaleOnly/MaleOnly
+        /// could otherwise be rolled for a sex and then left off by Wanted.
         /// </summary>
-        private static void NoteSex(string item)
+        private static void NoteSex(string item, int views)
         {
-            if (itemSex.ContainsKey(item)) return;
             WardrobeRules.Piece piece;
             LookRollRules.PieceSex sex = SdcsArmorSets.PieceByName(item, out piece) ? piece.Sex : LookRollRules.PieceSex.Unisex;
-            itemSex[item] = sex == LookRollRules.PieceSex.Male ? 1 : sex == LookRollRules.PieceSex.Female ? 2 : 0;
+            int one = sex == LookRollRules.PieceSex.Male ? 1 : sex == LookRollRules.PieceSex.Female ? 2 : 0;
+            if ((one == 1 && (views & 2) != 0) || (one == 2 && (views & 1) != 0)) one = 0;
+            itemSex[item] = one;
         }
 
         /// <summary>

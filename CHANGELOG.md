@@ -33,10 +33,10 @@ Changes since pre-release 6.
   Visible Clothing style pack that 0-XNPCCore's NPCs wear never showed up on them. Now every set 0-XNPCCore would dress
   its NPCs in that comes from a mod SC does not list joins SC's outfits: rolled like the listed ones, for both sides and
   every tier, for the sex its meshes fit, by its armor class (light, medium or heavy). Each pack weighs the same however
-  many sets it has, so one big pack does not crowd out the rest (`AutoOutfits`, `AutoOutfitPackWeight`,
-  `AutoOutfitPackWeights`, `AutoOutfitExclude`). New survivors and raiders only: people who already exist keep their
-  clothes. `sc gear auto` lists the packs, their sets and the odds. As with SC's listed outfits, worn armor is never
-  dropped when they die.
+  many sets it has (before the tier and sex factors), so one big pack does not crowd out the rest (`AutoOutfits`,
+  `AutoOutfitPackWeight`, `AutoOutfitPackWeights`, `AutoOutfitExclude`). New survivors and raiders only: people who
+  already exist keep their clothes. `sc gear auto` lists the packs, their sets and the odds. As with SC's listed
+  outfits, worn armor is never dropped when they die.
 
 ## Morale from other mods (sections 4 and 20)
 

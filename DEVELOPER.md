@@ -11663,8 +11663,10 @@ does not fit) and `Items` = the first variant per slot (for readouts). Id = its 
 light, Medium, Heavy; Unknown: none, so `OutfitTierWeights` gives 1); `Mix` = `auto:<pack>`, so pieces swap only within
 the pack, never with a listed outfit or vanilla. **Weight:** the pack's (`AutoOutfitPackWeight` 2, or its
 `AutoOutfitPackWeights` entry) divided by its number of sets, then `OutfitTierWeights` as for any outfit. The default 2
-is the middle of what the listed packs weigh per side (survivors: VanillaReVamp 2, SomeTraders 1.7, GNS 3, TactiGirls 2
-(women), TWD 3; raiders: 3, 0.5, 3, 2.5, 2). Odds of an automatic outfit for a new NPC on the test install, man/woman
+is about the middle of what the listed packs weigh per side, before `OutfitTierWeights` (survivors: VanillaReVamp 2,
+SomeTraders 1.7, GNS 3, TactiGirls 2.5 for women only, TWD 3, a median of 2.5; raiders: VanillaReVamp 3 for men and 2 for
+women, SomeTraders 0.5, GNS 3, TactiGirls 1 for men and 3 for women, TWD 2, a median of 2). Odds of an automatic outfit
+for a new NPC on the test install, man/woman
 (each pack about half):
 
 | | T1 | T2 | T3 |
@@ -11681,15 +11683,26 @@ comes from `ScLooks.Piece`, which for a listed entry is its item with no draw, s
 (`sc gear`, `sc spawn ... <Set>`) the same. `FindOutfit` also finds an automatic outfit by group, or group without
 `group`; `InstalledOutfits` lists them (`sc gear` usage; `SimulateGear` counts listed only for "installed outfits x/y").
 `ItemSex` falls back to the automatic outfits' per-piece sex (point 1), so `ArmorSexFits` (round n12: the member
-inventory panel, `ScMemberEquip.ArmorRefusal`) and `Wanted` (a stored look's piece of the wrong sex is left off) cover
-them. `SimulateGear` matches the chest against every automatic variant. Unchanged: `ScWardrobe` (0-XNPCCore's own
+inventory panel, `ScMemberEquip.ArmorRefusal`) and `Wanted` (a stored look's piece of the wrong sex is left off; on the
+server only, point 6) cover them. That per-piece sex is 0-XNPCCore's wardrobe answer (`PieceByName`: the first one-sex
+result over all of the item's ArmorGroups, `PieceSexOf`, SdcsArmorSets.cs:174-187), but never rules out a sex whose view
+in some automatic outfit holds the item: the views are built per group (`DetectSex` with the group,
+SdcsArmorSets.cs:126), so an item in two groups, one of them on `SdcsArmorFemaleOnly` / `SdcsArmorMaleOnly`, would
+otherwise be rolled for a sex and then left off (`ScAutoOutfits.NoteSex`). `SimulateGear` matches the chest against every automatic variant. Unchanged: `ScWardrobe` (0-XNPCCore's own
 tables), raider band rules (rolls pass `raider`; automatic outfits are both sides), `Look` and `NetPackageScLook`.
 
 **6. Saves, old looks, multiplayer.** A look is stored as item names, so nothing new is saved: members, recruits and
 everyone with a record or a `ScLookKeep` entry keep theirs. A record-less body's backstop roll (`ScLooks.LookSeed`)
 changes when the installed packs change, as it does when a listed pack is added. Looks are rolled on the server and sent
-by name; a client builds its own table only for readouts and `ItemSex`, from the server's blocks.xml and items, so it
-matches as long as 0-XNPCCore's `Settings.xml` (read per machine, point 1) matches too, as 0-XNPCCore needs anyway.
+by name (`NetPackageScLook`). A client builds its own table too, from the server's blocks.xml and items but its own
+0-XNPCCore `Settings.xml` (read per machine, point 1), and uses it for the readouts, for its placeholder roll (`ScLooks.Get`:
+a body whose look has not come from the server yet is rolled locally, seeded by `LookSeed`, until the server's replaces
+it) and for the member inventory panel's quote (`ArmorSexFits`, next to 0-XNPCCore's own wardrobe check, which also uses
+the local settings). **Rule (review):** a client's `Wanted` (`StageGear`, `RestageGear`) checks a piece's sex by the
+`Outfits` table only, never by the automatic outfits' sexes (`ItemSex(item, withAuto: false)` when `ScNet.IsClient`): the
+look is the server's, so a client whose 0-XNPCCore sex lists differ still shows every piece the server put on. With the
+same `Settings.xml` everywhere the client's table equals the server's; with different ones only a placeholder and the
+readouts differ.
 
 **7. Death and effects.** Worn armor is never dropped: vanilla `EntityAlive.dropItemOnDeath` drops inventory and
 `equipment.DropItems()` only for `!hasAI` (EntityAlive.cs:5617-5642); SCore's V4 NPCs drop their loot container and

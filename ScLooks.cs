@@ -931,16 +931,16 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// 0 any, 1 male only, 2 female only: the sex of the first single-sex Outfits entry listing this item. Round AO1: else
-        /// the automatic outfits' (0-XNPCCore's detection: a piece only one sex's view of its set has).
+        /// the automatic outfits' (0-XNPCCore's sex for the piece, ScAutoOutfits.SexOf), unless withAuto is false.
         /// </summary>
-        private static int ItemSex(string item)
+        private static int ItemSex(string item, bool withAuto = true)
         {
             foreach (OutfitDef o in ScConfig.Outfits)
             {
                 if (o.Sex == 0) continue;
                 for (int i = 0; i < 4; i++) if (string.Equals(o.Items[i], item, StringComparison.OrdinalIgnoreCase)) return o.Sex;
             }
-            return ScAutoOutfits.SexOf(item);
+            return withAuto ? ScAutoOutfits.SexOf(item) : 0;
         }
 
         /// <summary>
@@ -1520,15 +1520,21 @@ namespace SurvivorCommunity
             return ic != null ? fallback : -1;
         }
 
-        /// <summary>The wanted item name per slot, resolved through each item's own EquipSlot.</summary>
+        /// <summary>
+        /// The wanted item name per slot, resolved through each item's own EquipSlot. Round AO1 review: a client checks a
+        /// piece's sex by the Outfits table only (the server's blocks.xml, the same everywhere) and trusts the server's look
+        /// for the automatic outfits: their sexes come from its own 0-XNPCCore Settings.xml, which may differ from the
+        /// server's, and would leave off a piece the server put on.
+        /// </summary>
         private static void Wanted(Look look, string[] names, int[] quality)
         {
             for (int i = 0; i < 4; i++) { names[i] = ""; quality[i] = 1; }
             if (look == null) return;
+            bool autoSex = !ScNet.IsClient;
             for (int i = 0; i < 4; i++)
             {
                 if (string.IsNullOrEmpty(look.Gear[i])) continue;
-                if (!SexFits(ItemSex(look.Gear[i]), look.Male))
+                if (!SexFits(ItemSex(look.Gear[i], autoSex), look.Male))
                 {
                     // a mesh built for the other sex (an old record, a hand edit): left off rather than shown broken
                     ScLog.Once("looks-sex-" + look.Gear[i] + (look.Male ? "-m" : "-f"), "armor " + look.Gear[i] + " is built for "

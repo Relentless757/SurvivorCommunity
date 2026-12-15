@@ -248,6 +248,11 @@ Useful: `sc gear auto`, `sc gear sim 4000 T1` (and `T2`, `T3`, `hostile`), `sc g
 1. The client's log has the same `automatic outfits (round AO1):` line as the server's (built once its tables are in).
 2. A survivor or raider spawned on the server wears the same pieces in the client's game as on the server.
 3. On the client, `sc gear auto` lists the same packs, sets and chances as on the server.
+4. Client with different 0-XNPCCore sex settings (review fix): on the client's machine only, add one of a pack's sets
+   (its ArmorGroup) to `SdcsArmorFemaleOnly` in 0-XNPCCore's `Config/Settings.xml` and restart the client's game. A man
+   the server dresses in that set (for example the host's `sc spawn male <set>`) shows the same pieces in the client's game as
+   on the server, none left off. The client's own `sc gear auto` may call that set women only; that is expected. Undo
+   the edit afterward.
 
 ## Round SP1 (2026-12-15): survivors' areas kept loaded near the edge of the view distance; sc spawnprobe
 
