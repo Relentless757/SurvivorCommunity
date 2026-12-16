@@ -606,7 +606,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>The spoken "hire": refused for members and stand-ins (no fee, no SCore hire behind the community's back),
-        /// and by a survivor hostile to the player (ScTrust: the talk prompt is refused, this would be a side door).</summary>
+        /// and by a survivor hostile to the player (ScTrust: the talk prompt is refused, this would be a side door). Round N352:
+        /// and by any of SC's strangers while HideXnpcHireOnStrangers is on (the dialog's Hire row is hidden on them too).</summary>
         [HarmonyPatch]
         public static class Patch_VoiceHire
         {
@@ -638,7 +639,17 @@ namespace SurvivorCommunity
                         SetActionSubtitle(__instance, __result);   // round m1p: SC's answer is the subtitle too
                         return false;
                     }
-                    if (!IsCommunityNpc(npc)) return true;
+                    if (!IsCommunityNpc(npc))
+                    {
+                        // round N352 (the user's answer Q6): one of SC's strangers is not for a paid hire while HideXnpcHireOnStrangers
+                        // is on - recruiting goes through SC (the dialog's Hire row hides on them too: ScStrangerHire)
+                        ScConfig.EnsureParsed();
+                        if (!ScConfig.HideXnpcHireOnStrangers || !ScStrangerHire.Hides(npc)) return true;
+                        Count("hire-refused-stranger");
+                        __result = Localization.Get("scVoiceNoHireStranger");
+                        SetActionSubtitle(__instance, __result);
+                        return false;
+                    }
                     Count("hire-refused");
                     __result = Localization.Get("scVoiceNoHire");
                     SetActionSubtitle(__instance, __result);   // round m1p: SC's answer is the subtitle too

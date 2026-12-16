@@ -822,6 +822,17 @@
 			<property name="RangedPerStar" value="0.10" />
 			<property name="SpeedPerStar" value="0.04" />
 			<property name="HealthPerStar" value="0.08" />
+			<!-- stamina skills (round N352, 0-XNPCCore 3.5.02: an NPC's melee swing costs stamina, and a winded one is refused):
+			     everyone SC owns - members, stand-ins, an enclave's and a band's people, strangers (their profile's stars) and raiders
+			     (RaiderFightingStars / RaiderCardioStars below) - through the hidden buff buffSCStamina.
+			     StaminaMaxPerStar: max stamina for each Cardio star above the first (100 at 1 star, 160 at 7; 0: Cardio leaves it alone).
+			     Cardio does not change how fast stamina comes back (0-XNPCCore's own rate).
+			     MeleeStaminaCutPerStar: a melee swing costs this share less stamina for each Fighting star above the first, up to
+			     MeleeStaminaCutMax in all (5% a star: 30% at 7 stars). It tops up the cut a weapon class perk on her already gives
+			     (MemberWeaponPerks below, or 0-XNPCCore's own levels): the whole cut is the larger of the two, never both. 0: off. -->
+			<property name="StaminaMaxPerStar" value="10" />
+			<property name="MeleeStaminaCutPerStar" value="0.05" />
+			<property name="MeleeStaminaCutMax" value="0.30" />
 			<!-- worn armor (round ar1): how much the armor SC's survivors / raiders wear protects them, as a share taken off what
 			     the same armor gives a player. 0 = a player's protection (the default and the most), -0.5 = half (SC's fixed
 			     value before this setting), -1 = armor does nothing. From -1 to 0: above 0 a full set of good armor passes
@@ -1572,6 +1583,10 @@
 			<property name="MemberDrinkItem" value="drinkJarBoiledWater" />
 			<property name="MemberDrinksCooldownHours" value="12" />
 			<property name="MemberWeaponPerks" value="true" />
+			<!-- HideXnpcHireOnStrangers (round N352): 0-XNPCCore's paid "Hire" row (and a spoken "hire") is hidden on SC's own
+			     strangers, so they join only through SC's talk (their favor and your home). false: the paid Hire is back on them.
+			     Trade stays either way; another mod's survivors always keep their Hire. -->
+			<property name="HideXnpcHireOnStrangers" value="true" />
 			<!-- RunnerMapArrows (round nc4, 0-XNPCCore 3.4.07): a member on a physical supply or mining run, or walking to an
 			     outpost, shows 0-XNPCCore's pale-blue hire arrow with her name on your map and compass while she is near enough
 			     to be loaded. false: no arrow for runners. Residents get their own arrow (ResidentMapArrows, below). -->
@@ -1810,6 +1825,11 @@
 			<property name="ShootingAimChest" value="true" />
 			<property name="ShootingDefaultStars" value="2" />
 			<property name="RaiderShootingStars" value="1-2,2-4,4-6" />
+			<!-- RaiderFightingStars / RaiderCardioStars (round N352): a raider's Fighting and Cardio stars, rolled when it spawns
+			     for its tier (T1, T2, T3 as low-high, 1 to 7), as RaiderShootingStars: its melee swing's stamina cost and its max
+			     stamina (StaminaMaxPerStar and the rest above). A raider of a band or an enclave keeps its record's stars. -->
+			<property name="RaiderFightingStars" value="1-2,2-4,4-6" />
+			<property name="RaiderCardioStars" value="1-2,2-4,4-6" />
 			<!-- WatchEngageMax (round nc4): a guard on watch (a Watch Post or a Guard Tower) opens fire out to her gun's own
 			     range, at most this many meters (80, 0-XNPCCore's own sentry reach) and as far as she sees (a guard on watch sees
 			     50% farther) - not only to her Shooting stars' engage range. Her stars still decide where the shots land, so far

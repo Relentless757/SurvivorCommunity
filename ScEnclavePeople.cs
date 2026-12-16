@@ -1043,6 +1043,7 @@ namespace SurvivorCommunity
             {
                 // a raider keeps its stars (ScShooting reads them); no skill bonuses or trait buffs, as for any raider
                 npc.Buffs.SetCustomVar(ScShooting.RaiderStarsVar, p.Who.Stars(Skill.Shooting));
+                ScStamina.StampRaider(npc, p.Who.Stars(Skill.Fighting), p.Who.Stars(Skill.Cardio));   // round N352: its record's stamina stars
             }
             else
             {

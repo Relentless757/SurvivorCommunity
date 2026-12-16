@@ -95,6 +95,16 @@
 		<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="%sc_enc" operator="not" />
 		<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="%sc_band" operator="not" />
 	</append>
+	<!-- Round N352 (the user's answer Q6): 0-XNPCCore's paid "Hire" row is hidden on SC's own strangers too, so recruiting goes
+	     through SC alone; Config/blocks.xml's HideXnpcHireOnStrangers (true by default) false brings it back. Another mod's NPCs
+	     keep it, and Trade stays. 0-XNPCCore's own rows (GenericNPC, GenericNPCAnimal, SdcsNPC), hence the guard. -->
+	<conditional>
+		<if cond="xpath('/dialogs/dialog/response[@id=&quot;Hire&quot;]') != null">
+			<append xpath="/dialogs/dialog/response[@id='Hire']">
+				<requirement type="ScStrangerHire, SurvivorCommunity" requirementtype="Hide" />
+			</append>
+		</if>
+	</conditional>
 	<!-- Round MP6 (part G): another community's member is talk-only (the user's decision 4) - her inventory (0-XNPCCore's "Show me
 	     your inventory", 3.4.06's "Equipment...", 3.5.00's "Character...") and her "Jobs and orders" page (3.4 only) are not an
 	     outsider's. ScForeignMember is never true with one community, so nothing changes there. ShowMe exists on every

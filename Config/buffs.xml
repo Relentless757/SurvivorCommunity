@@ -23,6 +23,52 @@
 			</effect_group>
 		</buff>
 
+		<!-- Round N352: the stamina skills (ScStamina), on everyone SC owns - members, stand-ins, an enclave's and a band's people,
+		     SC's strangers (their profile) and raiders (stars rolled by tier). 0-XNPCCore 3.5.02 makes an NPC's melee swing cost
+		     stamina (StaminaLoss of the held weapon, with the action's own tags) and refuses one she has no breath for.
+		     - sc_stammax: Cardio's max stamina, StaminaMaxPerStar (10) a star above the first (0 to 60). ScStamina sets the stat's
+		       max from StaminaMax itself (the game never re-reads an NPC's), where she runs.
+		     - sc_stamcut_<class>: Fighting's swing cost cut for a weapon of vanilla's six melee class perks, negative - what it
+		       takes to reach MeleeStaminaCutPerStar (5%) a star above the first, at most MeleeStaminaCutMax (30%), over that
+		       perk's own cut at her rank (-8, -15, -20, -25, -25%): a top-up, never both stacked. 0 when the perk gives as much.
+		     - sc_stamcut: the same for any other melee item (no class perk tag): the whole cut.
+		     The passives carry no tags (as vanilla's perks): a swing is asked for with "primary" or "secondary", and each counts. -->
+		<buff name="buffSCStamina" hidden="true" remove_on_death="false">
+			<stack_type value="ignore"/>
+			<effect_group>
+				<passive_effect name="StaminaMax" operation="base_add" value="@sc_stammax"/>
+			</effect_group>
+			<effect_group>
+				<requirement name="ItemHasTags" tags="perkDeepCuts"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_blades"/>
+			</effect_group>
+			<effect_group>
+				<requirement name="ItemHasTags" tags="perkPummelPete"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_clubs"/>
+			</effect_group>
+			<effect_group>
+				<requirement name="ItemHasTags" tags="perkSkullCrusher"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_sledge"/>
+			</effect_group>
+			<effect_group>
+				<requirement name="ItemHasTags" tags="perkBrawler"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_knuckles"/>
+			</effect_group>
+			<effect_group>
+				<requirement name="ItemHasTags" tags="perkJavelinMaster"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_spears"/>
+			</effect_group>
+			<effect_group>
+				<requirement name="ItemHasTags" tags="perkElectrocutioner"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_batons"/>
+			</effect_group>
+			<effect_group>
+				<requirement name="ItemHasTags" tags="melee"/>
+				<requirement name="!ItemHasTags" tags="perkDeepCuts,perkPummelPete,perkSkullCrusher,perkBrawler,perkJavelinMaster,perkElectrocutioner"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut"/>
+			</effect_group>
+		</buff>
+
 		<!-- The player's morale icon (ScMorale.SyncHud adds it while the community has members and keeps the
 		     sc_morale cvar it displays up to date; gone on leaving the game). -->
 		<buff name="buffSCMorale" name_key="buffSCMoraleName" description_key="buffSCMoraleDesc" icon="ui_game_symbol_allies" icon_color="120,220,120">

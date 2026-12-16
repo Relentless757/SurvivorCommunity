@@ -2,6 +2,35 @@
 
 Changes since pre-release 6.
 
+<!-- AWAITING APPROVAL (round N352): this section, and the new and changed lines its bullets quote -->
+## 0-XNPCCore 3.5.02: stamina, Standard, no paid hire (sections 3, 4, 7, 13 and 16)
+
+- **Stamina from Cardio and Fighting.** 0-XNPCCore 3.5.02 makes a survivor's melee swings cost stamina, and one who is out
+  of breath stops swinging until she gets it back. Cardio now gives **10 more max stamina per star** above the first (100
+  at 1 star, 160 at 7); it does not change how fast stamina comes back. Fighting makes each swing **5% cheaper per star**
+  above the first, at most 30%: a melee weapon perk she already has counts toward that, never on top of it. It works for
+  your members and outpost stand-ins, an enclave's and a band's people, strangers (the stars on their card) and raiders,
+  who now roll Fighting and Cardio stars by tier as they roll Shooting (`RaiderFightingStars`, `RaiderCardioStars`). New
+  settings: `StaminaMaxPerStar`, `MeleeStaminaCutPerStar`, `MeleeStaminaCutMax` (section 4).
+- **The talk card shows real stamina.** In single player and on the host it shows the survivor's stamina now and her full
+  bar; a multiplayer client still sees the full bar her Cardio gives.
+- **Fixed: the feast's and rationing's max stamina now count for your members**, not just for you.
+- **A cornered member who is out of breath is no longer taken for one blocked by a fence.** She waits for her breath and
+  swings again, instead of switching back to her gun.
+- **Raiders taunt when they hear gunfire.** A raider that goes to look where it heard shots calls out as it sets off, and
+  again when it gives up looking. A raider band on the road may still leave its walk to check out a fight nearby.
+- **"Standard" stance.** 0-XNPCCore 3.5.02 calls its Hunting stance **Standard** now, and so does SC: a member picking it
+  says "Standard.", "Back to standard." or "Fighting as usual." (before: "Hunting mode.", "On the hunt.", "Stalking
+  them."). A member, or an enclave person you enlist, who follows you for the first time with no stance starts on
+  Standard, the stance 0-XNPCCore gives a new hire; anyone with a stance keeps it (section 7).
+- **SC's survivors are not for hire.** 0-XNPCCore's paid **Hire** row no longer shows on SC's strangers, and a spoken
+  "hire" gets "I don't work for pay. Earn my trust, and maybe I'll join you." They join only through SC's own talk
+  (section 3). Trade still works. `HideXnpcHireOnStrangers` = false brings the paid hire back.
+- **Fixed: stationing a member ends 0-XNPCCore's new snipe order,** so she no longer keeps shooting at an old mark from
+  her post.
+- New console command: `sc stamina [id|name]`.
+- **Multiplayer:** no new package or save change; the protocol stays 32. The server and every client need this version.
+
 ## The radio window: five tabs and an alert strip (section 10)
 
 - **The radio window has tabs.** It is one column now, about half as wide as before, with five tabs: **Station** (the

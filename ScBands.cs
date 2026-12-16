@@ -1452,7 +1452,11 @@ namespace SurvivorCommunity
         {
             npc.SetSpawnerSource(EnumSpawnerSource.Dynamic);
             npc.Buffs.SetCustomVar(BandCvar, b.Id);
-            if (ScXnpc.IsRaider(npc)) npc.Buffs.SetCustomVar(ScShooting.RaiderStarsVar, p.Who.Stars(Skill.Shooting));
+            if (ScXnpc.IsRaider(npc))
+            {
+                npc.Buffs.SetCustomVar(ScShooting.RaiderStarsVar, p.Who.Stars(Skill.Shooting));
+                ScStamina.StampRaider(npc, p.Who.Stars(Skill.Fighting), p.Who.Stars(Skill.Cardio));   // round N352: its record's stamina stars
+            }
             else
             {
                 ScSkills.StampCvars(p.Who, npc);

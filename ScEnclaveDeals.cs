@@ -650,6 +650,7 @@ namespace SurvivorCommunity
             if (npc.Buffs.HasCustomVar("Owner")) npc.Buffs.SetCustomVar("Owner", npc.Buffs.GetCustomVar("Owner"), true, CVarOperation.set, true);
             npc.Buffs.SetCustomVar("Persist", 1f);
             npc.Buffs.SetCustomVar(EnlistedCvar, 1f);
+            ScOrders.DefaultStanceOnce(npc);    // round N352 (Q5): Voice Control's default stance for a hire, Standard, if she has none
         }
 
         /// <summary>

@@ -27,8 +27,10 @@ namespace SurvivorCommunity
     /// costs nothing: lastUseTime lives on the weapon, so its cycle carries over to the next target.
     /// Nothing can double-fire: one swing per weapon cycle is vanilla's own gate, the same canStartAttack the player's
     /// swing passes. The animation keeps up by design: AnimatorMeleeAttackState plays the clip at the weapon's
-    /// AttacksPerMinute, and the hit is its timed Raycast, unchanged. Stamina is not a factor: vanilla drains it only from
-    /// a player (Raycast and GrazeCast test EntityPlayerLocal). The task asks for action 0, but 0-XNPCCore 3.4.05
+    /// AttacksPerMinute, and the hit is its timed Raycast, unchanged. Stamina: vanilla drains it only from a player
+    /// (Raycast and GrazeCast test EntityPlayerLocal), but 0-XNPCCore 3.5.02 gates an NPC's action-0 swing on its own stamina
+    /// cost and refuses one she has no breath for (round N352: Cardio and Fighting set her max and the cost, ScStamina) - a
+    /// refusal this task retries after RetryGap, as any other. The task asks for action 0, but 0-XNPCCore 3.4.05
     /// turns roughly one swing in three to six into the weapon's power attack by rewriting the index to 1 on its way
     /// into UseHoldingItem, so a swing can land on either action and AfterUpdate watches both clocks.
     /// A try the weapon still refuses (a hit stun, a broken or disabled weapon, no stamina) is retried after RetryGap, not

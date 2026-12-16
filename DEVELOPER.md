@@ -11858,6 +11858,117 @@ said in person. Cleared per world (`ScRadioTalk.Reset`).
 `scui_btn_danger`, `scui_divider` and `scui_tab_selected`, and the vanilla symbols it used before
 (`ui_game_symbol_talk` for On the air). The vanilla look (`Tools/vanilla_look.py`) maps all of them already.
 
+## 0-XNPCCore 3.5.02 and SCore 3.5.11 (round N352)
+
+What SC changes for 0-XNPCCore 3.5.02 and SCore 3.5.11 (the evidence: `research/npc3502` in the dev workspace,
+SUMMARY.md and its three diffs). Parts N352a, b, d, e and f; N352c was dropped and N352g deferred (below). New files:
+`ScStamina.cs`, `ScConfigN352.cs`, `DialogOpsN352.cs`. No save-format change, no new package: protocol 32.
+
+**1. Hooks (N352b).** Two new Harmony targets, both in 0-XNPCCore's `NPCSdcsCharacters.dll`, found by name
+(`Patches_Voices.XnpcType`) and fail-loud in Prepare (`FoundLoud`: an error line and that taunt off, never a throw in
+PatchAll). `ModApi.ExpectedTargets` lists both, so the start-up patch verification counts **321** targets (319 before):
+
+| Entry | Target | Patch | What |
+|---|---|---|---|
+| `UAITaskInvestigateNoiseSdcs::Start` | `UAI.UAITaskInvestigateNoiseSdcs.Start(Context)` (public override) | `Patch_TauntListen` (postfix) | search: a raider going to a heard noise, only when Start left the action Executing |
+| `UAITaskInvestigateNoiseSdcs::GiveUp` | its private `GiveUp(Context, EntityAlive self, string why)` | `Patch_TauntListenGiveUp` (postfix) | lost: "stalled" or "searched"; self is read from the context |
+
+0-XNPCCore 3.5.02's `BanditListen` moved from SCore's `MoveToInvestigate` to its own `InvestigateNoiseSdcs`, which
+never calls `PlayGiveUpSound`, so the search and lost taunts had gone quiet for a heard noise. The SCore hooks
+(`UAITaskMoveToInvestigate::Start`, `EntityAlive::PlayGiveUpSound`) stay for SCore's own investigations. Both moments
+go through `ScTaunts.OnInvestigate` / `OnGaveUp` and their cooldowns, unchanged.
+
+Reflection reads (not patches, so not in ExpectedTargets): Voice Control's `XNPCVoiceControlMod.DefaultHireStance`
+(public static int getter, by signature; a warning and Standard if it is gone).
+
+**2. Stamina (N352a).** How 0-XNPCCore 3.5.02 does it: a prefix on `EntityAlive.UseHoldingItem` (action 0, host, a
+melee item, a living attack target) refuses a swing while `Stats.Stamina.Value` is below the cost, `StaminaLoss` of the
+held item (base 2 for `ItemActionDynamicMelee`, 0 for `ItemActionMelee`) with the action's tags, times
+`ItemActionAttack.StaminaUsageMultiplier`; a postfix charges a real swing; regeneration is its own
+`CombatMeleeStaminaRegenPerSecond` (10) up to `ModifiedMax`. SCore's `EntityStatsInit` gives its NPCs the stat:
+`StaminaMax` over a base of 100, read once. Vanilla never re-reads an NPC's max (`EntityStats` ticks only Health on a
+non-player) and never saves or sends an NPC's stamina.
+
+SC's part, the user's answers Q1-Q4:
+
+- **Math** (`ScStamina`): max bonus = `StaminaMaxPerStar` x (Cardio - 1); target cut T = clamp(`MeleeStaminaCutPerStar` x
+  (Fighting - 1), 0, `MeleeStaminaCutMax`). As built (10 / 0.05 / 0.30):
+
+| Stars | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Max stamina | 100 | 110 | 120 | 130 | 140 | 150 | 160 |
+| Target cut | 0% | 5% | 10% | 15% | 20% | 25% | 30% |
+
+- **Top-up, not stacked (Q3).** Vanilla's six melee class perks (`perkDeepCuts`, `perkPummelPete`, `perkSkullCrusher`,
+  `perkBrawler`, `perkJavelinMaster`, `perkElectrocutioner`) cut `StaminaLoss` by 8/15/20/25/25% at ranks 1-5
+  (`PerkCutByRank`), untagged, for an item carrying the perk's tag. For each class SC writes
+  `sc_stamcut_<class>` = -max(0, T - perk cut at her rank), the rank read from her body
+  (`ProgressionValue.CalculatedLevel`: ScPerks' ranks for members, 0-XNPCCore's own levels for anyone else), so the
+  whole cut is max(T, perk cut). `sc_stamcut` = -T covers a melee item with none of those tags. The perks' extra
+  secondary-only cut does not matter: 0-XNPCCore gates action 0 only.
+- **The buff** `buffSCStamina` (Config/buffs.xml, hidden): `StaminaMax base_add @sc_stammax`; per class an effect group
+  with `ItemHasTags tags="perkX"` and `StaminaLoss perc_add @sc_stamcut_<class>`; a last group with `ItemHasTags
+  melee` and `!ItemHasTags` all six. The passives carry **no tags**, as vanilla's perks: 0-XNPCCore asks with the
+  action's tags (primary, secondary), so a `tags="melee"` passive would never match. `ItemHasTags` reads the item
+  `EffectManager.GetValue` was given. Cvars read only `@name` (no negation), so the cuts are stored negative.
+- **The max** (`ScStamina.Refresh`): `Stats.Stamina.BaseMax` = (int)`GetValue(StaminaMax, null, 100, npc)`, SCore's own
+  formula (not over `OriginalMax`, which already holds the passives SCore read at init). A full bar stays full; a lower
+  one is left to 0-XNPCCore's regeneration. Only where the NPC runs (`!isEntityRemote`), never on a dead body. It runs
+  after each stamp and in `ScActivities.KeepBuffs` (every 2 s), so the feast's and rationing's `StaminaMax` (which had
+  no effect on an NPC before) now count.
+- **Who and where:**
+  - `ScSkills.StampCvars` -> `ScStamina.StampMember` (after ScPerks.Apply, whose ranks the top-up reads): members every
+    relink second, stand-ins, an enclave's and a band's survivors, and everything else that stamps. `ClearCvars` ->
+    `ScStamina.Clear`.
+  - `ScShooting.OnPostInit` (host, `ScXnpc.IsBody`): a raider rolls `sc_rfight` / `sc_rcardio` from
+    `RaiderFightingStars` / `RaiderCardioStars` by tier once (as `sc_rshoot`; a raider from before the round gets them
+    at its next load), then `OnRaiderPostInit` stamps; anyone else: `ScProfile.Ensure`, then `StampProfile` (a body
+    with `sc_fighting` is stamped from its record instead).
+  - `ScBands.Dress`, `ScEnclavePeople` (raider branch): `StampRaider` from the record's stars.
+  - `ScCommunity.Leave`: after `CleanupStale`, `StampProfile` from the profile just stored.
+- **Known limit:** a stranger's or raider's top-up is worked out from her perk ranks at the stamp; if 0-XNPCCore raises
+  a rank later, the cut can go past T until she is stamped again (her next load). Members are stamped every second.
+- **Sync:** the cvars are host-local (no `%`, not forced) and saved with the body (0 is not saved; a zero cvar is
+  removed). The stat is the host's; the talk card (`XUiC_ScSnapshot`, `ScStamina.ForCard`) shows the live stat where
+  the NPC runs and, on a client, 100 + `StaminaMaxPerStar` x (Cardio - 1) for both numbers.
+- **ScArms:** R2's `NoSwing` and the last stand's `StandNoSwing` hold their clock while `ScStamina.Winded` (the
+  held weapon's action-0 cost, mirrored, above her stamina), so a winded refusal is never read as a fence
+  (`x5-cornered-winded`, `x5-stand-winded` counters). `ScMelee` retries a refused swing after `RetryGap`, as before.
+- **Probe:** `sc stamina [id|name]` (`ScStamina.ConsoleCmd`).
+
+**3. Snipe order (N352d).** `ScOrders.VoiceMovementCvars` (cleared at stationing and on leaving) gains
+`SdcsSnipeTargetId`, `SdcsSnipeOrderAt`, `SdcsSnipeShotAt`. The `SdcsRideBack*` cvars stay: 0-XNPCCore writes them only
+at save, never sends them, and `SdcsRideBack.Arm` drops a stale record itself.
+
+**4. Standard (N352e).** Voice Control 3.5.02 calls engage stance 3 (its SetEngage 4) Standard ("Standard.", "Back to
+standard.", "Fighting as usual."). `Tools/voice_lines.py` (then `gencs`) mirrors those words in `ack.setengage.4.1-3`
+(no clips were recorded for the old words, so nothing is lost; "Back to standard." shares its words with
+`ack.setammo.kind_standard.2`, which has no clip either). `ScOrders.Describe` prints `engage=standard`. The default
+stance (Q5): `ScOrders.DefaultStanceOnce` in `ScCommunity.FollowInternal` and `ScEnclaveDeals.Hire`, host only - once
+per body (the saved marker `sc_stanceset`), a body with no `vcEngage` gets Voice Control's `DefaultHireStance` (a 4 is
+read as 3; missing or out of range: 3) through `ScCommunity.SetSynced`. The marker is needed because Defensive is no
+cvar at all. A paid hire joining keeps hers (`ScOrders.KeepStance`). Members already following get it at their next
+follow.
+
+**5. The Hire switch (N352f, Q6).** `HideXnpcHireOnStrangers` (true): `DialogRequirementScStrangerHire` (type
+`ScStrangerHire`, Hide) is appended to every `response[@id='Hire']` (0-XNPCCore's GenericNPC, GenericNPCAnimal and
+SdcsNPC; an `xpath()` guard, as they are 0-XNPCCore's) and hides the row on `ScStrangerHire.Hides`: `ScXnpc.IsBody` and
+not a raider. Type and class tests plus the config only, so a client decides as the server. `Patch_VoiceHire` refuses a
+spoken hire the same way (`scVoiceNoHireStranger`, counter `hire-refused-stranger`). Trade and `SdcsTradable` are left
+alone (Q7).
+
+**6. Not done.**
+
+- **N352c dropped (user decision 2026-12-16): bands hearing gunfire is intended.** The summary proposed gating
+  0-XNPCCore's `BanditListen` with `ScNotBandWalking` so a walking band would not break off its walk; the user chose to
+  keep `HearGunfire` as 0-XNPCCore ships it, so a raider band on the road may leave its walk for gunfire nearby.
+- **N352g deferred** (the user, Q12): squad tactics for residents at home. 0-XNPCCore gives squads only to hires and
+  bandits; residents would need a squad key of their own (a postfix on its `TryLeaderIdFromCvars` or the key), which
+  would also turn their icons green and may credit their kills to a player. Risky for what it adds: SC's own defense
+  postures cover the base. Nothing of it is in this build.
+- Accepted as is (Q9, Q11): bandits' damage to turrets ignores land claims; residents can show 0-XNPCCore's gray combat
+  icons. Q10 needed nothing from SC.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

@@ -39,6 +39,7 @@ namespace SurvivorCommunity
             "scEncVoiceGoingHome",
             "scVoiceNoTradeHostile",
             "scFollowFullSaid",
+            "scVoiceNoHireStranger",
         };
 
         /// <summary>
@@ -781,9 +782,9 @@ namespace SurvivorCommunity
             "ack.setammo.kind_exploding.2", "Loading explosives.",
             "ack.readbooks.1", "Let me have a look.",
             "ack.readbooks.2", "I'll read them.",
-            "ack.setengage.4.1", "Hunting mode.",
-            "ack.setengage.4.2", "On the hunt.",
-            "ack.setengage.4.3", "Stalking them.",
+            "ack.setengage.4.1", "Standard.",
+            "ack.setengage.4.2", "Back to standard.",
+            "ack.setengage.4.3", "Fighting as usual.",
             "ack.setweaponpref.ranged.1", "Going ranged.",
             "ack.setweaponpref.ranged.2", "On the gun.",
             "ack.setweaponpref.ranged.3", "Switching to ranged.",

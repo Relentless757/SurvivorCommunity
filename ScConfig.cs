@@ -1831,6 +1831,7 @@ namespace SurvivorCommunity
 #endif
             ResetVisit();                          // round FV2 (ScConfigVisit.cs): the home visit, the verdict, guests, the escort
             ResetFavor();                          // round FV3 (ScConfigFavor.cs): the favors after the yes
+            ResetN352();                           // round N352 (ScConfigN352.cs): stamina skills, raiders' Fighting and Cardio, the Hire switch
             XnpcSurvivorClasses.Clear();
             XnpcSurvivorClasses.AddRange(ScXnpc.DefaultClasses);
             XnpcBodyGetUp = true;
@@ -3093,6 +3094,7 @@ namespace SurvivorCommunity
 #endif
                 ParseVisit(p);                     // round FV2 (ScConfigVisit.cs): the home visit, the verdict, guests, the escort
                 ParseFavor(p);                     // round FV3 (ScConfigFavor.cs): the favors after the yes
+                ParseN352(p);                      // round N352 (ScConfigN352.cs): stamina skills, raiders' Fighting and Cardio, the Hire switch
                 bool xnpcGetUp = XnpcBodyGetUp;
                 if (p.Values.ContainsKey("XnpcBodyGetUp")) p.ParseBool("XnpcBodyGetUp", ref xnpcGetUp);
                 XnpcBodyGetUp = xnpcGetUp;
@@ -3433,6 +3435,7 @@ namespace SurvivorCommunity
 #endif
                 ScLog.Out("config: home visit FV2 " + VisitLine());   // round FV2 (ScConfigVisit.cs)
                 ScLog.Out("config: favors FV3 " + FavorLine());       // round FV3 (ScConfigFavor.cs)
+                ScLog.Out("config: N352 " + N352Line());               // round N352 (ScConfigN352.cs)
             }
             catch (Exception e)
             {

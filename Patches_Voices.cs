@@ -209,6 +209,27 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round N352: 0-XNPCCore 3.5.02's UAI.UAITaskInvestigateNoiseSdcs.Start(Context) (public override): a bandit going to
+        /// a noise it heard (its BanditListen action: a player's or an enemy survivor's gunfire, HearGunfire) - not SCore's
+        /// MoveToInvestigate, so the search taunt had no moment there.
+        /// </summary>
+        public static MethodBase ListenTarget()
+        {
+            Type t = XnpcType("UAI.UAITaskInvestigateNoiseSdcs");
+            return t != null ? AccessTools.DeclaredMethod(t, "Start", new[] { typeof(UAI.Context) }) : null;
+        }
+
+        /// <summary>
+        /// Round N352: its private GiveUp(Context, EntityAlive self, string why) - "stalled" (no way there) or "searched" (the
+        /// search time over): the noise given up, which never reaches SCore's PlayGiveUpSound.
+        /// </summary>
+        public static MethodBase ListenGiveUpTarget()
+        {
+            Type t = XnpcType("UAI.UAITaskInvestigateNoiseSdcs");
+            return t != null ? AccessTools.DeclaredMethod(t, "GiveUp", new[] { typeof(UAI.Context), typeof(EntityAlive), typeof(string) }) : null;
+        }
+
+        /// <summary>
         /// Round RV1: EntityAlive.OnReloadStart() (public virtual; no override in vanilla, SCore or 0-XNPCCore): every gun's
         /// reload start - ItemActionRanged, ItemActionLauncher and ItemActionCatapult.ReloadGun call it on the owner (for a
         /// raider the server) - 0-XNPCCore's requestReload reaches it through GameManager.ItemReloadServer.
@@ -235,6 +256,53 @@ namespace SurvivorCommunity
                 if (!(self is EntityAliveSDXV4) || !ScConfig.RaiderTaunts || !_context.ActionData.Executing) return;
                 try { ScTaunts.OnFlank(self); }
                 catch (Exception e) { ScLog.Once("voice-taunt-flank", e); }
+            }
+        }
+
+        /// <summary>
+        /// Search (round N352): 0-XNPCCore 3.5.02's noise investigation is under way on a raider (Start left it Executing: a
+        /// Start with no target or no remembered noise stops at once and says nothing). SCore's MoveToInvestigate keeps its own
+        /// hook (Patch_TauntInvestigate).
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_TauntListen
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return FoundLoud(ListenTarget, "UAI.UAITaskInvestigateNoiseSdcs.Start(Context)", "the raiders' search taunt on a heard noise is off"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return ListenTarget(); }
+
+            [HarmonyPostfix]
+            public static void Postfix(UAI.Context _context)
+            {
+                EntityAlive self = _context != null ? _context.Self : null;
+                if (!(self is EntityAliveSDXV4) || !ScConfig.RaiderTaunts || !_context.ActionData.Executing) return;
+                try { ScTaunts.OnInvestigate(self); }
+                catch (Exception e) { ScLog.Once("voice-taunt-listen", e); }
+            }
+        }
+
+        /// <summary>
+        /// Lost (round N352): 0-XNPCCore 3.5.02's noise investigation gave up (stalled or searched). SCore's PlayGiveUpSound keeps
+        /// its own hook (Patch_TauntGiveUp). Self is read from the context (GiveUp's own self is the context's Self).
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_TauntListenGiveUp
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return FoundLoud(ListenGiveUpTarget, "UAI.UAITaskInvestigateNoiseSdcs.GiveUp(Context, EntityAlive, string)", "the raiders' lost taunt after a heard noise is off"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return ListenGiveUpTarget(); }
+
+            [HarmonyPostfix]
+            public static void Postfix(UAI.Context _context)
+            {
+                EntityAlive self = _context != null ? _context.Self : null;
+                if (!(self is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
+                try { ScTaunts.OnGaveUp(self); }
+                catch (Exception e) { ScLog.Once("voice-taunt-listen-giveup", e); }
             }
         }
 

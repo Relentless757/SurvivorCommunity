@@ -198,6 +198,102 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round N352 (2026-12-16): 0-XNPCCore 3.5.02 - stamina from Cardio and Fighting, taunts on heard gunfire, Standard, no paid hire
+
+Cardio raises an NPC's max stamina (+10 a star above the first: 100 to 160) and Fighting cuts a melee swing's stamina
+cost (5% a star above the first, at most 30%, a melee perk's own cut counted in), for members, stand-ins, enclave and
+band people, strangers and raiders (new `RaiderFightingStars` / `RaiderCardioStars`). Raiders taunt again when they go to
+or give up on a heard noise; stationing clears the snipe order; the Hunting stance is called Standard and a first-time
+follower with no stance starts on it; SC's strangers have no paid Hire (`HideXnpcHireOnStrangers`). N352c (walking bands
+not breaking off for gunfire) was dropped: bands hearing gunfire is intended. **Protocol 32** (unchanged): no package or
+save change. Built only, **not deployed**; untested in game. The wording waits for the user's approval.
+
+Useful: `sc stamina [id|name]`, `sc xp <member> cardio|fighting <n>`, `sc spawn [hostile] [T1|T2|T3]`, `sc members`,
+`sc xnpc [id|name]` (counters), `sc perks <member>`, the start-up log's `config: N352` line and its patch verification
+line ("all 321 targets patched").
+
+**A. Stamina by star (the probe).**
+
+1. Start the game: the log has `config: N352 stamina=+10 a Cardio star, swing cost -5% a Fighting star (at most 30% with
+   the weapon perk's) raiderFighting=1-2/2-4/4-6 raiderCardio=1-2/2-4/4-6 hideXnpcHireOnStrangers=True`, and the patch
+   verification counts 321 targets with none missing.
+2. `sc stamina` with a member nearby: a member with Cardio 1 and Fighting 1 shows `stamina 100/100`, `buffSCStamina off`.
+   Give her Cardio stars (`sc xp <name> cardio 1000` up to 7): her line shows the max 110, 120 ... 160 (`+60 max` at 7),
+   and her bar fills to the new max if it was full.
+3. Raise her Fighting (`sc xp <name> fighting 2000`): the target cut reads 5% a star above the first, 30% at 7. With a
+   knife in hand her class perk line reads `perkDeepCuts rank R (8/15/20%) + SC N%`, the two adding up to the target
+   (at Fighting 7: rank 3, 20% + SC 10%). A swing's cost (`a swing costs X (Y bare: no perk, no buff)`) is Y x (1 -
+   30%) at 7, Y x (1 - 15%) at 4.
+4. Talk to her: the card's stamina reads the live numbers (`160 / 160` at Cardio 7); after a fight it shows a lower
+   first number filling back up.
+5. A stranger (`sc spawn`): `sc stamina <id>` shows `(profile)` stars matching her talk card, and her max from them.
+   A raider (`sc spawn hostile T3`): `(raider)` Fighting and Cardio 4-6; a T1 raider 1-2.
+6. Save, quit and load: every line shows the same stars, max and cut (the raiders keep their rolls).
+7. A feast (Facilities tab, Campfire): a member's max goes up by the feast's stamina while it lasts, and back after.
+
+**B. A winded NPC.**
+
+1. A member with Fighting 1 and Cardio 1, a club, against several zombies: after about 15 s of swinging she pauses
+   between swings (0-XNPCCore's winded grunt once), then swings again as her stamina comes back. `sc stamina <name>`
+   during the pause says `WINDED`.
+2. The same member at Fighting 7 and Cardio 7 lasts clearly longer (about 95 s with a bat) before the first pause.
+3. Cornered and winded (her back to a wall, out of breath, a zombie on her): she does not switch to her gun for "a
+   fence" - no `no swing in N s with her melee weapon (a fence, bars or a block in her swing)` line (nor the last
+   stand's `cannot swing in her last stand: no swing in ...`) while she is only winded; `sc xnpc` shows
+   `x5-cornered-winded` or `x5-stand-winded` counting up, and `sc stamina` the cornered no-swing ticks held for breath;
+   she swings again once she has her breath.
+
+**C. Gym.**
+
+1. Right after a fight, send a winded member to train at the gym (a punching bag): her first swings may be refused for a
+   few seconds (the game's own stamina rule), then she trains as usual. No error in the log.
+2. Hold Sparring day (Facilities tab, Gym): it works as before (Fighting XP to the lowest four), with no stamina effect.
+
+**D. Raider search and lost taunts.**
+
+1. Fire a gun near a raider that has not seen you (about 30-40 m, out of sight): it walks toward the shot and calls out
+   a search line as it sets off. No `UAITaskInvestigateNoiseSdcs ... not found` error at start-up.
+2. Stay hidden: when it gives up looking it says a lost line.
+3. SCore's own investigation (a raider that lost sight of you in a fight) still says its search and lost lines as before.
+
+**E. A walking band hears gunfire.**
+
+1. Find a raider band walking on the road (`sc bands`). Fire a gun within about 40 m of it, out of sight: at least one of
+   them turns toward the shots and goes to look (intended: N352c was dropped); the search line plays (D1). The band
+   later picks its walk up again.
+
+**F. Snipe order cleared on stationing.**
+
+1. Give a following member 0-XNPCCore's snipe order on a zombie (order wheel or voice). Before she has finished, station
+   her (**Go back home.**). `sc xnpc <name>`: no `snipe=` in her order line, and at her post she does not shoot at that
+   mark.
+
+**G. A follower's first stance.**
+
+1. Recruit a new survivor and have her follow you: the order wheel shows her on **Standard**; `sc xnpc <name>` reads
+   `engage=standard`.
+2. Set her to Defensive, send her home and ask her to follow again: she stays Defensive.
+3. A member who already had Aggressive before this version keeps Aggressive when she follows.
+4. Enlist an enclave person: she follows on Standard. Hire a companion the paid way (`HideXnpcHireOnStrangers` false,
+   or another pack's survivor), set her stance, then have her join: she keeps it.
+5. Pick Standard on the wheel: she says (or shows) "Standard.", "Back to standard." or "Fighting as usual."
+
+**H. The Hire row on strangers.**
+
+1. Talk to a wild SC survivor: no **Hire** row; Trade and SC's own rows are there. Say "hire" through Voice Control: she
+   answers "I don't work for pay. Earn my trust, and maybe I'll join you." (`sc xnpc` counter `hire-refused-stranger`).
+2. Set `HideXnpcHireOnStrangers` to false (Config/blocks.xml), restart: the Hire row is back on her, and a spoken hire
+   works as 0-XNPCCore's.
+3. Members, stand-ins, enclave and band people: no Hire row either way, as before.
+
+**I. Multiplayer (dedicated server, one client).**
+
+1. On the client: SC survivors still show no Hire row; the talk card's stamina shows the full bar from Cardio (100 +
+   10 a star above the first) for both numbers.
+2. The client's follower starts on Standard (G1), and the client's wheel shows it.
+3. `sc stamina` typed on the client answers with the server's numbers (live stamina, `WINDED` in a fight).
+4. A raider that hears the client's gunfire taunts, and the client hears it (D1).
+
 ## Round MIL0 (2026-12-16): the radio window's five tabs and alert strip
 
 The radio window is one column, 760 x 940, with five tabs (Station, Our people, Enclaves, Allies, Military), an alert

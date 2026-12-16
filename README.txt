@@ -153,7 +153,9 @@ Where you meet survivors
 - Enclaves: groups living in buildings. Once a group is your ally, you can recruit some of their people (section 12).
 - Drifters on the road: whole bands can come to live with you (section 13).
 - Hired companions: someone you hired the normal way can be asked to join too. Joining ends the paid hire; members are
-  never billed.
+  never billed. SC's own survivors are not for hire: their talk has no Hire row (and a spoken "hire" is turned down), so
+  they join only by the steps below. Trading with them still works. "HideXnpcHireOnStrangers" = false brings the paid
+  hire back; another pack's survivors always keep it.
 
 Asking someone to join
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -362,10 +364,12 @@ Skills
 
 Every survivor has four core skills, each 1 to 7 stars:
 
-- Cardio - What it does: +4% speed and +8% max health per star above the first; How it grows: Time spent following you
+- Cardio - What it does: +4% speed, +8% max health and +10 max stamina per star above the first; How it grows: Time
+  spent following you
 - Wits - What it does: +1 supply run unit at 3 stars, +2 at 6 (mining runs: +15% per star above the first); How it
   grows: Every day lived, and every supply run
-- Fighting - What it does: +10% melee damage per star above the first; How it grows: Kills with a melee weapon
+- Fighting - What it does: +10% melee damage per star above the first, and melee swings that cost 5% less stamina per
+  star above the first (at most 30%); How it grows: Kills with a melee weapon
 - Shooting - What it does: +10% ranged damage per star above the first, and better aim (section 15); How it grows: Kills
   with a ranged weapon
 
@@ -380,6 +384,15 @@ Every survivor has four core skills, each 1 to 7 stars:
   Crusher, Brawler, Javelin Master, Electrocutioner): rank 1 at 3-4 stars, rank 2 at 5-6, rank 3 at 7. They add to the
   +10% per star above (a 7-star shooter with a pistol does 1.9x its damage instead of 1.6x) and show on her Your
   progress page. Perk books still add their own bonuses on top. Ranks only ever go up. "MemberWeaponPerks" turns it off.
+- Stamina (with 0-XNPCCore 3.5.02). 0-XNPCCore makes a survivor's melee swings cost stamina, and a survivor who is out
+  of breath stops swinging until she gets it back. Cardio gives her more of it: 100 at 1 star, 160 at 7. It does not
+  change how fast it comes back. Fighting makes each swing cheaper: 5% less per star above the first, 30% less at 7
+  stars. A melee weapon perk she already has (above) counts toward that 30%; the two never add up past it. This works
+  for everyone SC brings into the game: your members and outpost stand-ins, an enclave's and a band's people, strangers
+  (from the stars on their card) and raiders (stars rolled by how tough they are: "RaiderFightingStars",
+  "RaiderCardioStars"). The talk card shows a survivor's stamina now and her full bar (in multiplayer, a client sees the
+  full bar only). "StaminaMaxPerStar", "MeleeStaminaCutPerStar" and "MeleeStaminaCutMax" set the numbers; "sc stamina"
+  shows them on anyone.
 
 Specialty
 ~~~~~~~~~
@@ -1885,6 +1898,10 @@ Follow me and go home
 - Followers use 0-XNPCCore's own following, its formations and stances. The order wheel and Voice Control's spoken
   orders work on them (stay, guard, guard and return, wander, patrol, crouch, formations, stances). They keep holding
   that order while still counting as your follower, until you call them back. A spoken "dismiss" sends them home.
+- Their first stance (with 0-XNPCCore 3.5.02). The first time someone of the community follows you (a member, or an
+  enclave person you enlisted) and has no stance yet, they start on Standard, the stance 0-XNPCCore gives a new hire
+  (its "Hunting" before 3.5.02). Anyone who already has a stance keeps it, and a companion you hired keeps hers when she
+  joins. Change it with the order wheel as before; after that first time, SC leaves it alone.
 - By voice: saying "follow me" through Voice Control to a member at home works like "Come with me.", with the same rules
   (not on watch, not away on a run or at an outpost, at most 2 followers). They nod and follow; if they can't, they say
   so and a message tells you why.
@@ -2795,6 +2812,12 @@ SC's raiders spawn in the wild in every biome, as SC's survivors do, and also ma
 - Aim and armor (with 0-XNPCCore 3.5.00). They don't get 0-XNPCCore's bandit aim roll (a bandit's shot that misses on
   purpose) while their Shooting stars aim them ("ShootingSkill"); their aim delay and their tier's damage stay. Nor do
   they get its flat tier armor bonus: only the armor they wear protects them ("RaiderArmorResist", section 15).
+- Fighting and Cardio (with 0-XNPCCore 3.5.02). Each raider also has Fighting and Cardio stars, rolled by tier as their
+  Shooting stars are ("RaiderFightingStars", "RaiderCardioStars"; 1-2 early, 2-4 in the middle, 4-6 late): Cardio gives
+  them more stamina, Fighting cheaper melee swings (section 4, Skills). A late raider with a club tires later than an
+  early one.
+- Hearing gunfire (with 0-XNPCCore 3.5.02). Raiders go to look where they heard shots, a raider band on the road too: it
+  may leave its walk to check out a fight nearby.
 - They open unlocked doors; locked doors stop them.
 - Your turrets shoot them: the powered auto turret with "target zombies" on, and the junk turret and junk sledge with
   "target enemies" on. A motion sensor set to "target zombies" trips on them.
@@ -3236,14 +3259,15 @@ Greetings, chatter and taunts
 - Refusals said aloud: a resident refusing a field job, a member refusing to fight with her work kit, and "Come with
   me." when your party has no room are spoken too, not only shown, when she is within 30 m of you and awake, not down
   and not already speaking. A spoken "follow me" with no room in the party gets the same answer.
-- Raider taunts: raiders call out when they spot you, hunt you, lose you, are hit, kill you, die, or fall back, and now
-  and then mutter when nobody is about. They also call out when they swing wide to flank you or get into cover, when a
-  big hit knocks them to a knee or flat (instead of the hit line), when they reload in a fight, when another raider near
-  them dies (once that raider's last words are over), when the player they fight drops under 30% health (once a fight),
-  and when the bag truce sends them away from where you died (one raider of the band says it). In the raiders' own
-  voices (above). One raider at most every 15 seconds, so a band does not all shout at once. Only with a player within
-  30 m: three quarters of the taunt's range, where the voice starts to fade out ("RaiderTauntRange", 40, can only lower
-  it). Settings: "RaiderTauntFlankChance" (0.6), "RaiderTauntCoverChance" (0.4), "RaiderTauntReloadChance" (0.5),
+- Raider taunts: raiders call out when they spot you, hunt you (also when they go to where they heard gunfire), lose you
+  (also when they give up looking where the shots came from), are hit, kill you, die, or fall back, and now and then
+  mutter when nobody is about. They also call out when they swing wide to flank you or get into cover, when a big hit
+  knocks them to a knee or flat (instead of the hit line), when they reload in a fight, when another raider near them
+  dies (once that raider's last words are over), when the player they fight drops under 30% health (once a fight), and
+  when the bag truce sends them away from where you died (one raider of the band says it). In the raiders' own voices
+  (above). One raider at most every 15 seconds, so a band does not all shout at once. Only with a player within 30 m:
+  three quarters of the taunt's range, where the voice starts to fade out ("RaiderTauntRange", 40, can only lower it).
+  Settings: "RaiderTauntFlankChance" (0.6), "RaiderTauntCoverChance" (0.4), "RaiderTauntReloadChance" (0.5),
   "RaiderTauntHurtHealth" (0.3).
 - Runners on the radio speak through a radio filter (section 8).
 
@@ -4073,6 +4097,15 @@ NPCs and voices
 - ResidentDrivers = true: A vehicle's owner may lend a car or truck with 4 or more wheels to the community's supply
   runs, and runners drive the lent vehicles (section 8); false: no lending, and runners walk
 - MemberWeaponPerks = true: Shooting and Fighting stars give 0-XNPCCore's weapon perks (section 4)
+- StaminaMaxPerStar = 10: With 0-XNPCCore 3.5.02: max stamina for each Cardio star above the first (100 at 1 star, 160
+  at 7), for everyone SC brings into the game (section 4); 0: Cardio leaves stamina alone
+- MeleeStaminaCutPerStar / MeleeStaminaCutMax = 0.05 / 0.30: A melee swing costs this share less stamina for each
+  Fighting star above the first, at most the second in all, a melee weapon perk's own cut counted in (never both); 0:
+  off
+- RaiderFightingStars / RaiderCardioStars = 1-2,2-4,4-6: A raider's Fighting and Cardio stars, rolled when it spawns for
+  its tier (early, middle, late as low-high), as their Shooting stars are ("RaiderShootingStars")
+- HideXnpcHireOnStrangers = true: 0-XNPCCore's paid Hire row (and a spoken "hire") is hidden on SC's own survivors, who
+  join only through SC's talk; false: the paid hire is back on them. Trade stays
 - RegenOutOfCombat = true: Members regain health slowly with no enemy near; false: only items heal
 - RegenRatePerSecond / RegenCapShare / RegenEnemyRadius = 0.2 / 0.7 / 30: Health per second, the share of her health it
   stops at, and how far (meters) an awake enemy that is after her or sees her holds it

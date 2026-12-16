@@ -264,6 +264,7 @@ namespace SurvivorCommunity
                 bool escort = ScVisit.IsEscortBody(npc);
                 EntityPlayer escortLead = escort ? ScPlayers.ByEntity(ScVisit.EscortLeader(npc)) : null;
                 bool hadContract = Patches_VoiceControl.StripContract(npc);
+                if (wasHired || hadContract) ScOrders.KeepStance(npc);   // round N352: Voice Control gave a paid hire its stance already
                 if (npc.Buffs.HasCustomVar("FarmOwnerEntityId")) npc.Buffs.RemoveCustomVar("FarmOwnerEntityId");
                 if (escort && !hadContract)
                     ScLog.Out(m.Name + " was coming along with " + (escortLead != null ? escortLead.PlayerDisplayName : "a player") + " as an escort, not a hire - joining ends the escort (round FV3)");
@@ -1387,6 +1388,7 @@ namespace SurvivorCommunity
             // favour wait or the old station, not a voice order (ScTicker.Relink)
             m.HeldOrder = EntityUtilities.Orders.Follow;
             m.FollowIssued = Mathf.Max(0.001f, Time.unscaledTime);
+            ScOrders.DefaultStanceOnce(npc);   // round N352 (Q5): no stance of her own yet - Voice Control's default for a hire, Standard
             ScLog.Verbose(m.Name + " now " + status);
         }
 
@@ -1482,6 +1484,7 @@ namespace SurvivorCommunity
                 {
                     ScProfile.Store(m, npc);          // the snapshot shows who they are now (and a re-join brings it)
                     CleanupStale(npc);
+                    ScStamina.StampProfile(npc);      // round N352: her stamina stays her own, now from the profile (CleanupStale cleared the member's)
                 }
                 else if (m.Status != MemberStatus.Arriving) ScRegistry.Cleanup.Add(m.Id);    // E12: one still on the way never had a body under their key
                 if (player != null)

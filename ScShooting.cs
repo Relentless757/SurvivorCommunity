@@ -279,24 +279,29 @@ namespace SurvivorCommunity
         /// Host, from the bodies' PostInit (Patches_Npc): a raider's Shooting stars from its tier, once; a wild survivor's
         /// profile, so their Shooting stars aim their gun from the start rather than from the first talk. Our bodies only
         /// (ScXnpc.IsBody, the only ones the skill aims): a pack NPC (another mod's survivor) still gets its profile when the
-        /// player first talks to it.
+        /// player first talks to it. Round N352: a raider's Fighting and Cardio stars from its tier too (once; a raider from
+        /// before the round gets them now), and the stamina stamp from them or from a stranger's profile (ScStamina).
         /// </summary>
         public static void OnPostInit(EntityAlive e)
         {
             if (!ScCommunity.IsHost || e == null || e.Buffs == null || !ScXnpc.IsBody(e)) return;
             if (ScXnpc.IsRaider(e))
             {
-                if (e.Buffs.HasCustomVar(RaiderStarsVar)) return;
                 // T1..T3 from the class name's suffix; a raider class without one counts as T3 (ScXnpc.TierOf, as ScLoadout's
                 // weapons), so a renamed class rolls the strongest stars - name new raider classes ...T1/T2/T3
                 int tier = ScXnpc.TierOf(ScCommunity.ClassName(e));
-                int lo = ScConfig.RaiderShootingStars[tier, 0], hi = ScConfig.RaiderShootingStars[tier, 1];
-                int stars = e.rand != null ? e.rand.RandomRange(lo, hi + 1) : lo;
-                e.Buffs.SetCustomVar(RaiderStarsVar, Clamp(stars));
-                raidersRolled++;
+                if (!e.Buffs.HasCustomVar(RaiderStarsVar))
+                {
+                    int lo = ScConfig.RaiderShootingStars[tier, 0], hi = ScConfig.RaiderShootingStars[tier, 1];
+                    int stars = e.rand != null ? e.rand.RandomRange(lo, hi + 1) : lo;
+                    e.Buffs.SetCustomVar(RaiderStarsVar, Clamp(stars));
+                    raidersRolled++;
+                }
+                ScStamina.OnRaiderPostInit(e, tier);     // round N352
                 return;
             }
             ScProfile.Ensure(e);
+            ScStamina.StampProfile(e);                   // round N352: a stranger's stamina from the profile (a stamped body keeps its own)
         }
 
         /// <summary>sc xnpc &lt;id&gt;: this shooter's skill, ranges and aim error.</summary>

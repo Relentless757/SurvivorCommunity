@@ -3725,3 +3725,4 @@ scByeEnclaveNeutral_1Said,UI,Tooltip,,,,We're done here.
 scByeEnclaveNeutral_2Said,UI,Tooltip,,,,"Move along, then."
 scByeEnclaveFriendly_1Said,UI,Tooltip,,,,"Safe travels, friend."
 scByeEnclaveFriendly_2Said,UI,Tooltip,,,,Come by anytime.
+scVoiceNoHireStranger,Dialog,Statement,,,,"*shakes head* I don't work for pay. Earn my trust, and maybe I'll join you."

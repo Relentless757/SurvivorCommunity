@@ -242,6 +242,9 @@ namespace SurvivorCommunity
             ScPerks.Apply(m, npc);   // round U5 (D10): 0-XNPCCore's weapon-class perks from her Shooting / Fighting stars
             ScLifeSkills.Apply(m, npc);   // round m1t (T2): Construction's repair tier from her stars, its XP from her repairs
 #endif
+            // round N352: Cardio's max stamina and Fighting's swing cost cut (0-XNPCCore 3.5.02's melee stamina), after the perks
+            // above, whose ranks the cut tops up; the stat's max with it (where the NPC runs)
+            ScStamina.StampMember(m, npc);
         }
 
         /// <summary>Hungry / injured status buffs follow the registry (both are defined in buffs.xml with real penalties).</summary>
@@ -283,6 +286,7 @@ namespace SurvivorCommunity
             if (npc.Buffs.HasBuff(ThirstyBuff)) npc.Buffs.RemoveBuff(ThirstyBuff);
             if (npc.Buffs.HasBuff(InjuredBuff)) npc.Buffs.RemoveBuff(InjuredBuff);
             ScActivities.ClearBuffs(npc);                // round fd1: the feast's and rationing's max stamina
+            ScStamina.Clear(npc);                        // round N352: the stamina skills (and the stat's max back)
         }
 
         /// <summary>Does the NPC hold a ranged weapon? (XNPCCore hand items carry the melee / ranged tags.)</summary>

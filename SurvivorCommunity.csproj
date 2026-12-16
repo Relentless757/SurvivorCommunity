@@ -763,4 +763,13 @@
     <Compile Include="ScGoodbyes.cs" />
   </ItemGroup>
 
+  <!-- round N352 (2026-12-16): 0-XNPCCore 3.5.02's melee stamina - Cardio's max stamina and Fighting's swing cost cut for
+       everyone SC owns (ScStamina), its config keys and the Hire switch (ScConfigN352), the switch's dialog requirement
+       (DialogOpsN352) -->
+  <ItemGroup>
+    <Compile Include="ScStamina.cs" />
+    <Compile Include="ScConfigN352.cs" />
+    <Compile Include="DialogOpsN352.cs" />
+  </ItemGroup>
+
 </Project>

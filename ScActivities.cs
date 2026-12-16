@@ -247,6 +247,7 @@ namespace SurvivorCommunity
                 if (npc == null || npc.IsDead()) continue;
                 Keep(npc, FeastBuff, FeastCvar, feast);
                 Keep(npc, RationBuff, RationCvar, ration);
+                ScStamina.Refresh(npc);           // round N352: an NPC's stamina max is SC's to re-read (the feast and rationing now count for it)
             }
         }
 

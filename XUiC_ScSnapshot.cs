@@ -13,8 +13,9 @@ namespace SurvivorCommunity
     /// health, stamina, mood, traits and skills (the user's design, 2026-10-07, after State of Decay 2's card).
     ///
     /// A member shows their registry record. Anyone else shows their ScProfile (rolled here, on the host, the first time
-    /// they are talked to, and kept when they join); their traits read "????" until their favour is done. Stamina is
-    /// shown from Cardio (NPCs have no stamina stat). Nothing shows for traders, raiders or other NPCs trust does not
+    /// they are talked to, and kept when they join); their traits read "????" until their favour is done. Stamina
+    /// (round N352) is the NPC's live stamina stat where she runs (single player, the host: SCore's stat, its max set by
+    /// ScStamina from Cardio), and on a client - which is not sent an NPC's stamina - the full bar her Cardio gives. Nothing shows for traders, raiders or other NPCs trust does not
     /// cover, and nothing for a stranger with no profile yet (a multiplayer client: profiles are rolled on the host, so
     /// a client sees a stranger's card once the host has talked to them). Every binding is non-null from the
     /// constructor: bindings are evaluated while the XML is parsed.
@@ -184,9 +185,10 @@ namespace SurvivorCommunity
             changed |= Set(ref role, XUiC_ScCommunity.RoleText(shown));
             changed |= Set(ref health, Num(npc.Health));
             changed |= Set(ref healthMax, Num(npc.GetMaxHealth()));
-            int maxStamina = 100 + 10 * (shown.Stars(Skill.Cardio) - 1);   // display only: NPCs have no stamina stat
-            changed |= Set(ref stamina, Num(maxStamina));
-            changed |= Set(ref staminaMax, Num(maxStamina));
+            float staminaNow, staminaFull;
+            ScStamina.ForCard(npc, shown, out staminaNow, out staminaFull);   // round N352: the live stat where she runs
+            changed |= Set(ref stamina, Num(staminaNow));
+            changed |= Set(ref staminaMax, Num(staminaFull));
             changed |= Set(ref moodWord, Capital(ScMorale.MoodWord(shown.Mood)));
             changed |= Set(ref moodIcon, MoodIcon(shown.Mood));
             changed |= Set(ref moodColor, MoodColor(shown.Mood));

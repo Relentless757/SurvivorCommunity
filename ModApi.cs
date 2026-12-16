@@ -1056,6 +1056,10 @@ namespace SurvivorCommunity
             Add(t, "UAITaskTakeCoverSdcs::Start", Patches_Voices.CoverTarget());
             Add(t, "SdcsBagTruce::BanditTick", Patches_Voices.TruceTarget());
             Add(t, "EntityAlive::OnReloadStart", Patches_Voices.ReloadTarget());
+            // round N352 (Patches_Voices): 0-XNPCCore 3.5.02's noise investigation (BanditListen) - its start (search) and its give-up
+            // (lost); SCore's MoveToInvestigate and PlayGiveUpSound entries above stay
+            Add(t, "UAITaskInvestigateNoiseSdcs::Start", Patches_Voices.ListenTarget());
+            Add(t, "UAITaskInvestigateNoiseSdcs::GiveUp", Patches_Voices.ListenGiveUpTarget());
             // Patches_Outposts.cs - outpost protection and the claim limit
             Add(t, "GameUtils::CheckForAnyPlayerHome", AccessTools.Method(typeof(GameUtils), "CheckForAnyPlayerHome", new[] { typeof(World), typeof(Vector3i), typeof(Vector3i) }));
             Add(t, "PersistentPlayerList::RemoveExtraLandClaims", AccessTools.Method(typeof(PersistentPlayerList), "RemoveExtraLandClaims", new[] { typeof(PersistentPlayerData) }));

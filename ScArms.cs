@@ -728,7 +728,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// F1: R2's melee weapon has not swung since it came into her hand, for CorneredNoSwingSeconds. A swing is a new
         /// lastUseTime on the held item's primary or power action (0-XNPCCore's power-swing patch reads the same marker);
-        /// unreadable: never true. Keeps the clock in st. X5 only.
+        /// unreadable: never true. Keeps the clock in st. X5 only. Round N352: while she is winded (ScStamina.Winded: less
+        /// stamina than a swing of it costs, which 0-XNPCCore 3.5.02 refuses) the clock is held, so a breath is never read as a fence.
         /// </summary>
         private static bool NoSwing(Watch st, EntityAlive e, float now, float window)
         {
@@ -747,6 +748,14 @@ namespace SurvivorCommunity
             if (used != st.CorneredUse) st.CorneredSwung = true;
             if (now - st.CorneredTickAt > KiteTickGapSeconds) st.CorneredHeldAt = now;   // R4: the clock restarts after a gap
             st.CorneredTickAt = now;
+            if (!st.CorneredSwung && ScStamina.Winded(e))
+            {
+                // round N352: 0-XNPCCore 3.5.02 refuses a swing she has no breath for - not a fence: the clock waits for her breath
+                st.CorneredHeldAt = now;
+                ScStamina.NoteWindedWait();
+                Patches_Xnpc.Count("x5-cornered-winded");
+                return false;
+            }
             return !st.CorneredSwung && now - st.CorneredHeldAt >= window;            // round hr1: the weapon-sized window
         }
 
@@ -1883,6 +1892,13 @@ namespace SurvivorCommunity
             if (used != st.StandUse) st.StandSwung = true;
             if (now - st.StandTickAt > KiteTickGapSeconds) st.StandHeldAt = now;      // a gap (a medical use) restarts the clock
             st.StandTickAt = now;
+            if (!st.StandSwung && ScStamina.Winded(e))
+            {
+                st.StandHeldAt = now;                                                  // round N352: winded, not fenced (as NoSwing)
+                ScStamina.NoteWindedWait();
+                Patches_Xnpc.Count("x5-stand-winded");
+                return false;
+            }
             return !st.StandSwung && now - st.StandHeldAt >= window;
         }
 

@@ -741,9 +741,9 @@ ACK = [
     ("ack.setammo.kind_exploding.2", "Loading explosives."),
     ("ack.readbooks.1", "Let me have a look."),
     ("ack.readbooks.2", "I'll read them."),
-    ("ack.setengage.4.1", "Hunting mode."),
-    ("ack.setengage.4.2", "On the hunt."),
-    ("ack.setengage.4.3", "Stalking them."),
+    ("ack.setengage.4.1", "Standard."),
+    ("ack.setengage.4.2", "Back to standard."),
+    ("ack.setengage.4.3", "Fighting as usual."),
     ("ack.setweaponpref.ranged.1", "Going ranged."),
     ("ack.setweaponpref.ranged.2", "On the gun."),
     ("ack.setweaponpref.ranged.3", "Switching to ranged."),
@@ -817,7 +817,8 @@ VC = [
 OWN = ["scBookPracticeSaid", "scKitToolNotWeaponSaid", "scJobResidentField", "scJobResidentFollowLoot", "scJobResidentMine",
        "scVoiceNoTradeMember", "scVoiceNoPackNow", "scVoiceGoingHome", "scVoiceStays", "scVoiceWalk", "scVoiceNoHire",
        "scVoiceCantFollow", "scTrustNoHire", "scEncVoiceNoHire", "scEncVoiceStays", "scEncVoiceGoingHome",
-       "scVoiceNoTradeHostile", "scFollowFullSaid"]
+       "scVoiceNoTradeHostile", "scFollowFullSaid",
+       "scVoiceNoHireStranger"]   # round N352: one of SC's strangers refuses a paid hire (HideXnpcHireOnStrangers)
 EMOTE = re.compile(r"\*[^*]+\*")
 
 # Round vo10 (2026-11-28, the vo10 plan): the low-morale lines (ScMoraleVoice). Uneasy: a mood from LowMoraleThreshold

@@ -97,6 +97,8 @@ Most useful for testing
 - sc bond <id|name> event <gift|revive|bloodmoon|down|kill>: Give her the Bond a real event would. [CHEAT]
 - sc perks [id|name]: Weapon perks from Shooting and Fighting stars: each member's ranks and the perks on her body.
   [READ]
+- sc stamina [id|name]: Stamina from Cardio and Fighting stars (0-XNPCCore 3.5.02): the settings, then each loaded
+  member and SC's survivors and raiders near you, or one in full. [READ]
 - sc party: Your followers against "MaxFollowers" and 0-XNPCCore's party (paid companions too) against its cap of 8.
   [READ]
 - sc vehicle [id|name]: Followers and your vehicle: seated or hidden, and 0-XNPCCore's boarding gates now. [READ]
@@ -660,6 +662,19 @@ then per member her Shooting and Fighting stars, the rank they give (1 at 3-4 st
 perks raised on her body ("not loaded" when she is not near). "apply" raises them again for that member now; ranks only
 ever go up. Open her Your progress page (hold-E ring) to see them in game: "Pistols: Gunslinger 2". Example:
 "sc perks Amy"
+
+sc stamina [id|name] [READ] (round N352)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Stamina from the stars (README section 4, with 0-XNPCCore 3.5.02): Cardio's max stamina a star ("StaminaMaxPerStar"),
+Fighting's swing cost cut a star and its most ("MeleeStaminaCutPerStar", "MeleeStaminaCutMax"), the raiders' Fighting
+and Cardio stars by tier, and this session's counts (stamps, max changes, raiders rolled, and the times a cornered
+member's no-swing clock waited for her breath instead of calling a fence). Then each loaded member, and every survivor
+or raider of SC's within 60 m of you, one line each; with an id or a name, that one only. A line shows her Fighting and
+Cardio stars and where they come from ("member", "stamped" for a stand-in, an enclave's or a band's person, "profile"
+for a stranger, "raider"), her stamina now and its max (with the base max and SCore's first max), whether
+"buffSCStamina" is on, the max it adds, the cut against its target, each melee class perk she has with its own cut and
+what SC adds over it, and the melee weapon in her hand with what a swing costs now and without buffs - "WINDED" when she
+has less than that. On a client the server answers (stamina is the server's). Example: "sc stamina Amy"
 
 sc party [READ]
 ~~~~~~~~~~~~~~~
