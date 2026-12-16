@@ -204,7 +204,10 @@ The radio window is one column, 760 x 940, with five tabs (Station, Our people, 
 strip above them on every tab (a siege called, a raiders' demand, a siege on, a runner in distress; two slots, "+N more"
 past two) and the reply to the last press at the bottom. The demand's and the siege's buttons moved into the strip
 (`btnAlert1A` ... `btnAlert2B`); the Station tab has a new list, On the air. **Protocol 32** (unchanged): no package,
-save or server change. **Not deployed; untested in game.** New wording awaits approval (CHANGELOG).
+save or server change. **Deployed to 3.5 on 2026-12-16 at 03:08** (77399d61, DLL fce31906, with the user's go-ahead,
+after an Opus review and a delta review of its fixes: DEPLOYABLE); untested in game. The user approved the wording on
+2026-12-16. AshfallUI is not installed in 3.5, so the game shows the vanilla look (section B). Section A applies only
+where AshfallUI is loaded.
 
 Useful: `sc outpost demand <id>` / `pay <id>` / `refuse <id>`, `sc enclave siege <id> now force` / `win` / `clear`,
 `sc distress <member>`, `sc radio talk <member> trouble`, `sc radio horde gather`, `sc radio enc fighter`, `sc radio give
