@@ -144,7 +144,7 @@ namespace SurvivorCommunity
     ///
     /// Ops (whole numbers; m x y z = the mode and the station above):
     ///   radio.view      m x y z, barter give, barter get, ally id, ally give, ally get, runner id   (quiet) the view: hints below
-    ///   radio.drop      m x y z                     ScRadio.RequestDrop (the planes fly to the sender: ScRadio.DropFor)
+    ///   radio.drop      m x y z                     ScMilDrops.Request(CatStandard) since round MIL1 (the plane or GRANITE's crate)
     ///   radio.call      m x y z                     ScRadio.Call (a contact at the sender's gamestage)
     ///   radio.scout     m x y z, resource           ScScouting.Scout
     ///   radio.barter    m x y z, give, get          ScBarter.Trade (stockpile only)
@@ -317,9 +317,9 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the acts ----
 
         /// <summary>
-        /// radio.drop: the radio's air drop, as an older client asks for it (round MIL1's tab sends radio.mil.drop). The MIL1
-        /// review's L2: it goes the way GRANITE's standard drop goes - the freeze, the plane or the aimed crate by the band - so no
-        /// client can call a plane past a closed channel. With GRANITE off it is the plane as before (ScMilDrops.Request's ByPlane).
+        /// radio.drop: the radio's air drop op from before round MIL1. No protocol-34 window sends it (the Military tab sends
+        /// radio.mil.drop); kept so the op still answers. The MIL1 review's L2: it goes the way GRANITE's standard drop goes - the
+        /// freeze, the plane or the aimed crate by the band. With GRANITE off it is the plane as before (Request's ByPlane).
         /// </summary>
         [ScAction(OpDrop)]
         private static void Drop(EntityPlayer sender, ScActionArgs args, ScActionReply reply)

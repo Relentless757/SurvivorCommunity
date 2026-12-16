@@ -297,7 +297,7 @@ force` / `win`, `settime`, the sandbox options **Air Drop Frequency** and **Loot
 
 1. Loot Abundance **0** (a new world): Standard refuses "No air drops: loot is turned off in this game's settings.", at
    Unknown and from Recognized, and charges nothing; the clock does not start. Supplies refuse the same.
-2. Same world, an ally enclave (E9): its supply drop on the Enclaves tab refuses the same words and charges nothing
+2. Same world, an ally enclave (E9): its supply drop on the radio's Allies tab refuses the same words and charges nothing
    (review L3).
 
 **G. Remote mode.**

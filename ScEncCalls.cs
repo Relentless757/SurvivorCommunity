@@ -188,7 +188,8 @@ namespace SurvivorCommunity
         /// Whether this call can be made now, and why not: off, no ally, not an ally (force: any group that is not hostile),
         /// no radio, a call of theirs not over yet, a siege, people of theirs on the way to join you (E12), the cooldown (force
         /// ignores it); a fighter also needs nobody of theirs with the player, room among the followers and somebody to spare
-        /// (people met). why is the panel's words.
+        /// (people met); a supply drop is refused while the sandbox's loot is off (LootContainer.NoLoot: its crate would come
+        /// empty - round MIL1). why is the panel's words.
         /// </summary>
         /// <remarks>Round MP5 (part R): who - the player at the radio (ScRadio.Usable(who): their station); null this machine's own.</remarks>
         public static bool CanCall(Enclave e, string kind, bool force, out string why, EntityPlayer who = null)

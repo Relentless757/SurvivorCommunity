@@ -12048,14 +12048,14 @@ crate class loaded (`scMilNoCrate`). Influence is checked after them (IN3's orde
 
 **3. A request** (`radio.mil.drop`: `ScActionsMilitary.Drop`, ints 4 = category, 5 = pick, after
 `ScActionsRadio.Radio(..., stationControl: true)`, so it is a station control: refused remotely with the home station
-offline). By plane it is `radio.drop` exactly (afford, `RequestDrop`, charge). Aimed (`Request`): `WhyNot`, `CanPay`
+offline). By plane it is the pre-MIL1 `radio.drop` with the freeze in front (afford, `RequestDrop`, charge). Aimed (`Request`): `WhyNot`, `CanPay`
 (`KeyRadioShort` refusal), `Charge`, then the call (`ScMilCall`: kind `std`/`res`, pick, due, payer id, charge and the
 community it was charged in (`ScInfluence.Locate`), the clock before and the clock set). The standard clock is the
 sandbox's roll (`DropMinDays..DropMaxDays`, as `RequestDrop`) minus `MilitarySoonerDays` (Honored:
 `MilitarySoonerDaysHonored`), at least a day; supplies' is `MilitaryClockSupplies` days. Due is
 `MilitaryDropMinutes` game minutes from now (rolled). Ledger `scMilLedgerDrop`, the caller told (`scMilDropCalled` /
-`scMilDropCalledFree`), the reply carries the same words for the footer, save. `radio.drop` stays on the server for an
-older client.
+`scMilDropCalledFree`), the reply carries the same words for the footer, save. `radio.drop` stays on the server and goes
+through `Request` too (point 10, L2); no protocol-34 window sends it.
 
 **4. Arrival** (`ScMilDrops.Tick`, per community from `ScTicker` after `ScEncCalls.Tick`, once a real second).
 `Normalize` first (a world clock that went back: the freeze and the supplies clock are pulled to their longest span from
@@ -12128,7 +12128,7 @@ destroyed on close, the air drop's sounds). `blocks.xml`: the settings with thei
 - **L1:** `ScDropCrates.Spawn` registers the crate with the air drop director inside its own try/catch. Once
   `SpawnEntityInWorld` ran, nothing may throw out of Spawn: a call left due would spawn another crate every tick (GRANITE's
   and E9's alike).
-- **L2:** `radio.drop` (an older client's air drop) goes through `ScMilDrops.Request(CatStandard)`, so the freeze and the
+- **L2:** `radio.drop` (the op from before MIL1; no protocol-34 window sends it, so this is defense in depth) goes through `ScMilDrops.Request(CatStandard)`, so the freeze and the
   plane-or-aimed switch apply to it too. With GRANITE off, Request's `ByPlane` path is the old plane.
 - **L3:** `ScEncCalls.CanCall` refuses E9's ally drop under `LootContainer.NoLoot` (`scRadioDropNoLoot`), before the
   charge. Before this it charged and sent an empty crate.
