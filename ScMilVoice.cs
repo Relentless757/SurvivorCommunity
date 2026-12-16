@@ -189,9 +189,10 @@ namespace SurvivorCommunity
             foreach (string k in keys) if (!u.Contains(k)) left.Add(k);
             if (left.Count == 0)
             {
+                // a new round: every line but the last one said (the bag is emptied by Note when a line of the new round goes
+                // out - the MILv review's L2: emptied here, a refill nobody heard could start with the last line again)
                 string last;
                 lastSaid.TryGetValue(bag, out last);
-                u.Clear();
                 foreach (string k in keys) if (k != last) left.Add(k);
                 if (left.Count == 0) return keys[0];
             }
@@ -203,7 +204,7 @@ namespace SurvivorCommunity
             string bag = cid.ToString(CultureInfo.InvariantCulture) + "|" + stem;
             HashSet<string> u;
             if (!used.TryGetValue(bag, out u)) used[bag] = u = new HashSet<string>(StringComparer.Ordinal);
-            u.Add(key);
+            if (!u.Add(key)) { u.Clear(); u.Add(key); }   // the key came again: a new round starts with it
             lastSaid[bag] = key;
         }
 
@@ -293,7 +294,7 @@ namespace SurvivorCommunity
                 said++;
             }
             ScLog.Out("military: GRANITE says " + key + (contact != null ? " after " + contact : "") + " - " + got + " of " + to.Length + " player(s)"
-                      + (got < to.Length ? " (the others do not hear the radio, or play no SC of this protocol)" : ""));
+                      + (got < to.Length ? " (the others do not hear the radio, have this moment waiting already, or their queue is full)" : ""));
             return got;
         }
 
@@ -303,12 +304,16 @@ namespace SurvivorCommunity
             EntityPlayerLocal lp = p as EntityPlayerLocal;
             if (lp == null)
             {
-                return ScVoice.SendTo(p, new NetPackageScVoice.Line
+                bool sent = ScVoice.SendTo(p, new NetPackageScVoice.Line
                 {
                     Kind = NetPackageScVoice.KindRadio, Npc = -1, Key = key, Voice = ScVoice.GraniteVoice,
                     Caption = NetPackageScVoice.CaptionLoc, CaptionKey = RowOf(key) ?? "", Name = ScMilitary.CallSign,
                     Priority = (byte)RadioPriority.Runner, Tag = Tag, Flags = force ? NetPackageScVoice.FlagForced : (byte)0
                 });
+                // the MILv review's L1: the client decides by its own hearing rule; counted as heard (first contact used up, the
+                // bag moved on) only when the server's copy of them could hear it too - a wrong "no" only says first contact again
+                string heardHow;
+                return sent && (force || ScRadioSpeaker.Hears(p, out heardHow));
             }
             string how;
             if (!ScRadioSpeaker.Hears(lp, out how) && !force)
@@ -405,8 +410,9 @@ namespace SurvivorCommunity
             o.Add("GRANITE's voice: " + (On ? "on" : "OFF") + " (VoiceLines " + ScConfig.VoiceLines + ", Military " + ScConfig.Military + ", MilitaryVoice "
                   + ScConfig.MilitaryVoice + "); RunnerRadioVolume " + ScConfig.RunnerRadioVolume.ToString("0.##", CultureInfo.InvariantCulture)
                   + ", RunnerRadioEffect " + ScConfig.RunnerRadioEffect);
-            o.Add("voice folder: Resources/" + ScVoice.MilitaryFolder + "/" + ScVoice.GraniteVoice + " - " + ScVoice.DescribeMilitary());
             EnsureLines();
+            Recorded(FirstContact);   // the MILv review's N1: scans the folder first, so the line below never says "not scanned yet"
+            o.Add("voice folder: Resources/" + ScVoice.MilitaryFolder + "/" + ScVoice.GraniteVoice + " - " + ScVoice.DescribeMilitary());
             var sb = new StringBuilder();
             int have = 0, all = 0;
             foreach (string m in Moments)

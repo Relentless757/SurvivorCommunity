@@ -270,8 +270,8 @@ text alone, `sc mil voice` lists `landed 0/3`, and nothing errors in the log. Pu
    the host's player does not. The landed line goes to that client.
 2. `sc mil rep +3` on the server: every online player of that community with a radio hears the gain line; a player of
    another community hears nothing.
-3. A client without a radio: the text, no voice (its own log: `mil unheard`). First contact still counts as made (the
-   server sent it).
+3. A client without a radio: the text, no voice (its own log: `mil unheard`). First contact is not spent: `sc mil voice`
+   on the server still says `not yet`, and it plays once that client (or another) takes a radio and a moment comes.
 4. A client of the previous build (MIL1, protocol 34) joins: it gets the messages and no voice (`mil unsaid: no
    recording here` in its log), and nothing errors.
 
