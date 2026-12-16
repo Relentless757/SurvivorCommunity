@@ -205,8 +205,9 @@ unchanged text: a drop called (plane, aimed, supplies), landed, called off; four
 Influence); reputation gained, a band reached or lost, the channel closed or reopened; first contact once per community.
 33 lines, each moment a shuffle bag. Heard by the radio's rule (a handheld, or a powered station within 30 m), with the
 radio's filter and a caption ("GRANITE on the radio: ..."). New setting `MilitaryVoice` (true), new save key
-`milcontact=`, new console `sc mil voice`. **Protocol still 34.** The words were approved on 2026-12-16. Not deployed
-yet; untested in game.
+`milcontact=`, new console `sc mil voice`. **Protocol still 34.** The words were approved on 2026-12-16; the 80 clips
+recorded the same day. **Deployed to 3.5 on 2026-12-16 at 18:47** (cce17bc3, DLL b964c420); untested in game
+(task t214).
 
 Before testing: `sc mil voice` shows `MIL1's moments recorded: 33 of 33 lines`. With fewer, a moment with no clip stays
 text alone (that is step 7). Useful: `sc mil voice`, `sc mil voice say <moment> [force]`, `sc mil voice contact reset`,
