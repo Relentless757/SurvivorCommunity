@@ -205,8 +205,8 @@ cost (5% a star above the first, at most 30%, a melee perk's own cut counted in)
 band people, strangers and raiders (new `RaiderFightingStars` / `RaiderCardioStars`). Raiders taunt again when they go to
 or give up on a heard noise; stationing clears the snipe order; the Hunting stance is called Standard and a first-time
 follower with no stance starts on it; SC's strangers have no paid Hire (`HideXnpcHireOnStrangers`). N352c (walking bands
-not breaking off for gunfire) was dropped: bands hearing gunfire is intended. **Protocol 32** (unchanged): no package or
-save change. Built only, **not deployed**; untested in game. The wording waits for the user's approval.
+not breaking off for gunfire) was dropped: bands hearing gunfire is intended. **Protocol 33** (no package or
+save change; the bump makes an older client see the mismatch message). The user approved the wording on 2026-12-16.
 
 Useful: `sc stamina [id|name]`, `sc xp <member> cardio|fighting <n>`, `sc spawn [hostile] [T1|T2|T3]`, `sc members`,
 `sc xnpc [id|name]` (counters), `sc perks <member>`, the start-up log's `config: N352` line and its patch verification
@@ -230,6 +230,9 @@ line ("all 321 targets patched").
    A raider (`sc spawn hostile T3`): `(raider)` Fighting and Cardio 4-6; a T1 raider 1-2.
 6. Save, quit and load: every line shows the same stars, max and cut (the raiders keep their rolls).
 7. A feast (Facilities tab, Campfire): a member's max goes up by the feast's stamina while it lasts, and back after.
+8. Power swing (review L1): with the same knife at Fighting 7 and perkDeepCuts rank 1, a power attack costs no less
+   than 70% of its bare cost: the perk's two cuts (8% + 7%) topped up to 30%, never 37% or more. At rank 3 (20% + 20%)
+   the power swing keeps the perk's own 40% and SC adds nothing.
 
 **B. A winded NPC.**
 
@@ -295,6 +298,8 @@ line ("all 321 targets patched").
 2. The client's follower starts on Standard (G1), and the client's wheel shows it.
 3. `sc stamina` typed on the client answers with the server's numbers (live stamina, `WINDED` in a fight).
 4. A raider that hears the client's gunfire taunts, and the client hears it (D1).
+5. A client still on the previous SC version is told the versions differ (the mismatch message); it does not silently lose
+   dialogs.
 
 ## Round MIL0 (2026-12-16): the radio window's five tabs and alert strip
 

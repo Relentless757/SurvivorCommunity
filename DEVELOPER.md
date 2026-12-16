@@ -11862,7 +11862,8 @@ said in person. Cleared per world (`ScRadioTalk.Reset`).
 
 What SC changes for 0-XNPCCore 3.5.02 and SCore 3.5.11 (the evidence: `research/npc3502` in the dev workspace,
 SUMMARY.md and its three diffs). Parts N352a, b, d, e and f; N352c was dropped and N352g deferred (below). New files:
-`ScStamina.cs`, `ScConfigN352.cs`, `DialogOpsN352.cs`. No save-format change, no new package: protocol 32.
+`ScStamina.cs`, `ScConfigN352.cs`, `DialogOpsN352.cs`. No save-format change and no new package, but **protocol 33** (the
+review's M1: the dialogs.xml a server sends names `ScStrangerHire`, which an older client cannot resolve).
 
 **1. Hooks (N352b).** Two new Harmony targets, both in 0-XNPCCore's `NPCSdcsCharacters.dll`, found by name
 (`Patches_Voices.XnpcType`) and fail-loud in Prepare (`FoundLoud`: an error line and that taunt off, never a throw in
@@ -11904,8 +11905,12 @@ SC's part, the user's answers Q1-Q4:
   (`PerkCutByRank`), untagged, for an item carrying the perk's tag. For each class SC writes
   `sc_stamcut_<class>` = -max(0, T - perk cut at her rank), the rank read from her body
   (`ProgressionValue.CalculatedLevel`: ScPerks' ranks for members, 0-XNPCCore's own levels for anyone else), so the
-  whole cut is max(T, perk cut). `sc_stamcut` = -T covers a melee item with none of those tags. The perks' extra
-  secondary-only cut does not matter: 0-XNPCCore gates action 0 only.
+  whole cut is max(T, perk cut). `sc_stamcut` = -T covers a melee item with none of those tags. **The power swing**
+  (review L1): 0-XNPCCore gates on action 0 but *charges* a power swing as action 1, with the tag "secondary", and
+  vanilla's perks cut it twice (the untagged line plus a tags="secondary" line, -7, -15, -20, -25, -25%). So the class
+  top-ups are split: `sc_stamcut_<class>` is tags="primary" (-max(0, T - untagged cut)) and `sc_stamcut2_<class>` is
+  tags="secondary" (-max(0, T - untagged cut - secondary cut), `TopUpPower`). A power swing's whole cut is
+  max(T, both perk cuts), never more.
 - **The buff** `buffSCStamina` (Config/buffs.xml, hidden): `StaminaMax base_add @sc_stammax`; per class an effect group
   with `ItemHasTags tags="perkX"` and `StaminaLoss perc_add @sc_stamcut_<class>`; a last group with `ItemHasTags
   melee` and `!ItemHasTags` all six. The passives carry **no tags**, as vanilla's perks: 0-XNPCCore asks with the
@@ -11969,6 +11974,22 @@ alone (Q7).
   postures cover the base. Nothing of it is in this build.
 - Accepted as is (Q9, Q11): bandits' damage to turrets ignores land claims; residents can show 0-XNPCCore's gray combat
   icons. Q10 needed nothing from SC.
+
+**7. Review fixes (2026-12-16, Opus review: DEPLOYABLE after the protocol bump).**
+- **M1, protocol 33:** see the header of this section.
+- **L1, the power swing:** the split top-up in point 2 (`TopUpPower`, `sc_stamcut2_<class>`, tags "secondary").
+- **N1:** `ScStamina.Winded` is false when a swing costs more than her whole bar (only an extreme `RationStamina`
+  gets there). Otherwise the no-swing and last-stand clocks would wait forever.
+- **Left as is:**
+  - L2: a non-member paid hire's top-up is computed at PostInit. If 0-XNPCCore raises her perk rank mid-session, the
+    cut runs above the target until her next load. Members re-stamp every second; raiders and wild strangers have no
+    ranks.
+  - L3: a member set to Defensive before this version becomes Standard at her next follow. The review confirmed nothing
+    in SC can tell that from "never set": no stance field, and a 0 cvar is not saved. That one reset is the user's
+    choice (Q5: unset followers start on Standard).
+  - N2: a 0 cvar is re-added by the buff's query and removed again on the restamp; harmless.
+  - N3: the "melee" fallback stacking with mining-perk cuts on tools no installed item reaches.
+  - N4: the redundant xpath guard.
 
 ## How it hangs together (for modders)
 

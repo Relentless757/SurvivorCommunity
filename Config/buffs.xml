@@ -33,6 +33,9 @@
 		       perk's own cut at her rank (-8, -15, -20, -25, -25%): a top-up, never both stacked. 0 when the perk gives as much.
 		     - sc_stamcut: the same for any other melee item (no class perk tag): the whole cut.
 		     The passives carry no tags (as vanilla's perks): a swing is asked for with "primary" or "secondary", and each counts. -->
+		<!-- Review fix (N352 L1): a weapon class perk cuts a power swing (secondary) twice, its untagged cut and its
+		     secondary one, so SC tops up each swing kind on its own: sc_stamcut_<class> for the primary swing, sc_stamcut2_<class>
+		     for the power swing (ScStamina.TopUp / TopUpPower). -->
 		<buff name="buffSCStamina" hidden="true" remove_on_death="false">
 			<stack_type value="ignore"/>
 			<effect_group>
@@ -40,27 +43,33 @@
 			</effect_group>
 			<effect_group>
 				<requirement name="ItemHasTags" tags="perkDeepCuts"/>
-				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_blades"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_blades" tags="primary"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut2_blades" tags="secondary"/>
 			</effect_group>
 			<effect_group>
 				<requirement name="ItemHasTags" tags="perkPummelPete"/>
-				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_clubs"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_clubs" tags="primary"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut2_clubs" tags="secondary"/>
 			</effect_group>
 			<effect_group>
 				<requirement name="ItemHasTags" tags="perkSkullCrusher"/>
-				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_sledge"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_sledge" tags="primary"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut2_sledge" tags="secondary"/>
 			</effect_group>
 			<effect_group>
 				<requirement name="ItemHasTags" tags="perkBrawler"/>
-				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_knuckles"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_knuckles" tags="primary"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut2_knuckles" tags="secondary"/>
 			</effect_group>
 			<effect_group>
 				<requirement name="ItemHasTags" tags="perkJavelinMaster"/>
-				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_spears"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_spears" tags="primary"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut2_spears" tags="secondary"/>
 			</effect_group>
 			<effect_group>
 				<requirement name="ItemHasTags" tags="perkElectrocutioner"/>
-				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_batons"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut_batons" tags="primary"/>
+				<passive_effect name="StaminaLoss" operation="perc_add" value="@sc_stamcut2_batons" tags="secondary"/>
 			</effect_group>
 			<effect_group>
 				<requirement name="ItemHasTags" tags="melee"/>

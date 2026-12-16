@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING APPROVAL (round N352): this section, and the new and changed lines its bullets quote -->
 ## 0-XNPCCore 3.5.02: stamina, Standard, no paid hire (sections 3, 4, 7, 13 and 16)
 
 - **Stamina from Cardio and Fighting.** 0-XNPCCore 3.5.02 makes a survivor's melee swings cost stamina, and one who is out
@@ -30,7 +29,8 @@ Changes since pre-release 6.
 - **Fixed: stationing a member ends 0-XNPCCore's new snipe order,** so she no longer keeps shooting at an old mark from
   her post.
 - New console command: `sc stamina [id|name]`.
-- **Multiplayer:** no new package or save change; the protocol stays 32. The server and every client need this version.
+- **Multiplayer:** no save change. The protocol goes up to 33: the server and every client need this version (a player
+  on an older one sees the version mismatch message).
 
 ## The radio window: five tabs and an alert strip (section 10)
 
