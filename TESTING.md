@@ -272,9 +272,9 @@ text alone, `sc mil voice` lists `landed 0/3`, and nothing errors in the log. Pu
    another community hears nothing.
 3. A client without a radio: the text, no voice (its own log: `mil unheard`). First contact still counts as made (the
    server sent it).
-3b. A client who took a handheld radio after joining (it was not in the bag at join), away from any station, calls a drop:
-   first contact plays once before the drop line and not again before `landed`; `sc mil voice` on the server then says
-   first contact `made`.
+   - Then `sc mil voice contact reset` on the server, and that client takes a handheld radio (it was not in the bag at
+     join) and, away from any station, calls a drop: first contact plays once before the drop line and not again before
+     `landed`; `sc mil voice` on the server then says first contact `made`.
 4. A client of the previous build (MIL1, protocol 34) joins: it gets the messages and no voice (`mil unsaid: no
    recording here` in its log), and nothing errors.
 
