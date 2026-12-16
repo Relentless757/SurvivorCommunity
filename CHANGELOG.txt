@@ -26,7 +26,8 @@ Changes since pre-release 6.
 - "Standard" stance. 0-XNPCCore 3.5.02 calls its Hunting stance Standard now, and so does SC: a member picking it says
   "Standard.", "Back to standard." or "Fighting as usual." (before: "Hunting mode.", "On the hunt.", "Stalking them.").
   A member, or an enclave person you enlist, who follows you for the first time with no stance starts on Standard, the
-  stance 0-XNPCCore gives a new hire; anyone with a stance keeps it (section 7).
+  stance 0-XNPCCore gives a new hire; anyone with a stance keeps it (section 7). A member you set to Defensive before
+  this version is on Standard after her next follow: set her to Defensive once more and it stays.
 - SC's survivors are not for hire. 0-XNPCCore's paid Hire row no longer shows on SC's strangers, and a spoken "hire"
   gets "I don't work for pay. Earn my trust, and maybe I'll join you." They join only through SC's own talk (section 3).
   Trade still works. "HideXnpcHireOnStrangers" = false brings the paid hire back.

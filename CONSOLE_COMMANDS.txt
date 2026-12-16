@@ -673,8 +673,9 @@ or raider of SC's within 60 m of you, one line each; with an id or a name, that 
 Cardio stars and where they come from ("member", "stamped" for a stand-in, an enclave's or a band's person, "profile"
 for a stranger, "raider"), her stamina now and its max (with the base max and SCore's first max), whether
 "buffSCStamina" is on, the max it adds, the cut against its target, each melee class perk she has with its own cut and
-what SC adds over it, and the melee weapon in her hand with what a swing costs now and without buffs - "WINDED" when she
-has less than that. On a client the server answers (stamina is the server's). Example: "sc stamina Amy"
+what SC adds over it, and the melee weapon in her hand with what a swing costs now and bare (no perk, no buff) -
+"WINDED" when she has less than that. On a client the server answers (stamina is the server's). Example:
+"sc stamina Amy"
 
 sc party [READ]
 ~~~~~~~~~~~~~~~

@@ -273,7 +273,9 @@ line ("all 321 targets patched").
 1. Recruit a new survivor and have her follow you: the order wheel shows her on **Standard**; `sc xnpc <name>` reads
    `engage=standard`.
 2. Set her to Defensive, send her home and ask her to follow again: she stays Defensive.
-3. A member who already had Aggressive before this version keeps Aggressive when she follows.
+3. A member who already had Aggressive before this version keeps Aggressive when she follows. One set to Defensive
+   before this version comes back on Standard at her next follow (known limit); set her to Defensive again, send her
+   home and call her: she stays Defensive.
 4. Enlist an enclave person: she follows on Standard. Hire a companion the paid way (`HideXnpcHireOnStrangers` false,
    or another pack's survivor), set her stance, then have her join: she keeps it.
 5. Pick Standard on the wheel: she says (or shows) "Standard.", "Back to standard." or "Fighting as usual."

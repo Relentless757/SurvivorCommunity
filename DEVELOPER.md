@@ -11948,7 +11948,8 @@ stance (Q5): `ScOrders.DefaultStanceOnce` in `ScCommunity.FollowInternal` and `S
 per body (the saved marker `sc_stanceset`), a body with no `vcEngage` gets Voice Control's `DefaultHireStance` (a 4 is
 read as 3; missing or out of range: 3) through `ScCommunity.SetSynced`. The marker is needed because Defensive is no
 cvar at all. A paid hire joining keeps hers (`ScOrders.KeepStance`). Members already following get it at their next
-follow.
+follow. Known limit: a member set to Defensive before this version has no `vcEngage` and no marker, so she cannot be
+told from one never set and starts on Standard at her next follow (once; Defensive set after that stays).
 
 **5. The Hire switch (N352f, Q6).** `HideXnpcHireOnStrangers` (true): `DialogRequirementScStrangerHire` (type
 `ScStrangerHire`, Hide) is appended to every `response[@id='Hire']` (0-XNPCCore's GenericNPC, GenericNPCAnimal and

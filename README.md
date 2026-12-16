@@ -1836,7 +1836,9 @@ and raises their Bond (section 4).
 - **Their first stance (with 0-XNPCCore 3.5.02).** The first time someone of the community follows you (a member, or an
   enclave person you enlisted) and has no stance yet, they start on **Standard**, the stance 0-XNPCCore gives a new hire
   (its "Hunting" before 3.5.02). Anyone who already has a stance keeps it, and a companion you hired keeps hers when she
-  joins. Change it with the order wheel as before; after that first time, SC leaves it alone.
+  joins. Change it with the order wheel as before; after that first time, SC leaves it alone. (A member set to
+  Defensive before SC's update for 0-XNPCCore 3.5.02 starts on Standard at her next follow; set Defensive again and it
+  stays.)
 - **By voice:** saying "follow me" through Voice Control to a member at home works like **"Come with me."**, with the
   same rules (not on watch, not away on a run or at an outpost, at most 2 followers). They nod and follow; if they can't,
   they say so and a message tells you why.
