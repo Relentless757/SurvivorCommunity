@@ -22,8 +22,9 @@ namespace SurvivorCommunity
     /// leaves), and raiders (sc_rfight / sc_rcardio, rolled by tier at PostInit from RaiderFightingStars / RaiderCardioStars,
     /// or a band's or an enclave's record).
     /// How: the hidden buff buffSCStamina (Config/buffs.xml) reads the cvars sc_stammax (StaminaMax base_add) and sc_stamcut /
-    /// sc_stamcut_&lt;class&gt; (StaminaLoss perc_add, negative; the passives test the item as vanilla's perks do and carry no tags,
-    /// because 0-XNPCCore asks with the action's own tags, primary or secondary). The game never re-reads an NPC's stamina max
+    /// sc_stamcut_&lt;class&gt; / sc_stamcut2_&lt;class&gt; (StaminaLoss perc_add, negative; the passives test the item as vanilla's perks
+    /// do; 0-XNPCCore asks with the action's own tags, so the class top-ups are tags="primary" for the normal swing and
+    /// tags="secondary" for the power swing, whose perk cut is larger - review L1). The game never re-reads an NPC's stamina max
     /// (EntityStats ticks only health for NPCs), so Refresh sets the stat's BaseMax from StaminaMax over SCore's base of 100 -
     /// SCore's own formula - after each stamp and when the feast or rationing changes (ScActivities.KeepBuffs), where the NPC
     /// runs only (stamina is the host's: never saved for an NPC, never sent). A full bar stays full; regeneration is never
@@ -48,6 +49,13 @@ namespace SurvivorCommunity
         internal static readonly string[] PerkCvars = { "sc_stamcut_blades", "sc_stamcut_clubs", "sc_stamcut_sledge", "sc_stamcut_knuckles", "sc_stamcut_spears", "sc_stamcut_batons" };
         /// <summary>Vanilla progression.xml: the StaminaLoss cut each of those perks gives at ranks 0-5 (all six alike).</summary>
         internal static readonly float[] PerkCutByRank = { 0f, 0.08f, 0.15f, 0.2f, 0.25f, 0.25f };
+        /// <summary>
+        /// Review fix L1: the same perks cut a power swing (the secondary action, which 0-XNPCCore charges with "secondary") a
+        /// second time - vanilla's tags="secondary" line, -7, -15, -20, -25, -25% - on top of the untagged cut. The power swing's
+        /// top-up therefore counts both (TopUpPower), in its own cvar (buffSCStamina's tags="secondary" passives).
+        /// </summary>
+        internal static readonly float[] PerkPowerCutByRank = { 0f, 0.07f, 0.15f, 0.2f, 0.25f, 0.25f };
+        internal static readonly string[] PerkPowerCvars = { "sc_stamcut2_blades", "sc_stamcut2_clubs", "sc_stamcut2_sledge", "sc_stamcut2_knuckles", "sc_stamcut2_spears", "sc_stamcut2_batons" };
 
         private static int stamps, refreshes, raidersRolled, windedWaits;
 
@@ -84,6 +92,13 @@ namespace SurvivorCommunity
             return Mathf.Max(0f, target - PerkCutByRank[Math.Max(0, Math.Min(PerkCutByRank.Length - 1, rank))]);
         }
 
+        /// <summary>The same for a power swing: over both of the perk's cuts (untagged + secondary), never below 0 (review L1).</summary>
+        public static float TopUpPower(float target, int rank)
+        {
+            int r = Math.Max(0, Math.Min(PerkCutByRank.Length - 1, rank));
+            return Mathf.Max(0f, target - PerkCutByRank[r] - PerkPowerCutByRank[r]);
+        }
+
         /// <summary>
         /// The cvars and the buff for these stars, then the stat's max. Where the NPC runs only; a dead body is left alone. Every
         /// value that is 0 is removed (a 0 cvar is not saved, and @cvar reads 0 without it); no stars above 1: no buff.
@@ -94,7 +109,12 @@ namespace SurvivorCommunity
             float max = MaxBonus(cardio), target = TargetCut(fighting);
             Put(npc, MaxCvar, max);
             Put(npc, CutCvar, -target);
-            for (int i = 0; i < Perks.Length; i++) Put(npc, PerkCvars[i], target > 0f ? -TopUp(target, PerkRank(npc, Perks[i])) : 0f);
+            for (int i = 0; i < Perks.Length; i++)
+            {
+                int rank = target > 0f ? PerkRank(npc, Perks[i]) : 0;
+                Put(npc, PerkCvars[i], target > 0f ? -TopUp(target, rank) : 0f);
+                Put(npc, PerkPowerCvars[i], target > 0f ? -TopUpPower(target, rank) : 0f);   // review L1: the power swing's own
+            }
             if (max > 0f || target > 0f)
             {
                 if (!npc.Buffs.HasBuff(BuffName) && BuffManager.GetBuff(BuffName) != null) npc.Buffs.AddBuff(BuffName);
@@ -168,6 +188,7 @@ namespace SurvivorCommunity
             if (npc.Buffs.HasCustomVar(MaxCvar)) npc.Buffs.RemoveCustomVar(MaxCvar);
             if (npc.Buffs.HasCustomVar(CutCvar)) npc.Buffs.RemoveCustomVar(CutCvar);
             for (int i = 0; i < PerkCvars.Length; i++) if (npc.Buffs.HasCustomVar(PerkCvars[i])) npc.Buffs.RemoveCustomVar(PerkCvars[i]);
+            for (int i = 0; i < PerkPowerCvars.Length; i++) if (npc.Buffs.HasCustomVar(PerkPowerCvars[i])) npc.Buffs.RemoveCustomVar(PerkPowerCvars[i]);
             if (npc.Buffs.HasBuff(BuffName)) npc.Buffs.RemoveBuff(BuffName);
             Refresh(npc);
         }
@@ -196,18 +217,19 @@ namespace SurvivorCommunity
         /// <summary>
         /// What a swing of her held weapon's first action costs - 0-XNPCCore's SdcsMeleeStamina.Cost, mirrored: StaminaLoss of the
         /// held item over 2 (dynamic melee) or 0 (the older melee action), with the action's tags, times the game's stamina usage
-        /// multiplier. withBuffs false: bare, without any buff or perk (the probe's "before"). 0 for anything else.
+        /// multiplier. withBuffs false: bare, without any buff or perk (the probe's "before"). 0 for anything else. action 1: the power
+        /// swing (0-XNPCCore charges it as action 1, with that action's "secondary" tags; the N352 delta review's probe line).
         /// </summary>
-        public static float SwingCost(EntityAlive e, bool withBuffs)
+        public static float SwingCost(EntityAlive e, bool withBuffs, int action = 0)
         {
             try
             {
                 Inventory inv = e != null ? e.inventory : null;
                 ItemClass ic = inv != null ? inv.holdingItem : null;
                 ItemInventoryData d = inv != null ? inv.holdingItemData : null;
-                if (ic == null || ic.Actions == null || ic.Actions.Length == 0 || d == null || d.actionData == null || d.actionData.Count == 0) return 0f;
-                ItemAction a = ic.Actions[0];
-                ItemActionData ad = d.actionData[0];
+                if (action < 0 || ic == null || ic.Actions == null || ic.Actions.Length <= action || d == null || d.actionData == null || d.actionData.Count <= action) return 0f;
+                ItemAction a = ic.Actions[action];
+                ItemActionData ad = d.actionData[action];
                 float baseCost;
                 if (a is ItemActionDynamicMelee) baseCost = 2f;
                 else if (a is ItemActionMelee) baseCost = 0f;
@@ -223,6 +245,9 @@ namespace SurvivorCommunity
         {
             if (e == null || e.isEntityRemote || e.Stats == null || e.Stats.Stamina == null) return false;
             float cost = SwingCost(e, true);
+            // review N1: a swing that costs more than her whole bar could never come back - not "winded", or the no-swing and
+            // last-stand clocks would wait forever (only an extreme rationing setting gets there)
+            if (cost > e.Stats.Stamina.ModifiedMax) return false;
             return cost > 0f && e.Stats.Stamina.Value < cost;
         }
 
@@ -286,14 +311,22 @@ namespace SurvivorCommunity
             {
                 int r = PerkRank(e, Perks[i]);
                 float top = e.Buffs != null ? -e.Buffs.GetCustomVar(PerkCvars[i]) : 0f;
-                if (r > 0 || top > 0f) perks.Add(Perks[i] + " rank " + r + " (" + Pct(PerkCutByRank[Math.Min(r, PerkCutByRank.Length - 1)]) + ") + SC " + Pct(top));
+                float top2 = e.Buffs != null ? -e.Buffs.GetCustomVar(PerkPowerCvars[i]) : 0f;
+                int rc = Math.Max(0, Math.Min(r, PerkCutByRank.Length - 1));
+                if (r > 0 || top > 0f || top2 > 0f)
+                    perks.Add(Perks[i] + " rank " + r + " (" + Pct(PerkCutByRank[rc]) + ") + SC " + Pct(top) + ", power swing (" + Pct(PerkCutByRank[rc] + PerkPowerCutByRank[rc]) + ") + SC " + Pct(top2));
             }
             sb.Append("; class perks: ").Append(perks.Count > 0 ? string.Join(", ", perks.ToArray()) : "none");
             string held = e.inventory != null && e.inventory.holdingItem != null ? e.inventory.holdingItem.GetItemName() : "?";
             float with = SwingCost(e, true), without = SwingCost(e, false);
             sb.Append("; holds '").Append(held).Append('\'');
             if (with > 0f || without > 0f)
+            {
                 sb.Append(": a swing costs ").Append(F(with)).Append(" (").Append(F(without)).Append(" bare: no perk, no buff)").Append(Winded(e) ? " - WINDED" : "");
+                if (with > st.ModifiedMax) sb.Append(" - more than her whole bar: she cannot swing it");
+                float pw = SwingCost(e, true, 1), pwo = SwingCost(e, false, 1);
+                if (pw > 0f || pwo > 0f) sb.Append("; a power swing costs ").Append(F(pw)).Append(" (").Append(F(pwo)).Append(" bare)");
+            }
             else sb.Append(": no melee stamina cost");
             return sb.ToString();
         }

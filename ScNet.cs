@@ -91,6 +91,10 @@ namespace SurvivorCommunity
         // Still 32: round ME1 (2026-12-15, morale from other mods) changes no package - the derived block's new mextra= (the
         // add-on part of the Activity term, only while above 0) is text a 32 client without it ignores (it shows the whole
         // Activity term as the round of drinks), parts= keeps its layout, and sc_in_home is a vanilla cvar the server sets.
+        // 33: round N352 (2026-12-16, 0-XNPCCore 3.5.02) changes no package, but the dialogs.xml the server sends now names a
+        // requirement class of this build (ScStrangerHire, on 0-XNPCCore's Hire rows): a 32 client cannot resolve it, and
+        // its dialog parsing stops at the first Hire row, losing every later dialog. The bump turns that silent loss into the
+        // mismatch message (the round's review, M1; the same reasoning as round 22's bump with no package change).
         // 34: round MIL1 (2026-12-16, GRANITE: reputation and drops) - the op radio.mil.drop through NetPackageScAction (ints:
         // the radio's mode, x, y, z, then the category and the pick: a supply drop's resource number); radio.view's ints 10 and 11
         // (the Military tab's category and pick) and its new hints mo, mr, mb, mz, mq, mp, mpr, mpw, mpc, mk, mn; the
