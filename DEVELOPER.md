@@ -12209,8 +12209,9 @@ its own has no tell and no line.
 `MilitaryVoice`. The moment's recorded keys (`Recorded`: a clip in GRANITE's folder; none: nothing at all, the text
 alone, and first contact is not spent). A line from the moment's **bag**, per community and moment (`FromBag`: one not
 said since the bag's refill; a refill leaves out the one said last, so a moment of two or more never says the same line
-twice in a row), marked said (`Note`) only once somebody got it. The bag is emptied by `Note`, when a line of the new
-round goes out, not by the draw: a refill nobody heard can't start the round over with the last line (the review's L2). Then, for each player: first contact first while
+twice in a row), marked said (`Note`) only once somebody got it. The bag is emptied by `Note`, when a line of the
+new round goes out, not by the draw: a refill nobody heard can't start the round over with the last line (the
+review's L2). Then, for each player: first contact first while
 `Community.Mil.Contact` is false (its own bag), then the moment's line (`Deliver`):
 - the host's own player: `ScRadioSpeaker.Hears` (a handheld radio, or a powered SC station within 30 m - every radio
   voice's rule), then `ScRadioTalk.QueueMilitary`; unheard: nothing (the tell still showed);
@@ -12223,10 +12224,12 @@ pressing Request again and again says it once.
 
 **5. First contact.** `ScMilState.Contact`, saved as the [community] key **`milcontact=1`** (server only, never in a
 client snapshot; `ScRegistry`'s case list sends it to `ScMilitary.ParseKey`). Set and saved as soon as a first contact
-line went to at least one player who can hear it: queued on the host, or sent to a client whom the server's own
-`ScRadioSpeaker.Hears` also finds by a radio (the review's L1; a `force`d line counts either way). The server's copy of a
-client's bag can lag, so a client may still miss one it was counted for, or hear first contact a second time; only an
-answer from the client would close that, and that is a protocol change it isn't worth. An older build ignores the key and drops it at its next save; first contact may then come once more.
+line went to at least one player (queued on the host, or sent to a client - the server can't know whether a client's
+radio heard it: it cannot read a remote bag, `ScHandheld`'s round MP5 note, so its copy of a client's radio is the one
+loaded at join). A client without a radio therefore spends it unheard; asking `ScRadioSpeaker.Hears` on the server
+was tried and dropped, as it counted a radio taken after joining as missing and said first contact before every line.
+Only an answer from the client (a protocol change) would close it. An older build ignores the key and drops it at
+its next save; first contact may then come once more.
 `sc mil voice contact reset` clears it; `sc mil voice say firstcontact` plays one without spending it.
 
 **6. The radio, the caption and On the air.** `QueueMilitary` puts the line in `ScRadioTalk`'s queue (one line at a

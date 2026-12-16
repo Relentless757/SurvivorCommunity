@@ -294,7 +294,7 @@ namespace SurvivorCommunity
                 said++;
             }
             ScLog.Out("military: GRANITE says " + key + (contact != null ? " after " + contact : "") + " - " + got + " of " + to.Length + " player(s)"
-                      + (got < to.Length ? " (the others do not hear the radio, have this moment waiting already, or their queue is full)" : ""));
+                      + (got < to.Length ? " (the host's own player does not hear the radio, has this moment waiting already or a full queue, or a client plays no SC of this protocol)" : ""));
             return got;
         }
 
@@ -304,16 +304,15 @@ namespace SurvivorCommunity
             EntityPlayerLocal lp = p as EntityPlayerLocal;
             if (lp == null)
             {
-                bool sent = ScVoice.SendTo(p, new NetPackageScVoice.Line
+                return ScVoice.SendTo(p, new NetPackageScVoice.Line
                 {
                     Kind = NetPackageScVoice.KindRadio, Npc = -1, Key = key, Voice = ScVoice.GraniteVoice,
                     Caption = NetPackageScVoice.CaptionLoc, CaptionKey = RowOf(key) ?? "", Name = ScMilitary.CallSign,
                     Priority = (byte)RadioPriority.Runner, Tag = Tag, Flags = force ? NetPackageScVoice.FlagForced : (byte)0
                 });
-                // the MILv review's L1: the client decides by its own hearing rule; counted as heard (first contact used up, the
-                // bag moved on) only when the server's copy of them could hear it too - a wrong "no" only says first contact again
-                string heardHow;
-                return sent && (force || ScRadioSpeaker.Hears(p, out heardHow));
+                // counted as got once sent: the client decides by its own hearing rule, and the server cannot read a remote bag
+                // (ScHandheld, round MP5) - its copy is the one loaded at join, so asking ScRadioSpeaker.Hears here would count a
+                // radio taken since as missing and say first contact before every line (the MILv delta review's blocker)
             }
             string how;
             if (!ScRadioSpeaker.Hears(lp, out how) && !force)
