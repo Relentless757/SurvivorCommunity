@@ -205,7 +205,8 @@ Honored), passive gains (+3 infestation cleared, +3 raider band wiped out, +3 en
 held; at most +6 a day), the air drop as the **Standard** category (vanilla's plane while Unknown, an aimed crate by the
 caller from Recognized, a day sooner), seven supply drops from Recognized (two Large bundles; 250, Meds and Ammo 300; one
 a day), refunds when a crate can't come, and the NoLoot fix. **Protocol 34.** New save keys only. The user approved the
-wording on 2026-12-16. With AshfallUI absent (3.5), the vanilla look shows; check A's layout in both looks where
+wording on 2026-12-16. **Deployed to 3.5 on 2026-12-16 at 17:53** (13e47faf, DLL fcf53614); untested in
+game (task t213). GRANITE's voice comes in its own round (MILv). With AshfallUI absent (3.5), the vanilla look shows; check A's layout in both looks where
 AshfallUI is available.
 
 Useful: `sc mil`, `sc mil rep <n>`, `sc mil freeze [days|off]`, `sc mil clocks reset`, `sc mil drop <standard | supplies
