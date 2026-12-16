@@ -3896,457 +3896,661 @@
 	<conditional>
 		<if cond="mod_loaded('zzzzz_AshfallUI')">
 			<append xpath="/windows">
-				<window name="windowScRadio" anchor="Center" pos="-692,470" width="1384" height="940" depth="20" controller="SurvivorCommunity.ScRadio, SurvivorCommunity" cursor_area="true">
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="0,0" width="1384" height="940"/>
+				<window name="windowScRadio" anchor="Center" pos="-380,470" width="760" height="940" depth="20" controller="SurvivorCommunity.ScRadio, SurvivorCommunity" cursor_area="true">
+					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="0,0" width="760" height="940"/>
 					<sprite depth="3" sprite="ui_game_symbol_talk" pos="52,-40" width="56" height="56" pivot="center" color="[white]"/>
-					<label depth="4" pos="92,-8" width="1184" height="44" font_size="40" text="{title}" color="226,219,203,255" upper_case="true"/>
-					<label depth="4" pos="94,-52" width="1184" height="24" font_size="17" text="{status}" color="206,178,120,255"/>
-					<button depth="2" name="btnClose" pos="1304,-18" width="56" height="48" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="4" sprite="ui_game_symbol_x" pos="1332,-42" width="24" height="24" pivot="center" color="[white]"/>
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-84" width="712" height="124"/>
-					<button depth="2" name="btnDrop" pos="40,-98" width="332" height="46" sprite="scui_btn" hoversprite="{# dropready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="4" sprite="ui_game_symbol_airdrop" pos="68,-121" width="28" height="28" pivot="center" color="[white]"/>
-					<label depth="4" pos="90,-112" width="274" height="23" font_size="17" text="{droplabel}" color="{# dropready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="42,-154" width="328" height="48" font_size="14" text="{dropdesc}" color="190,182,166,255"/>
-					<button depth="2" name="btnCall" pos="388,-98" width="332" height="46" sprite="scui_btn" hoversprite="{# callready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="4" sprite="ui_game_symbol_players" pos="416,-121" width="28" height="28" pivot="center" color="[white]"/>
-					<label depth="4" pos="438,-112" width="274" height="23" font_size="17" text="{calllabel}" color="{# callready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="390,-154" width="328" height="48" font_size="14" text="{calldesc}" color="190,182,166,255"/>
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-216" width="712" height="96"/>
-					<sprite depth="3" sprite="ui_game_symbol_talk" pos="51,-235" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="70,-225" width="650" height="24" font_size="18" text_key="scRadioContactsHeader" color="226,219,203,255" upper_case="true"/>
-					<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-250" width="680" height="3"/>
-					<label depth="4" pos="40,-256" width="680" height="52" font_size="14" text="{contacts}" color="226,220,208,255"/>
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-320" width="712" height="118"/>
-					<sprite depth="3" sprite="ui_game_symbol_map_waypoint_set" pos="51,-339" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="70,-329" width="650" height="24" font_size="18" text_key="scRadioRunsHeader" color="226,219,203,255" upper_case="true"/>
-					<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-354" width="680" height="3"/>
-					<rect depth="1" pos="40,-360" width="680" height="36" visible="{runvisible}">
-						<button depth="2" name="btnRunPick" pos="0,0" width="200" height="36" sprite="scui_btn" hoversprite="{# runpickready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<label depth="4" pos="10,-10" width="156" height="21" font_size="15" text="{runname}" color="226,220,208,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
-						<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="180,-18" width="18" height="18" pivot="center" color="[white]" visible="{runpickready}"/>
-						<label depth="4" pos="210,-11" width="270" height="20" font_size="14" text="{runstate}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<button depth="2" name="btnRunRecall" pos="490,0" width="190" height="36" sprite="scui_btn" hoversprite="{# runrecallready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="4" sprite="ui_game_symbol_run" pos="512,-18" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="526,-10" width="146" height="21" font_size="15" text="{runrecalllabel}" color="{# runrecallready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+					<label depth="4" pos="92,-8" width="580" height="44" font_size="40" text="{title}" color="226,219,203,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<label depth="4" pos="94,-52" width="578" height="24" font_size="17" text="{status}" color="206,178,120,255" overflow="ShrinkContent" max_line_count="1"/>
+					<button depth="2" name="btnClose" pos="680,-18" width="56" height="48" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+					<sprite depth="4" sprite="ui_game_symbol_x" pos="708,-42" width="24" height="24" pivot="center" color="[white]"/>
+					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-84" width="712" height="104"/>
+					<label depth="4" pos="44,-104" width="672" height="20" font_size="14" text="{alertnone}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{alert1visible}">
+						<sprite depth="1" sprite="scui_btn_danger" type="sliced" color="[white]" pos="32,-92" width="696" height="44"/>
+						<label depth="4" pos="44,-97" width="352" height="34" font_size="14" text="{alert1text}" color="240,150,130,255" visible="{alert1buttons}" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="44,-97" width="672" height="34" font_size="14" text="{alert1text}" color="240,150,130,255" visible="{alert1wide}" overflow="ClampContent" overflow_ellipsis="true"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{alert1buttons}">
+							<button depth="2" name="btnAlert1A" pos="408,-96" width="150" height="36" sprite="scui_btn" hoversprite="{# alert1aready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<label depth="4" pos="412,-106" width="142" height="21" font_size="15" text="{alert1alabel}" color="{# alert1aready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+							<button depth="2" name="btnAlert1B" pos="566,-96" width="150" height="36" sprite="scui_btn_danger" hoversprite="{# alert1bready ? 'scui_btn_hover' : 'scui_btn_danger' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<label depth="4" pos="570,-106" width="142" height="21" font_size="15" text="{alert1blabel}" color="{# alert1bready ? '240,150,130,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
 					</rect>
-					<label depth="4" pos="40,-360" width="680" height="40" font_size="14" text="{runnone}" color="190,182,166,255"/>
-					<label depth="4" pos="40,-400" width="680" height="34" font_size="14" text="{distress}" color="226,220,208,255"/>
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-444" width="712" height="150"/>
-					<sprite depth="3" sprite="ui_game_symbol_map_town" pos="51,-463" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="70,-453" width="650" height="24" font_size="18" text_key="scRadioOutpostsHeader" color="226,219,203,255" upper_case="true"/>
-					<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-478" width="680" height="3"/>
-					<label depth="4" pos="40,-484" width="680" height="106" font_size="14" text="{outposts}" color="226,220,208,255"/>
-					<rect depth="1" pos="24,-600" width="712" height="40" visible="{demandvisible}">
-						<sprite depth="0" sprite="scui_btn_danger" type="sliced" color="[white]" pos="0,0" width="712" height="40"/>
-						<label depth="4" pos="16,-12" width="424" height="21" font_size="15" text="{demandtext}" color="240,150,130,255"/>
-						<button depth="2" name="btnDemandPay" pos="448,-5" width="120" height="30" sprite="scui_btn" hoversprite="{# demandready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<label depth="4" pos="448,-12" width="120" height="21" font_size="15" text_key="scRadioDemandPay" color="{# demandready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true"/>
-						<button depth="2" name="btnDemandRefuse" pos="576,-5" width="120" height="30" sprite="scui_btn_danger" hoversprite="{# demandready ? 'scui_btn_hover' : 'scui_btn_danger' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<label depth="4" pos="576,-12" width="120" height="21" font_size="15" text_key="scRadioDemandRefuse" color="{# demandready ? '240,150,130,255' : '130,124,112,255' }" justify="center" upper_case="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{alert2visible}">
+						<sprite depth="1" sprite="scui_btn_danger" type="sliced" color="[white]" pos="32,-140" width="696" height="44"/>
+						<label depth="4" pos="44,-145" width="268" height="34" font_size="14" text="{alert2text}" color="240,150,130,255" visible="{alert2buttons}" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="44,-145" width="588" height="34" font_size="14" text="{alert2text}" color="240,150,130,255" visible="{alert2wide}" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="316,-154" width="80" height="18" font_size="13" text="{alertmore}" color="206,178,120,255" justify="right" visible="{alert2buttons}"/>
+						<label depth="4" pos="636,-154" width="80" height="18" font_size="13" text="{alertmore}" color="206,178,120,255" justify="right" visible="{alert2wide}"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{alert2buttons}">
+							<button depth="2" name="btnAlert2A" pos="408,-144" width="150" height="36" sprite="scui_btn" hoversprite="{# alert2aready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<label depth="4" pos="412,-154" width="142" height="21" font_size="15" text="{alert2alabel}" color="{# alert2aready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+							<button depth="2" name="btnAlert2B" pos="566,-144" width="150" height="36" sprite="scui_btn_danger" hoversprite="{# alert2bready ? 'scui_btn_hover' : 'scui_btn_danger' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<label depth="4" pos="570,-154" width="142" height="21" font_size="15" text="{alert2blabel}" color="{# alert2bready ? '240,150,130,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
 					</rect>
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-648" width="712" height="104"/>
-					<sprite depth="3" sprite="ui_game_symbol_search" pos="51,-667" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="70,-657" width="650" height="24" font_size="18" text_key="scRadioScoutHeader" color="226,219,203,255" upper_case="true"/>
-					<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-682" width="680" height="3"/>
-					<button depth="2" name="btnScoutFood" pos="40,-690" width="128" height="36" sprite="scui_btn" hoversprite="{# scoutready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="4" sprite="ui_game_symbol_fork" pos="60,-708" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="74,-700" width="88" height="21" font_size="15" text_key="scRunFood" color="{# scoutready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true"/>
-					<button depth="2" name="btnScoutMeds" pos="178,-690" width="128" height="36" sprite="scui_btn" hoversprite="{# scoutready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="4" sprite="ui_game_symbol_medical" pos="198,-708" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="212,-700" width="88" height="21" font_size="15" text_key="scRunMeds" color="{# scoutready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true"/>
-					<button depth="2" name="btnScoutAmmo" pos="316,-690" width="128" height="36" sprite="scui_btn" hoversprite="{# scoutready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="4" sprite="ui_game_symbol_shape_ammo" pos="336,-708" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="350,-700" width="88" height="21" font_size="15" text_key="scRunAmmo" color="{# scoutready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true"/>
-					<button depth="2" name="btnScoutMaterials" pos="454,-690" width="128" height="36" sprite="scui_btn" hoversprite="{# scoutready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="4" sprite="ui_game_symbol_brick" pos="474,-708" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="488,-700" width="88" height="21" font_size="15" text_key="scRunMaterials" color="{# scoutready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true"/>
-					<button depth="2" name="btnScoutFuel" pos="592,-690" width="128" height="36" sprite="scui_btn" hoversprite="{# scoutready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="4" sprite="ui_game_symbol_gas" pos="612,-708" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="626,-700" width="88" height="21" font_size="15" text_key="scRunFuel" color="{# scoutready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true"/>
-					<label depth="4" pos="40,-730" width="680" height="20" font_size="13" text="{scoutdesc}" color="190,182,166,255"/>
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-760" width="712" height="104"/>
-					<sprite depth="3" sprite="ui_game_symbol_barter" pos="51,-779" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="70,-769" width="650" height="24" font_size="18" text_key="scRadioBarterHeader" color="226,219,203,255" upper_case="true"/>
-					<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-794" width="680" height="3"/>
-					<button depth="2" name="btnBarterGive" pos="40,-802" width="250" height="36" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<label depth="4" pos="40,-812" width="250" height="21" font_size="15" text="{bartergive}" color="226,220,208,255" justify="center"/>
-					<button depth="2" name="btnBarterGet" pos="300,-802" width="210" height="36" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<label depth="4" pos="300,-812" width="210" height="21" font_size="15" text="{barterget}" color="226,220,208,255" justify="center"/>
-					<button depth="2" name="btnBarterTrade" pos="520,-802" width="200" height="36" sprite="scui_btn" hoversprite="{# barterready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="4" sprite="ui_game_symbol_coin" pos="542,-820" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="556,-812" width="156" height="21" font_size="15" text_key="scRadioBarterTrade" color="{# barterready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true"/>
-					<label depth="4" pos="40,-842" width="680" height="20" font_size="13" text="{barterdesc}" color="190,182,166,255"/>
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="760,-84" width="600" height="258"/>
-					<sprite depth="3" sprite="ui_game_symbol_allies" pos="787,-103" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="806,-93" width="538" height="24" font_size="18" text_key="scRadioEnclavesHeader" color="226,219,203,255" upper_case="true"/>
-					<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="776,-118" width="568" height="3"/>
-					<label depth="4" pos="776,-124" width="190" height="20" font_size="13" text_key="scRadioEncColName" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="970,-124" width="74" height="20" font_size="13" text_key="scRadioEncColStanding" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="1048,-124" width="162" height="20" font_size="13" text_key="scRadioEncColBenefit" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="1214,-124" width="130" height="20" font_size="13" text_key="scRadioEncColWhere" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<rect depth="1" pos="776,-144" width="568" height="22" visible="{enc1visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc1name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc1standing}" color="{enc1standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc1benefit}" color="{enc1benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc1where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<button depth="2" name="btnTabStation" pos="24,-200" width="136" height="44" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{tabstation}">
+						<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="24,-200" width="136" height="44"/>
 					</rect>
-					<rect depth="1" pos="776,-166" width="568" height="22" visible="{enc2visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc2name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc2standing}" color="{enc2standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc2benefit}" color="{enc2benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc2where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<label depth="4" pos="28,-203" width="128" height="20" font_size="15" text_key="scRadioTabStation" color="226,219,203,255" justify="center" upper_case="true"/>
+					<label depth="4" pos="28,-223" width="128" height="18" font_size="14" text="{badgestation}" color="{badgestationcolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+					<button depth="2" name="btnTabPeople" pos="168,-200" width="136" height="44" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{tabpeople}">
+						<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="168,-200" width="136" height="44"/>
 					</rect>
-					<rect depth="1" pos="776,-188" width="568" height="22" visible="{enc3visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc3name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc3standing}" color="{enc3standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc3benefit}" color="{enc3benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc3where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<label depth="4" pos="172,-203" width="128" height="20" font_size="15" text_key="scRadioTabPeople" color="226,219,203,255" justify="center" upper_case="true"/>
+					<label depth="4" pos="172,-223" width="128" height="18" font_size="14" text="{badgepeople}" color="{badgepeoplecolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{enclavestabvisible}">
+						<button depth="2" name="btnTabEnclaves" pos="312,-200" width="136" height="44" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{tabenclaves}">
+							<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="312,-200" width="136" height="44"/>
+						</rect>
+						<label depth="4" pos="316,-203" width="128" height="20" font_size="15" text_key="scRadioTabEnclaves" color="226,219,203,255" justify="center" upper_case="true"/>
+						<label depth="4" pos="316,-223" width="128" height="18" font_size="14" text="{badgeenclaves}" color="{badgeenclavescolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
 					</rect>
-					<rect depth="1" pos="776,-210" width="568" height="22" visible="{enc4visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc4name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc4standing}" color="{enc4standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc4benefit}" color="{enc4benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc4where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{enclavestabvisible}">
+						<button depth="2" name="btnTabAllies" pos="456,-200" width="136" height="44" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{taballies}">
+							<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="456,-200" width="136" height="44"/>
+						</rect>
+						<label depth="4" pos="460,-203" width="128" height="20" font_size="15" text_key="scRadioTabAllies" color="226,219,203,255" justify="center" upper_case="true"/>
+						<label depth="4" pos="460,-223" width="128" height="18" font_size="14" text="{badgeallies}" color="{badgealliescolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
 					</rect>
-					<rect depth="1" pos="776,-232" width="568" height="22" visible="{enc5visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc5name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc5standing}" color="{enc5standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc5benefit}" color="{enc5benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc5where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{enclavestabvisible}">
+						<button depth="2" name="btnTabMilitary" pos="600,-200" width="136" height="44" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{tabmilitary}">
+							<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="600,-200" width="136" height="44"/>
+						</rect>
+						<label depth="4" pos="604,-203" width="128" height="20" font_size="15" text_key="scRadioTabMilitary" color="226,219,203,255" justify="center" upper_case="true"/>
+						<label depth="4" pos="604,-223" width="128" height="18" font_size="14" text="{badgemilitary}" color="{badgemilitarycolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
 					</rect>
-					<rect depth="1" pos="776,-254" width="568" height="22" visible="{enc6visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc6name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc6standing}" color="{enc6standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc6benefit}" color="{enc6benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc6where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{enclavestaboff}">
+						<button depth="2" name="btnTabMilitaryAlt" pos="312,-200" width="136" height="44" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{tabmilitary}">
+							<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="312,-200" width="136" height="44"/>
+						</rect>
+						<label depth="4" pos="316,-203" width="128" height="20" font_size="15" text_key="scRadioTabMilitary" color="226,219,203,255" justify="center" upper_case="true"/>
+						<label depth="4" pos="316,-223" width="128" height="18" font_size="14" text="{badgemilitary}" color="{badgemilitarycolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
 					</rect>
-					<rect depth="1" pos="776,-276" width="568" height="22" visible="{enc7visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc7name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc7standing}" color="{enc7standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc7benefit}" color="{enc7benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc7where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" name="tabStation" pos="0,0" width="760" height="940" visible="{tabstation}">
+						<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-260" width="712" height="124"/>
+						<button depth="2" name="btnCall" pos="40,-274" width="680" height="46" sprite="scui_btn" hoversprite="{# callready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="4" sprite="ui_game_symbol_players" pos="68,-297" width="28" height="28" pivot="center" color="[white]"/>
+						<label depth="4" pos="90,-288" width="580" height="23" font_size="17" text="{calllabel}" color="{# callready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="42,-330" width="676" height="48" font_size="14" text="{calldesc}" color="190,182,166,255"/>
+						<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-392" width="712" height="150"/>
+						<sprite depth="3" sprite="ui_game_symbol_talk" pos="51,-411" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-401" width="650" height="24" font_size="18" text_key="scRadioContactsHeader" color="226,219,203,255" upper_case="true"/>
+						<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-426" width="680" height="3"/>
+						<label depth="4" pos="40,-432" width="680" height="106" font_size="14" text="{contacts}" color="226,220,208,255"/>
+						<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-550" width="712" height="326"/>
+						<sprite depth="3" sprite="ui_game_symbol_talk" pos="51,-569" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-559" width="650" height="24" font_size="18" text_key="scRadioOnAirHeader" color="226,219,203,255" upper_case="true"/>
+						<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-584" width="680" height="3"/>
+						<label depth="4" pos="40,-590" width="680" height="282" font_size="14" text="{airlog}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
 					</rect>
-					<rect depth="1" pos="776,-298" width="568" height="22" visible="{enc8visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc8name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc8standing}" color="{enc8standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc8benefit}" color="{enc8benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc8where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" name="tabPeople" pos="0,0" width="760" height="940" visible="{tabpeople}">
+						<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-260" width="712" height="150"/>
+						<sprite depth="3" sprite="ui_game_symbol_map_waypoint_set" pos="51,-279" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-269" width="650" height="24" font_size="18" text_key="scRadioRunsHeader" color="226,219,203,255" upper_case="true"/>
+						<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-294" width="680" height="3"/>
+						<rect depth="1" pos="40,-300" width="680" height="36" visible="{runvisible}">
+							<button depth="2" name="btnRunPick" pos="0,0" width="200" height="36" sprite="scui_btn" hoversprite="{# runpickready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<label depth="4" pos="10,-10" width="156" height="21" font_size="15" text="{runname}" color="226,220,208,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+							<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="180,-18" width="18" height="18" pivot="center" color="[white]" visible="{runpickready}"/>
+							<label depth="4" pos="210,-11" width="270" height="20" font_size="14" text="{runstate}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<button depth="2" name="btnRunRecall" pos="490,0" width="190" height="36" sprite="scui_btn" hoversprite="{# runrecallready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<sprite depth="4" sprite="ui_game_symbol_run" pos="512,-18" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="526,-10" width="146" height="21" font_size="15" text="{runrecalllabel}" color="{# runrecallready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
+						<label depth="4" pos="40,-300" width="680" height="40" font_size="14" text="{runnone}" color="190,182,166,255"/>
+						<label depth="4" pos="40,-340" width="680" height="66" font_size="14" text="{distress}" color="226,220,208,255"/>
+						<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-418" width="712" height="190"/>
+						<sprite depth="3" sprite="ui_game_symbol_map_town" pos="51,-437" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-427" width="650" height="24" font_size="18" text_key="scRadioOutpostsHeader" color="226,219,203,255" upper_case="true"/>
+						<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-452" width="680" height="3"/>
+						<label depth="4" pos="40,-458" width="680" height="146" font_size="14" text="{outposts}" color="226,220,208,255"/>
+						<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-616" width="712" height="104"/>
+						<sprite depth="3" sprite="ui_game_symbol_search" pos="51,-635" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-625" width="650" height="24" font_size="18" text_key="scRadioScoutHeader" color="226,219,203,255" upper_case="true"/>
+						<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-650" width="680" height="3"/>
+						<button depth="2" name="btnScoutFood" pos="40,-658" width="128" height="36" sprite="scui_btn" hoversprite="{# scoutready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="4" sprite="ui_game_symbol_fork" pos="60,-676" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="74,-668" width="88" height="21" font_size="15" text_key="scRunFood" color="{# scoutready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true"/>
+						<button depth="2" name="btnScoutMeds" pos="178,-658" width="128" height="36" sprite="scui_btn" hoversprite="{# scoutready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="4" sprite="ui_game_symbol_medical" pos="198,-676" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="212,-668" width="88" height="21" font_size="15" text_key="scRunMeds" color="{# scoutready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true"/>
+						<button depth="2" name="btnScoutAmmo" pos="316,-658" width="128" height="36" sprite="scui_btn" hoversprite="{# scoutready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="4" sprite="ui_game_symbol_shape_ammo" pos="336,-676" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="350,-668" width="88" height="21" font_size="15" text_key="scRunAmmo" color="{# scoutready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true"/>
+						<button depth="2" name="btnScoutMaterials" pos="454,-658" width="128" height="36" sprite="scui_btn" hoversprite="{# scoutready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="4" sprite="ui_game_symbol_brick" pos="474,-676" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="488,-668" width="88" height="21" font_size="15" text_key="scRunMaterials" color="{# scoutready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true"/>
+						<button depth="2" name="btnScoutFuel" pos="592,-658" width="128" height="36" sprite="scui_btn" hoversprite="{# scoutready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="4" sprite="ui_game_symbol_gas" pos="612,-676" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="626,-668" width="88" height="21" font_size="15" text_key="scRunFuel" color="{# scoutready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true"/>
+						<label depth="4" pos="40,-698" width="680" height="20" font_size="13" text="{scoutdesc}" color="190,182,166,255"/>
+						<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-728" width="712" height="104"/>
+						<sprite depth="3" sprite="ui_game_symbol_barter" pos="51,-747" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-737" width="650" height="24" font_size="18" text_key="scRadioBarterHeader" color="226,219,203,255" upper_case="true"/>
+						<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-762" width="680" height="3"/>
+						<button depth="2" name="btnBarterGive" pos="40,-770" width="250" height="36" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<label depth="4" pos="40,-780" width="250" height="21" font_size="15" text="{bartergive}" color="226,220,208,255" justify="center"/>
+						<button depth="2" name="btnBarterGet" pos="300,-770" width="210" height="36" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<label depth="4" pos="300,-780" width="210" height="21" font_size="15" text="{barterget}" color="226,220,208,255" justify="center"/>
+						<button depth="2" name="btnBarterTrade" pos="520,-770" width="200" height="36" sprite="scui_btn" hoversprite="{# barterready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="4" sprite="ui_game_symbol_coin" pos="542,-788" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="556,-780" width="156" height="21" font_size="15" text_key="scRadioBarterTrade" color="{# barterready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true"/>
+						<label depth="4" pos="40,-810" width="680" height="20" font_size="13" text="{barterdesc}" color="190,182,166,255"/>
 					</rect>
-					<label depth="4" pos="776,-144" width="568" height="20" font_size="14" text="{encnone}" color="190,182,166,255"/>
-					<label depth="4" pos="776,-320" width="568" height="20" font_size="13" text="{encmore}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="760,-350" width="600" height="148"/>
-					<sprite depth="3" sprite="ui_game_symbol_quest" pos="787,-369" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="806,-359" width="538" height="24" font_size="18" text_key="scRadioRequestsHeader" color="226,219,203,255" upper_case="true"/>
-					<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="776,-384" width="568" height="3"/>
-					<label depth="4" pos="776,-390" width="190" height="20" font_size="13" text_key="scRadioReqColEnclave" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="970,-390" width="236" height="20" font_size="13" text_key="scRadioReqColWhat" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="1210,-390" width="134" height="20" font_size="13" text_key="scRadioReqColDue" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<rect depth="1" pos="776,-410" width="568" height="22" visible="{req1visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{req1enc}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="236" height="20" font_size="14" text="{req1what}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="434,0" width="134" height="20" font_size="14" text="{req1due}" color="{req1duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" name="enclaveTabs" pos="0,0" width="760" height="940" visible="{enclavestabvisible}">
+						<rect depth="0" name="tabEnclaves" pos="0,0" width="760" height="940" visible="{tabenclaves}">
+							<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-260" width="712" height="324"/>
+							<sprite depth="3" sprite="ui_game_symbol_allies" pos="51,-279" width="22" height="22" pivot="center" color="[white]"/>
+							<label depth="4" pos="70,-269" width="650" height="24" font_size="18" text_key="scRadioEnclavesHeader" color="226,219,203,255" upper_case="true"/>
+							<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-294" width="680" height="3"/>
+							<label depth="4" pos="40,-300" width="220" height="20" font_size="13" text_key="scRadioEncColName" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="264,-300" width="90" height="20" font_size="13" text_key="scRadioEncColStanding" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="358,-300" width="200" height="20" font_size="13" text_key="scRadioEncColBenefit" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="562,-300" width="158" height="20" font_size="13" text_key="scRadioEncColWhere" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<rect depth="1" pos="40,-320" width="680" height="22" visible="{enc1visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc1name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc1standing}" color="{enc1standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc1benefit}" color="{enc1benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc1where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-342" width="680" height="22" visible="{enc2visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc2name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc2standing}" color="{enc2standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc2benefit}" color="{enc2benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc2where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-364" width="680" height="22" visible="{enc3visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc3name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc3standing}" color="{enc3standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc3benefit}" color="{enc3benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc3where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-386" width="680" height="22" visible="{enc4visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc4name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc4standing}" color="{enc4standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc4benefit}" color="{enc4benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc4where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-408" width="680" height="22" visible="{enc5visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc5name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc5standing}" color="{enc5standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc5benefit}" color="{enc5benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc5where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-430" width="680" height="22" visible="{enc6visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc6name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc6standing}" color="{enc6standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc6benefit}" color="{enc6benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc6where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-452" width="680" height="22" visible="{enc7visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc7name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc7standing}" color="{enc7standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc7benefit}" color="{enc7benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc7where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-474" width="680" height="22" visible="{enc8visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc8name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc8standing}" color="{enc8standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc8benefit}" color="{enc8benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc8where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-496" width="680" height="22" visible="{enc9visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc9name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc9standing}" color="{enc9standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc9benefit}" color="{enc9benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc9where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-518" width="680" height="22" visible="{enc10visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc10name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc10standing}" color="{enc10standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc10benefit}" color="{enc10benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc10where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-540" width="680" height="22" visible="{enc11visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc11name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc11standing}" color="{enc11standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc11benefit}" color="{enc11benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc11where}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<label depth="4" pos="40,-320" width="680" height="20" font_size="14" text="{encnone}" color="190,182,166,255"/>
+							<label depth="4" pos="40,-562" width="680" height="20" font_size="13" text="{encmore}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-592" width="712" height="170"/>
+							<sprite depth="3" sprite="ui_game_symbol_quest" pos="51,-611" width="22" height="22" pivot="center" color="[white]"/>
+							<label depth="4" pos="70,-601" width="650" height="24" font_size="18" text_key="scRadioRequestsHeader" color="226,219,203,255" upper_case="true"/>
+							<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-626" width="680" height="3"/>
+							<label depth="4" pos="40,-632" width="220" height="20" font_size="13" text_key="scRadioReqColEnclave" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="264,-632" width="300" height="20" font_size="13" text_key="scRadioReqColWhat" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="568,-632" width="152" height="20" font_size="13" text_key="scRadioReqColDue" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<rect depth="1" pos="40,-652" width="680" height="22" visible="{req1visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{req1enc}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="300" height="20" font_size="14" text="{req1what}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="528,0" width="152" height="20" font_size="14" text="{req1due}" color="{req1duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-674" width="680" height="22" visible="{req2visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{req2enc}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="300" height="20" font_size="14" text="{req2what}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="528,0" width="152" height="20" font_size="14" text="{req2due}" color="{req2duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-696" width="680" height="22" visible="{req3visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{req3enc}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="300" height="20" font_size="14" text="{req3what}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="528,0" width="152" height="20" font_size="14" text="{req3due}" color="{req3duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-718" width="680" height="22" visible="{req4visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{req4enc}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="300" height="20" font_size="14" text="{req4what}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="528,0" width="152" height="20" font_size="14" text="{req4due}" color="{req4duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<label depth="4" pos="40,-652" width="680" height="20" font_size="14" text="{reqnone}" color="190,182,166,255"/>
+							<label depth="4" pos="40,-740" width="680" height="20" font_size="13" text="{reqmore}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-770" width="712" height="106"/>
+							<sprite depth="3" sprite="ui_game_symbol_defense" pos="51,-789" width="22" height="22" pivot="center" color="[white]"/>
+							<label depth="4" pos="70,-779" width="650" height="24" font_size="18" text_key="scRadioSiegeHeader" color="226,219,203,255" upper_case="true"/>
+							<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-804" width="680" height="3"/>
+							<label depth="4" pos="40,-810" width="680" height="48" font_size="14" text="{siegetext}" color="{siegecolor}"/>
+							<label depth="4" pos="40,-858" width="680" height="18" font_size="13" text="{siegehint}" color="206,178,120,255" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
+						<rect depth="0" name="tabAllies" pos="0,0" width="760" height="940" visible="{taballies}">
+							<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-260" width="712" height="194"/>
+							<sprite depth="3" sprite="ui_game_symbol_map_trader" pos="51,-279" width="22" height="22" pivot="center" color="[white]"/>
+							<label depth="4" pos="70,-269" width="650" height="24" font_size="18" text_key="scRadioAlliesHeader" color="226,219,203,255" upper_case="true"/>
+							<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-294" width="680" height="3"/>
+							<button depth="2" name="btnAllyPick" pos="40,-300" width="300" height="36" sprite="scui_btn" hoversprite="{# allypickready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<label depth="4" pos="50,-310" width="256" height="21" font_size="15" text="{allyname}" color="226,220,208,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+							<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="320,-318" width="18" height="18" pivot="center" color="[white]" visible="{allypickready}"/>
+							<label depth="4" pos="352,-311" width="368" height="20" font_size="14" text="{allystate}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<rect depth="1" pos="40,-342" width="680" height="36" visible="{allycallvisible}">
+								<button depth="2" name="btnAllyFighter" pos="0,0" width="335" height="36" sprite="scui_btn" hoversprite="{# allyfighterready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="4" sprite="ui_game_symbol_run" pos="22,-18" width="20" height="20" pivot="center" color="[white]"/>
+								<label depth="4" pos="36,-10" width="291" height="21" font_size="15" text="{allyfighterlabel}" color="{# allyfighterready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+								<button depth="2" name="btnAllyDrop" pos="345,0" width="335" height="36" sprite="scui_btn" hoversprite="{# allydropready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="4" sprite="ui_game_symbol_airdrop" pos="367,-18" width="20" height="20" pivot="center" color="[white]"/>
+								<label depth="4" pos="381,-10" width="291" height="21" font_size="15" text="{allydroplabel}" color="{# allydropready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<label depth="4" pos="40,-342" width="680" height="40" font_size="14" text="{allycallnone}" color="190,182,166,255"/>
+							<rect depth="1" pos="40,-384" width="680" height="36" visible="{allyvisible}">
+								<button depth="2" name="btnAllyGive" pos="0,0" width="200" height="36" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<label depth="4" pos="0,-10" width="200" height="21" font_size="15" text="{allygive}" color="226,220,208,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+								<button depth="2" name="btnAllyGet" pos="210,0" width="170" height="36" sprite="scui_btn" hoversprite="{# allygetready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<label depth="4" pos="210,-10" width="170" height="21" font_size="15" text="{allyget}" color="226,220,208,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+								<button depth="2" name="btnAllyTrade" pos="390,0" width="290" height="36" sprite="scui_btn" hoversprite="{# allytradeready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="4" sprite="ui_game_symbol_coin" pos="412,-18" width="20" height="20" pivot="center" color="[white]"/>
+								<label depth="4" pos="426,-10" width="246" height="21" font_size="15" text_key="scRadioBarterTrade" color="{# allytradeready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true"/>
+							</rect>
+							<label depth="4" pos="40,-384" width="680" height="40" font_size="14" text="{allynone}" color="190,182,166,255"/>
+							<label depth="4" pos="40,-424" width="680" height="20" font_size="13" text="{allyhint}" color="{allyhintcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
 					</rect>
-					<rect depth="1" pos="776,-432" width="568" height="22" visible="{req2visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{req2enc}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="236" height="20" font_size="14" text="{req2what}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="434,0" width="134" height="20" font_size="14" text="{req2due}" color="{req2duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" name="tabMilitary" pos="0,0" width="760" height="940" visible="{tabmilitary}">
+						<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-260" width="712" height="124"/>
+						<button depth="2" name="btnDrop" pos="40,-274" width="680" height="46" sprite="scui_btn" hoversprite="{# dropready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="4" sprite="ui_game_symbol_airdrop" pos="68,-297" width="28" height="28" pivot="center" color="[white]"/>
+						<label depth="4" pos="90,-288" width="580" height="23" font_size="17" text="{droplabel}" color="{# dropready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="42,-330" width="676" height="48" font_size="14" text="{dropdesc}" color="190,182,166,255"/>
 					</rect>
-					<rect depth="1" pos="776,-454" width="568" height="22" visible="{req3visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{req3enc}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="236" height="20" font_size="14" text="{req3what}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="434,0" width="134" height="20" font_size="14" text="{req3due}" color="{req3duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-					</rect>
-					<label depth="4" pos="776,-410" width="568" height="20" font_size="14" text="{reqnone}" color="190,182,166,255"/>
-					<label depth="4" pos="776,-476" width="568" height="20" font_size="13" text="{reqmore}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="760,-506" width="600" height="194"/>
-					<sprite depth="3" sprite="ui_game_symbol_map_trader" pos="787,-525" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="806,-515" width="538" height="24" font_size="18" text_key="scRadioAlliesHeader" color="226,219,203,255" upper_case="true"/>
-					<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="776,-540" width="568" height="3"/>
-					<button depth="2" name="btnAllyPick" pos="776,-546" width="300" height="36" sprite="scui_btn" hoversprite="{# allypickready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<label depth="4" pos="786,-556" width="256" height="21" font_size="15" text="{allyname}" color="226,220,208,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
-					<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="1056,-564" width="18" height="18" pivot="center" color="[white]" visible="{allypickready}"/>
-					<label depth="4" pos="1088,-557" width="256" height="20" font_size="14" text="{allystate}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<rect depth="1" pos="776,-588" width="568" height="36" visible="{allycallvisible}">
-						<button depth="2" name="btnAllyFighter" pos="0,0" width="279" height="36" sprite="scui_btn" hoversprite="{# allyfighterready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="4" sprite="ui_game_symbol_run" pos="22,-18" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="36,-10" width="235" height="21" font_size="15" text="{allyfighterlabel}" color="{# allyfighterready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-						<button depth="2" name="btnAllyDrop" pos="289,0" width="279" height="36" sprite="scui_btn" hoversprite="{# allydropready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="4" sprite="ui_game_symbol_airdrop" pos="311,-18" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="325,-10" width="235" height="21" font_size="15" text="{allydroplabel}" color="{# allydropready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-					</rect>
-					<label depth="4" pos="776,-588" width="568" height="40" font_size="14" text="{allycallnone}" color="190,182,166,255"/>
-					<rect depth="1" pos="776,-630" width="568" height="36" visible="{allyvisible}">
-						<button depth="2" name="btnAllyGive" pos="0,0" width="200" height="36" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<label depth="4" pos="0,-10" width="200" height="21" font_size="15" text="{allygive}" color="226,220,208,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
-						<button depth="2" name="btnAllyGet" pos="210,0" width="170" height="36" sprite="scui_btn" hoversprite="{# allygetready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<label depth="4" pos="210,-10" width="170" height="21" font_size="15" text="{allyget}" color="226,220,208,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
-						<button depth="2" name="btnAllyTrade" pos="390,0" width="178" height="36" sprite="scui_btn" hoversprite="{# allytradeready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="4" sprite="ui_game_symbol_coin" pos="412,-18" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="426,-10" width="134" height="21" font_size="15" text_key="scRadioBarterTrade" color="{# allytradeready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true"/>
-					</rect>
-					<label depth="4" pos="776,-630" width="568" height="40" font_size="14" text="{allynone}" color="190,182,166,255"/>
-					<label depth="4" pos="776,-670" width="568" height="20" font_size="13" text="{allyhint}" color="{allyhintcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="760,-708" width="600" height="156"/>
-					<sprite depth="3" sprite="ui_game_symbol_defense" pos="787,-727" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="806,-717" width="538" height="24" font_size="18" text_key="scRadioSiegeHeader" color="226,219,203,255" upper_case="true"/>
-					<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="776,-742" width="568" height="3"/>
-					<label depth="4" pos="776,-748" width="568" height="50" font_size="14" text="{siegetext}" color="{siegecolor}"/>
-					<rect depth="1" pos="776,-802" width="568" height="36" visible="{siegebuttons}">
-						<button depth="2" name="btnSiegeGo" pos="0,0" width="270" height="36" sprite="scui_btn" hoversprite="{# siegegoready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="4" sprite="ui_game_symbol_run" pos="24,-18" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="40,-10" width="222" height="21" font_size="15" text="{siegegolabel}" color="{# siegegoready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-						<button depth="2" name="btnSiegeCant" pos="298,0" width="270" height="36" sprite="scui_btn_danger" hoversprite="{# siegecantready ? 'scui_btn_hover' : 'scui_btn_danger' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<label depth="4" pos="298,-10" width="270" height="21" font_size="15" text_key="scRadioSiegeCant" color="{# siegecantready ? '240,150,130,255' : '130,124,112,255' }" justify="center" upper_case="true"/>
-					</rect>
-					<label depth="4" pos="776,-842" width="568" height="20" font_size="13" text="{siegehint}" color="206,178,120,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="28,-872" width="704" height="60" font_size="15" text="{message}" color="206,178,120,255"/>
+					<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-878" width="680" height="3"/>
+					<label depth="4" pos="28,-884" width="704" height="48" font_size="15" text="{message}" color="206,178,120,255" overflow="ClampContent" overflow_ellipsis="true"/>
 				</window>
 			</append>
 		</if>
 		<else>
 			<append xpath="/windows">
-				<window name="windowScRadio" anchor="Center" pos="-692,470" width="1384" height="940" depth="20" controller="SurvivorCommunity.ScRadio, SurvivorCommunity" cursor_area="true">
-					<sprite depth="-1" sprite="menu_empty" type="sliced" color="16,16,16,255" pos="0,0" width="1384" height="940" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty2px" type="sliced" fillcenter="false" color="64,64,64,255" pos="0,0" width="1384" height="940" globalopacitymod="0"/>
-					<sprite depth="1" sprite="ui_game_panel_header" type="sliced" color="128,128,128,255" pos="3,-3" width="1378" height="74" globalopacitymod="0"/>
+				<window name="windowScRadio" anchor="Center" pos="-380,470" width="760" height="940" depth="20" controller="SurvivorCommunity.ScRadio, SurvivorCommunity" cursor_area="true">
+					<sprite depth="-1" sprite="menu_empty" type="sliced" color="16,16,16,255" pos="0,0" width="760" height="940" globalopacitymod="0"/>
+					<sprite depth="1" sprite="menu_empty2px" type="sliced" fillcenter="false" color="64,64,64,255" pos="0,0" width="760" height="940" globalopacitymod="0"/>
+					<sprite depth="1" sprite="ui_game_panel_header" type="sliced" color="128,128,128,255" pos="3,-3" width="754" height="74" globalopacitymod="0"/>
 					<sprite depth="3" sprite="ui_game_symbol_talk" pos="52,-40" width="56" height="56" pivot="center" color="[white]"/>
-					<label depth="4" pos="92,-8" width="1184" height="44" font_size="40" text="{title}" color="255,255,255,255" upper_case="true"/>
-					<label depth="4" pos="94,-52" width="1184" height="24" font_size="17" text="{status}" color="222,206,163,255"/>
-					<button depth="2" name="btnClose" pos="1304,-18" width="56" height="48" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="1304,-18" width="56" height="48"/>
-					<sprite depth="4" sprite="ui_game_symbol_x" pos="1332,-42" width="24" height="24" pivot="center" color="[white]"/>
-					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-84" width="712" height="124" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-84" width="712" height="124" globalopacitymod="0"/>
-					<button depth="2" name="btnDrop" pos="40,-98" width="332" height="46" sprite="menu_empty" hoversprite="{# dropready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# dropready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-98" width="332" height="46"/>
-					<sprite depth="4" sprite="ui_game_symbol_airdrop" pos="68,-121" width="28" height="28" pivot="center" color="[white]"/>
-					<label depth="4" pos="90,-112" width="274" height="23" font_size="17" text="{droplabel}" color="{# dropready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="42,-154" width="328" height="48" font_size="14" text="{dropdesc}" color="180,180,180,255"/>
-					<button depth="2" name="btnCall" pos="388,-98" width="332" height="46" sprite="menu_empty" hoversprite="{# callready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# callready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="388,-98" width="332" height="46"/>
-					<sprite depth="4" sprite="ui_game_symbol_players" pos="416,-121" width="28" height="28" pivot="center" color="[white]"/>
-					<label depth="4" pos="438,-112" width="274" height="23" font_size="17" text="{calllabel}" color="{# callready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="390,-154" width="328" height="48" font_size="14" text="{calldesc}" color="180,180,180,255"/>
-					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-216" width="712" height="96" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-216" width="712" height="96" globalopacitymod="0"/>
-					<sprite depth="3" sprite="ui_game_symbol_talk" pos="51,-235" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="70,-225" width="650" height="24" font_size="18" text_key="scRadioContactsHeader" color="255,255,255,255" upper_case="true"/>
-					<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-250" width="680" height="3"/>
-					<label depth="4" pos="40,-256" width="680" height="52" font_size="14" text="{contacts}" color="255,255,255,255"/>
-					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-320" width="712" height="118" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-320" width="712" height="118" globalopacitymod="0"/>
-					<sprite depth="3" sprite="ui_game_symbol_map_waypoint_set" pos="51,-339" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="70,-329" width="650" height="24" font_size="18" text_key="scRadioRunsHeader" color="255,255,255,255" upper_case="true"/>
-					<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-354" width="680" height="3"/>
-					<rect depth="1" pos="40,-360" width="680" height="36" visible="{runvisible}">
-						<button depth="2" name="btnRunPick" pos="0,0" width="200" height="36" sprite="menu_empty" hoversprite="{# runpickready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# runpickready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="200" height="36"/>
-						<label depth="4" pos="10,-10" width="156" height="21" font_size="15" text="{runname}" color="255,255,255,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
-						<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="180,-18" width="18" height="18" pivot="center" color="[white]" visible="{runpickready}"/>
-						<label depth="4" pos="210,-11" width="270" height="20" font_size="14" text="{runstate}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<button depth="2" name="btnRunRecall" pos="490,0" width="190" height="36" sprite="menu_empty" hoversprite="{# runrecallready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# runrecallready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="490,0" width="190" height="36"/>
-						<sprite depth="4" sprite="ui_game_symbol_run" pos="512,-18" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="526,-10" width="146" height="21" font_size="15" text="{runrecalllabel}" color="{# runrecallready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+					<label depth="4" pos="92,-8" width="580" height="44" font_size="40" text="{title}" color="255,255,255,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<label depth="4" pos="94,-52" width="578" height="24" font_size="17" text="{status}" color="222,206,163,255" overflow="ShrinkContent" max_line_count="1"/>
+					<button depth="2" name="btnClose" pos="680,-18" width="56" height="48" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="680,-18" width="56" height="48"/>
+					<sprite depth="4" sprite="ui_game_symbol_x" pos="708,-42" width="24" height="24" pivot="center" color="[white]"/>
+					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-84" width="712" height="104" globalopacitymod="0"/>
+					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-84" width="712" height="104" globalopacitymod="0"/>
+					<label depth="4" pos="44,-104" width="672" height="20" font_size="14" text="{alertnone}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{alert1visible}">
+						<sprite depth="1" sprite="menu_empty" type="sliced" color="72,28,28,255" pos="32,-92" width="696" height="44"/>
+						<sprite depth="2" sprite="menu_empty2px" type="sliced" fillcenter="false" color="228,18,21,255" pos="32,-92" width="696" height="44"/>
+						<label depth="4" pos="44,-97" width="352" height="34" font_size="14" text="{alert1text}" color="240,150,130,255" visible="{alert1buttons}" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="44,-97" width="672" height="34" font_size="14" text="{alert1text}" color="240,150,130,255" visible="{alert1wide}" overflow="ClampContent" overflow_ellipsis="true"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{alert1buttons}">
+							<button depth="2" name="btnAlert1A" pos="408,-96" width="150" height="36" sprite="menu_empty" hoversprite="{# alert1aready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# alert1aready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="408,-96" width="150" height="36"/>
+							<label depth="4" pos="412,-106" width="142" height="21" font_size="15" text="{alert1alabel}" color="{# alert1aready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+							<button depth="2" name="btnAlert1B" pos="566,-96" width="150" height="36" sprite="menu_empty" hoversprite="{# alert1bready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,40,40,255" hovercolor="{# alert1bready ? '255,255,255,255' : '96,40,40,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="228,18,21,255" pos="566,-96" width="150" height="36"/>
+							<label depth="4" pos="570,-106" width="142" height="21" font_size="15" text="{alert1blabel}" color="{# alert1bready ? '240,150,130,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
 					</rect>
-					<label depth="4" pos="40,-360" width="680" height="40" font_size="14" text="{runnone}" color="180,180,180,255"/>
-					<label depth="4" pos="40,-400" width="680" height="34" font_size="14" text="{distress}" color="255,255,255,255"/>
-					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-444" width="712" height="150" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-444" width="712" height="150" globalopacitymod="0"/>
-					<sprite depth="3" sprite="ui_game_symbol_map_town" pos="51,-463" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="70,-453" width="650" height="24" font_size="18" text_key="scRadioOutpostsHeader" color="255,255,255,255" upper_case="true"/>
-					<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-478" width="680" height="3"/>
-					<label depth="4" pos="40,-484" width="680" height="106" font_size="14" text="{outposts}" color="255,255,255,255"/>
-					<rect depth="1" pos="24,-600" width="712" height="40" visible="{demandvisible}">
-						<sprite depth="0" sprite="menu_empty" type="sliced" color="72,28,28,255" pos="0,0" width="712" height="40"/>
-						<sprite depth="1" sprite="menu_empty2px" type="sliced" fillcenter="false" color="228,18,21,255" pos="0,0" width="712" height="40"/>
-						<label depth="4" pos="16,-12" width="424" height="21" font_size="15" text="{demandtext}" color="240,150,130,255"/>
-						<button depth="2" name="btnDemandPay" pos="448,-5" width="120" height="30" sprite="menu_empty" hoversprite="{# demandready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# demandready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="448,-5" width="120" height="30"/>
-						<label depth="4" pos="448,-12" width="120" height="21" font_size="15" text_key="scRadioDemandPay" color="{# demandready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true"/>
-						<button depth="2" name="btnDemandRefuse" pos="576,-5" width="120" height="30" sprite="menu_empty" hoversprite="{# demandready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,40,40,255" hovercolor="{# demandready ? '255,255,255,255' : '96,40,40,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="228,18,21,255" pos="576,-5" width="120" height="30"/>
-						<label depth="4" pos="576,-12" width="120" height="21" font_size="15" text_key="scRadioDemandRefuse" color="{# demandready ? '240,150,130,255' : '128,128,128,255' }" justify="center" upper_case="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{alert2visible}">
+						<sprite depth="1" sprite="menu_empty" type="sliced" color="72,28,28,255" pos="32,-140" width="696" height="44"/>
+						<sprite depth="2" sprite="menu_empty2px" type="sliced" fillcenter="false" color="228,18,21,255" pos="32,-140" width="696" height="44"/>
+						<label depth="4" pos="44,-145" width="268" height="34" font_size="14" text="{alert2text}" color="240,150,130,255" visible="{alert2buttons}" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="44,-145" width="588" height="34" font_size="14" text="{alert2text}" color="240,150,130,255" visible="{alert2wide}" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="316,-154" width="80" height="18" font_size="13" text="{alertmore}" color="222,206,163,255" justify="right" visible="{alert2buttons}"/>
+						<label depth="4" pos="636,-154" width="80" height="18" font_size="13" text="{alertmore}" color="222,206,163,255" justify="right" visible="{alert2wide}"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{alert2buttons}">
+							<button depth="2" name="btnAlert2A" pos="408,-144" width="150" height="36" sprite="menu_empty" hoversprite="{# alert2aready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# alert2aready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="408,-144" width="150" height="36"/>
+							<label depth="4" pos="412,-154" width="142" height="21" font_size="15" text="{alert2alabel}" color="{# alert2aready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+							<button depth="2" name="btnAlert2B" pos="566,-144" width="150" height="36" sprite="menu_empty" hoversprite="{# alert2bready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,40,40,255" hovercolor="{# alert2bready ? '255,255,255,255' : '96,40,40,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="228,18,21,255" pos="566,-144" width="150" height="36"/>
+							<label depth="4" pos="570,-154" width="142" height="21" font_size="15" text="{alert2blabel}" color="{# alert2bready ? '240,150,130,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
 					</rect>
-					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-648" width="712" height="104" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-648" width="712" height="104" globalopacitymod="0"/>
-					<sprite depth="3" sprite="ui_game_symbol_search" pos="51,-667" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="70,-657" width="650" height="24" font_size="18" text_key="scRadioScoutHeader" color="255,255,255,255" upper_case="true"/>
-					<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-682" width="680" height="3"/>
-					<button depth="2" name="btnScoutFood" pos="40,-690" width="128" height="36" sprite="menu_empty" hoversprite="{# scoutready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# scoutready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-690" width="128" height="36"/>
-					<sprite depth="4" sprite="ui_game_symbol_fork" pos="60,-708" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="74,-700" width="88" height="21" font_size="15" text_key="scRunFood" color="{# scoutready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true"/>
-					<button depth="2" name="btnScoutMeds" pos="178,-690" width="128" height="36" sprite="menu_empty" hoversprite="{# scoutready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# scoutready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="178,-690" width="128" height="36"/>
-					<sprite depth="4" sprite="ui_game_symbol_medical" pos="198,-708" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="212,-700" width="88" height="21" font_size="15" text_key="scRunMeds" color="{# scoutready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true"/>
-					<button depth="2" name="btnScoutAmmo" pos="316,-690" width="128" height="36" sprite="menu_empty" hoversprite="{# scoutready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# scoutready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="316,-690" width="128" height="36"/>
-					<sprite depth="4" sprite="ui_game_symbol_shape_ammo" pos="336,-708" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="350,-700" width="88" height="21" font_size="15" text_key="scRunAmmo" color="{# scoutready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true"/>
-					<button depth="2" name="btnScoutMaterials" pos="454,-690" width="128" height="36" sprite="menu_empty" hoversprite="{# scoutready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# scoutready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="454,-690" width="128" height="36"/>
-					<sprite depth="4" sprite="ui_game_symbol_brick" pos="474,-708" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="488,-700" width="88" height="21" font_size="15" text_key="scRunMaterials" color="{# scoutready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true"/>
-					<button depth="2" name="btnScoutFuel" pos="592,-690" width="128" height="36" sprite="menu_empty" hoversprite="{# scoutready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# scoutready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="592,-690" width="128" height="36"/>
-					<sprite depth="4" sprite="ui_game_symbol_gas" pos="612,-708" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="626,-700" width="88" height="21" font_size="15" text_key="scRunFuel" color="{# scoutready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true"/>
-					<label depth="4" pos="40,-730" width="680" height="20" font_size="13" text="{scoutdesc}" color="180,180,180,255"/>
-					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-760" width="712" height="104" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-760" width="712" height="104" globalopacitymod="0"/>
-					<sprite depth="3" sprite="ui_game_symbol_barter" pos="51,-779" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="70,-769" width="650" height="24" font_size="18" text_key="scRadioBarterHeader" color="255,255,255,255" upper_case="true"/>
-					<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-794" width="680" height="3"/>
-					<button depth="2" name="btnBarterGive" pos="40,-802" width="250" height="36" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-802" width="250" height="36"/>
-					<label depth="4" pos="40,-812" width="250" height="21" font_size="15" text="{bartergive}" color="255,255,255,255" justify="center"/>
-					<button depth="2" name="btnBarterGet" pos="300,-802" width="210" height="36" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="300,-802" width="210" height="36"/>
-					<label depth="4" pos="300,-812" width="210" height="21" font_size="15" text="{barterget}" color="255,255,255,255" justify="center"/>
-					<button depth="2" name="btnBarterTrade" pos="520,-802" width="200" height="36" sprite="menu_empty" hoversprite="{# barterready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# barterready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="520,-802" width="200" height="36"/>
-					<sprite depth="4" sprite="ui_game_symbol_coin" pos="542,-820" width="20" height="20" pivot="center" color="[white]"/>
-					<label depth="4" pos="556,-812" width="156" height="21" font_size="15" text_key="scRadioBarterTrade" color="{# barterready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true"/>
-					<label depth="4" pos="40,-842" width="680" height="20" font_size="13" text="{barterdesc}" color="180,180,180,255"/>
-					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="760,-84" width="600" height="258" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="760,-84" width="600" height="258" globalopacitymod="0"/>
-					<sprite depth="3" sprite="ui_game_symbol_allies" pos="787,-103" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="806,-93" width="538" height="24" font_size="18" text_key="scRadioEnclavesHeader" color="255,255,255,255" upper_case="true"/>
-					<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="776,-118" width="568" height="3"/>
-					<label depth="4" pos="776,-124" width="190" height="20" font_size="13" text_key="scRadioEncColName" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="970,-124" width="74" height="20" font_size="13" text_key="scRadioEncColStanding" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="1048,-124" width="162" height="20" font_size="13" text_key="scRadioEncColBenefit" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="1214,-124" width="130" height="20" font_size="13" text_key="scRadioEncColWhere" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<rect depth="1" pos="776,-144" width="568" height="22" visible="{enc1visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc1name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc1standing}" color="{enc1standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc1benefit}" color="{enc1benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc1where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<button depth="2" name="btnTabStation" pos="24,-200" width="136" height="44" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-200" width="136" height="44"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{tabstation}">
+						<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="24,-200" width="136" height="44"/>
 					</rect>
-					<rect depth="1" pos="776,-166" width="568" height="22" visible="{enc2visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc2name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc2standing}" color="{enc2standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc2benefit}" color="{enc2benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc2where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<label depth="4" pos="28,-203" width="128" height="20" font_size="15" text_key="scRadioTabStation" color="255,255,255,255" justify="center" upper_case="true"/>
+					<label depth="4" pos="28,-223" width="128" height="18" font_size="14" text="{badgestation}" color="{badgestationcolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+					<button depth="2" name="btnTabPeople" pos="168,-200" width="136" height="44" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="168,-200" width="136" height="44"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{tabpeople}">
+						<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="168,-200" width="136" height="44"/>
 					</rect>
-					<rect depth="1" pos="776,-188" width="568" height="22" visible="{enc3visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc3name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc3standing}" color="{enc3standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc3benefit}" color="{enc3benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc3where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<label depth="4" pos="172,-203" width="128" height="20" font_size="15" text_key="scRadioTabPeople" color="255,255,255,255" justify="center" upper_case="true"/>
+					<label depth="4" pos="172,-223" width="128" height="18" font_size="14" text="{badgepeople}" color="{badgepeoplecolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{enclavestabvisible}">
+						<button depth="2" name="btnTabEnclaves" pos="312,-200" width="136" height="44" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="312,-200" width="136" height="44"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{tabenclaves}">
+							<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="312,-200" width="136" height="44"/>
+						</rect>
+						<label depth="4" pos="316,-203" width="128" height="20" font_size="15" text_key="scRadioTabEnclaves" color="255,255,255,255" justify="center" upper_case="true"/>
+						<label depth="4" pos="316,-223" width="128" height="18" font_size="14" text="{badgeenclaves}" color="{badgeenclavescolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
 					</rect>
-					<rect depth="1" pos="776,-210" width="568" height="22" visible="{enc4visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc4name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc4standing}" color="{enc4standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc4benefit}" color="{enc4benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc4where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{enclavestabvisible}">
+						<button depth="2" name="btnTabAllies" pos="456,-200" width="136" height="44" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="456,-200" width="136" height="44"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{taballies}">
+							<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="456,-200" width="136" height="44"/>
+						</rect>
+						<label depth="4" pos="460,-203" width="128" height="20" font_size="15" text_key="scRadioTabAllies" color="255,255,255,255" justify="center" upper_case="true"/>
+						<label depth="4" pos="460,-223" width="128" height="18" font_size="14" text="{badgeallies}" color="{badgealliescolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
 					</rect>
-					<rect depth="1" pos="776,-232" width="568" height="22" visible="{enc5visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc5name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc5standing}" color="{enc5standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc5benefit}" color="{enc5benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc5where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{enclavestabvisible}">
+						<button depth="2" name="btnTabMilitary" pos="600,-200" width="136" height="44" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="600,-200" width="136" height="44"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{tabmilitary}">
+							<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="600,-200" width="136" height="44"/>
+						</rect>
+						<label depth="4" pos="604,-203" width="128" height="20" font_size="15" text_key="scRadioTabMilitary" color="255,255,255,255" justify="center" upper_case="true"/>
+						<label depth="4" pos="604,-223" width="128" height="18" font_size="14" text="{badgemilitary}" color="{badgemilitarycolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
 					</rect>
-					<rect depth="1" pos="776,-254" width="568" height="22" visible="{enc6visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc6name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc6standing}" color="{enc6standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc6benefit}" color="{enc6benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc6where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" pos="0,0" width="760" height="940" visible="{enclavestaboff}">
+						<button depth="2" name="btnTabMilitaryAlt" pos="312,-200" width="136" height="44" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="312,-200" width="136" height="44"/>
+						<rect depth="0" pos="0,0" width="760" height="940" visible="{tabmilitary}">
+							<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="312,-200" width="136" height="44"/>
+						</rect>
+						<label depth="4" pos="316,-203" width="128" height="20" font_size="15" text_key="scRadioTabMilitary" color="255,255,255,255" justify="center" upper_case="true"/>
+						<label depth="4" pos="316,-223" width="128" height="18" font_size="14" text="{badgemilitary}" color="{badgemilitarycolor}" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
 					</rect>
-					<rect depth="1" pos="776,-276" width="568" height="22" visible="{enc7visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc7name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc7standing}" color="{enc7standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc7benefit}" color="{enc7benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc7where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" name="tabStation" pos="0,0" width="760" height="940" visible="{tabstation}">
+						<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-260" width="712" height="124" globalopacitymod="0"/>
+						<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-260" width="712" height="124" globalopacitymod="0"/>
+						<button depth="2" name="btnCall" pos="40,-274" width="680" height="46" sprite="menu_empty" hoversprite="{# callready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# callready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-274" width="680" height="46"/>
+						<sprite depth="4" sprite="ui_game_symbol_players" pos="68,-297" width="28" height="28" pivot="center" color="[white]"/>
+						<label depth="4" pos="90,-288" width="580" height="23" font_size="17" text="{calllabel}" color="{# callready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="42,-330" width="676" height="48" font_size="14" text="{calldesc}" color="180,180,180,255"/>
+						<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-392" width="712" height="150" globalopacitymod="0"/>
+						<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-392" width="712" height="150" globalopacitymod="0"/>
+						<sprite depth="3" sprite="ui_game_symbol_talk" pos="51,-411" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-401" width="650" height="24" font_size="18" text_key="scRadioContactsHeader" color="255,255,255,255" upper_case="true"/>
+						<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-426" width="680" height="3"/>
+						<label depth="4" pos="40,-432" width="680" height="106" font_size="14" text="{contacts}" color="255,255,255,255"/>
+						<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-550" width="712" height="326" globalopacitymod="0"/>
+						<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-550" width="712" height="326" globalopacitymod="0"/>
+						<sprite depth="3" sprite="ui_game_symbol_talk" pos="51,-569" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-559" width="650" height="24" font_size="18" text_key="scRadioOnAirHeader" color="255,255,255,255" upper_case="true"/>
+						<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-584" width="680" height="3"/>
+						<label depth="4" pos="40,-590" width="680" height="282" font_size="14" text="{airlog}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
 					</rect>
-					<rect depth="1" pos="776,-298" width="568" height="22" visible="{enc8visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{enc8name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="74" height="20" font_size="14" text="{enc8standing}" color="{enc8standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="272,0" width="162" height="20" font_size="14" text="{enc8benefit}" color="{enc8benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="438,0" width="130" height="20" font_size="14" text="{enc8where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" name="tabPeople" pos="0,0" width="760" height="940" visible="{tabpeople}">
+						<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-260" width="712" height="150" globalopacitymod="0"/>
+						<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-260" width="712" height="150" globalopacitymod="0"/>
+						<sprite depth="3" sprite="ui_game_symbol_map_waypoint_set" pos="51,-279" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-269" width="650" height="24" font_size="18" text_key="scRadioRunsHeader" color="255,255,255,255" upper_case="true"/>
+						<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-294" width="680" height="3"/>
+						<rect depth="1" pos="40,-300" width="680" height="36" visible="{runvisible}">
+							<button depth="2" name="btnRunPick" pos="0,0" width="200" height="36" sprite="menu_empty" hoversprite="{# runpickready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# runpickready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="200" height="36"/>
+							<label depth="4" pos="10,-10" width="156" height="21" font_size="15" text="{runname}" color="255,255,255,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+							<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="180,-18" width="18" height="18" pivot="center" color="[white]" visible="{runpickready}"/>
+							<label depth="4" pos="210,-11" width="270" height="20" font_size="14" text="{runstate}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<button depth="2" name="btnRunRecall" pos="490,0" width="190" height="36" sprite="menu_empty" hoversprite="{# runrecallready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# runrecallready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="490,0" width="190" height="36"/>
+							<sprite depth="4" sprite="ui_game_symbol_run" pos="512,-18" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="526,-10" width="146" height="21" font_size="15" text="{runrecalllabel}" color="{# runrecallready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
+						<label depth="4" pos="40,-300" width="680" height="40" font_size="14" text="{runnone}" color="180,180,180,255"/>
+						<label depth="4" pos="40,-340" width="680" height="66" font_size="14" text="{distress}" color="255,255,255,255"/>
+						<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-418" width="712" height="190" globalopacitymod="0"/>
+						<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-418" width="712" height="190" globalopacitymod="0"/>
+						<sprite depth="3" sprite="ui_game_symbol_map_town" pos="51,-437" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-427" width="650" height="24" font_size="18" text_key="scRadioOutpostsHeader" color="255,255,255,255" upper_case="true"/>
+						<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-452" width="680" height="3"/>
+						<label depth="4" pos="40,-458" width="680" height="146" font_size="14" text="{outposts}" color="255,255,255,255"/>
+						<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-616" width="712" height="104" globalopacitymod="0"/>
+						<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-616" width="712" height="104" globalopacitymod="0"/>
+						<sprite depth="3" sprite="ui_game_symbol_search" pos="51,-635" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-625" width="650" height="24" font_size="18" text_key="scRadioScoutHeader" color="255,255,255,255" upper_case="true"/>
+						<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-650" width="680" height="3"/>
+						<button depth="2" name="btnScoutFood" pos="40,-658" width="128" height="36" sprite="menu_empty" hoversprite="{# scoutready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# scoutready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-658" width="128" height="36"/>
+						<sprite depth="4" sprite="ui_game_symbol_fork" pos="60,-676" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="74,-668" width="88" height="21" font_size="15" text_key="scRunFood" color="{# scoutready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true"/>
+						<button depth="2" name="btnScoutMeds" pos="178,-658" width="128" height="36" sprite="menu_empty" hoversprite="{# scoutready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# scoutready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="178,-658" width="128" height="36"/>
+						<sprite depth="4" sprite="ui_game_symbol_medical" pos="198,-676" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="212,-668" width="88" height="21" font_size="15" text_key="scRunMeds" color="{# scoutready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true"/>
+						<button depth="2" name="btnScoutAmmo" pos="316,-658" width="128" height="36" sprite="menu_empty" hoversprite="{# scoutready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# scoutready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="316,-658" width="128" height="36"/>
+						<sprite depth="4" sprite="ui_game_symbol_shape_ammo" pos="336,-676" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="350,-668" width="88" height="21" font_size="15" text_key="scRunAmmo" color="{# scoutready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true"/>
+						<button depth="2" name="btnScoutMaterials" pos="454,-658" width="128" height="36" sprite="menu_empty" hoversprite="{# scoutready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# scoutready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="454,-658" width="128" height="36"/>
+						<sprite depth="4" sprite="ui_game_symbol_brick" pos="474,-676" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="488,-668" width="88" height="21" font_size="15" text_key="scRunMaterials" color="{# scoutready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true"/>
+						<button depth="2" name="btnScoutFuel" pos="592,-658" width="128" height="36" sprite="menu_empty" hoversprite="{# scoutready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# scoutready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="592,-658" width="128" height="36"/>
+						<sprite depth="4" sprite="ui_game_symbol_gas" pos="612,-676" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="626,-668" width="88" height="21" font_size="15" text_key="scRunFuel" color="{# scoutready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true"/>
+						<label depth="4" pos="40,-698" width="680" height="20" font_size="13" text="{scoutdesc}" color="180,180,180,255"/>
+						<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-728" width="712" height="104" globalopacitymod="0"/>
+						<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-728" width="712" height="104" globalopacitymod="0"/>
+						<sprite depth="3" sprite="ui_game_symbol_barter" pos="51,-747" width="22" height="22" pivot="center" color="[white]"/>
+						<label depth="4" pos="70,-737" width="650" height="24" font_size="18" text_key="scRadioBarterHeader" color="255,255,255,255" upper_case="true"/>
+						<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-762" width="680" height="3"/>
+						<button depth="2" name="btnBarterGive" pos="40,-770" width="250" height="36" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-770" width="250" height="36"/>
+						<label depth="4" pos="40,-780" width="250" height="21" font_size="15" text="{bartergive}" color="255,255,255,255" justify="center"/>
+						<button depth="2" name="btnBarterGet" pos="300,-770" width="210" height="36" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="300,-770" width="210" height="36"/>
+						<label depth="4" pos="300,-780" width="210" height="21" font_size="15" text="{barterget}" color="255,255,255,255" justify="center"/>
+						<button depth="2" name="btnBarterTrade" pos="520,-770" width="200" height="36" sprite="menu_empty" hoversprite="{# barterready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# barterready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="520,-770" width="200" height="36"/>
+						<sprite depth="4" sprite="ui_game_symbol_coin" pos="542,-788" width="20" height="20" pivot="center" color="[white]"/>
+						<label depth="4" pos="556,-780" width="156" height="21" font_size="15" text_key="scRadioBarterTrade" color="{# barterready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true"/>
+						<label depth="4" pos="40,-810" width="680" height="20" font_size="13" text="{barterdesc}" color="180,180,180,255"/>
 					</rect>
-					<label depth="4" pos="776,-144" width="568" height="20" font_size="14" text="{encnone}" color="180,180,180,255"/>
-					<label depth="4" pos="776,-320" width="568" height="20" font_size="13" text="{encmore}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="760,-350" width="600" height="148" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="760,-350" width="600" height="148" globalopacitymod="0"/>
-					<sprite depth="3" sprite="ui_game_symbol_quest" pos="787,-369" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="806,-359" width="538" height="24" font_size="18" text_key="scRadioRequestsHeader" color="255,255,255,255" upper_case="true"/>
-					<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="776,-384" width="568" height="3"/>
-					<label depth="4" pos="776,-390" width="190" height="20" font_size="13" text_key="scRadioReqColEnclave" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="970,-390" width="236" height="20" font_size="13" text_key="scRadioReqColWhat" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="1210,-390" width="134" height="20" font_size="13" text_key="scRadioReqColDue" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<rect depth="1" pos="776,-410" width="568" height="22" visible="{req1visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{req1enc}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="236" height="20" font_size="14" text="{req1what}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="434,0" width="134" height="20" font_size="14" text="{req1due}" color="{req1duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" name="enclaveTabs" pos="0,0" width="760" height="940" visible="{enclavestabvisible}">
+						<rect depth="0" name="tabEnclaves" pos="0,0" width="760" height="940" visible="{tabenclaves}">
+							<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-260" width="712" height="324" globalopacitymod="0"/>
+							<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-260" width="712" height="324" globalopacitymod="0"/>
+							<sprite depth="3" sprite="ui_game_symbol_allies" pos="51,-279" width="22" height="22" pivot="center" color="[white]"/>
+							<label depth="4" pos="70,-269" width="650" height="24" font_size="18" text_key="scRadioEnclavesHeader" color="255,255,255,255" upper_case="true"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-294" width="680" height="3"/>
+							<label depth="4" pos="40,-300" width="220" height="20" font_size="13" text_key="scRadioEncColName" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="264,-300" width="90" height="20" font_size="13" text_key="scRadioEncColStanding" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="358,-300" width="200" height="20" font_size="13" text_key="scRadioEncColBenefit" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="562,-300" width="158" height="20" font_size="13" text_key="scRadioEncColWhere" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<rect depth="1" pos="40,-320" width="680" height="22" visible="{enc1visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc1name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc1standing}" color="{enc1standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc1benefit}" color="{enc1benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc1where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-342" width="680" height="22" visible="{enc2visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc2name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc2standing}" color="{enc2standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc2benefit}" color="{enc2benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc2where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-364" width="680" height="22" visible="{enc3visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc3name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc3standing}" color="{enc3standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc3benefit}" color="{enc3benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc3where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-386" width="680" height="22" visible="{enc4visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc4name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc4standing}" color="{enc4standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc4benefit}" color="{enc4benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc4where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-408" width="680" height="22" visible="{enc5visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc5name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc5standing}" color="{enc5standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc5benefit}" color="{enc5benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc5where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-430" width="680" height="22" visible="{enc6visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc6name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc6standing}" color="{enc6standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc6benefit}" color="{enc6benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc6where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-452" width="680" height="22" visible="{enc7visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc7name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc7standing}" color="{enc7standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc7benefit}" color="{enc7benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc7where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-474" width="680" height="22" visible="{enc8visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc8name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc8standing}" color="{enc8standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc8benefit}" color="{enc8benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc8where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-496" width="680" height="22" visible="{enc9visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc9name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc9standing}" color="{enc9standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc9benefit}" color="{enc9benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc9where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-518" width="680" height="22" visible="{enc10visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc10name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc10standing}" color="{enc10standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc10benefit}" color="{enc10benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc10where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-540" width="680" height="22" visible="{enc11visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{enc11name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="90" height="20" font_size="14" text="{enc11standing}" color="{enc11standingcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="318,0" width="200" height="20" font_size="14" text="{enc11benefit}" color="{enc11benefitcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="522,0" width="158" height="20" font_size="14" text="{enc11where}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<label depth="4" pos="40,-320" width="680" height="20" font_size="14" text="{encnone}" color="180,180,180,255"/>
+							<label depth="4" pos="40,-562" width="680" height="20" font_size="13" text="{encmore}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-592" width="712" height="170" globalopacitymod="0"/>
+							<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-592" width="712" height="170" globalopacitymod="0"/>
+							<sprite depth="3" sprite="ui_game_symbol_quest" pos="51,-611" width="22" height="22" pivot="center" color="[white]"/>
+							<label depth="4" pos="70,-601" width="650" height="24" font_size="18" text_key="scRadioRequestsHeader" color="255,255,255,255" upper_case="true"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-626" width="680" height="3"/>
+							<label depth="4" pos="40,-632" width="220" height="20" font_size="13" text_key="scRadioReqColEnclave" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="264,-632" width="300" height="20" font_size="13" text_key="scRadioReqColWhat" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="568,-632" width="152" height="20" font_size="13" text_key="scRadioReqColDue" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<rect depth="1" pos="40,-652" width="680" height="22" visible="{req1visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{req1enc}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="300" height="20" font_size="14" text="{req1what}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="528,0" width="152" height="20" font_size="14" text="{req1due}" color="{req1duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-674" width="680" height="22" visible="{req2visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{req2enc}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="300" height="20" font_size="14" text="{req2what}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="528,0" width="152" height="20" font_size="14" text="{req2due}" color="{req2duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-696" width="680" height="22" visible="{req3visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{req3enc}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="300" height="20" font_size="14" text="{req3what}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="528,0" width="152" height="20" font_size="14" text="{req3due}" color="{req3duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<rect depth="1" pos="40,-718" width="680" height="22" visible="{req4visible}">
+								<label depth="4" pos="0,0" width="220" height="20" font_size="14" text="{req4enc}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="224,0" width="300" height="20" font_size="14" text="{req4what}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+								<label depth="4" pos="528,0" width="152" height="20" font_size="14" text="{req4due}" color="{req4duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<label depth="4" pos="40,-652" width="680" height="20" font_size="14" text="{reqnone}" color="180,180,180,255"/>
+							<label depth="4" pos="40,-740" width="680" height="20" font_size="13" text="{reqmore}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-770" width="712" height="106" globalopacitymod="0"/>
+							<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-770" width="712" height="106" globalopacitymod="0"/>
+							<sprite depth="3" sprite="ui_game_symbol_defense" pos="51,-789" width="22" height="22" pivot="center" color="[white]"/>
+							<label depth="4" pos="70,-779" width="650" height="24" font_size="18" text_key="scRadioSiegeHeader" color="255,255,255,255" upper_case="true"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-804" width="680" height="3"/>
+							<label depth="4" pos="40,-810" width="680" height="48" font_size="14" text="{siegetext}" color="{siegecolor}"/>
+							<label depth="4" pos="40,-858" width="680" height="18" font_size="13" text="{siegehint}" color="222,206,163,255" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
+						<rect depth="0" name="tabAllies" pos="0,0" width="760" height="940" visible="{taballies}">
+							<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-260" width="712" height="194" globalopacitymod="0"/>
+							<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-260" width="712" height="194" globalopacitymod="0"/>
+							<sprite depth="3" sprite="ui_game_symbol_map_trader" pos="51,-279" width="22" height="22" pivot="center" color="[white]"/>
+							<label depth="4" pos="70,-269" width="650" height="24" font_size="18" text_key="scRadioAlliesHeader" color="255,255,255,255" upper_case="true"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-294" width="680" height="3"/>
+							<button depth="2" name="btnAllyPick" pos="40,-300" width="300" height="36" sprite="menu_empty" hoversprite="{# allypickready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# allypickready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-300" width="300" height="36"/>
+							<label depth="4" pos="50,-310" width="256" height="21" font_size="15" text="{allyname}" color="255,255,255,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+							<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="320,-318" width="18" height="18" pivot="center" color="[white]" visible="{allypickready}"/>
+							<label depth="4" pos="352,-311" width="368" height="20" font_size="14" text="{allystate}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<rect depth="1" pos="40,-342" width="680" height="36" visible="{allycallvisible}">
+								<button depth="2" name="btnAllyFighter" pos="0,0" width="335" height="36" sprite="menu_empty" hoversprite="{# allyfighterready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# allyfighterready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="335" height="36"/>
+								<sprite depth="4" sprite="ui_game_symbol_run" pos="22,-18" width="20" height="20" pivot="center" color="[white]"/>
+								<label depth="4" pos="36,-10" width="291" height="21" font_size="15" text="{allyfighterlabel}" color="{# allyfighterready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+								<button depth="2" name="btnAllyDrop" pos="345,0" width="335" height="36" sprite="menu_empty" hoversprite="{# allydropready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# allydropready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="345,0" width="335" height="36"/>
+								<sprite depth="4" sprite="ui_game_symbol_airdrop" pos="367,-18" width="20" height="20" pivot="center" color="[white]"/>
+								<label depth="4" pos="381,-10" width="291" height="21" font_size="15" text="{allydroplabel}" color="{# allydropready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+							</rect>
+							<label depth="4" pos="40,-342" width="680" height="40" font_size="14" text="{allycallnone}" color="180,180,180,255"/>
+							<rect depth="1" pos="40,-384" width="680" height="36" visible="{allyvisible}">
+								<button depth="2" name="btnAllyGive" pos="0,0" width="200" height="36" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="200" height="36"/>
+								<label depth="4" pos="0,-10" width="200" height="21" font_size="15" text="{allygive}" color="255,255,255,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+								<button depth="2" name="btnAllyGet" pos="210,0" width="170" height="36" sprite="menu_empty" hoversprite="{# allygetready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# allygetready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="210,0" width="170" height="36"/>
+								<label depth="4" pos="210,-10" width="170" height="21" font_size="15" text="{allyget}" color="255,255,255,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+								<button depth="2" name="btnAllyTrade" pos="390,0" width="290" height="36" sprite="menu_empty" hoversprite="{# allytradeready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# allytradeready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="390,0" width="290" height="36"/>
+								<sprite depth="4" sprite="ui_game_symbol_coin" pos="412,-18" width="20" height="20" pivot="center" color="[white]"/>
+								<label depth="4" pos="426,-10" width="246" height="21" font_size="15" text_key="scRadioBarterTrade" color="{# allytradeready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true"/>
+							</rect>
+							<label depth="4" pos="40,-384" width="680" height="40" font_size="14" text="{allynone}" color="180,180,180,255"/>
+							<label depth="4" pos="40,-424" width="680" height="20" font_size="13" text="{allyhint}" color="{allyhintcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
 					</rect>
-					<rect depth="1" pos="776,-432" width="568" height="22" visible="{req2visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{req2enc}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="236" height="20" font_size="14" text="{req2what}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="434,0" width="134" height="20" font_size="14" text="{req2due}" color="{req2duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="0" name="tabMilitary" pos="0,0" width="760" height="940" visible="{tabmilitary}">
+						<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-260" width="712" height="124" globalopacitymod="0"/>
+						<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-260" width="712" height="124" globalopacitymod="0"/>
+						<button depth="2" name="btnDrop" pos="40,-274" width="680" height="46" sprite="menu_empty" hoversprite="{# dropready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# dropready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-274" width="680" height="46"/>
+						<sprite depth="4" sprite="ui_game_symbol_airdrop" pos="68,-297" width="28" height="28" pivot="center" color="[white]"/>
+						<label depth="4" pos="90,-288" width="580" height="23" font_size="17" text="{droplabel}" color="{# dropready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="42,-330" width="676" height="48" font_size="14" text="{dropdesc}" color="180,180,180,255"/>
 					</rect>
-					<rect depth="1" pos="776,-454" width="568" height="22" visible="{req3visible}">
-						<label depth="4" pos="0,0" width="190" height="20" font_size="14" text="{req3enc}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="194,0" width="236" height="20" font_size="14" text="{req3what}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="434,0" width="134" height="20" font_size="14" text="{req3due}" color="{req3duecolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-					</rect>
-					<label depth="4" pos="776,-410" width="568" height="20" font_size="14" text="{reqnone}" color="180,180,180,255"/>
-					<label depth="4" pos="776,-476" width="568" height="20" font_size="13" text="{reqmore}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="760,-506" width="600" height="194" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="760,-506" width="600" height="194" globalopacitymod="0"/>
-					<sprite depth="3" sprite="ui_game_symbol_map_trader" pos="787,-525" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="806,-515" width="538" height="24" font_size="18" text_key="scRadioAlliesHeader" color="255,255,255,255" upper_case="true"/>
-					<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="776,-540" width="568" height="3"/>
-					<button depth="2" name="btnAllyPick" pos="776,-546" width="300" height="36" sprite="menu_empty" hoversprite="{# allypickready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# allypickready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="776,-546" width="300" height="36"/>
-					<label depth="4" pos="786,-556" width="256" height="21" font_size="15" text="{allyname}" color="255,255,255,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
-					<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="1056,-564" width="18" height="18" pivot="center" color="[white]" visible="{allypickready}"/>
-					<label depth="4" pos="1088,-557" width="256" height="20" font_size="14" text="{allystate}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<rect depth="1" pos="776,-588" width="568" height="36" visible="{allycallvisible}">
-						<button depth="2" name="btnAllyFighter" pos="0,0" width="279" height="36" sprite="menu_empty" hoversprite="{# allyfighterready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# allyfighterready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="279" height="36"/>
-						<sprite depth="4" sprite="ui_game_symbol_run" pos="22,-18" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="36,-10" width="235" height="21" font_size="15" text="{allyfighterlabel}" color="{# allyfighterready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-						<button depth="2" name="btnAllyDrop" pos="289,0" width="279" height="36" sprite="menu_empty" hoversprite="{# allydropready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# allydropready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="289,0" width="279" height="36"/>
-						<sprite depth="4" sprite="ui_game_symbol_airdrop" pos="311,-18" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="325,-10" width="235" height="21" font_size="15" text="{allydroplabel}" color="{# allydropready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-					</rect>
-					<label depth="4" pos="776,-588" width="568" height="40" font_size="14" text="{allycallnone}" color="180,180,180,255"/>
-					<rect depth="1" pos="776,-630" width="568" height="36" visible="{allyvisible}">
-						<button depth="2" name="btnAllyGive" pos="0,0" width="200" height="36" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="200" height="36"/>
-						<label depth="4" pos="0,-10" width="200" height="21" font_size="15" text="{allygive}" color="255,255,255,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
-						<button depth="2" name="btnAllyGet" pos="210,0" width="170" height="36" sprite="menu_empty" hoversprite="{# allygetready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# allygetready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="210,0" width="170" height="36"/>
-						<label depth="4" pos="210,-10" width="170" height="21" font_size="15" text="{allyget}" color="255,255,255,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
-						<button depth="2" name="btnAllyTrade" pos="390,0" width="178" height="36" sprite="menu_empty" hoversprite="{# allytradeready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# allytradeready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="390,0" width="178" height="36"/>
-						<sprite depth="4" sprite="ui_game_symbol_coin" pos="412,-18" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="426,-10" width="134" height="21" font_size="15" text_key="scRadioBarterTrade" color="{# allytradeready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true"/>
-					</rect>
-					<label depth="4" pos="776,-630" width="568" height="40" font_size="14" text="{allynone}" color="180,180,180,255"/>
-					<label depth="4" pos="776,-670" width="568" height="20" font_size="13" text="{allyhint}" color="{allyhintcolor}" overflow="ClampContent" overflow_ellipsis="true"/>
-					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="760,-708" width="600" height="156" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="760,-708" width="600" height="156" globalopacitymod="0"/>
-					<sprite depth="3" sprite="ui_game_symbol_defense" pos="787,-727" width="22" height="22" pivot="center" color="[white]"/>
-					<label depth="4" pos="806,-717" width="538" height="24" font_size="18" text_key="scRadioSiegeHeader" color="255,255,255,255" upper_case="true"/>
-					<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="776,-742" width="568" height="3"/>
-					<label depth="4" pos="776,-748" width="568" height="50" font_size="14" text="{siegetext}" color="{siegecolor}"/>
-					<rect depth="1" pos="776,-802" width="568" height="36" visible="{siegebuttons}">
-						<button depth="2" name="btnSiegeGo" pos="0,0" width="270" height="36" sprite="menu_empty" hoversprite="{# siegegoready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# siegegoready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="270" height="36"/>
-						<sprite depth="4" sprite="ui_game_symbol_run" pos="24,-18" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="40,-10" width="222" height="21" font_size="15" text="{siegegolabel}" color="{# siegegoready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-						<button depth="2" name="btnSiegeCant" pos="298,0" width="270" height="36" sprite="menu_empty" hoversprite="{# siegecantready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,40,40,255" hovercolor="{# siegecantready ? '255,255,255,255' : '96,40,40,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
-						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="228,18,21,255" pos="298,0" width="270" height="36"/>
-						<label depth="4" pos="298,-10" width="270" height="21" font_size="15" text_key="scRadioSiegeCant" color="{# siegecantready ? '240,150,130,255' : '128,128,128,255' }" justify="center" upper_case="true"/>
-					</rect>
-					<label depth="4" pos="776,-842" width="568" height="20" font_size="13" text="{siegehint}" color="222,206,163,255" overflow="ClampContent" overflow_ellipsis="true"/>
-					<label depth="4" pos="28,-872" width="704" height="60" font_size="15" text="{message}" color="222,206,163,255"/>
+					<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-878" width="680" height="3"/>
+					<label depth="4" pos="28,-884" width="704" height="48" font_size="15" text="{message}" color="222,206,163,255" overflow="ClampContent" overflow_ellipsis="true"/>
 				</window>
 			</append>
 		</else>

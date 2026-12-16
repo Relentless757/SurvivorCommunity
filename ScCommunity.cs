@@ -1766,6 +1766,7 @@ namespace SurvivorCommunity
                     ScLog.Once("tell-key-format-" + key, fe);
                     text = Localization.Get(key);
                 }
+                if (player is EntityPlayerLocal) ScRadioLog.Told(key, text);     // round MIL0: the radio window's On the air
                 Tell(player, text, sound);
             }
             catch (Exception e)
@@ -1812,6 +1813,7 @@ namespace SurvivorCommunity
                 ScLog.Once("tell-key-format-" + key, e);
                 text = Localization.Get(key);
             }
+            ScRadioLog.Told(key, text);                                      // round MIL0: the radio window's On the air
             Tell(player, text, sound);
         }
 

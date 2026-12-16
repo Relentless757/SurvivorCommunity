@@ -173,6 +173,8 @@ namespace SurvivorCommunity
         /// <summary>Per world (ScConfig.Reset) and as the world shuts down: the queue, the source and the clips go.</summary>
         public static void Reset()
         {
+            ScRadioLog.Clear();                                        // round MIL0: on the air starts empty in a new world
+            XUiC_ScRadio.NewWorld();                                   // round MIL0: and the radio window on its Station tab
             token++;
             queue.Clear();
             busyUntil = 0f;
@@ -635,6 +637,7 @@ namespace SurvivorCommunity
                         return;
                     }
                     ScHandheld.Count(line.Caption ? "talk said: voiced" : line.Tag + " said: on the radio");
+                    if (!line.Caption) ScRadioLog.Spoken(line.Name, line.Key);     // round MIL0: on the air (a caption is its tell's)
                     bool effect = ScConfig.RunnerRadioEffect;
                     busyUntil = Time.unscaledTime + clip.length + (effect ? 0.6f : 0.3f) + 30f;   // the coroutine lowers it when the line ends
                     GameManager.Instance.StartCoroutine(Guarded(PlayLine(clip, Mathf.Clamp01(ScConfig.RunnerRadioVolume), effect, my)));
@@ -937,6 +940,115 @@ namespace SurvivorCommunity
                 case "hurt": case "hurthome": ev = RadioTalk.HurtHome; return true;          // round r2
             }
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Round MIL0 (the radio's tabs): the Station tab's ON THE AIR - the last Max radio lines this machine's player heard this
+    /// session, newest first, each with the game time it came in. Two sources, both on this machine (a host's player and a
+    /// client's alike; nothing goes on the wire, nothing is saved):
+    /// - a tell by key to this machine's player (ScCommunity.TellKey for the host's own player, ShowTellKey for a client's
+    ///   NetPackageScTell) whose key is a radio message (Keys): a runner's words, a call for help, a contact, the raiders'
+    ///   demand, the horde warnings from home, the enclaves' voices and calls;
+    /// - a speaker's or a horde warning's line that plays on the radio's source (ScRadioTalk.PlayRadio), in its caption row's
+    ///   words, unless a tell of the last DedupeSeconds already holds them (the line's own tell, as most callers show one).
+    /// A tell made of ready words (ScCommunity.Tell with no key) is not caught: its voiced line is, when it plays.
+    /// Cleared per world and at shutdown (ScRadioTalk.Reset).
+    /// </summary>
+    internal static class ScRadioLog
+    {
+        public const int Max = 8;
+        private const float DedupeSeconds = 60f;
+
+        private sealed class Entry
+        {
+            public ulong WorldTime;
+            public float Real;
+            public string Text;
+        }
+
+        private static readonly List<Entry> entries = new List<Entry>();
+
+        /// <summary>The tells that are radio messages (their keys).</summary>
+        private static readonly HashSet<string> Keys = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "scRadioRunTalk", "scRadioDistress", "scRunnerAttacked", "scRadioFaded", "scRadioContact", "scRadioDropSent", "scRiskDemand",
+            "scDefRadioCall", "scDefRadioArrived", "scDefRadio", "scEnclaveRadio", "scEncReqHeard", "scInfestRadio", "scEncSiegeCall",
+            "scEncRefillRadio", "scRadioSiegeGoTell", "scEncCallRadio"
+        };
+
+        public static void Clear()
+        {
+            lock (entries) entries.Clear();
+        }
+
+        /// <summary>A tell by key shown to this machine's player, in the words it showed: kept when the key is a radio message.</summary>
+        public static void Told(string key, string text)
+        {
+            if (key == null || !Keys.Contains(key)) return;
+            Add(text, false);
+        }
+
+        /// <summary>A speaker's or a horde warning's line on the radio's source: its caption row's words, as a runner's caption shows them.</summary>
+        public static void Spoken(string name, string key)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(key)) return;
+                string row = key.EndsWith("Said", StringComparison.Ordinal) && Localization.Exists(key) ? key
+                           : Localization.Exists(key + "Said") ? key + "Said"
+                           : Localization.Exists(key) ? key : null;
+                if (row == null) return;                       // no words to show: nothing rather than a key
+                string words = Localization.Get(row);
+                if (string.IsNullOrEmpty(words)) return;
+                if (string.IsNullOrEmpty(name)) { Add(words, true); return; }
+                Add(string.Format(Localization.Get("scRadioRunTalk"), name, words), true, words);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("radio-log-spoken", e);
+            }
+        }
+
+        private static void Add(string text, bool spoken, string words = null)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            text = text.Replace('\n', ' ').Trim();
+            if (text.Length == 0) return;
+            float now = Time.unscaledTime;
+            World w = GameManager.Instance != null ? GameManager.Instance.World : null;
+            lock (entries)
+            {
+                if (spoken)
+                {
+                    // the line's own tell came first (most callers show one as they queue it): one entry for both
+                    string probe = words ?? text;
+                    foreach (Entry e in entries)
+                        if (now - e.Real <= DedupeSeconds && e.Text.IndexOf(probe, StringComparison.Ordinal) >= 0) return;
+                }
+                entries.Insert(0, new Entry { WorldTime = w != null ? w.worldTime : 0UL, Real = now, Text = text });
+                if (entries.Count > Max) entries.RemoveRange(Max, entries.Count - Max);
+            }
+        }
+
+        /// <summary>The Station tab's {airlog}: "HH:MM  words" a line, newest first ("Day N, HH:MM" for another day), or the empty line.</summary>
+        public static string Text()
+        {
+            lock (entries)
+            {
+                if (entries.Count == 0) return Localization.Get("scRadioOnAirNone");
+                World w = GameManager.Instance != null ? GameManager.Instance.World : null;
+                int today = w != null ? GameUtils.WorldTimeToDays(w.worldTime) : -1;
+                var sb = new StringBuilder();
+                foreach (Entry e in entries)
+                {
+                    if (sb.Length > 0) sb.Append('\n');
+                    string hm = GameUtils.WorldTimeToHours(e.WorldTime).ToString("00") + ":" + GameUtils.WorldTimeToMinutes(e.WorldTime).ToString("00");
+                    int day = GameUtils.WorldTimeToDays(e.WorldTime);
+                    sb.Append(day == today ? hm : string.Format(Localization.Get("scRadioOnAirDay"), day, hm)).Append("  ").Append(e.Text);
+                }
+                return sb.ToString();
+            }
         }
     }
 }

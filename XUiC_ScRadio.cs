@@ -38,12 +38,21 @@ namespace SurvivorCommunity
     /// the call that is on, the siege's clock and answer, the recall), asked every ViewSeconds while open, one at a time
     /// (ScRadioView, parsed once per answer: the bindings read fields). At a station a client's window closes beyond
     /// ScActionsRadio.StationReach of it (the server refuses farther). The host's bindings read the registry as before.
+    /// Round MIL0 (the radio's tabs): one column, 760 wide, with five tabs - Station (the call, the survivors heard, on the
+    /// air), Our people (Supply runs, outposts, scout, barter), Enclaves (the known enclaves, their requests, the siege),
+    /// Allies (the Allies panel) and Military (the air drop) - each badged (badge&lt;tab&gt;), and an alert strip over them on
+    /// every tab: two slots, the highest alert first (a siege called, a raiders' demand, a siege on, a runner in distress;
+    /// "+N more" past two), built once a second from what the old bindings read (BuildAlerts). The demand's and the siege's
+    /// buttons are the slots' (btnAlert1A / 1B / 2A / 2B, dispatched by the alert in the slot: PressAlert); "We can't come"
+    /// still takes two presses, keyed to the siege's id. The tab opens where this player left it this session (Station the
+    /// first time; a hidden Enclaves or Allies tab shows Station); the reply to the last press is a footer on every tab.
+    /// Nothing on the server, in the save or on the wire changed: the tabs are this window's own state.
     /// </summary>
     [Preserve]
     public class XUiC_ScRadio : XUiController
     {
-        /// <summary>The window's size in windows.xml (windowScRadio), for ScMothUI.FitPage.</summary>
-        private const int PageWidth = 1384, PageHeight = 940;
+        /// <summary>The window's size in windows.xml (windowScRadio), for ScMothUI.FitPage (round MIL0: one column, 1384 wide before).</summary>
+        private const int PageWidth = 760, PageHeight = 940;
 
         private const float RefreshSeconds = 1f;
         private float nextRefresh;
@@ -51,8 +60,9 @@ namespace SurvivorCommunity
         private Resource barterGive = Resource.Food;
         private Resource barterGet = Resource.Meds;
 
-        // ---- E6: the Enclaves column (its row counts are the generator's ENC_ROWS / REQ_ROWS; E7 and E9 made room for the Allies panel) ----
-        private const int EncRows = 8, ReqRows = 3;
+        // ---- E6: the Enclaves column (its row counts are the generator's ENC_ROWS / REQ_ROWS; E7 and E9 made room for the Allies
+        // panel, 8 and 3 until round MIL0 gave the enclaves a tab of their own) ----
+        private const int EncRows = 11, ReqRows = 4;
         /// <summary>The palette's text colours; Ally and Friend are the enclave markers' own (nav_objects.xml: sc_enclave_allied / _friendly).</summary>
         private const string Body = "226,220,208,255", Dim = "190,182,166,255", Off = "130,124,112,255", Ally = "90,170,255,255",
                              Friend = "140,220,120,255", Gold = "206,178,120,255", Danger = "240,150,130,255";
@@ -61,9 +71,30 @@ namespace SurvivorCommunity
         private readonly List<EncRow> encRows = new List<EncRow>();
         private readonly List<ReqRow> reqRows = new List<ReqRow>();
         private int encMore, reqMore, encKnown = -1;
-        /// <summary>"We can't come" asks to be pressed twice: until when the second press counts.</summary>
+        /// <summary>
+        /// "We can't come" asks to be pressed twice (round MIL0: keyed to the siege, not to the slot): the siege request it was
+        /// pressed for (-1: none), the strip's slot it was in, and until when the second press counts.
+        /// </summary>
+        private int confirmCantSiege = -1, confirmCantSlot = -1;
         private float confirmCantUntil;
-        private string siegeHint = "";
+
+        // ---- round MIL0: the tabs and the alert strip (Tools/generate_radio_ui.py tabs(), alerts()) ----
+        // Every field is set here, not in Init (bindings are read while the XML is parsed).
+        private enum RadioTab { Station, People, Enclaves, Allies, Military }
+        /// <summary>The tab this player used last, this session: the next opening starts there (a new world: Station, NewWorld).</summary>
+        private static RadioTab lastTab = RadioTab.Station;
+        private RadioTab tab = RadioTab.Station;
+        private enum AlertKind { SiegeCalled, Demand, SiegeLive, Distress }
+        /// <summary>One alert of the strip: its words, its id (the siege request's, the outpost's) and its buttons (A the answer, B the danger one).</summary>
+        private sealed class Alert
+        {
+            public AlertKind Kind;
+            public int Id = -1;
+            public string Text = "", ALabel = "", BLabel = "";
+            public bool Buttons, AReady, BReady;
+        }
+        /// <summary>The strip's alerts, highest first (BuildAlerts, once a second and after an answer); slot n shows alerts[n - 1].</summary>
+        private readonly List<Alert> alerts = new List<Alert>();
 
         // ---- E7: the Allies panel (the generator's allies()): an Allied enclave picked, nearest first, and the barter with them ----
         // Every field is set here, not in Init: the bindings are read while the XML is parsed (xui-gotchas).
@@ -85,11 +116,14 @@ namespace SurvivorCommunity
         private readonly List<Member> runners = new List<Member>();
         /// <summary>The picked runner's member id; -1 or gone: the first who carries a radio, else the first.</summary>
         private int runId = -1;
-        /// <summary>The controls that act through the station: refused while remote with the home station offline (Hook).</summary>
+        /// <summary>
+        /// The controls that act through the station: refused while remote with the home station offline (Hook). Round MIL0: the
+        /// alert strip's four buttons in place of the demand's and the siege's (btnDemandPay / Refuse, btnSiegeGo / Cant, retired).
+        /// </summary>
         private static readonly HashSet<string> StationControls = new HashSet<string>(StringComparer.Ordinal)
         {
             "btnDrop", "btnCall", "btnScoutFood", "btnScoutMeds", "btnScoutAmmo", "btnScoutMaterials", "btnScoutFuel", "btnBarterTrade",
-            "btnDemandPay", "btnDemandRefuse", "btnSiegeGo", "btnSiegeCant", "btnAllyTrade", "btnAllyFighter", "btnAllyDrop"
+            "btnAlert1A", "btnAlert1B", "btnAlert2A", "btnAlert2B", "btnAllyTrade", "btnAllyFighter", "btnAllyDrop"
         };
 #endif
 
@@ -130,30 +164,23 @@ namespace SurvivorCommunity
                 // the five classic supplies and water (round wl); luxuries are not bartered
                 Hook("btnBarterGive", () => { barterGive = (Resource)(((int)barterGive + 1) % ScBarter.Kinds); if (barterGive == barterGet) barterGive = (Resource)(((int)barterGive + 1) % ScBarter.Kinds); AskView(true); RefreshBindings(); });   // round MP5 (part R): a client asks for the new pair's view
                 Hook("btnBarterGet", () => { barterGet = (Resource)(((int)barterGet + 1) % ScBarter.Kinds); if (barterGet == barterGive) barterGet = (Resource)(((int)barterGet + 1) % ScBarter.Kinds); AskView(true); RefreshBindings(); });
-                // round MP5 (part R): the demand, the barter and the siege's answers as requests (the outpost and the siege the window
-                // shows go along: another one on the server by then is refused, never answered in its place)
-                Hook("btnDemandPay", () => Act(ScActionsRadio.OpDemand, r => { Sound(r); message = r.Text; RefreshBindings(); }, DemandId(), 1));
-                Hook("btnDemandRefuse", () => Act(ScActionsRadio.OpDemand, r => { Sound(r); message = r.Text; RefreshBindings(); }, DemandId(), 0));
+                // round MP5 (part R): the barter as a request
                 Hook("btnBarterTrade", () => Act(ScActionsRadio.OpBarter, r => { Sound(r); message = r.Text; RefreshBindings(); }, (int)barterGive, (int)barterGet));
-                // E6: a siege call answered - "On our way" (thanks, nothing else changes), "We can't come" (pressed twice: lost)
-                Hook("btnSiegeGo", () =>
-                {
-                    confirmCantUntil = 0f;
-                    Act(ScActionsRadio.OpSiege, r => { Sound(r); siegeHint = r.Text; BuildEnclaves(); RefreshBindings(); }, 1, SiegeId());
-                });
-                Hook("btnSiegeCant", () =>
-                {
-                    float now = Time.unscaledTime;
-                    if (now > confirmCantUntil)
-                    {
-                        confirmCantUntil = now + 5f;
-                        siegeHint = Localization.Get("scRadioSiegeCantConfirm");
-                        RefreshBindings();
-                        return;
-                    }
-                    confirmCantUntil = 0f;
-                    Act(ScActionsRadio.OpSiege, r => { Sound(r); siegeHint = r.Text; BuildEnclaves(); RefreshBindings(); }, 2, SiegeId());
-                });
+                // round MIL0: the alert strip's buttons - the raiders' demand (Pay, Refuse) and E6's siege call (On our way, We can't
+                // come: pressed twice) answered from the slot that holds them (PressAlert; btnDemandPay / Refuse and btnSiegeGo / Cant
+                // before, retired)
+                Hook("btnAlert1A", () => PressAlert(0, false));
+                Hook("btnAlert1B", () => PressAlert(0, true));
+                Hook("btnAlert2A", () => PressAlert(1, false));
+                Hook("btnAlert2B", () => PressAlert(1, true));
+                // round MIL0: the tabs (this window's own state: no request); btnTabMilitaryAlt is the Military tab in the third
+                // slot while Enclaves is off
+                Hook("btnTabStation", () => PickTab(RadioTab.Station));
+                Hook("btnTabPeople", () => PickTab(RadioTab.People));
+                Hook("btnTabEnclaves", () => PickTab(RadioTab.Enclaves));
+                Hook("btnTabAllies", () => PickTab(RadioTab.Allies));
+                Hook("btnTabMilitary", () => PickTab(RadioTab.Military));
+                Hook("btnTabMilitaryAlt", () => PickTab(RadioTab.Military));
                 // E7: the Allies panel - the next ally (nearest first), what you give, what you get (a scavengers' group), the trade
                 Hook("btnAllyPick", () =>
                 {
@@ -204,6 +231,266 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("radio-window-init", e);
             }
+        }
+
+        // ---- round MIL0: the tabs and the alert strip ----
+
+        /// <summary>A new world starts the radio on its Station tab (ScRadioTalk.Reset: per world and as the world shuts down).</summary>
+        internal static void NewWorld()
+        {
+            lastTab = RadioTab.Station;
+        }
+
+        private void PickTab(RadioTab t)
+        {
+            tab = lastTab = t;
+            RefreshBindings();
+        }
+
+        /// <summary>Enclaves on: the Enclaves and Allies tabs show (as their sections did; a client's from its copy of the config).</summary>
+        private static bool EnclaveTabs() { return ScConfig.Enclaves; }
+
+        /// <summary>The tab shown: the one picked, or Station while the picked one is hidden (Enclaves off).</summary>
+        private RadioTab ShownTab()
+        {
+            return (tab == RadioTab.Enclaves || tab == RadioTab.Allies) && !EnclaveTabs() ? RadioTab.Station : tab;
+        }
+
+        /// <summary>The alert in a strip slot (0 or 1), or null.</summary>
+        private Alert AlertIn(int slot) { return slot >= 0 && slot < alerts.Count ? alerts[slot] : null; }
+
+        private bool HasAlert(AlertKind kind)
+        {
+            for (int i = 0; i < alerts.Count; i++) if (alerts[i].Kind == kind) return true;
+            return false;
+        }
+
+        private void ClearCantConfirm()
+        {
+            confirmCantSiege = confirmCantSlot = -1;
+            confirmCantUntil = 0f;
+        }
+
+        /// <summary>
+        /// A strip button pressed: the answer of the alert its slot holds - the demand's Pay (A) or Refuse (B), the siege's On our
+        /// way (A) or We can't come (B: a first press asks again for 5 s, the second answers - for the same siege only). Every
+        /// request carries the alert's own id (the outpost, the siege), so the server refuses rather than answers another one.
+        /// While "We can't come" waits for its second press, a press on that slot's B while the slot holds anything but that
+        /// siege's call (it went live or ended, and the strip moved) does nothing but say so.
+        /// </summary>
+        private void PressAlert(int slot, bool b)
+        {
+            Alert a = AlertIn(slot);
+            float now = Time.unscaledTime;
+            bool pending = confirmCantSiege >= 0 && now <= confirmCantUntil;
+            if (pending && b && slot == confirmCantSlot && (a == null || a.Kind != AlertKind.SiegeCalled || a.Id != confirmCantSiege))
+            {
+                ClearCantConfirm();
+                EntityPlayerLocal p = Player;
+                if (p != null) p.PlayOneShot("ui_denied", true);
+                message = Localization.Get("scRadioSiegeGone");
+                RefreshBindings();
+                return;
+            }
+            if (a == null || !a.Buttons) return;
+            if (a.Kind == AlertKind.Demand)
+            {
+                // round MP5 (part R): the demand's answer as a request, with the outpost the strip shows (another one is refused)
+                Act(ScActionsRadio.OpDemand, r => { Sound(r); message = r.Text; BuildAlerts(); RefreshBindings(); }, a.Id, b ? 0 : 1);
+                return;
+            }
+            if (a.Kind != AlertKind.SiegeCalled) return;
+            if (!b)
+            {
+                // E6: "On our way" - they thank you, nothing else changes
+                ClearCantConfirm();
+                Act(ScActionsRadio.OpSiege, r => { Sound(r); message = r.Text; BuildEnclaves(); BuildAlerts(); RefreshBindings(); }, 1, a.Id);
+                return;
+            }
+            if (!pending || confirmCantSiege != a.Id)
+            {
+                // E6: "We can't come" asks to be pressed again (for this siege) within 5 s
+                confirmCantSiege = a.Id;
+                confirmCantSlot = slot;
+                confirmCantUntil = now + 5f;
+                message = Localization.Get("scRadioSiegeCantConfirm");
+                RefreshBindings();
+                return;
+            }
+            ClearCantConfirm();
+            Act(ScActionsRadio.OpSiege, r => { Sound(r); message = r.Text; BuildEnclaves(); BuildAlerts(); RefreshBindings(); }, 2, a.Id);
+        }
+
+        /// <summary>
+        /// The strip's alerts, highest first, from what the old bindings read (the registry on the host, a client's copy and the
+        /// server's view on a client): the siege called (its words, the clock, where; On our way - "Told them" once answered - and
+        /// We can't come), the raiders' first demand (Pay, Refuse), the siege on (how many of the dead are left) and the runners in
+        /// distress (the most urgent one's line, "+N more" for the rest). Nothing while the registry is not loaded.
+        /// </summary>
+        private void BuildAlerts()
+        {
+            alerts.Clear();
+            try
+            {
+                if (!ScRegistry.Ready) return;            // a client's copy too
+                EnclaveRequest s = ScEncSiege.Open;
+                Enclave se = s != null ? ScEnclaves.ById(s.EnclaveId) : null;
+                bool called = se != null && s.Stage == ScEncSiege.StageCalled;
+                if (called)
+                {
+                    bool acked = SiegeAcked(s);
+                    alerts.Add(new Alert
+                    {
+                        Kind = AlertKind.SiegeCalled, Id = s.Id, Text = SiegeCalledText(s, se), Buttons = true,
+                        ALabel = Localization.Get(acked ? "scRadioAlertGoDone" : "scRadioSiegeGo"), AReady = !acked,
+                        BLabel = Localization.Get("scRadioSiegeCant"), BReady = true
+                    });
+                }
+                Outpost d = ScOutpostRisk.FirstDemand();
+                if (d != null)
+                {
+                    alerts.Add(new Alert
+                    {
+                        Kind = AlertKind.Demand, Id = d.Id, Text = ScOutpostRisk.DemandText(d), Buttons = true,     // E10: an enclave's demand names them
+                        ALabel = Localization.Get("scRadioDemandPay"), AReady = true, BLabel = Localization.Get("scRadioDemandRefuse"), BReady = true
+                    });
+                }
+                if (se != null && !called)
+                    alerts.Add(new Alert { Kind = AlertKind.SiegeLive, Id = s.Id, Text = string.Format(Localization.Get("scRadioSiegeLive"), se.Name, Math.Max(0, s.SiegeSize - s.SiegeKilled)) });
+                Member first = null;
+                int firstUntil = 0, pinned = 0;
+                foreach (Member m in ScRegistry.Members.Values)
+                {
+                    if (m.Status != MemberStatus.OnRun || !m.RunDistress || m.RunSafe) continue;
+                    pinned++;
+                    int until = DistressUntil(m);
+                    if (first == null || until < firstUntil || (until == firstUntil && m.Id < first.Id)) { first = m; firstUntil = until; }
+                }
+                if (first != null)
+                {
+                    string line = string.Format(Localization.Get("scRadioDistressLine"), first.Name, first.RunPoiName, firstUntil);
+                    if (pinned > 1) line = string.Format(Localization.Get("scRadioAlertDistressMore"), line, pinned - 1);
+                    alerts.Add(new Alert { Kind = AlertKind.Distress, Id = first.Id, Text = line });
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("radio-window-alerts", e);
+            }
+        }
+
+        /// <summary>The day a pinned runner holds out until (DistressText's): a physical runner's leg end, else the run's end.</summary>
+        private static int DistressUntil(Member m)
+        {
+            return ScRunners.IsPhysical(m) ? GameUtils.WorldTimeToDays(m.LegEnd) : m.RunEndDay;
+        }
+
+        /// <summary>The strip's siege call: who, the clock and where (SiegeText's first line; "you told them" is the button's label here).</summary>
+        private string SiegeCalledText(EnclaveRequest r, Enclave e)
+        {
+            EntityPlayerLocal pl = Player;
+            return string.Format(Localization.Get("scRadioSiegeCalled"), e.Name, SiegeClock(r), pl != null ? ScEnclaves.Where(pl.position, e.Centre) : e.PoiName);
+        }
+
+        /// <summary>The station can act for the strip's buttons: always at a block; remote, with a powered station at home (R2).</summary>
+        private bool StationOk()
+        {
+#if SC_V34
+            return StationUp();
+#else
+            return true;
+#endif
+        }
+
+        /// <summary>alert&lt;1|2&gt;&lt;visible|text|buttons|wide|alabel|aready|blabel|bready&gt;, alertnone and alertmore: the strip.</summary>
+        private bool AlertBinding(string name, ref string value)
+        {
+            if (!name.StartsWith("alert", StringComparison.Ordinal)) return false;
+            switch (name)
+            {
+                case "alertnone": value = alerts.Count == 0 && ScRegistry.Ready ? Localization.Get("scRadioAlertsNone") : ""; return true;
+                case "alertmore": value = alerts.Count > 2 ? string.Format(Localization.Get("scRadioAlertsMore"), alerts.Count - 2) : ""; return true;
+            }
+            if (name.Length < 7 || (name[5] != '1' && name[5] != '2')) return false;
+            Alert a = AlertIn(name[5] - '1');
+            switch (name.Substring(6))
+            {
+                case "visible": value = (a != null).ToString(); return true;
+                case "text": value = a != null ? a.Text : ""; return true;
+                case "buttons": value = (a != null && a.Buttons).ToString(); return true;
+                case "wide": value = (a != null && !a.Buttons).ToString(); return true;
+                case "alabel": value = a != null ? a.ALabel : ""; return true;
+                case "blabel": value = a != null ? a.BLabel : ""; return true;
+                // a strip button is a station control: not ready while remote with the home station offline (R2)
+                case "aready": value = (a != null && a.Buttons && a.AReady && StationOk()).ToString(); return true;
+                case "bready": value = (a != null && a.Buttons && a.BReady && StationOk()).ToString(); return true;
+            }
+            return false;
+        }
+
+        /// <summary>The runners out now (Supply runs' list; a client's copy too).</summary>
+        private int RunnersOut()
+        {
+#if SC_V34
+            return runners.Count;
+#else
+            int n = 0;
+            if (ScRegistry.Ready) foreach (Member m in ScRegistry.Members.Values) if (m.Status == MemberStatus.OnRun) n++;
+            return n;
+#endif
+        }
+
+        /// <summary>
+        /// tab&lt;name&gt; (the selected plate and the content's wrapper), enclavestabvisible / enclavestaboff, badge&lt;name&gt; and
+        /// badge&lt;name&gt;color (gold; the danger red while the tab owns an alert in the strip), and Station's airlog.
+        /// </summary>
+        private bool TabBinding(string name, ref string value)
+        {
+            string why;
+            switch (name)
+            {
+                case "tabstation": value = (ShownTab() == RadioTab.Station).ToString(); return true;
+                case "tabpeople": value = (ShownTab() == RadioTab.People).ToString(); return true;
+                case "tabenclaves": value = (ShownTab() == RadioTab.Enclaves).ToString(); return true;
+                case "taballies": value = (ShownTab() == RadioTab.Allies).ToString(); return true;
+                case "tabmilitary": value = (ShownTab() == RadioTab.Military).ToString(); return true;
+                case "enclavestabvisible": value = EnclaveTabs().ToString(); return true;
+                case "enclavestaboff": value = (!EnclaveTabs()).ToString(); return true;
+                case "badgestation":
+                    value = ScRegistry.Ready && ScRegistry.Contacts.Count > 0 ? string.Format(Localization.Get("scRadioBadgeHeard"), ScRegistry.Contacts.Count) : "";
+                    return true;
+                case "badgepeople":
+                {
+                    int n = RunnersOut();
+                    value = HasAlert(AlertKind.Demand) || HasAlert(AlertKind.Distress) ? Localization.Get("scRadioBadgeSos")
+                          : n > 0 ? string.Format(Localization.Get("scRadioBadgeOut"), n) : "";
+                    return true;
+                }
+                case "badgepeoplecolor": value = HasAlert(AlertKind.Demand) || HasAlert(AlertKind.Distress) ? Danger : Gold; return true;
+                case "badgeenclaves":
+                    value = HasAlert(AlertKind.SiegeCalled) || HasAlert(AlertKind.SiegeLive) ? Localization.Get("scRadioBadgeSiege")
+                          : encKnown > 0 ? string.Format(Localization.Get("scRadioBadgeKnown"), encKnown) : "";
+                    return true;
+                case "badgeenclavescolor": value = HasAlert(AlertKind.SiegeCalled) || HasAlert(AlertKind.SiegeLive) ? Danger : Gold; return true;
+                case "badgeallies":
+                {
+                    // E9: an ally's fighter with the player (ScEncCalls.Live) first, else how many allies there are
+                    int n = 0;
+                    bool with = false;
+                    foreach (Enclave e in allies)
+                    {
+                        if (!ScEncAllies.IsAlly(e)) continue;      // the pick kept while the window is open, no longer Allied
+                        n++;
+                        if (ScEncCalls.Live(e)) with = true;
+                    }
+                    value = with ? Localization.Get("scRadioBadgeWithYou") : n > 0 ? string.Format(Localization.Get("scRadioBadgeAllied"), n) : "";
+                    return true;
+                }
+                case "badgemilitary": value = DropOk(out why) && StationOk() ? Localization.Get("scRadioBadgeReady") : ""; return true;
+                case "badgestationcolor": case "badgealliescolor": case "badgemilitarycolor": value = Gold; return true;
+                case "airlog": value = ScRadioLog.Text(); return true;
+            }
+            return false;
         }
 
         /// <summary>E9: a call to the picked ally. Made: the radio's answer is told and the hint shows the call; refused: the reason, the denied sound.</summary>
@@ -276,18 +563,6 @@ namespace SurvivorCommunity
         {
             EntityPlayerLocal p = Player;
             if (p != null && r != null && !string.IsNullOrEmpty(r.Sound)) p.PlayOneShot(r.Sound, true);
-        }
-
-        private static int DemandId()
-        {
-            Outpost d = ScOutpostRisk.FirstDemand();
-            return d != null ? d.Id : -1;
-        }
-
-        private static int SiegeId()
-        {
-            EnclaveRequest r = ScEncSiege.Open;
-            return r != null ? r.Id : -1;
         }
 
         private int PickedAllyId()
@@ -612,8 +887,8 @@ namespace SurvivorCommunity
             try
             {
                 message = "";
-                siegeHint = "";
-                confirmCantUntil = 0f;
+                ClearCantConfirm();
+                tab = lastTab;                  // round MIL0: where this player left it this session (ShownTab: Station while it is hidden)
                 // E7: an ally picked last time stays picked while they are still Allied
                 allyHint = "";
                 Enclave was = allyId >= 0 ? ScEnclaves.ById(allyId) : null;
@@ -642,6 +917,7 @@ namespace SurvivorCommunity
                 // round MP5 (part R): a client's view starts over and is asked at once (the host never asks)
                 ResetView();
                 AskView(true);
+                BuildAlerts();                  // round MIL0: the strip
                 RefreshBindings();
             }
             catch (Exception e)
@@ -661,10 +937,11 @@ namespace SurvivorCommunity
                 float now = Time.unscaledTime;
                 if (now < nextRefresh) return;
                 nextRefresh = now + RefreshSeconds;
-                if (confirmCantUntil > 0f && now > confirmCantUntil)
+                if (confirmCantSiege >= 0 && now > confirmCantUntil)
                 {
-                    confirmCantUntil = 0f;      // "We can't come" was not pressed again in time
-                    siegeHint = "";
+                    // "We can't come" was not pressed again in time: the footer's prompt goes (another reply since then stays)
+                    ClearCantConfirm();
+                    if (message == Localization.Get("scRadioSiegeCantConfirm")) message = "";
                 }
 #if SC_V34
                 // R2: remote, and the handheld radio is no longer carried (dropped, used up by a console command): the link is gone
@@ -687,6 +964,7 @@ namespace SurvivorCommunity
                 BuildRunners();
 #endif
                 BuildEnclaves();
+                BuildAlerts();                  // round MIL0: the strip
                 RefreshBindings();
             }
             catch (Exception e)
@@ -718,6 +996,8 @@ namespace SurvivorCommunity
         {
             string why;
             if (RowBinding(_bindingName, ref _value)) return true;      // E6: enc<n>..., req<n>...
+            if (AlertBinding(_bindingName, ref _value)) return true;    // round MIL0: the alert strip
+            if (TabBinding(_bindingName, ref _value)) return true;      // round MIL0: the tabs, their badges, on the air
 #if SC_V34
             if (R2Binding(_bindingName, ref _value)) return true;       // R2: Supply runs, remote mode
 #else
@@ -766,7 +1046,8 @@ namespace SurvivorCommunity
                 case "siegebuttons": _value = SiegeCalled().ToString(); return true;
                 case "siegegoready": _value = (SiegeCalled() && !SiegeAcked(ScEncSiege.Open)).ToString(); return true;
                 case "siegegolabel": _value = Localization.Get(SiegeAcked(ScEncSiege.Open) ? "scRadioSiegeGoDone" : "scRadioSiegeGo"); return true;
-                case "siegehint": _value = siegeHint ?? ""; return true;
+                // round MIL0: the siege's buttons are the alert strip's; the reply to them is the footer's {message}
+                case "siegehint": _value = SiegeCalled() ? Localization.Get("scRadioSiegeAnswerAbove") : ""; return true;
                 case "title": _value = Localization.Get("scRadioTitle"); return true;
                 case "status":
                     _value = ScRegistry.Ready
@@ -871,7 +1152,7 @@ namespace SurvivorCommunity
             int lines = 0;
             foreach (Outpost o in ScRegistry.Outposts)
             {
-                if (lines >= 6) break;
+                if (lines >= 8) break;                          // round MIL0: 8 (6 before) - the outposts have a taller section
                 sb.Append('\n');
                 string alert = ScOutpostRisk.Alert(o);          // an unheard attack is not listed: the radio did not hear it
                 string what = alert.Length > 0 ? alert : o.State == OutpostState.Active ? ScOutposts.YieldText(ScOutposts.Estimate(o)) : ScOutposts.StateLabel(o);

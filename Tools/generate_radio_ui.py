@@ -4,23 +4,25 @@ Generates the radio window, windowScRadio, into Config/XUi_InGame/windows.xml be
 markers. Run from anywhere:  python Tools/generate_radio_ui.py
 
 Written by the AshfallUI session (2026-10-13, user: make the radio window look like Ashfall UI) on the
-community window's rules (Tools/generate_community_ui.py) - same palette, plates and controls:
+community window's rules (Tools/generate_community_ui.py) - same palette, plates and controls. Since round MIL0 it is
+one column with five tabs:
 
-    [radio] RADIO STATION                                                                   [x]
+    [radio] RADIO STATION                                                  [x]
             Powered - 2 of 3 contacts out there
-    +- [AIR DROP button] ----------+- [CALL button] ----------+  +- ENCLAVES YOU KNOW -----------------------+
-    |  what it does / cooldown     |  what it does / cooldown |  | name      standing  benefit   where       |
-    +- SURVIVORS HEARD ON THE RADIO --------------------------+  | ... 8 rows, nearest first, "+N more"     |
-    +- SUPPLY RUNS ON THE RADIO ------------------------------+  +- THEIR REQUESTS -------------------------+
-    |  [runner >]  where they are        [CALL HOME]          |  |                                          |
-    |  who is calling for help                                |  |                                          |
-    +- OUTPOSTS REPORTING IN ---------------------------------+  | enclave   what          answer / due by  |
-    [ raiders' demand                      [PAY] [REFUSE] ]     +- ALLIES ---------------------------------+
-    +- SCOUT FOR OUTPOSTS  [food][meds][ammo][mats][fuel] ----+  | [ally >]  benefit, where                 |
-    |                                                         |  | [SEND A FIGHTER]   [SUPPLY DROP]         |
-    |                                                         |  | [give ..] [get ..] [TRADE]  hint         |
-    +- BARTER  [give ..] [get ..] [TRADE] -------------------+  +- SIEGE CALLS ----------------------------+
-    the last action's message                                    | X is under attack!  [ON OUR WAY] [CAN'T] |
+    +- the alert strip: two slots (the siege call, the raiders' demand, ... ) -+
+    | ! X is under attack! 1:12 left to reach them ...  [ON OUR WAY] [WE CAN'T] |
+    | ! Raiders want 5 ammo + 3 food for Elm St.            [PAY]   [REFUSE]   |
+    +--------------------------------------------------------------------------+
+    [ STATION ][ OUR PEOPLE ][ ENCLAVES ][  ALLIES  ][ MILITARY ]
+       2 heard       SOS        Siege      1 allied     ready
+    +- one tab's sections ------------------------------------------------------+
+    |  Station:    the call for survivors, survivors heard, on the air          |
+    |  Our people: supply runs, outposts, scout, barter                         |
+    |  Enclaves:   enclaves you know (11 rows), their requests (4), siege calls  |
+    |  Allies:     the ally pick, Send a fighter / Supply drop, the ally barter  |
+    |  Military:   the air drop                                                 |
+    +--------------------------------------------------------------------------+
+    the last action's message (the footer, on every tab)
 
 E6 (2026-10-17) added the right-hand column, the Enclaves section: the enclaves the player knows (standing in the
 markers' colours, benefit - blue while it applies - and where), their open requests (what, and the day to answer by or
@@ -55,6 +57,29 @@ Refuse and the siege's "We can't come" gained ready bindings ({demandready}, {si
 all gray out alike while the window is remote with the home station offline. Its new icon spots reuse this window's
 ui_game_symbol_run and _arrow_right, so AshfallUI's brass twins apply here too.
 
+MIL0 (2026-12-16, the military design's section 2, the radio's tabs): the window became ONE column, 760 x 940 (the station's own
+width before E6), with five tabs grouped by who the player talks to - Station, Our people, Enclaves, Allies, Military -
+and an alert strip that shows on every tab. Bands from the top: the header (0-84, as before), the alert strip (84-188:
+two slots, ALERT_*), the tab row (192-252: five buttons of TAB_W, the selected one under a scui_tab_selected plate, a
+badge line under each name), one tab's content (260-876) and the footer (884-932: {message}, the reply to the last press,
+on every tab). Every section keeps its controls and bindings; what moved:
+  - Station: the call for survivors (one full-width button), the survivors heard (taller), and ON THE AIR ({airlog}: the
+    last 8 radio lines this player heard, newest first - ScRadioLog);
+  - Our people: Supply runs (the distress lines under the row, four of them now), the outposts (8 lines), scout, barter;
+  - Enclaves: the enclaves you know (11 rows, columns re-spread over the 680-wide content), their requests (4 rows) and
+    the siege calls (its words and a hint: its buttons moved to the strip);
+  - Allies: the Allies panel as it was, a full column wide;
+  - Military: the air drop (btnDrop, one full-width button; MIL1 adds the military's own sections).
+The strip holds the raiders' demand and the siege call, so btnDemandPay, btnDemandRefuse, btnSiegeGo and btnSiegeCant
+are RETIRED: their actions are the slots' generic buttons btnAlert1A / 1B / 2A / 2B (A the answer, B the danger one),
+which XUiC_ScRadio maps to the alert the slot holds (siege called, demand, siege live, runner distress - highest first;
+a third or later is "+N more", {alertmore}). With Enclaves off (ScConfig.Enclaves) the Enclaves and Allies tabs hide
+({enclavestabvisible}) and the Military tab shows third, as btnTabMilitaryAlt ({enclavestaboff}), so the row has no gap.
+Each tab's sections sit in ONE depth-0 rect the size of the window ({tab<name>}), and the Enclaves and Allies wrappers in a
+second one ({enclavestabvisible}): every child keeps its window coordinates and its depth. New plates and icons: none -
+the strip is scui_window with a scui_btn_danger plate behind a live slot, the tabs AshfallUI's scui_tab_selected (vanilla's
+look maps all three already), and On the air uses ui_game_symbol_talk, already in this window.
+
 RULES THAT MATTER (the community window's, unchanged):
 - Buttons are <button> views: XUiC_ScRadio hooks each control's own OnPress (GetChildById), which a
   simplebutton's clickable child never raises. Each is a scui_btn plate with a label (and icon) over it.
@@ -63,9 +88,10 @@ RULES THAT MATTER (the community window's, unchanged):
 - A control that cannot act now keeps its plate but loses its hover plate, and its label dims: the
   {dropready} / {callready} / {scoutready} / {barterready} bindings say which. The labels still carry
   the reason (the controller writes it into {droplabel} / {calllabel} / {scoutdesc} / {barterdesc}).
-- Control names are the controller's: btnClose, btnDrop, btnCall, btnScout<Resource>, btnBarterGive,
-  btnBarterGet, btnBarterTrade, btnDemandPay, btnDemandRefuse; E6's btnSiegeGo, btnSiegeCant; E7's btnAllyPick,
-  btnAllyGive, btnAllyGet, btnAllyTrade; E9's btnAllyFighter, btnAllyDrop.
+- Control names are the controller's (HOOKED below - each must be in each look exactly once): btnClose, btnDrop, btnCall,
+  btnScout<Resource>, btnBarterGive, btnBarterGet, btnBarterTrade; E7's btnAllyPick, btnAllyGive, btnAllyGet,
+  btnAllyTrade; E9's btnAllyFighter, btnAllyDrop; R2's btnRunPick, btnRunRecall; MIL0's btnAlert1A, btnAlert1B,
+  btnAlert2A, btnAlert2B and btnTabStation, btnTabPeople, btnTabEnclaves, btnTabAllies, btnTabMilitary, btnTabMilitaryAlt.
 - E6's rows are bound by index: enc<1..ENC_ROWS><name|standing|standingcolor|benefit|benefitcolor|where|visible>
   and req<1..REQ_ROWS><enc|what|due|duecolor|visible> - XUiC_ScRadio's EncRows / ReqRows must equal ENC_ROWS /
   REQ_ROWS. Bound colours are numeric "r,g,b,a" strings.
@@ -74,13 +100,18 @@ RULES THAT MATTER (the community window's, unchanged):
 - E9's commands row binds allycallvisible (the row), allycallnone (the words in its place while it is hidden: no ally yet,
   or the calls switched off), allyfighterready, allyfighterlabel, allydropready and allydroplabel.
 - R2's Supply runs row binds runvisible (the row), runnone (the words in its place while it is hidden), runname,
-  runpickready, runstate, runrecallready and runrecalllabel; its controls are btnRunPick and btnRunRecall. The demand's
-  buttons bind demandready, the siege's "We can't come" siegecantready.
+  runpickready, runstate, runrecallready and runrecalllabel; its controls are btnRunPick and btnRunRecall.
+- MIL0's tabs bind tab<name> (the selected plate; and the tab's content wrapper), badge<name> and badge<name>color
+  (<name>: station, people, enclaves, allies, military), enclavestabvisible and enclavestaboff; the strip binds
+  alert<n>visible, alert<n>text, alert<n>buttons, alert<n>wide (shown, no buttons: the text takes the whole slot),
+  alert<n>alabel, alert<n>aready, alert<n>blabel, alert<n>bready (n = 1, 2), alertnone and alertmore; Station binds
+  airlog.
 - Round 32b (U32): two looks in one <conditional> - the window above when AshfallUI is loaded, vanilla's look otherwise
   (Tools/vanilla_look.py: vanilla's message box for the window, a header bar under the title, [darkGrey] sections with
   black rims, vanilla's buttons - a control that cannot act keeps its rest color under the pointer - and white text).
 """
 
+import csv
 import io
 import os
 import re
@@ -92,6 +123,7 @@ import vanilla_look  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(HERE)
 TARGET = os.path.join(MOD, "Config", "XUi_InGame", "windows.xml")
+LOCALIZATION = os.path.join(MOD, "Config", "Localization.csv")
 
 BEGIN = "\t<!-- GENERATED:BEGIN scradio (Tools/generate_radio_ui.py) -->"
 END = "\t<!-- GENERATED:END scradio -->"
@@ -101,43 +133,67 @@ LEGACY = re.compile(r"\t<!-- The radio window \(.*?\t\t</window>\n\t</append>\n"
 
 CONTROLLER = "SurvivorCommunity.ScRadio, SurvivorCommunity"
 
+# MIL0: every control XUiC_ScRadio hooks (its Init) - each must be in each look exactly once, and no other button may be
+HOOKED = ("btnClose", "btnCall", "btnDrop",
+          "btnScoutFood", "btnScoutMeds", "btnScoutAmmo", "btnScoutMaterials", "btnScoutFuel",
+          "btnBarterGive", "btnBarterGet", "btnBarterTrade",
+          "btnAllyPick", "btnAllyGive", "btnAllyGet", "btnAllyTrade", "btnAllyFighter", "btnAllyDrop",
+          "btnRunPick", "btnRunRecall",
+          "btnAlert1A", "btnAlert1B", "btnAlert2A", "btnAlert2B",
+          "btnTabStation", "btnTabPeople", "btnTabEnclaves", "btnTabAllies", "btnTabMilitary", "btnTabMilitaryAlt")
+# MIL0: retired into the alert strip's btnAlert<n>A / B - none may come back
+RETIRED = ("btnDemandPay", "btnDemandRefuse", "btnSiegeGo", "btnSiegeCant")
+
 # ---------------------------------------------------------------- geometry
-LEFT_W = 760                          # the station's own column: the whole window before E6
-WIN_W, WIN_H = 1384, 940              # 940 tall: the community window is 924, a 1080p screen ~987
+WIN_W, WIN_H = 760, 940               # MIL0: one column, the station's own width before E6; 940 tall (the community window 924)
 COMMUNITY_W = 1500                    # the community window's width: it fits the game's resolutions, so <= it does too
 M = 24
-PW = LEFT_W - 2 * M                   # a left section plate's width
+PW = WIN_W - 2 * M                    # a section plate's width (712)
 PAD = 16                              # a section's content inset
-CALLS_Y, CALLS_H = 84, 124             # R2: 140 before (its descriptions keep three lines)
-CONTACTS_Y, CONTACTS_H = 216, 96       # R2: 232, 106 before (three contacts, RadioMaxContacts' default)
-DISTRESS_Y, DISTRESS_H = 320, 118      # R2: Supply runs on the radio (346, 90 before: the distress lines alone)
-OUTPOSTS_Y, OUTPOSTS_H = 444, 150
-DEMAND_Y, DEMAND_H = 600, 40
-SCOUT_Y, SCOUT_H = 648, 104
-BARTER_Y, BARTER_H = 760, 104
-MSG_Y = 872
+CW = PW - 2 * PAD                     # a section's content width (680)
 HEAD_H = 38                           # a section's heading band: icon, title, rule
 LINE = 16                             # a 14-point text line
-# E6: the Enclaves column, right of the station's
-X2 = LEFT_W                           # its plates' left edge: the left plates end M before it
-RW = WIN_W - X2 - M                   # its plate width
-RIN = RW - 2 * PAD                    # its content width
+CLOSE_X, CLOSE_W = WIN_W - M - 56, 56
+# MIL0: the bands from the top - the header (0-84), the alert strip, the tab row, one tab's content, the footer
+ALERT_Y, ALERT_H = 84, 104            # the strip's plate
+SLOT_Y, SLOT_H = (92, 140), 44        # its two slots' tops and height
+SLOT_X, SLOT_W = M + 8, PW - 16       # a slot's danger plate, inside the strip's
+SLOT_PAD = 12                         # a slot's text inset
+ALERT_BW, ALERT_GAP = 150, 8          # a slot's two buttons and the gap between them
+MORE_W = 80                           # slot 2's "+N more", right-aligned at the end of its text
+TABS_Y, TABS_H = 192, 60
+TAB_W, TAB_H, TAB_GAP = 136, 44, 8    # five tabs and four gaps: PW
+TAB_TOP = TABS_Y + (TABS_H - TAB_H) // 2
+CONTENT_Y, CONTENT_END = 260, 876
+MSG_Y, MSG_H = 884, 48                # the footer: {message}, two lines at 15 points
+# Station
+CALLS_Y, CALLS_H = 260, 124           # the call for survivors (R2: three lines of description)
+CONTACTS_Y, CONTACTS_H = 392, 150     # survivors heard on the radio
+AIR_Y, AIR_H = 550, 326               # on the air: the last 8 lines heard
+# Our people
+DISTRESS_Y, DISTRESS_H = 260, 150     # R2: Supply runs on the radio (MIL0: four distress lines under the row)
+OUTPOSTS_Y, OUTPOSTS_H = 418, 190     # MIL0: 8 outposts listed (6 before)
+SCOUT_Y, SCOUT_H = 616, 104
+BARTER_Y, BARTER_H = 728, 104
+# Enclaves (E6 - MIL0: a full column wide; the rows grew back from E9's 8 and 3)
 ROW_H = 22                            # one enclave or request row
 COL_H = 20                            # the column-heading row
-ENC_Y, ENC_H, ENC_ROWS = CALLS_Y, 258, 8       # E7: 15 rows before the Allies panel; E9: 10 before its commands row
-REQ_Y, REQ_H, REQ_ROWS = 350, 148, 3            # E7: 4 rows before
-ALLY_Y, ALLY_H = 506, 194             # E7: the Allies panel (550, 150 before E9's commands row)
-SIEGE_Y, SIEGE_H = 708, 156           # its bottom level with the barter section's
+ENC_Y, ENC_H, ENC_ROWS = 260, 324, 11
+REQ_Y, REQ_H, REQ_ROWS = 592, 170, 4
+SIEGE_Y, SIEGE_H = 770, 106           # its words and a hint (its buttons are the strip's)
 # (binding field, key of its heading, x within the row, width); the row's labels are 14-point, ellipsis past the width
-ENC_COLS = (("name", "scRadioEncColName", 0, 190), ("standing", "scRadioEncColStanding", 194, 74),
-            ("benefit", "scRadioEncColBenefit", 272, 162), ("where", "scRadioEncColWhere", 438, 130))
-REQ_COLS = (("enc", "scRadioReqColEnclave", 0, 190), ("what", "scRadioReqColWhat", 194, 236), ("due", "scRadioReqColDue", 434, 134))
-SIEGE_BW = 270                        # each siege button's width
+ENC_COLS = (("name", "scRadioEncColName", 0, 220), ("standing", "scRadioEncColStanding", 224, 90),
+            ("benefit", "scRadioEncColBenefit", 318, 200), ("where", "scRadioEncColWhere", 522, 158))
+REQ_COLS = (("enc", "scRadioReqColEnclave", 0, 220), ("what", "scRadioReqColWhat", 224, 300), ("due", "scRadioReqColDue", 528, 152))
+# Allies (E7, E9)
+ALLY_Y, ALLY_H = 260, 194
 ALLY_PICK_W = 300                     # E7: the ally pick button
 ALLY_GIVE_W, ALLY_GET_W, ALLY_GAP = 200, 170, 10    # E7: the barter row's Give and Get, and the gap between its buttons
 ALLY_ROW = 36                         # E7: a row of the panel
-ALLY_CALL_W = 279                     # E9: each command button (Send a fighter, Supply drop): half the row
+ALLY_CALL_W = (CW - ALLY_GAP) // 2    # E9: each command button (Send a fighter, Supply drop): half the row
 RUN_PICK_W, RUN_CALL_W, RUN_ROW = 200, 190, 36   # R2: the Supply runs row - the runner pick, Call home, the row's height
+# Military
+DROP_Y, DROP_H = 260, 124             # MIL0: the air drop (the calls' layout: one full-width button, its description)
 
 # ---------------------------------------------------------------- palette (the community window's)
 TITLE = "226,219,203,255"
@@ -152,6 +208,15 @@ SCOUTS = (("btnScoutFood", "ui_game_symbol_fork", "scRunFood"),
           ("btnScoutAmmo", "ui_game_symbol_shape_ammo", "scRunAmmo"),
           ("btnScoutMaterials", "ui_game_symbol_brick", "scRunMaterials"),
           ("btnScoutFuel", "ui_game_symbol_gas", "scRunFuel"))
+
+# MIL0: (button, label key, badge binding, active binding, shown binding or None, slot in the row). With Enclaves off the
+# Enclaves and Allies tabs hide and the Military tab shows in the third slot (btnTabMilitaryAlt), so the row has no gap.
+TABS = (("btnTabStation", "scRadioTabStation", "badgestation", "tabstation", None, 0),
+        ("btnTabPeople", "scRadioTabPeople", "badgepeople", "tabpeople", None, 1),
+        ("btnTabEnclaves", "scRadioTabEnclaves", "badgeenclaves", "tabenclaves", "enclavestabvisible", 2),
+        ("btnTabAllies", "scRadioTabAllies", "badgeallies", "taballies", "enclavestabvisible", 3),
+        ("btnTabMilitary", "scRadioTabMilitary", "badgemilitary", "tabmilitary", "enclavestabvisible", 4),
+        ("btnTabMilitaryAlt", "scRadioTabMilitary", "badgemilitary", "tabmilitary", "enclavestaboff", 2))
 
 
 def plate(sprite, x, y, w, h, depth=0, extra=""):
@@ -194,17 +259,25 @@ def danger_tone(ready):
     return "{# %s ? '%s' : '%s' }" % (ready, DANGER_TEXT, OFF)
 
 
+def wrap(binding, lines, name=None):
+    """MIL0: lines in a depth-0 rect the size of the window, shown by {binding}: every child keeps its window coordinates
+    and its depth (XUi depth is cumulative), and a hidden wrapper hides its buttons' colliders too."""
+    named = ' name="%s"' % name if name else ""
+    return (['<rect depth="0"%s pos="0,0" width="%d" height="%d" visible="{%s}">' % (named, WIN_W, WIN_H, binding)]
+            + ["\t" + line for line in lines] + ["</rect>"])
+
+
 def section(y, h, sprite, key, x=M, w=PW):
-    """A section plate with its heading band: icon, upper-case title, a rule under them (x, w: E6's right column)."""
+    """A section plate with its heading band: icon, upper-case title, a rule under them."""
     return [plate("scui_window", x, -y, w, h),
             icon(sprite, x + PAD + 11, -(y + 19), 22),
             label(x + PAD + 30, -(y + 9), w - 2 * PAD - 30, 24, 18, TITLE, key=key, extra='upper_case="true"'),
             plate("scui_divider", x + PAD, -(y + HEAD_H - 4), w - 2 * PAD, 3, depth=1)]
 
 
-def body(y, h, binding):
+def body(y, h, binding, extra=""):
     """A section's text under its heading."""
-    return label(M + PAD, -(y + HEAD_H + 2), PW - 2 * PAD, h - HEAD_H - 6, 14, BODY, text="{%s}" % binding)
+    return label(M + PAD, -(y + HEAD_H + 2), CW, h - HEAD_H - 6, 14, BODY, text="{%s}" % binding, extra=extra)
 
 
 ELLIPSIS = 'overflow="ClampContent" overflow_ellipsis="true"'
@@ -214,19 +287,19 @@ def table(y, prefix, cols, rows, none_binding, more_binding):
     """E6: a section's rows under a heading row - one <rect> per row, shown by {<prefix><n>visible}, a 14-point label per
     column bound {<prefix><n><field>} (a field with a colour binds {<prefix><n><field>color}); the empty text at the first
     row, the "+N more" line under the last."""
-    x0 = X2 + PAD
+    x0 = M + PAD
     top = y + HEAD_H + 2
     o = [label(x0 + cx, -top, cw, COL_H, 13, DIM, key=key, extra=ELLIPSIS) for (_f, key, cx, cw) in cols]
     first = top + COL_H
     for n in range(1, rows + 1):
         ry = first + (n - 1) * ROW_H
-        o.append('<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{%s%dvisible}">' % (x0, -ry, RIN, ROW_H, prefix, n))
+        o.append('<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{%s%dvisible}">' % (x0, -ry, CW, ROW_H, prefix, n))
         for (f, _key, cx, cw) in cols:
             colour = "{%s%d%scolor}" % (prefix, n, f) if f in COLOURED[prefix] else (DIM if f == "where" else BODY)
             o.append("\t" + label(cx, 0, cw, ROW_H - 2, 14, colour, text="{%s%d%s}" % (prefix, n, f), extra=ELLIPSIS))
         o.append("</rect>")
-    o.append(label(x0, -first, RIN, ROW_H - 2, 14, DIM, text="{%s}" % none_binding))
-    o.append(label(x0, -(first + rows * ROW_H), RIN, ROW_H - 2, 13, DIM, text="{%s}" % more_binding, extra=ELLIPSIS))
+    o.append(label(x0, -first, CW, ROW_H - 2, 14, DIM, text="{%s}" % none_binding))
+    o.append(label(x0, -(first + rows * ROW_H), CW, ROW_H - 2, 13, DIM, text="{%s}" % more_binding, extra=ELLIPSIS))
     return o
 
 
@@ -235,32 +308,23 @@ COLOURED = {"enc": ("standing", "benefit"), "req": ("due",)}
 
 
 def enclaves():
-    o = section(ENC_Y, ENC_H, "ui_game_symbol_allies", "scRadioEnclavesHeader", x=X2, w=RW)
+    o = section(ENC_Y, ENC_H, "ui_game_symbol_allies", "scRadioEnclavesHeader")
     return o + table(ENC_Y, "enc", ENC_COLS, ENC_ROWS, "encnone", "encmore")
 
 
 def requests():
-    o = section(REQ_Y, REQ_H, "ui_game_symbol_quest", "scRadioRequestsHeader", x=X2, w=RW)
+    o = section(REQ_Y, REQ_H, "ui_game_symbol_quest", "scRadioRequestsHeader")
     return o + table(REQ_Y, "req", REQ_COLS, REQ_ROWS, "reqnone", "reqmore")
 
 
 def siege():
-    """E6: the siege call - its words and countdown, "On our way" and "We can't come" while it is called, a hint line."""
-    x0 = X2 + PAD
+    """E6: the siege call - its words and countdown, and a hint line. MIL0: its two buttons ("On our way", "We can't come")
+    are the alert strip's now, on every tab; {siegehint} points there while the call is on."""
+    x0 = M + PAD
     ty = SIEGE_Y + HEAD_H + 2
-    by = ty + 54
-    o = section(SIEGE_Y, SIEGE_H, "ui_game_symbol_defense", "scRadioSiegeHeader", x=X2, w=RW)
-    o += [label(x0, -ty, RIN, 50, 14, "{siegecolor}", text="{siegetext}"),
-          '<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{siegebuttons}">' % (x0, -by, RIN, 36),
-          "\t" + button("btnSiegeGo", 0, 0, SIEGE_BW, 36, ready="siegegoready"),
-          "\t" + icon("ui_game_symbol_run", 24, -18, 20, depth=4),
-          "\t" + centred(40, 0, SIEGE_BW - 48, 36, 15, tone("siegegoready"), text="{siegegolabel}",
-                         extra='justify="center" upper_case="true" ' + ELLIPSIS),
-          "\t" + button("btnSiegeCant", RIN - SIEGE_BW, 0, SIEGE_BW, 36, ready="siegecantready", sprite="scui_btn_danger"),
-          "\t" + centred(RIN - SIEGE_BW, 0, SIEGE_BW, 36, 15, danger_tone("siegecantready"), key="scRadioSiegeCant",
-                         extra='justify="center" upper_case="true"'),
-          "</rect>",
-          label(x0, -(by + 40), RIN, 20, 13, GOLD, text="{siegehint}", extra=ELLIPSIS)]
+    o = section(SIEGE_Y, SIEGE_H, "ui_game_symbol_defense", "scRadioSiegeHeader")
+    o += [label(x0, -ty, CW, 3 * LINE, 14, "{siegecolor}", text="{siegetext}"),
+          label(x0, -(ty + 3 * LINE), CW, SIEGE_Y + SIEGE_H - (ty + 3 * LINE), 13, GOLD, text="{siegehint}", extra=ELLIPSIS)]
     return o
 
 
@@ -271,7 +335,7 @@ def allies():
     trade). E9 adds the radio commands' row between the pick and the barter: Send a fighter and Supply drop, shown while an
     ally is picked and the calls are on - else {allycallnone} says why there (no ally yet: how to get one) - each label
     the command or why it can't be made now; the hint line also tells of the call that is on."""
-    x0 = X2 + PAD
+    x0 = M + PAD
     py = ALLY_Y + HEAD_H + 2              # the pick row
     cy = py + ALLY_ROW + 6                # E9: the commands row
     by = cy + ALLY_ROW + 6                # the barter row
@@ -279,13 +343,13 @@ def allies():
     drop_x = ALLY_CALL_W + ALLY_GAP
     get_x = ALLY_GIVE_W + ALLY_GAP
     trade_x = get_x + ALLY_GET_W + ALLY_GAP
-    trade_w = RIN - trade_x
-    o = section(ALLY_Y, ALLY_H, "ui_game_symbol_map_trader", "scRadioAlliesHeader", x=X2, w=RW)
+    trade_w = CW - trade_x
+    o = section(ALLY_Y, ALLY_H, "ui_game_symbol_map_trader", "scRadioAlliesHeader")
     o += [button("btnAllyPick", x0, -py, ALLY_PICK_W, ALLY_ROW, ready="allypickready"),
           centred(x0 + 10, -py, ALLY_PICK_W - 44, ALLY_ROW, 15, BODY, text="{allyname}", extra='justify="center" ' + ELLIPSIS),
           icon("ui_game_symbol_arrow_right", x0 + ALLY_PICK_W - 20, -(py + ALLY_ROW // 2), 18, depth=4, extra='visible="{allypickready}"'),
-          centred(x0 + ALLY_PICK_W + 12, -py, RIN - ALLY_PICK_W - 12, ALLY_ROW, 14, DIM, text="{allystate}", extra=ELLIPSIS),
-          '<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{allycallvisible}">' % (x0, -cy, RIN, ALLY_ROW),
+          centred(x0 + ALLY_PICK_W + 12, -py, CW - ALLY_PICK_W - 12, ALLY_ROW, 14, DIM, text="{allystate}", extra=ELLIPSIS),
+          '<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{allycallvisible}">' % (x0, -cy, CW, ALLY_ROW),
           "\t" + button("btnAllyFighter", 0, 0, ALLY_CALL_W, ALLY_ROW, ready="allyfighterready"),
           "\t" + icon("ui_game_symbol_run", 22, -(ALLY_ROW // 2), 20, depth=4),
           "\t" + centred(36, 0, ALLY_CALL_W - 44, ALLY_ROW, 15, tone("allyfighterready"), text="{allyfighterlabel}",
@@ -295,8 +359,8 @@ def allies():
           "\t" + centred(drop_x + 36, 0, ALLY_CALL_W - 44, ALLY_ROW, 15, tone("allydropready"), text="{allydroplabel}",
                          extra='justify="center" upper_case="true" ' + ELLIPSIS),
           "</rect>",
-          label(x0, -cy, RIN, 40, 14, DIM, text="{allycallnone}"),
-          '<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{allyvisible}">' % (x0, -by, RIN, ALLY_ROW),
+          label(x0, -cy, CW, 40, 14, DIM, text="{allycallnone}"),
+          '<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{allyvisible}">' % (x0, -by, CW, ALLY_ROW),
           "\t" + button("btnAllyGive", 0, 0, ALLY_GIVE_W, ALLY_ROW),
           "\t" + centred(0, 0, ALLY_GIVE_W, ALLY_ROW, 15, BODY, text="{allygive}", extra='justify="center" ' + ELLIPSIS),
           "\t" + button("btnAllyGet", get_x, 0, ALLY_GET_W, ALLY_ROW, ready="allygetready"),
@@ -306,51 +370,31 @@ def allies():
           "\t" + centred(trade_x + 36, 0, trade_w - 44, ALLY_ROW, 15, tone("allytradeready"), key="scRadioBarterTrade",
                          extra='justify="center" upper_case="true"'),
           "</rect>",
-          label(x0, -by, RIN, 40, 14, DIM, text="{allynone}"),
-          label(x0, -hy, RIN, 20, 13, "{allyhintcolor}", text="{allyhint}", extra=ELLIPSIS)]
+          label(x0, -by, CW, 40, 14, DIM, text="{allynone}"),
+          label(x0, -hy, CW, 20, 13, "{allyhintcolor}", text="{allyhint}", extra=ELLIPSIS)]
     return o
 
 
 def header():
+    """The icon, the title, the status line (MIL0: it shrinks rather than wrap in the narrower window) and Close."""
+    text_w = CLOSE_X - 8 - 94
     return [icon("ui_game_symbol_talk", 52, -40, 56),
-            label(92, -8, WIN_W - 200, 44, 40, TITLE, text="{title}", extra='upper_case="true"'),
-            label(94, -52, WIN_W - 200, 24, 17, GOLD, text="{status}"),
-            button("btnClose", WIN_W - M - 56, -18, 56, 48),
-            icon("ui_game_symbol_x", WIN_W - M - 28, -42, 24, depth=4)]
+            label(92, -8, text_w + 2, 44, 40, TITLE, text="{title}", extra='upper_case="true" ' + ELLIPSIS + ' max_line_count="1"'),
+            label(94, -52, text_w, 24, 17, GOLD, text="{status}", extra='overflow="ShrinkContent" max_line_count="1"'),
+            button("btnClose", CLOSE_X, -18, CLOSE_W, 48),
+            icon("ui_game_symbol_x", CLOSE_X + CLOSE_W // 2, -42, 24, depth=4)]
 
 
-def calls():
-    """The two calls side by side: each a big button with its icon, the reason it cannot go yet in its
-    label, and what it does underneath."""
-    gap = 16
-    w = (PW - 2 * PAD - gap) // 2
-    o = [plate("scui_window", M, -CALLS_Y, PW, CALLS_H)]
-    for i, (name, sprite, lab, desc, ready) in enumerate((
-            ("btnDrop", "ui_game_symbol_airdrop", "droplabel", "dropdesc", "dropready"),
-            ("btnCall", "ui_game_symbol_players", "calllabel", "calldesc", "callready"))):
-        x = M + PAD + i * (w + gap)
-        by = CALLS_Y + 14
-        o += [button(name, x, -by, w, 46, ready=ready),
-              icon(sprite, x + 28, -(by + 23), 28, depth=4),
-              centred(x + 50, -by, w - 58, 46, 17, tone(ready), text="{%s}" % lab,
-                      extra='justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"'),
-              label(x + 2, -(by + 56), w - 4, CALLS_H - 14 - 56 - 6, 14, DIM, text="{%s}" % desc)]
-    return o
-
-
-def demand():
-    """The raiders' demand: a red-rimmed callout with Pay / Refuse, only while one is open."""
-    bw = 120
-    return ['<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{demandvisible}">' % (M, -DEMAND_Y, PW, DEMAND_H),
-            "\t" + plate("scui_btn_danger", 0, 0, PW, DEMAND_H),
-            "\t" + centred(PAD, 0, PW - 2 * bw - 3 * PAD, DEMAND_H, 15, DANGER_TEXT, text="{demandtext}"),
-            "\t" + button("btnDemandPay", PW - 2 * bw - PAD - 8, -5, bw, DEMAND_H - 10, ready="demandready"),
-            "\t" + centred(PW - 2 * bw - PAD - 8, -5, bw, DEMAND_H - 10, 15, tone("demandready"), key="scRadioDemandPay",
-                           extra='justify="center" upper_case="true"'),
-            "\t" + button("btnDemandRefuse", PW - bw - PAD, -5, bw, DEMAND_H - 10, ready="demandready", sprite="scui_btn_danger"),
-            "\t" + centred(PW - bw - PAD, -5, bw, DEMAND_H - 10, 15, danger_tone("demandready"), key="scRadioDemandRefuse",
-                           extra='justify="center" upper_case="true"'),
-            "</rect>"]
+def call(y, h, name, sprite, lab, desc, ready):
+    """MIL0: one call a full section wide (the call for survivors, the air drop) - a big button with its icon, the reason
+    it cannot go yet in its label, and what it does underneath (the two calls sat side by side before)."""
+    x = M + PAD
+    by = y + 14
+    return [plate("scui_window", M, -y, PW, h),
+            button(name, x, -by, CW, 46, ready=ready),
+            icon(sprite, x + 28, -(by + 23), 28, depth=4),
+            centred(x + 50, -by, CW - 100, 46, 17, tone(ready), text="{%s}" % lab, extra='justify="center" upper_case="true" ' + ELLIPSIS),
+            label(x + 2, -(by + 56), CW - 4, h - 14 - 56 - 6, 14, DIM, text="{%s}" % desc)]
 
 
 def runs():
@@ -358,14 +402,13 @@ def runs():
     only while there is another), where they are, Call home (its label the command or why not, grayed by {runrecallready});
     {runnone} in the row's place while nobody is out; under it the distress lines, as the section had them."""
     x0 = M + PAD
-    cw = PW - 2 * PAD                       # the content width
     ry = DISTRESS_Y + HEAD_H + 2            # the row
-    call_x = cw - RUN_CALL_W
+    call_x = CW - RUN_CALL_W
     state_x = RUN_PICK_W + 10
     state_w = call_x - 10 - state_x
     ty = ry + RUN_ROW + 4                   # the distress lines
     o = section(DISTRESS_Y, DISTRESS_H, "ui_game_symbol_map_waypoint_set", "scRadioRunsHeader")
-    o += ['<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{runvisible}">' % (x0, -ry, cw, RUN_ROW),
+    o += ['<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{runvisible}">' % (x0, -ry, CW, RUN_ROW),
           "\t" + button("btnRunPick", 0, 0, RUN_PICK_W, RUN_ROW, ready="runpickready"),
           "\t" + centred(10, 0, RUN_PICK_W - 44, RUN_ROW, 15, BODY, text="{runname}", extra='justify="center" ' + ELLIPSIS),
           "\t" + icon("ui_game_symbol_arrow_right", RUN_PICK_W - 20, -(RUN_ROW // 2), 18, depth=4, extra='visible="{runpickready}"'),
@@ -375,15 +418,15 @@ def runs():
           "\t" + centred(call_x + 36, 0, RUN_CALL_W - 44, RUN_ROW, 15, tone("runrecallready"), text="{runrecalllabel}",
                          extra='justify="center" upper_case="true" ' + ELLIPSIS),
           "</rect>",
-          label(x0, -ry, cw, 40, 14, DIM, text="{runnone}"),
-          label(x0, -ty, cw, DISTRESS_Y + DISTRESS_H - 4 - ty, 14, BODY, text="{distress}")]
+          label(x0, -ry, CW, 40, 14, DIM, text="{runnone}"),
+          label(x0, -ty, CW, DISTRESS_Y + DISTRESS_H - 4 - ty, 14, BODY, text="{distress}")]
     return o
 
 
 def scout():
     n = len(SCOUTS)
     gap = 10
-    bw = (PW - 2 * PAD - (n - 1) * gap) // n
+    bw = (CW - (n - 1) * gap) // n
     by = SCOUT_Y + HEAD_H + 4
     o = section(SCOUT_Y, SCOUT_H, "ui_game_symbol_search", "scRadioScoutHeader")
     for i, (name, sprite, key) in enumerate(SCOUTS):
@@ -391,7 +434,7 @@ def scout():
         o += [button(name, x, -by, bw, 36, ready="scoutready"),
               icon(sprite, x + 20, -(by + 18), 20, depth=4),
               centred(x + 34, -by, bw - 40, 36, 15, tone("scoutready"), key=key, extra='upper_case="true"')]
-    o.append(label(M + PAD, -(by + 40), PW - 2 * PAD, 20, 13, DIM, text="{scoutdesc}"))
+    o.append(label(M + PAD, -(by + 40), CW, 20, 13, DIM, text="{scoutdesc}"))
     return o
 
 
@@ -410,11 +453,122 @@ def barter():
           icon("ui_game_symbol_coin", trade_x + 22, -(by + 18), 20, depth=4),
           centred(trade_x + 36, -by, trade_w - 44, 36, 15, tone("barterready"), key="scRadioBarterTrade",
                   extra='justify="center" upper_case="true"'),
-          label(x0, -(by + 40), PW - 2 * PAD, 20, 13, DIM, text="{barterdesc}")]
+          label(x0, -(by + 40), CW, 20, 13, DIM, text="{barterdesc}")]
     return o
 
 
-HEADER_H = CALLS_Y - 10               # the vanilla look's header bar: the title, the status line and Close on it
+# ---------------------------------------------------------------- MIL0: the alert strip, the tabs, the footer
+
+def slot_geometry():
+    """A slot's columns: the text's left, its width with the buttons and without, buttons A and B's left."""
+    bx = SLOT_X + SLOT_W - SLOT_PAD - ALERT_BW
+    ax = bx - ALERT_GAP - ALERT_BW
+    tx = SLOT_X + SLOT_PAD
+    return tx, ax - 12 - tx, SLOT_W - 2 * SLOT_PAD, ax, bx
+
+
+def alerts():
+    """MIL0: the alert strip under the header, on every tab - two slots, the highest alert in slot 1 (XUiC_ScRadio.BuildAlerts:
+    a siege called, a raiders' demand, a siege on, a runner in distress). A live slot is a scui_btn_danger plate with the
+    alert's words (two lines at most, clamped) and, for an alert with an answer, buttons A (its answer) and B (the danger
+    one) on the right; without buttons the words take the whole slot ({alert<n>wide}). A third or later alert is
+    {alertmore} at the end of slot 2's words. With none, slot 1 says so ({alertnone}); the strip keeps its height."""
+    tx, narrow, wide, ax, bx = slot_geometry()
+    bh = SLOT_H - 8
+    o = [plate("scui_window", M, -ALERT_Y, PW, ALERT_H),
+         label(tx, -(SLOT_Y[0] + 12), wide, 20, 14, DIM, text="{alertnone}", extra=ELLIPSIS)]
+    for n, y in enumerate(SLOT_Y, 1):
+        more = MORE_W + 4 if n == 2 else 0
+        slot = [plate("scui_btn_danger", SLOT_X, -y, SLOT_W, SLOT_H, depth=1),
+                label(tx, -(y + 5), narrow - more, SLOT_H - 10, 14, DANGER_TEXT, text="{alert%dtext}" % n,
+                      extra='visible="{alert%dbuttons}" %s' % (n, ELLIPSIS)),
+                label(tx, -(y + 5), wide - more, SLOT_H - 10, 14, DANGER_TEXT, text="{alert%dtext}" % n,
+                      extra='visible="{alert%dwide}" %s' % (n, ELLIPSIS))]
+        if n == 2:
+            slot += [label(tx + narrow - MORE_W, -(y + 14), MORE_W, 18, 13, GOLD, text="{alertmore}",
+                           extra='justify="right" visible="{alert2buttons}"'),
+                     label(tx + wide - MORE_W, -(y + 14), MORE_W, 18, 13, GOLD, text="{alertmore}",
+                           extra='justify="right" visible="{alert2wide}"')]
+        slot += wrap("alert%dbuttons" % n, [
+            button("btnAlert%dA" % n, ax, -(y + 4), ALERT_BW, bh, ready="alert%daready" % n),
+            centred(ax + 4, -(y + 4), ALERT_BW - 8, bh, 15, tone("alert%daready" % n), text="{alert%dalabel}" % n,
+                    extra='justify="center" upper_case="true" ' + ELLIPSIS),
+            button("btnAlert%dB" % n, bx, -(y + 4), ALERT_BW, bh, ready="alert%dbready" % n, sprite="scui_btn_danger"),
+            centred(bx + 4, -(y + 4), ALERT_BW - 8, bh, 15, danger_tone("alert%dbready" % n), text="{alert%dblabel}" % n,
+                    extra='justify="center" upper_case="true" ' + ELLIPSIS)])
+        o += wrap("alert%dvisible" % n, slot)
+    return o
+
+
+def tab_x(slot):
+    return M + slot * (TAB_W + TAB_GAP)
+
+
+def tabs():
+    """MIL0: the tab row, the community window's tab pattern (generate_community_ui.py tabs()): a button per tab, the selected
+    one under a scui_tab_selected plate (depth 3, in a depth-0 rect shown by its tab<name> binding), its upper-case name over
+    a badge line (badge<name>, colored by badge<name>color: gold, or the danger red while the tab owns an alert)."""
+    o = []
+    for name, key, badge, active, shown, slot in TABS:
+        x = tab_x(slot)
+        t = [button(name, x, -TAB_TOP, TAB_W, TAB_H),
+             '<rect depth="0" pos="0,0" width="%d" height="%d" visible="{%s}">' % (WIN_W, WIN_H, active),
+             "\t" + plate("scui_tab_selected", x, -TAB_TOP, TAB_W, TAB_H, depth=3),
+             "</rect>",
+             label(x + 4, -(TAB_TOP + 3), TAB_W - 8, 20, 15, TITLE, key=key, extra='justify="center" upper_case="true"'),
+             label(x + 4, -(TAB_TOP + 23), TAB_W - 8, 18, 14, "{%scolor}" % badge, text="{%s}" % badge,
+                   extra='justify="center" ' + ELLIPSIS)]
+        o += wrap(shown, t) if shown else t
+    return o
+
+
+def station():
+    o = call(CALLS_Y, CALLS_H, "btnCall", "ui_game_symbol_players", "calllabel", "calldesc", "callready")
+    o += section(CONTACTS_Y, CONTACTS_H, "ui_game_symbol_talk", "scRadioContactsHeader")
+    o.append(body(CONTACTS_Y, CONTACTS_H, "contacts"))
+    o += section(AIR_Y, AIR_H, "ui_game_symbol_talk", "scRadioOnAirHeader")
+    o.append(body(AIR_Y, AIR_H, "airlog", extra=ELLIPSIS))      # newest first: a clamp loses the oldest
+    return o
+
+
+def people():
+    o = runs()                          # R2: Supply runs on the radio (the distress lines under its row)
+    o += section(OUTPOSTS_Y, OUTPOSTS_H, "ui_game_symbol_map_town", "scRadioOutpostsHeader")
+    o.append(body(OUTPOSTS_Y, OUTPOSTS_H, "outposts"))
+    o += scout()
+    o += barter()
+    return o
+
+
+def military():
+    return call(DROP_Y, DROP_H, "btnDrop", "ui_game_symbol_airdrop", "droplabel", "dropdesc", "dropready")
+
+
+# MIL0: each tab's name, its wrapper's binding and its sections' (y, h), in order
+TAB_CONTENT = (("Station", "tabstation", station, [(CALLS_Y, CALLS_H), (CONTACTS_Y, CONTACTS_H), (AIR_Y, AIR_H)]),
+               ("People", "tabpeople", people, [(DISTRESS_Y, DISTRESS_H), (OUTPOSTS_Y, OUTPOSTS_H), (SCOUT_Y, SCOUT_H),
+                                                (BARTER_Y, BARTER_H)]),
+               ("Enclaves", "tabenclaves", lambda: enclaves() + requests() + siege(),
+                [(ENC_Y, ENC_H), (REQ_Y, REQ_H), (SIEGE_Y, SIEGE_H)]),
+               ("Allies", "taballies", allies, [(ALLY_Y, ALLY_H)]),
+               ("Military", "tabmilitary", military, [(DROP_Y, DROP_H)]))
+
+
+def content():
+    """MIL0: each tab's sections in its own depth-0 wrapper; Enclaves' and Allies' inside a second one (Enclaves on)."""
+    w = {name: wrap(binding, make(), name="tab" + name) for (name, binding, make, _s) in TAB_CONTENT}
+    return (w["Station"] + w["People"]
+            + wrap("enclavestabvisible", w["Enclaves"] + w["Allies"], name="enclaveTabs")
+            + w["Military"])
+
+
+def footer():
+    """MIL0: the reply to the last press, under every tab, over a rule."""
+    return [plate("scui_divider", M + PAD, -(MSG_Y - 6), CW, 3, depth=1),
+            label(M + 4, -MSG_Y, PW - 8, MSG_H, 15, GOLD, text="{message}", extra=ELLIPSIS)]
+
+
+HEADER_H = ALERT_Y - 10               # the vanilla look's header bar: the title, the status line and Close on it
 
 
 def window():
@@ -424,37 +578,113 @@ def window():
          'controller="%s" cursor_area="true">' % (-WIN_W // 2, WIN_H // 2, WIN_W, WIN_H, CONTROLLER)]
     inner = [plate("scui_window", 0, 0, WIN_W, WIN_H)]
     inner += header()
-    inner += calls()
-    inner += section(CONTACTS_Y, CONTACTS_H, "ui_game_symbol_talk", "scRadioContactsHeader")
-    inner.append(body(CONTACTS_Y, CONTACTS_H, "contacts"))
-    inner += runs()                     # R2: Supply runs on the radio (the distress lines under its row)
-    inner += section(OUTPOSTS_Y, OUTPOSTS_H, "ui_game_symbol_map_town", "scRadioOutpostsHeader")
-    inner.append(body(OUTPOSTS_Y, OUTPOSTS_H, "outposts"))
-    inner += demand()
-    inner += scout()
-    inner += barter()
-    inner += enclaves()                 # E6: the right-hand column
-    inner += requests()
-    inner += allies()                   # E7
-    inner += siege()
-    inner.append(label(M + 4, -MSG_Y, PW - 8, WIN_H - MSG_Y - 8, 15, GOLD, text="{message}"))
+    inner += alerts()                   # MIL0: on every tab
+    inner += tabs()
+    inner += content()
+    inner += footer()                   # MIL0: on every tab
     o += ["\t\t\t" + line for line in inner]
     o += ["\t\t</window>", "\t</append>"]
     return "\n".join(o).split("\n")
 
 
-def build():
+def looks():
     ash = window()
     main = "\t\t\t" + plate("scui_window", 0, 0, WIN_W, WIN_H)
     van = vanilla_look.vanilla(ash, overrides={main: vanilla_look.window_plate("\t\t\t", WIN_W, WIN_H)
                                                + vanilla_look.header_bar("\t\t\t", WIN_W, HEADER_H)})
+    return ash, van
+
+
+def build():
+    ash, van = looks()
     o = ['\t<!-- The radio window, GENERATED by Tools/generate_radio_ui.py - edit that, not this. Two looks (round 32b):',
          '\t     AshfallUI\'s scui_* plates when it is loaded, vanilla\'s otherwise (Tools/vanilla_look.py). -->']
     o += vanilla_look.conditional(ash, van)
     return "\n".join(o) + "\n"
 
 
+def english():
+    """Localization.csv's English text by key (for the width checks below)."""
+    with io.open(LOCALIZATION, "r", encoding="utf-8-sig", newline="") as f:
+        rows = csv.reader(f)
+        head = next(rows)
+        col = head.index("english")
+        return {r[0]: r[col] for r in rows if len(r) > col}
+
+
+def names(lines):
+    return re.findall(r'\sname="([^"]+)"', "\n".join(lines))
+
+
+def check():
+    """Every section fits its band and none overlaps the next; every control the controller hooks is in each look once."""
+    # the bands
+    assert 3 + HEADER_H <= ALERT_Y - 4, "the vanilla header bar runs into the alert strip"
+    assert ALERT_Y + ALERT_H <= TABS_Y and TABS_Y + TABS_H <= CONTENT_Y, "the strip, the tab row and the content overlap"
+    assert CONTENT_END <= MSG_Y - 8 and MSG_Y + MSG_H <= WIN_H - 8, "the footer runs into the content or past the window"
+    assert MSG_H >= 2 * 19, "the footer loses its second line"
+    assert WIN_W <= COMMUNITY_W and WIN_H <= 940, "the window is larger than the community window's room"
+    # the strip: two slots inside its plate, a slot's words, two buttons and the gaps inside its width
+    for y in SLOT_Y:
+        assert ALERT_Y < y and y + SLOT_H <= ALERT_Y + ALERT_H, "a slot at %d runs past the strip" % y
+    assert SLOT_Y[0] + SLOT_H <= SLOT_Y[1], "the slots overlap"
+    tx, narrow, wide, ax, bx = slot_geometry()
+    assert narrow + 12 + 2 * ALERT_BW + ALERT_GAP + 2 * SLOT_PAD == SLOT_W <= PW - 2 * PAD + 2 * SLOT_PAD, "a slot's parts do not add up"
+    assert narrow - MORE_W - 4 >= 240, "slot 2's words leave too little room beside its buttons and +N more"
+    assert SLOT_H - 10 >= 2 * LINE, "a slot loses its second line"
+    # the tabs: five and four gaps are the plate's width; every name fits its tab (about 10 units a letter at 15 points)
+    assert 5 * TAB_W + 4 * TAB_GAP == PW, "five tabs and four gaps are not the plate's width"
+    assert TAB_TOP >= TABS_Y and TAB_TOP + TAB_H <= TABS_Y + TABS_H, "a tab runs past its row"
+    loc = english()
+    for _n, key, _b, _a, _s, _slot in TABS:
+        assert key in loc, "no Localization row %s" % key
+        assert len(loc[key]) * 10 <= TAB_W - 8, "the tab name %r does not fit" % loc[key]
+    for key in ("scRadioSiegeGo", "scRadioAlertGoDone", "scRadioSiegeCant", "scRadioDemandPay", "scRadioDemandRefuse"):
+        assert key in loc, "no Localization row %s" % key
+        assert len(loc[key]) * 10 <= ALERT_BW - 8, "the alert button label %r does not fit" % loc[key]
+    for key in ("scRadioOnAirHeader", "scRadioAlertsNone", "scRadioAlertsMore", "scRadioSiegeAnswerAbove"):
+        assert key in loc, "no Localization row %s" % key
+    # each tab's sections lie inside the content band, in order, none overlapping the next
+    for name, _b, _m, stack in TAB_CONTENT:
+        for y, h in stack:
+            assert CONTENT_Y <= y and y + h <= CONTENT_END, "a %s section at %d runs out of the content band" % (name, y)
+        for (y0, h0), (y1, _) in zip(stack, stack[1:]):
+            assert y0 + h0 <= y1, "a %s section at %d runs into the next at %d" % (name, y0, y1)
+    # inside the sections
+    assert CALLS_H - 14 - 56 - 6 >= 3 * LINE and DROP_H - 14 - 56 - 6 >= 3 * LINE, "a call's description loses its third line"
+    assert CONTACTS_H - HEAD_H - 6 >= 6 * LINE, "the contacts lose their sixth line"
+    assert AIR_H - HEAD_H - 6 >= 16 * LINE, "on the air loses lines (8 lines of two each)"
+    assert HEAD_H + 2 + RUN_ROW + 4 + 4 * LINE + 4 <= DISTRESS_H, "the Supply runs row and four distress lines run past the plate"
+    assert RUN_PICK_W + 10 + 160 + 10 + RUN_CALL_W <= CW, "the Supply runs row leaves too little room for where they are"
+    assert HEAD_H + 9 * LINE <= OUTPOSTS_H, "the outposts' header line and eight lines run past their plate"
+    for y, h, rows in [(ENC_Y, ENC_H, ENC_ROWS), (REQ_Y, REQ_H, REQ_ROWS)]:
+        assert HEAD_H + 2 + COL_H + (rows + 1) * ROW_H <= h, "the rows of the section at %d (and its +N line) run past their plate" % y
+    for cols in (ENC_COLS, REQ_COLS):
+        for (_f, _k, cx, cw) in cols: assert cx + cw <= CW, "a column (%s) runs past the plate" % _f
+        for (a, b) in zip(cols, cols[1:]): assert a[2] + a[3] <= b[2], "columns %s and %s overlap" % (a[0], b[0])
+    assert SIEGE_H - HEAD_H - 2 - 3 * LINE >= 16, "the siege hint runs past its plate"
+    assert HEAD_H + 2 + 3 * ALLY_ROW + 2 * 6 + 4 + 20 <= ALLY_H, "the Allies panel's rows run past its plate"
+    assert ALLY_PICK_W + 12 < CW and ALLY_GIVE_W + ALLY_GET_W + 2 * ALLY_GAP + 120 <= CW, "the Allies panel's buttons run past the column"
+    assert 2 * ALLY_CALL_W + ALLY_GAP <= CW, "the Allies panel's command buttons run past the column"
+    # the controls: every hooked id exactly once in each look, no other button, no retired id, every name unique; no id in two tabs
+    for look, lines in zip(("AshfallUI", "vanilla"), looks()):
+        found = names(lines)
+        for n in HOOKED:
+            assert found.count(n) == 1, "%s look: %s appears %d times" % (look, n, found.count(n))
+        for n in RETIRED:
+            assert n not in found, "%s look: the retired %s is back" % (look, n)
+        buttons = re.findall(r'<button [^>]*\sname="([^"]+)"', "\n".join(lines))
+        assert set(buttons) <= set(HOOKED), "%s look: buttons nobody hooks: %s" % (look, sorted(set(buttons) - set(HOOKED)))
+        dup = sorted(set(n for n in found if found.count(n) > 1))
+        assert not dup, "%s look: names used twice: %s" % (look, dup)
+    per_tab = [set(names(make())) for (_n, _b, make, _s) in TAB_CONTENT]
+    for i in range(len(per_tab)):
+        for j in range(i + 1, len(per_tab)):
+            assert not (per_tab[i] & per_tab[j]), "ids in two tabs: %s" % sorted(per_tab[i] & per_tab[j])
+
+
 def main():
+    check()
     with io.open(TARGET, "r", encoding="utf-8", newline="") as f:
         text = f.read()
     if "\r\n" in text:
@@ -472,41 +702,8 @@ def main():
         text = LEGACY.sub(lambda _m: block, text)
     with io.open(TARGET, "w", encoding="utf-8", newline="") as f:
         f.write(text)
-    # Every section fits the window, and none overlaps the next.
-    stack = [(CALLS_Y, CALLS_H), (CONTACTS_Y, CONTACTS_H), (DISTRESS_Y, DISTRESS_H), (OUTPOSTS_Y, OUTPOSTS_H),
-             (DEMAND_Y, DEMAND_H), (SCOUT_Y, SCOUT_H), (BARTER_Y, BARTER_H)]
-    for (y0, h0), (y1, _) in zip(stack, stack[1:]):
-        assert y0 + h0 <= y1, "a section at %d runs into the next at %d" % (y0, y1)
-    assert BARTER_Y + BARTER_H <= MSG_Y, "the barter section runs into the message"
-    assert MSG_Y + 3 * LINE <= WIN_H, "the message runs past the window"
-    assert 3 + HEADER_H <= CALLS_Y - 4, "the vanilla header bar runs into the first sections"
-    assert HEAD_H + 7 * LINE <= OUTPOSTS_H, "the outposts' seven lines run past their plate"
-    # R2: the calls keep three lines of description, the contacts three, Supply runs its row and two distress lines
-    assert CALLS_H - 14 - 56 - 6 >= 3 * LINE, "the calls' descriptions lose their third line"
-    assert CONTACTS_H - HEAD_H - 6 >= 3 * LINE, "the contacts' three lines run past their plate"
-    assert HEAD_H + 2 + RUN_ROW + 4 + 2 * LINE + 4 <= DISTRESS_H, "the Supply runs row and two distress lines run past the plate"
-    assert RUN_PICK_W + 10 + 160 + 10 + RUN_CALL_W <= PW - 2 * PAD, "the Supply runs row leaves too little room for where they are"
-    # E6: the right-hand column beside the left one, inside the window, its sections stacked, its rows inside their plates
-    assert M + PW + M <= X2 and X2 + RW + M == WIN_W, "the Enclaves column overlaps the station's, or misses the window's edge"
-    assert WIN_W <= COMMUNITY_W, "the window is wider than the community window (which is known to fit)"
-    right = [(ENC_Y, ENC_H), (REQ_Y, REQ_H), (ALLY_Y, ALLY_H), (SIEGE_Y, SIEGE_H)]
-    for (y0, h0), (y1, _) in zip(right, right[1:]):
-        assert y0 + h0 <= y1, "an Enclaves-column section at %d runs into the next at %d" % (y0, y1)
-    assert SIEGE_Y + SIEGE_H <= WIN_H - 8, "the siege section runs past the window"
-    for y, h, rows in [(ENC_Y, ENC_H, ENC_ROWS), (REQ_Y, REQ_H, REQ_ROWS)]:
-        assert HEAD_H + 2 + COL_H + (rows + 1) * ROW_H <= h, "the rows of the section at %d (and its +N line) run past their plate" % y
-    for cols in (ENC_COLS, REQ_COLS):
-        for (_f, _k, cx, cw) in cols: assert cx + cw <= RIN, "a column (%s) runs past the plate" % _f
-        for (a, b) in zip(cols, cols[1:]): assert a[2] + a[3] <= b[2], "columns %s and %s overlap" % (a[0], b[0])
-    assert 2 * SIEGE_BW + 8 <= RIN, "the siege buttons overlap"
-    assert SIEGE_Y + HEAD_H + 2 + 54 + 40 + 20 <= SIEGE_Y + SIEGE_H, "the siege hint runs past its plate"
-    assert SIEGE_Y + SIEGE_H == BARTER_Y + BARTER_H, "the siege section's bottom is not level with the barter section's"
-    # E7: the Allies panel's rows inside its plate, its buttons inside the column; E9: its commands row too
-    assert HEAD_H + 2 + 3 * ALLY_ROW + 2 * 6 + 4 + 20 <= ALLY_H, "the Allies panel's rows run past its plate"
-    assert ALLY_PICK_W + 12 < RIN and ALLY_GIVE_W + ALLY_GET_W + 2 * ALLY_GAP + 120 <= RIN, "the Allies panel's buttons run past the column"
-    assert 2 * ALLY_CALL_W + ALLY_GAP <= RIN, "the Allies panel's command buttons run past the column"
-    print("generate_radio_ui: wrote windowScRadio %dx%d (Enclaves column %d wide: %d enclave rows, %d request rows, the Allies panel "
-          "with its commands; Supply runs with Call home)" % (WIN_W, WIN_H, RW, ENC_ROWS, REQ_ROWS))
+    print("generate_radio_ui: wrote windowScRadio %dx%d - five tabs (Station, Our people, Enclaves: %d enclave rows and %d "
+          "request rows, Allies, Military), the alert strip (two slots), the footer" % (WIN_W, WIN_H, ENC_ROWS, REQ_ROWS))
 
 
 if __name__ == "__main__":

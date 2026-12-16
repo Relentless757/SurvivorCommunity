@@ -2716,6 +2716,28 @@ scEncEnlistFeeChanged,UI,Tooltip,,,,Their fee is {0} dukes now.
 # round MP5 (part R): the radio for every player
 scRadioTooFar,UI,Tooltip,,,,You are too far from the radio station. Go back to it and use it again.
 scRadioGone,UI,Tooltip,,,,That radio station is gone.
+# round MIL0: the radio's tabs, the alert strip, on the air
+scRadioTabStation,UI,Menu,,,,Station
+scRadioTabPeople,UI,Menu,,,,Our people
+scRadioTabEnclaves,UI,Menu,,,,Enclaves
+scRadioTabAllies,UI,Menu,,,,Allies
+scRadioTabMilitary,UI,Menu,,,,Military
+scRadioBadgeHeard,UI,Menu,,,,{0} heard
+scRadioBadgeOut,UI,Menu,,,,{0} out
+scRadioBadgeSos,UI,Menu,,,,SOS
+scRadioBadgeKnown,UI,Menu,,,,{0} known
+scRadioBadgeSiege,UI,Menu,,,,Siege
+scRadioBadgeAllied,UI,Menu,,,,{0} allied
+scRadioBadgeWithYou,UI,Menu,,,,with you
+scRadioBadgeReady,UI,Menu,,,,ready
+scRadioAlertsNone,UI,Menu,,,,Nothing urgent on the air.
+scRadioAlertsMore,UI,Menu,,,,+{0} more
+scRadioAlertGoDone,UI,Menu,,,,Told them
+scRadioAlertDistressMore,UI,Menu,,,,{0} (+{1} more)
+scRadioSiegeAnswerAbove,UI,Menu,,,,Answer their call in the alert strip at the top.
+scRadioOnAirHeader,UI,Menu,,,,On the air
+scRadioOnAirNone,UI,Menu,,,,Nothing heard on the radio yet.
+scRadioOnAirDay,UI,Menu,,,,"Day {0}, {1}"
 # round MP6 (part relations) - grudges between communities
 scRelGrudgeHitter,UI,Tooltip,,,,{0}'s people won't forget that - they're hostile to you now.
 scRelGrudgeHit,UI,Tooltip,,,,{0} attacked {1} - our people will fight them on sight.

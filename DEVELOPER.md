@@ -622,7 +622,9 @@ walk back.
   the call and the run ends the way bad runs do. If the survivor falls out there, they are dead.
 - The radio is also what outposts report in to (see **Outposts**).
 - **Enclaves (E6).** The window's right-hand column lists the enclaves you know, their open requests and a siege call
-  with *On our way* / *We can't come* (see **Allies (E6)**).
+  with *On our way* / *We can't come* (see **Allies (E6)**). Since round MIL0 the window is one column with five tabs
+  and an alert strip, which holds the siege call's and the raiders' demand's buttons (see **The radio window's tabs and
+  alert strip (round MIL0)**).
 - **Allies (E7).** Its Allies panel trades supplies with an Allied enclave, once a day each (see **Gifts and ally barter
   (E7)**), and (E9) calls one for a fighter or a supply drop (see **Radio commands (E9)**).
 
@@ -738,8 +740,8 @@ You aren't the only survivors (`Enclaves_Plan.md`, milestones E1-E6; E7 on from 
 - **Infestations (I1)** are buildings the dead overran: enclaves ask you to clear them, an ally's Neighborhood Watch
   keeps new ones away, and a building lost to a siege becomes one.
 
-The radio window's Enclaves column shows the groups you know, their requests, your allies' barter and a siege call;
-`sc enclave` is the console for all of it. Everything is the host's, kept in `survivor_community.txt`. The sections
+The radio window's Enclaves column (its Enclaves and Allies tabs since round MIL0) shows the groups you know, their
+requests, your allies' barter and a siege call; `sc enclave` is the console for all of it. Everything is the host's, kept in `survivor_community.txt`. The sections
 below go milestone by milestone.
 
 ## Enclaves (E1: on the map)
@@ -1240,7 +1242,8 @@ enclaves fare shows in your morale.
   marker on the map and a ledger line. One that drops to Friendly and back within those days tells you no more.
 
 **The radio window's Enclaves column** (right of the station's own sections; the window is now 1384 wide, still narrower
-than the community window)
+than the community window. Round MIL0 made it the **Enclaves** tab of a one-column window 760 wide: 11 enclaves, 4
+requests, and the siege call's buttons in the alert strip)
 - **Enclaves you know**, nearest first: the name, the standing in their markers' colours (blue Allied, green Friendly,
   grey Neutral, red Hostile), the benefit (blue while it applies) and where. The 8 nearest (15 before E7's Allies
   panel, 10 before E9's radio commands); a line counts the rest.
@@ -1284,8 +1287,9 @@ their requests. The row greys with the reason: "Come back tomorrow.", "You aren'
 "They'd rather you helped with what they need." Any SC bundle counts, an open request's resource too (its own
 hand-over row stays separate). `EnclaveGifts=false` hides the row.
 
-**Ally barter.** The radio window has an **Allies** panel between the requests and the siege calls. Its first button
-picks one of your Allied enclaves, nearest first (press it for the next), with what they do for you and where. Under it,
+**Ally barter.** The radio window has an **Allies** panel between the requests and the siege calls (its own **Allies**
+tab since round MIL0). Its first button picks one of your Allied enclaves, nearest first (press it for the next), with
+what they do for you and where. Under it,
 **Give** cycles through what you send from the stockpile (food, medical, ammo, materials, fuel or water), **Get** shows
 what they make (growers food, medics medical, militia ammo, builders materials, a road crew fuel; a scavengers' group
 lets you pick any of those five), and **Trade** swaps 2 of yours for 1 of theirs (`EnclaveBarterGive`,
@@ -1346,9 +1350,9 @@ already leaning on another outpost of yours and is not resting. A raider enclave
 in range, no raider ever demands anything there.** The demand is the old one (2 ammo and 2 food, `OutpostDemandAmmo` /
 `OutpostDemandFood`, by the next rollover), now with a name: *The Rabid Rats on the radio: "That outpost of yours sits on
 our road. Pay up, or we take it apart." They want 2 ammo and 2 food for Diner by tomorrow.* If you didn't know where they
-were, their hideout goes on your map. The radio window's demand row ("The Rabid Rats want 2 ammo + 2 food for Diner") and
-the outposts lists ("The Rabid Rats demand 2 ammo + 2 food (answer on the radio)", "RAIDED BY The Rabid Rats - 9 h to
-get there") name them too.
+were, their hideout goes on your map. The radio window's demand row (its alert strip since round MIL0: "The Rabid Rats
+want 2 ammo + 2 food for Diner") and the outposts lists ("The Rabid Rats demand 2 ammo + 2 food (answer on the radio)",
+"RAIDED BY The Rabid Rats - 9 h to get there") name them too.
 
 **Pay** and they leave it alone and rest 3 days (`EnclaveRaidRestDays`, the requests' clock). **Refuse**, or let the
 rollover pass, and they raid it: you have `OutpostAttackHours` to get there, as before.
@@ -11729,6 +11733,112 @@ weighs less for the other. Cosmetic sets count as light. A vanilla-mesh mod item
 is the mod's ModInfo name (what the log and `sc gear auto` show), also matched by folder and display name. The table is
 built lazily per world and logged once (`automatic outfits (round AO1): ...`); `sc gear auto` works out the chances
 from the settings rather than by rolling.
+
+## The radio window's tabs and alert strip (round MIL0)
+
+The first round of the military design (`research/mil/MIL_DESIGN.md` in the dev workspace, sections 2 and 7): the radio
+window becomes one column with five tabs and an alert strip, so later rounds have room for the military's own sections.
+Nothing military is added yet. Files: `Tools/generate_radio_ui.py` (the window, both looks), `XUiC_ScRadio.cs` (the
+tabs, the strip, the new bindings), `ScRadioTalk.cs` (`ScRadioLog`, On the air), two lines in `ScCommunity.cs` (the
+tells it logs) and 21 `Localization.csv` rows. No server, save or package change: protocol 32.
+
+**1. Layout.** `windowScRadio` is **760 x 940** (1384 x 940 since E6; `XUiC_ScRadio.PageWidth` follows for
+`ScMothUI.FitPage`). Bands from the top, all 712 wide at x 24:
+
+| Band | y | Height | What |
+|---|---|---|---|
+| Header | 0-84 | 84 | icon, title, status line (`overflow="ShrinkContent"`, one line), Close |
+| Alert strip | 84-188 | 104 | two slots, 696 x 44 at y 92 and 140 |
+| Tab row | 192-252 | 60 | five tabs, 136 x 44 with gaps of 8, at y 200 |
+| Content | 260-876 | 616 | one tab's sections |
+| Footer | 884-932 | 48 | `{message}`, the reply to the last press, over a rule |
+
+Sections per tab (y, height): **Station** the call for survivors (260, 124; one full-width `btnCall`), survivors heard
+(392, 150), On the air (550, 326). **Our people** Supply runs (260, 150; four distress lines under the row), outposts
+(418, 190; 8 lines, 6 before), scout (616, 104), barter (728, 104). **Enclaves** enclaves (260, 324; 11 rows, columns
+name 0/220, standing 224/90, benefit 318/200, where 522/158), requests (592, 170; 4 rows, enclave 0/220, what 224/300,
+due 528/152), siege (770, 106; its words and `{siegehint}`). **Allies** the Allies panel as E7/E9 left it, 680 wide
+(260, 194). **Military** the air drop (260, 124; one full-width `btnDrop`). `XUiC_ScRadio.EncRows` / `ReqRows` are 11 / 4
+(the generator's `ENC_ROWS` / `REQ_ROWS`).
+
+**2. Moved and retired controls.** Every control the controller hooks is in each look exactly once (the generator's
+`HOOKED`, asserted). Moved: `btnCall`, `btnDrop` (each a full section wide now; `btnDrop` to the Military tab), the
+Supply runs row, the outposts, scout and barter (Our people), the Enclaves column (Enclaves tab), the Allies panel
+(Allies tab). **Retired:** `btnDemandPay`, `btnDemandRefuse`, `btnSiegeGo`, `btnSiegeCant` - their acts are the strip's
+`btnAlert1A`, `btnAlert1B`, `btnAlert2A`, `btnAlert2B` (A the answer, B the danger one; `scui_btn_danger` plate), which
+replace them in `StationControls` (refused while remote with the home station offline, as before). The generator
+asserts the retired ids never come back. **New:** `btnTabStation`, `btnTabPeople`, `btnTabEnclaves`, `btnTabAllies`,
+`btnTabMilitary`, `btnTabMilitaryAlt` (the Military tab in the third slot while Enclaves is off, so the row has no gap).
+
+**3. Tabs.** `XUiC_ScRadio.RadioTab` (Station, People, Enclaves, Allies, Military). A tab press sets `tab` and the
+static `lastTab`; `OnOpen` starts on `lastTab`; `ScRadioTalk.Reset` (per world and at shutdown) calls
+`XUiC_ScRadio.NewWorld`, so a new world opens on Station. While `ScConfig.Enclaves` is off the Enclaves and Allies tabs
+hide and a pick of either shows Station (`ShownTab`). Badges (`badge<tab>`, colored by `badge<tab>color`: gold, or the
+danger red while the tab owns an alert): Station "N heard" (contacts), Our people "N out" (runners) or "SOS" (a demand or
+a runner in distress in the strip), Enclaves "N known" or "Siege" (a siege called or on), Allies "with you" (an ally's
+fighter is with you, `ScEncCalls.Live`; in co-op that is the community's, not this player's) or "N allied", Military
+"ready" (the drop can go now and the station is up). Empty when there is nothing to say.
+
+**4. The alert strip.** `BuildAlerts` (on open, once a second, after an answer) lists, highest first: a siege called
+(`ScEncSiege.Open` at `StageCalled`: its words, buttons On our way - "Told them", grayed, once answered - and We can't
+come), the raiders' first demand (`ScOutpostRisk.FirstDemand`: Pay, Refuse), a siege on (no buttons: how many of the
+dead are left), the runners in distress (`RunDistress` and not `RunSafe`; the soonest deadline first, "(+N more)" for the
+rest; no buttons). Slot n shows alert n; a third or later is `{alertmore}` ("+N more") at the end of slot 2; with none,
+`{alertnone}` in slot 1. A slot without buttons widens its text (`{alert<n>wide}`). `PressAlert` acts for the alert in
+the pressed slot and sends **its own id** (the outpost's, the siege's), so the server refuses rather than answers another
+one, as MP5's requests did. **We can't come** asks twice: the first press stores `(confirmCantSiege, confirmCantSlot,
+confirmCantUntil)` (5 s) and puts the prompt in the footer; a second press counts only for the same siege. While the
+prompt waits, a B press in that slot that now holds anything else does nothing but say "That call is over."
+(`scRadioSiegeGone`). Update clears the prompt when it times out, and the footer with it only if it still shows it. The
+siege section's hint (`{siegehint}`) says "Answer their call in the alert strip at the top." while the call is on.
+
+**5. Added bindings.** `tabstation`, `tabpeople`, `tabenclaves`, `taballies`, `tabmilitary` (the selected plate and the
+tab's content wrapper), `enclavestabvisible`, `enclavestaboff`; `badgestation`, `badgepeople`, `badgeenclaves`,
+`badgeallies`, `badgemilitary` and each `...color`; `alert1` / `alert2` + `visible`, `text`, `buttons`, `wide`,
+`alabel`, `aready`, `blabel`, `bready` (a strip button is not ready while remote with the home station offline);
+`alertnone`, `alertmore`; `airlog`. Changed: `siegehint` (no longer the reply to the siege buttons). Kept but unused by
+the generated window (for older markup): `demandvisible`, `demandtext`, `demandready`, `siegebuttons`, `siegegoready`,
+`siegegolabel`, `siegecantready`. Every `{binding}` and NCalc name in the generated block resolves against
+`GetBindingValueInternal` (checked against the controller's cases and the row patterns for this round).
+
+**6. Depth.** XUi depth is cumulative, so every wrapper is a `<rect depth="0" pos="0,0" width="760" height="940">`: its
+children keep their window coordinates and the depths they had. Each tab's sections sit in one wrapper shown by its
+`tab<name>` binding (named `tabStation` ... `tabMilitary`); the Enclaves and Allies wrappers sit in a second one,
+`enclaveTabs` (`{enclavestabvisible}`). The Enclaves, Allies and Military tab buttons sit in such wrappers too, and each
+tab's selected plate (`scui_tab_selected`, depth 3, under the label at 4) in its own. An alert slot is a wrapper
+(`{alert<n>visible}`) with its plate at depth 1, its labels at 4 and a nested wrapper (`{alert<n>buttons}`) for the two
+buttons at 2. A hidden wrapper hides its buttons' colliders too, so a hidden tab's controls cannot be pressed. Only the
+shown tab's labels draw, which also cuts the window's share of a panel's 65,000-vertex budget (the 165% upper bound
+measured for the old two-column window counted every label at once).
+
+**7. On the air (`ScRadioLog`, in `ScRadioTalk.cs`).** The last 8 radio lines this machine's player heard this session,
+newest first, each "HH:MM  words" ("Day N, HH:MM" for another day; `scRadioOnAirDay`), or `scRadioOnAirNone`. Two sources,
+on the host's player and a client's alike (nothing on the wire, nothing saved): (a) a tell by key shown to this
+machine's player - `ScCommunity.TellKey` when the player is the `EntityPlayerLocal`, `ShowTellKey` on a client - whose
+key is a radio message (`ScRadioLog.Keys`: `scRadioRunTalk`, `scRadioDistress`, `scRunnerAttacked`, `scRadioFaded`,
+`scRadioContact`, `scRadioDropSent`, `scRiskDemand`, `scDefRadioCall`, `scDefRadioArrived`, `scDefRadio`,
+`scEnclaveRadio`, `scEncReqHeard`, `scInfestRadio`, `scEncSiegeCall`, `scEncRefillRadio`, `scRadioSiegeGoTell`,
+`scEncCallRadio`); (b) a speaker's or a horde warning's line (`Caption == false`) when its clip plays on the radio's source
+(`ScRadioTalk.PlayRadio`), in its caption row's words (`<key>` when it ends in `Said`, else `<key>Said`), unless an entry
+of the last 60 real seconds already holds those words (the caller's own tell). Not caught: a tell of ready words
+(`ScCommunity.Tell` with no key, e.g. `ScEncCalls.Radio`, `ScEncRaids`, `ScEncMoves`) unless its voiced line plays; a line
+said in person. Cleared per world (`ScRadioTalk.Reset`).
+
+**8. Departures from the design (and why).**
+- The Enclaves tab's sections: the design's requests height (156) cannot hold 4 rows and the "+N more" line under the
+  heading (it needs 170), so the enclaves are 324 tall (not 334) and the siege section 106 (not 110): enclaves (260,
+  324), requests (592, 170), siege (770, 106).
+- `btnTabMilitaryAlt`: with Enclaves off the design's row would leave two empty slots before Military; a second hooked
+  button in the third slot, shown by `{enclavestaboff}`, closes the gap.
+- "Told them" (`scRadioAlertGoDone`): the acked label "They know you're coming" does not fit a 150-wide button; the
+  Enclaves tab's siege words still say "You told them you're on your way."
+- The replies to the strip's buttons and the confirm prompt go to the footer (`{message}`); the old `siegeHint` field
+  is gone.
+- The distress alert counts only runners still pinned (`RunSafe` ones are on their way home).
+
+**9. AshfallUI.** No change needed there: the window uses only `scui_window`, `scui_btn`, `scui_btn_hover`,
+`scui_btn_danger`, `scui_divider` and `scui_tab_selected`, and the vanilla symbols it used before
+(`ui_game_symbol_talk` for On the air). The vanilla look (`Tools/vanilla_look.py`) maps all of them already.
 
 ## How it hangs together (for modders)
 

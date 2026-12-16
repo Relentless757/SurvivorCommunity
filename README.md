@@ -2052,9 +2052,10 @@ Put a **Handheld Radio** (section 10) in a member's inventory before a run, and:
   - A runner rolls for distress only while carrying a radio, and the call is heard only while you carry a handheld or a
     radio station at home has power.
   - A runner you are escorting (within 70 m on arrival) does not roll for distress.
-- **Calling them home:** you can turn a runner around with **Call home** in the radio window's Supply runs section, or
-  with **Recall home** in the community window. Both need the runner to carry a radio (or you to be with them). Called
-  over the radio, they answer "Copy that." A runner turned around mid-search brings home a share of what they found.
+- <!-- AWAITING APPROVAL (round MIL0): where Call home is --> **Calling them home:** you can turn a runner around with
+  **Call home** in the Supply runs section of the radio window's **Our people** tab, or with **Recall home** in the
+  community window. Both need the runner to carry a radio (or you to be with them). Called over the radio, they answer
+  "Copy that." A runner turned around mid-search brings home a share of what they found.
 
 ### Lending a vehicle
 
@@ -2274,14 +2275,28 @@ setting) or from another player's land claim, and a wrench still takes one apart
 It is a powered block: **wire it like a light**. Hold **E** and pick **Use the radio** while it has power. Without power
 its dials are dark and it is silent; with power they light up and it hums quietly (a stand-in sound for now).
 
-The radio window has these sections:
+<!-- AWAITING APPROVAL (round MIL0): from here to the handheld radio --> The radio window has **five tabs** and an
+**alert strip** above them:
 
-- **Request an air drop.** **With SC installed, vanilla's scheduled air drops never come**: the radio requests one
-  instead. The sandbox **air drop frequency** is its cooldown. Turn that setting off and the radio cannot call a plane.
-  It costs the player who calls it **100 Influence** (section 5); scouting costs 25, and an ally's fighter or supply drop 50.
+- **The alert strip** shows on every tab: up to two things that need you now, the most urgent first. A **siege call**
+  comes with **On our way** and **We can't come** (press it twice: they fall without you), **raider demands** on your
+  outposts with **Pay** and **Refuse** (section 11), then a **siege in progress** and a **runner calling for help**. More
+  than two show as "+N more". Your reply to the last button shows at the bottom of the window, on every tab.
+- **Each tab** shows a short note under its name: how many survivors were heard, how many runners are out, how many
+  enclaves you know, how many allies, or whether an air drop is ready. **SOS** or **Siege** in red means that tab has an
+  alert.
+- The window opens on the tab you used last in this game session, and on **Station** the first time.
+
+**Station**
+
 - **Call for survivors.** One call every **2 days**. A survivor looking for a home answers from a real building **300 to
   1500 m** from home and is marked on your map. They wait **7 days**, and at most 3 contacts are out at once. When you
   get near, they are standing in the building with a favor to ask, like any recruit.
+- **Survivors heard** on the radio, and how long each one waits.
+- **On the air:** the last 8 radio messages you heard this session, newest first, with the time they came in.
+
+**Our people**
+
 - **Supply runs on the radio.** Each runner, where they are, and **Call home** (section 8). Distress calls are listed under
   it.
 - **Outposts reporting in.** Every outpost and what it sends (section 11).
@@ -2291,10 +2306,20 @@ The radio window has these sections:
 - **Barter.** Once a day, trade **3 units of one resource for 1 of another** from the stockpile (food, water, medical,
   ammo, materials, fuel; not luxuries). A **Bartering** member at home cuts the price and a **Haggler** gets one more back
   (section 4); the buttons show the terms.
-- **Raider demands** on your outposts, with **Pay** and **Refuse** (section 11).
-- **Enclaves** (right-hand column): the enclaves you know, nearest first, with their standing, ally benefit and where they
-  are; their open requests and when they are due; the **Allies** panel (ally barter, Send a fighter, Supply drop); and
-  **Siege calls** with **On our way** and **We can't come** (section 12).
+
+**Enclaves** (only while enclaves are on): the enclaves you know, nearest first, with their standing, ally benefit and
+where they are; their open requests and when they are due; and **Siege calls** with their countdown (answer them in the
+alert strip; section 12).
+
+**Allies** (only while enclaves are on): the **Allies** panel: ally barter, **Send a fighter** and **Supply drop**
+(section 12).
+
+**Military**
+
+- **Request an air drop.** **With SC installed, vanilla's scheduled air drops never come**: the radio requests one
+  instead. The sandbox **air drop frequency** is its cooldown. Turn that setting off and the radio cannot call a plane.
+  It costs the player who calls it **100 Influence** (section 5); scouting costs 25, and an ally's fighter or supply drop 50.
+  With enclaves off, this tab is the third one.
 
 ### The handheld radio
 
@@ -2558,8 +2583,8 @@ What they ask for, and what it is worth:
 - **A siege:** "They're coming over the walls! Please, hurry!" You have **15 minutes** to get within 70 m (halfway
   through, if you are not there yet, they call once more: "Where are you? We're losing the wall! Hurry!"). Then the horde
   comes over their walls from the far side, and their people fight beside you. Kill every one to win. Too late, or all of
-  their people dead, and the enclave falls: its building becomes an infestation. In the radio window, **On our way** tells
-  them you are coming, and **We can't come** (press twice) gives them up.
+  their people dead, and the enclave falls: its building becomes an infestation. <!-- AWAITING APPROVAL (round MIL0): this sentence --> In the radio window's
+  alert strip, **On our way** tells them you are coming, and **We can't come** (press twice) gives them up.
 
 ### Gifts
 
@@ -2584,9 +2609,9 @@ An enclave at **standing 70 or more** is **Allied**, and does something for your
   point a day.
 - Allies tell you about the enclave nearest to them that you do not know, when you become allies and every 7 days after.
 - Only an ally lets one of its people join your community (*"Would you join us?"*, see Enlist and recruit above).
-- **Ally barter** (radio window, Allies panel): pick an ally, **Give** what you send from the stockpile, **Get** what they
+- <!-- AWAITING APPROVAL (round MIL0): Allies tab --> **Ally barter** (radio window, Allies tab): pick an ally, **Give** what you send from the stockpile, **Get** what they
   make, and **Trade** swaps **2 of yours for 1 of theirs**, once a day per ally (1 for 1 with a Bartering member at home).
-- **Radio calls** (Allies panel), each ally once every 3 days:
+- <!-- AWAITING APPROVAL (round MIL0): Allies tab --> **Radio calls** (Allies tab), each ally once every 3 days:
   - **Send a fighter:** about half a game hour later, one of their best people turns up near you and follows and fights
     with you for **12 game hours**, then heads home.
   - **Supply drop:** about 20 game minutes later, a crate falls by parachute 20 to 50 m from you, holding what they make

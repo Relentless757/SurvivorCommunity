@@ -2,6 +2,29 @@
 
 Changes since pre-release 6.
 
+<!-- AWAITING APPROVAL (round MIL0): this section, and the new radio window lines listed in its last bullet -->
+## The radio window: five tabs and an alert strip (section 10)
+
+- **The radio window has tabs.** It is one column now, about half as wide as before, with five tabs: **Station** (the
+  call for survivors, the survivors heard, and what was on the air), **Our people** (supply runs, outposts, scout and
+  barter), **Enclaves** (the enclaves you know, their requests and siege calls), **Allies** (ally barter, Send a fighter
+  and Supply drop) and **Military** (the air drop, for now). Each tab shows a short note under its name ("2 heard", "3
+  out", "5 known", "1 allied", "ready"), in red ("SOS", "Siege") while it has an alert. With enclaves off, the Enclaves
+  and Allies tabs are hidden. The window opens on the tab you used last in this game session.
+- **An alert strip on every tab.** Up to two things that need you now, the most urgent first: a siege call (**On our
+  way**, **We can't come**), a raider demand on an outpost (**Pay**, **Refuse**), a siege in progress, a runner calling
+  for help ("+N more" past two). The buttons moved here from the siege and demand sections. **We can't come** still takes
+  two presses, and the second press now only counts for the same siege: if the call ended in between, it says so instead.
+- **On the air.** The Station tab lists the last 8 radio messages you heard this session, newest first, with the game
+  time each came in (and the day, for an earlier day's).
+- **More rows.** The Enclaves tab lists 11 enclaves (8 before) and 4 requests (3 before), and Our people lists 8
+  outposts (6 before).
+- **Your reply at the bottom.** The answer to your last button shows at the bottom of the window, on every tab.
+- New lines in the window: the tab names, the notes under them, "Nothing urgent on the air.", "+N more", "Told them"
+  (On our way, once answered), "Answer their call in the alert strip at the top.", "On the air", "Nothing heard on the
+  radio yet." and "Day N, HH:MM".
+- **Multiplayer:** no server or save change; the protocol stays 32.
+
 ## Recruiting and voices (sections 3 and 16)
 
 - **A tour of your home.** A survivor you bring home to see your place now takes a short tour before their verdict:

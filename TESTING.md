@@ -198,6 +198,105 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL0 (2026-12-16): the radio window's five tabs and alert strip
+
+The radio window is one column, 760 x 940, with five tabs (Station, Our people, Enclaves, Allies, Military), an alert
+strip above them on every tab (a siege called, a raiders' demand, a siege on, a runner in distress; two slots, "+N more"
+past two) and the reply to the last press at the bottom. The demand's and the siege's buttons moved into the strip
+(`btnAlert1A` ... `btnAlert2B`); the Station tab has a new list, On the air. **Protocol 32** (unchanged): no package,
+save or server change. **Not deployed; untested in game.** New wording awaits approval (CHANGELOG).
+
+Useful: `sc outpost demand <id>` / `pay <id>` / `refuse <id>`, `sc enclave siege <id> now force` / `win` / `clear`,
+`sc distress <member>`, `sc radio talk <member> trouble`, `sc radio horde gather`, `sc radio enc fighter`, `sc radio give
+<member>`, `giveself scHandheldRadio`, the game option **UI scale**.
+
+**A. Every tab, AshfallUI's look (AshfallUI loaded).**
+
+1. Open the radio at a powered station. It opens on **Station**, 760 wide, centered; no `radio window: no control named`
+   error in the log. The strip says "Nothing urgent on the air." in dim text; the tab row shows five tabs, Station's
+   under the selected plate.
+2. **Station:** the call for survivors is one wide button with its icon, its reason when it can't go, and three lines of
+   description; survivors heard lists the contacts; **On the air** says "Nothing heard on the radio yet." in a new world.
+   The badge under Station reads "N heard" once a contact answered (blank with none).
+3. **Our people:** the Supply runs row (pick, where, Call home), the distress lines under it (up to four), the outposts (up
+   to 8), scout (five buttons) and barter (Give, Get, Trade): every button works as before. The badge reads "N out"
+   while runners are out.
+4. **Enclaves** (Enclaves on, some known): up to 11 enclaves with their four columns, none clipped badly; up to 4
+   requests; the siege section says "No enclave is calling for help." The badge reads "N known".
+5. **Allies** (an Allied enclave): the pick, Send a fighter / Supply drop, Give / Get / Trade and the hint, all as before.
+   The badge reads "N allied", and "with you" while an ally's fighter is with you.
+6. **Military:** the air drop is one wide button; press it when it can go (the drop is requested as before). The badge
+   reads "ready" while it can go, blank otherwise.
+7. Close the window on Our people and open it again: it opens on Our people. Exit to the main menu, load the world (or
+   another): it opens on Station.
+8. Turn `Enclaves` off (Config/blocks.xml, a new world): the row shows Station, Our people, Military (Military third,
+   no gap); none of the enclave sections or badges show.
+
+**B. The vanilla look (AshfallUI not loaded).** Repeat A1-A8: the same layout in vanilla's message box (gray sections,
+black rims, white text), the selected tab highlighted, the strip's live slots with a red rim and the B button with a
+red rim. Nothing from the other look shows, and no control is missing or doubled.
+
+**C. The alert strip, each kind.**
+
+1. `sc outpost demand <id>`: slot 1 shows the raiders' demand with **PAY** and **REFUSE**; Our people's badge reads "SOS"
+   in red. Press **Refuse**: the reply is at the bottom of the window and the slot empties. Again with **Pay**.
+2. `sc enclave siege <id> now force`: slot 1 is the siege call (who, the countdown, where) with **ON OUR WAY** and
+   **WE CAN'T COME**; the Enclaves badge reads "Siege" in red; the Enclaves tab's siege section shows the call and
+   "Answer their call in the alert strip at the top." Press **On our way**: they thank you (footer), the button reads
+   "TOLD THEM", grayed.
+3. With the siege still called, press **We can't come** once: the footer asks to press again; wait 6 s: the prompt goes.
+   Press it twice within 5 s: the siege is lost (the footer says so, the slot empties).
+4. Two-press safety: call a siege, press **We can't come** once, then `sc enclave siege <id> clear` in the console and,
+   within 5 s, press the same button (the slot now holds nothing, or the next alert): nothing is answered, the footer
+   says "That call is over."
+5. Siege on: call one, walk within 70 m so the fight starts: the slot shows "<name>: the fight is on, N of the dead left."
+   with no buttons, the text the full width of the slot.
+6. Runner in distress: `sc distress <member>` (a member on a run): a slot shows "<name> is pinned down at <place> - help
+   them before day N" with no buttons; two runners in distress show the most urgent one with "(+1 more)"; the People
+   badge reads "SOS".
+7. Three or more alerts at once (a siege called, a demand, a runner in distress): slot 1 the siege, slot 2 the demand
+   (with its buttons), "+1 more" at the end of slot 2's text, gold. Each slot's buttons answer that slot's alert (Pay in
+   slot 2 pays the demand, not the siege).
+8. Every alert in steps 1-7 shows on every tab: switch tabs while it is up.
+
+**D. On the air.**
+
+1. Carry a handheld radio and send a runner with one (`sc radio give <member>`), then `sc radio talk <member> trouble`:
+   the caption shows, and On the air lists "HH:MM  <name> on the radio: ..." at the top.
+2. `sc radio horde gather` and `sc radio enc fighter` (heard on the radio, not in person): each adds one line; a line
+   whose tell was already listed (the same words) is not listed twice.
+3. A contact answering a call, a drop requested, a raiders' demand, a siege call: each adds its line. After 8 lines the
+   oldest drops off. A line from an earlier day reads "Day N, HH:MM".
+
+**E. Remote mode (the handheld radio).**
+
+1. Carry a handheld radio away from home and open the Radio tab with the home station powered: the window works on
+   every tab; the strip's buttons answer as at the station.
+2. Cut the home station's power and open the Radio tab again: the footer says the home station is offline; the strip's
+   buttons, the call, the drop, scout, barter and the ally commands gray out and refuse with the reason; the tabs still
+   switch; the lists stay readable. The Military badge is blank.
+3. Drop the handheld radio with the window open: it closes, as before.
+
+**F. Multiplayer (a dedicated server, or a host and a client), on the client.**
+
+1. Open the radio at the station: every tab shows the server's data (contacts, runners, outposts, enclaves, allies);
+   the badges match the host's.
+2. A demand (`sc outpost demand <id>` on the server): the client's strip shows it within a couple of seconds; **Pay**
+   from the client pays it (the server's log), and the client's footer shows the server's answer.
+3. A siege called on the server: the client's strip shows it with the countdown; **On our way** turns "TOLD THEM" once
+   the server's answer comes back; **We can't come** twice loses it; the confirm-then-gone case (C4) also says "That call
+   is over." on the client.
+4. On the air on the client lists the radio lines that client heard (its own tells and voiced lines), not the host's.
+5. Walk more than the station's reach away with the window open: it closes, as before.
+
+**G. UI scale and a small resolution.**
+
+1. Set the game's UI scale to its largest and the resolution to 1280 x 720 (windowed is fine): the window fits on
+   screen, the tab names and badges are not cut, the strip's text wraps to two lines and ends in "..." when longer, the
+   buttons' labels fit ("WE CAN'T COME", "TOLD THEM").
+2. With MothUI (if installed), the window sits in its frame as before (the page is now 760 wide).
+3. The log has no `radio-window-` errors after a few minutes of switching tabs with alerts up.
+
 ## Round AO1 (2026-12-15): survivors and raiders wear the armor packs 0-XNPCCore uses (automatic outfits)
 
 Every set in 0-XNPCCore's armor pool (`SdcsArmorSets.All`: the armor with an SDCS mesh and an ArmorGroup, less its
