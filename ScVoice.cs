@@ -77,6 +77,11 @@ namespace SurvivorCommunity
     /// - the raider voice of their race and sex (decided as above), then the other recorded raider voices of their sex - and a
     /// resident's from Resources/Voices alone, so neither ever speaks in the other's voice. The one exception is a raider
     /// enclave's radio line (RecordChain): recorded in the residents' voices only, it keeps the voice it had before RV1.
+    ///
+    /// Round MILv: GRANITE (the military unit on the radio, ScMilitary) has a voice of its own, designed for it:
+    /// Resources/MilitaryVoices/male_White_Granite/ (GraniteVoice), scanned apart from both sets above (MilitaryVoices).
+    /// GRANITE's lines (ScMilVoice) come from that folder alone (MilitaryClip), and no chain is ever dealt from it, so no
+    /// resident or raider can speak in it.
     /// </summary>
     public static class ScVoice
     {
@@ -86,6 +91,13 @@ namespace SurvivorCommunity
         /// apart from the residents' Resources/Voices so neither set ever speaks for the other (RaiderVoices, Chain).
         /// </summary>
         public const string RaiderFolder = "RaiderVoices";
+        /// <summary>
+        /// Round MILv: GRANITE's voice, Resources/MilitaryVoices/&lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt;/, apart from the residents' and
+        /// the raiders' (MilitaryVoices). No chain is dealt from it: only ScMilVoice plays it (MilitaryClip).
+        /// </summary>
+        public const string MilitaryFolder = "MilitaryVoices";
+        /// <summary>Round MILv: GRANITE's one voice (its folder in MilitaryFolder) - every GRANITE line, and nothing else.</summary>
+        public const string GraniteVoice = "male_White_Granite";
         /// <summary>The same line from the same survivor is not spoken again within this many seconds.</summary>
         public const float RepeatSeconds = 30f;
         private const int RecentMax = 256;
@@ -110,6 +122,8 @@ namespace SurvivorCommunity
             public bool OnDisk;
             /// <summary>Round RV1: one of the raiders' voices (Resources/RaiderVoices), never a resident's.</summary>
             public bool Raider;
+            /// <summary>Round MILv: GRANITE's voice (Resources/MilitaryVoices), never a resident's or a raider's.</summary>
+            public bool Military;
             public readonly Dictionary<string, string> Lines = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             public bool Recorded { get { return Lines.Count > 0; } }
         }
@@ -117,6 +131,8 @@ namespace SurvivorCommunity
         private static List<Voice> voices;               // null until scanned
         /// <summary>Round RV1: the raider voices (Resources/RaiderVoices), null until scanned (RaiderVoices).</summary>
         private static List<Voice> raiderVoices;
+        /// <summary>Round MILv: the military voices (Resources/MilitaryVoices), null until scanned (MilitaryVoices).</summary>
+        private static List<Voice> militaryVoices;
         /// <summary>Round 31: the skin tones logged as missing from VoiceRaceBySkin this world (RaceAndSex), case-insensitive.</summary>
         private static readonly HashSet<string> unmappedSkins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>V2: each NPC's voice chain, by entity id, with the (sex|race|seed) it was built for.</summary>
@@ -458,6 +474,60 @@ namespace SurvivorCommunity
             return raiderVoices;
         }
 
+        /// <summary>
+        /// Round MILv: the military voices - every folder in Resources/MilitaryVoices named &lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt;. A
+        /// third set, as the raiders' (RaiderVoices): neither the residents' scan nor the raiders' reads this folder and no chain is
+        /// built from it (Chain deals from Voices or RaiderVoices only), so a resident or a raider never speaks in GRANITE's voice;
+        /// GRANITE's lines take their clips from GraniteVoice's folder alone (MilitaryClip). Scanned once per world (and by sc voice
+        /// rescan).
+        /// </summary>
+        private static List<Voice> MilitaryVoices()
+        {
+            if (militaryVoices != null) return militaryVoices;
+            var list = new List<Voice>();
+            try
+            {
+                Mod mod = ModManager.GetMod("SurvivorCommunity");
+                string root = mod != null ? Path.Combine(Path.Combine(mod.Path, "Resources"), MilitaryFolder) : null;
+                if (root != null && Directory.Exists(root))
+                {
+                    foreach (string dir in Directory.GetDirectories(root))
+                    {
+                        string name = Path.GetFileName(dir);
+                        Voice v = ParseName(name);
+                        if (v == null || v.Race == "")
+                        {
+                            ScLog.Once("voice-military-folder-" + name, "voice: Resources/" + MilitaryFolder + "/" + name + " is not named <male|female>_<Race>_<Name> - skipped");
+                            continue;
+                        }
+                        v.Listed = true;
+                        v.OnDisk = true;
+                        v.Military = true;
+                        foreach (string f in Directory.GetFiles(dir, "*.ogg")) v.Lines[Path.GetFileNameWithoutExtension(f)] = f;
+                        list.Add(v);
+                    }
+                }
+                list.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("voice-military-scan", e);
+            }
+            militaryVoices = list;
+            ScLog.Out("voice: military voices: " + DescribeMilitary());
+            return militaryVoices;
+        }
+
+        /// <summary>Round MILv: this machine's clip of key in GRANITE's voice (GraniteVoice, Resources/MilitaryVoices); null with none.</summary>
+        internal static string MilitaryClip(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            string path;
+            foreach (Voice v in MilitaryVoices())
+                if (string.Equals(v.Name, GraniteVoice, StringComparison.OrdinalIgnoreCase)) return v.Lines.TryGetValue(key, out path) ? path : null;
+            return null;
+        }
+
         /// <summary>A voice from its folder name: &lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt;, or the old &lt;male|female&gt;_&lt;Name&gt; (raceless); null when it is neither.</summary>
         private static Voice ParseName(string name)
         {
@@ -519,6 +589,22 @@ namespace SurvivorCommunity
             {
                 if (sb.Length > 0) sb.Append(", ");
                 sb.Append(v.Name).Append(" (").Append(v.Lines.Count).Append(v.Lines.Count == 1 ? " line)" : " lines)");
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Round MILv: the military voices found (Resources/MilitaryVoices), with their lines, for the log and the console.</summary>
+        public static string DescribeMilitary()
+        {
+            List<Voice> all = militaryVoices;
+            if (all == null) return "not scanned yet";
+            if (all.Count == 0) return "none (Resources/" + MilitaryFolder + " has no voice folder) - GRANITE speaks in text only";
+            var sb = new StringBuilder();
+            foreach (Voice v in all)
+            {
+                if (sb.Length > 0) sb.Append(", ");
+                sb.Append(v.Name).Append(" (").Append(v.Lines.Count).Append(v.Lines.Count == 1 ? " line" : " lines")
+                  .Append(string.Equals(v.Name, GraniteVoice, StringComparison.OrdinalIgnoreCase) ? ", GRANITE's)" : ", not GRANITE's: unused)");
             }
             return sb.ToString();
         }
@@ -1202,6 +1288,7 @@ namespace SurvivorCommunity
             // V2: the voice table is read again for the new world's config; barks, greetings and taunts start over
             voices = null;
             raiderVoices = null;             // round RV1
+            militaryVoices = null;           // round MILv
             chains.Clear();
             unmappedSkins.Clear();   // round 31: the new world's config may map them
             barkUntil.Clear();
@@ -2769,6 +2856,7 @@ namespace SurvivorCommunity
         /// Round MP4: this machine's clip of key in the voice named voice (its folder); null when this copy of the mod has none.
         /// Round RV1: a raider voice's folder too (a raider's taunt names it): the client plays the voice the server picked, from
         /// whichever set holds that folder - the residents' first, then the raiders' (no two folders share a name).
+        /// Round MILv: then the military voices (a GRANITE line names GraniteVoice).
         /// </summary>
         internal static string PathIn(string voice, string key)
         {
@@ -2777,6 +2865,8 @@ namespace SurvivorCommunity
             foreach (Voice v in Voices())
                 if (string.Equals(v.Name, voice, StringComparison.OrdinalIgnoreCase) && v.Lines.TryGetValue(key, out path)) return path;
             foreach (Voice v in RaiderVoices())
+                if (string.Equals(v.Name, voice, StringComparison.OrdinalIgnoreCase) && v.Lines.TryGetValue(key, out path)) return path;
+            foreach (Voice v in MilitaryVoices())        // round MILv
                 if (string.Equals(v.Name, voice, StringComparison.OrdinalIgnoreCase) && v.Lines.TryGetValue(key, out path)) return path;
             return null;
         }
@@ -2943,23 +3033,26 @@ namespace SurvivorCommunity
         {
             Voices();
             RaiderVoices();                  // round RV1
+            MilitaryVoices();                // round MILv
             bool vc = BindVc();
             return "DialogLine=" + ScConfig.DialogLine + " VoiceLines=" + ScConfig.VoiceLines + " VoiceByRace=" + ScConfig.VoiceByRace + "; player: "
                    + (vc ? "Voice Control's where it has one (lip sync), else SC's own" : "SC's own (no lip sync)") + "; voices: " + Describe()
                    + "; raider voices: " + DescribeRaiders()                         // round RV1
+                   + "; military voices: " + DescribeMilitary()                      // round MILv
                    + "; clips: " + ScClipCache.Describe() + "; " + Status3D()   // round vo12
                    + "; " + ScVoicePause.Status();                                   // round vo13
         }
 
         /// <summary>
         /// sc voice rescan: read Resources/Voices again and forget loaded clips, so new or replaced files play without a restart.
-        /// Round RV1: and Resources/RaiderVoices.
+        /// Round RV1: and Resources/RaiderVoices. Round MILv: and Resources/MilitaryVoices.
         /// </summary>
         public static string Rescan()
         {
             Stop();
             voices = null;
             raiderVoices = null;             // round RV1
+            militaryVoices = null;           // round MILv
             chains.Clear();
             fileSeconds.Clear();             // round RV1 follow-up: a replaced file's length is read again
             int cleared = ScClipCache.Clear();
@@ -2983,7 +3076,8 @@ namespace SurvivorCommunity
             }
             Voices();
             RaiderVoices();                  // round RV1
-            return Describe() + "; raider voices: " + DescribeRaiders() + "; " + cleared + " loaded clip(s) forgotten"
+            MilitaryVoices();                // round MILv
+            return Describe() + "; raider voices: " + DescribeRaiders() + "; military voices: " + DescribeMilitary() + "; " + cleared + " loaded clip(s) forgotten"
                    + (dropped > 0 ? "; " + dropped + " cached clip(s) dropped from Voice Control" : "");
         }
 

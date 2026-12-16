@@ -1,0 +1,427 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+
+namespace SurvivorCommunity
+{
+    /// <summary>
+    /// Round MILv (the user, 2026-12-16: "A new voice exclusively used by GRANITE"; the lines in ScVoiceLines.Military, approved
+    /// the same day): GRANITE speaks on the radio at round MIL1's moments, in a voice of its own (ScVoice.GraniteVoice,
+    /// Resources/MilitaryVoices - no resident or raider is ever dealt it, and GRANITE uses no other), beside the moment's text
+    /// message, which stays as it was.
+    ///
+    /// The moments (each a family mil.&lt;moment&gt;.&lt;n&gt;, a shuffle bag; MIL2-MIL5's families are data only until their rounds):
+    ///  - to the player who called (ToCaller): an air drop called by plane (dropplane), an aimed air drop (dropaimed) or a supply
+    ///    drop (dropsupplies) called, its crate down (landed) or called off (calledoff), a request refused because of the wait
+    ///    (refusewait), the band (refuseband), the closed channel (refuseclosed) or the Influence (refuseinfluence);
+    ///  - to the community's players online (ToCommunity, the same audience as the text): reputation gained within a band
+    ///    (repgain), a band reached (bandup.recognized, .trusted, .honored) or lost (banddown), the channel closed (closed) or
+    ///    open again (reopened).
+    /// First contact (firstcontact): the first time GRANITE speaks to a community, one of its lines goes first, before that
+    /// moment's own; then never again for that community (ScMilState.Contact, the save key milcontact=1: an older build ignores
+    /// it). It is spent once the line went to somebody (queued for the host's own player, or sent to a client); a moment that
+    /// nobody could get (no recording, nobody hears) leaves it for the next one.
+    ///
+    /// Each line is picked once, on the server (a bag per community and moment: none comes back before the others of its bag,
+    /// and a refill never starts with the one said last), and goes to each player it is for: the host's own player hears it
+    /// by the radio's rule (ScRadioSpeaker.Hears: a handheld radio, or a powered SC station within 30 m) through
+    /// ScRadioTalk's queue (QueueMilitary: SC's radio source, its effect and volume, RunnerRadioEffect and RunnerRadioVolume,
+    /// a caption as the clip starts); a client gets it as a NetPackageScVoice radio line (tag "mil", no body, the caption's
+    /// Localization row) and judges the same rule on its own machine (ScRadioTalk.OnRemote). A moment whose line already waits
+    /// in a queue is not queued again there; a refusal to the same player is voiced at most once per RefuseGapSeconds.
+    /// No recording of the moment (nothing placed yet), VoiceLines, Military or MilitaryVoice off: nothing plays - the text
+    /// shows as always. The caption ("GRANITE on the radio: ...") folds into the moment's own tell in the Station tab's On the
+    /// air (ScRadioLog.Voiced), so the list never holds both. Host decides; main thread.
+    /// </summary>
+    public static class ScMilVoice
+    {
+        /// <summary>The radio queue's and NetPackageScVoice's tag for GRANITE's lines (the counters' word).</summary>
+        public const string Tag = "mil";
+
+        // ---- round MIL1's moments (the families' stems) ----
+        public const string FirstContact = "mil.firstcontact";
+        public const string DropPlane = "mil.dropplane";
+        public const string DropAimed = "mil.dropaimed";
+        public const string DropSupplies = "mil.dropsupplies";
+        public const string Landed = "mil.landed";
+        public const string CalledOff = "mil.calledoff";
+        public const string RefuseWait = "mil.refusewait";
+        public const string RefuseBand = "mil.refuseband";
+        public const string RefuseClosed = "mil.refuseclosed";
+        public const string RefuseInfluence = "mil.refuseinfluence";
+        public const string RepGain = "mil.repgain";
+        public const string BandDown = "mil.banddown";
+        public const string Closed = "mil.closed";
+        public const string Reopened = "mil.reopened";
+
+        /// <summary>A refusal to the same player is voiced at most once in this many real seconds (Request pressed again and again).</summary>
+        public const float RefuseGapSeconds = 10f;
+
+        /// <summary>The band-up moment of a band: mil.bandup.recognized, .trusted, .honored (Unknown has none).</summary>
+        public static string BandUp(MilBand b) { return b == MilBand.Unknown ? null : "mil.bandup." + b.ToString().ToLowerInvariant(); }
+
+        /// <summary>MIL1's moments, for the console (sc mil voice say) and its status.</summary>
+        private static readonly string[] Moments =
+        {
+            FirstContact, DropPlane, DropAimed, DropSupplies, Landed, CalledOff, RefuseWait, RefuseBand, RefuseClosed, RefuseInfluence,
+            RepGain, "mil.bandup.recognized", "mil.bandup.trusted", "mil.bandup.honored", BandDown, Closed, Reopened
+        };
+
+        /// <summary>
+        /// The tells each moment's line goes beside (their keys): On the air keeps the tell and folds the line's caption into it
+        /// (ScRadioLog.Voiced). A moment not listed has no tell (first contact, the refusals): its caption is an entry of its own.
+        /// </summary>
+        private static readonly Dictionary<string, string[]> Beside = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            { DropPlane, new[] { "scRadioDropSent" } },
+            { DropAimed, new[] { "scMilDropCalled", "scMilDropCalledFree" } },
+            { DropSupplies, new[] { "scMilDropCalled", "scMilDropCalledFree" } },
+            { Landed, new[] { "scMilDropLanded" } },
+            { CalledOff, new[] { "scMilDropRefund", "scMilDropFailed" } },
+            { RepGain, new[] { "scMilRepUp" } },
+            { "mil.bandup.recognized", new[] { "scMilBandUpRecognized" } },
+            { "mil.bandup.trusted", new[] { "scMilBandUpTrusted" } },
+            { "mil.bandup.honored", new[] { "scMilBandUpHonored" } },
+            { BandDown, new[] { "scMilBandDown" } },
+            { Closed, new[] { "scMilFrozen" } },
+            { Reopened, new[] { "scMilUnfrozen" } },
+        };
+
+        /// <summary>ScVoiceLines.Military read once: each key's Localization row, round and English, and each moment's keys in order.</summary>
+        private static Dictionary<string, string[]> lines;
+        private static Dictionary<string, List<string>> byStem;
+
+        /// <summary>Session: each bag's lines said since its refill, and its last line, by "community|moment".</summary>
+        private static readonly Dictionary<string, HashSet<string>> used = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, string> lastSaid = new Dictionary<string, string>(StringComparer.Ordinal);
+        /// <summary>Session: when each player (entity id) was last refused aloud (real time).</summary>
+        private static readonly Dictionary<int, float> refusedAt = new Dictionary<int, float>();
+        private static readonly System.Random rnd = new System.Random();
+        private static int said, unheard, noClip, skipped;
+
+        /// <summary>Per world (ModApi): the bags and the counters start over.</summary>
+        public static void Reset()
+        {
+            used.Clear();
+            lastSaid.Clear();
+            refusedAt.Clear();
+            said = unheard = noClip = skipped = 0;
+        }
+
+        /// <summary>GRANITE speaks (the server's settings): VoiceLines, Military and MilitaryVoice all on. Host only.</summary>
+        public static bool On { get { return ScCommunity.IsHost && ScConfig.VoiceLines && ScConfig.Military && ScConfig.MilitaryVoice; } }
+
+        // ------------------------------------------------------------------ the lines ----
+
+        private static void EnsureLines()
+        {
+            if (lines != null) return;
+            var l = new Dictionary<string, string[]>(StringComparer.Ordinal);
+            var s = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            string[] t = ScVoiceLines.Military;
+            for (int i = 0; i + 3 < t.Length; i += 4)
+            {
+                l[t[i]] = new[] { t[i + 1], t[i + 2], t[i + 3] };
+                string stem = StemOf(t[i]);
+                List<string> keys;
+                if (!s.TryGetValue(stem, out keys)) s[stem] = keys = new List<string>();
+                keys.Add(t[i]);
+            }
+            byStem = s;
+            lines = l;
+        }
+
+        /// <summary>A line's moment: its key without the number (mil.landed.2: mil.landed).</summary>
+        public static string StemOf(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return "";
+            int dot = key.LastIndexOf('.');
+            return dot > 0 ? key.Substring(0, dot) : key;
+        }
+
+        /// <summary>A line's caption row (scMilLanded_2Said), or null for a key that is none of GRANITE's.</summary>
+        internal static string RowOf(string key)
+        {
+            EnsureLines();
+            string[] v;
+            return key != null && lines.TryGetValue(key, out v) ? v[0] : null;
+        }
+
+        /// <summary>A line's words in this machine's language: its row, else the table's English, else the key.</summary>
+        internal static string WordsOf(string key)
+        {
+            EnsureLines();
+            string[] v;
+            if (key == null || !lines.TryGetValue(key, out v)) return key ?? "";
+            string row = v[0];
+            if (Localization.Exists(row))
+            {
+                string s = Localization.Get(row);
+                if (!string.IsNullOrEmpty(s) && s != row) return s;
+            }
+            return v[2];
+        }
+
+        /// <summary>The moment's keys GRANITE's voice has a clip of on this machine, in order (none: nothing plays).</summary>
+        private static List<string> Recorded(string stem)
+        {
+            EnsureLines();
+            var o = new List<string>();
+            List<string> keys;
+            if (stem == null || !byStem.TryGetValue(stem, out keys)) return o;
+            foreach (string k in keys) if (ScVoice.MilitaryClip(k) != null) o.Add(k);
+            return o;
+        }
+
+        /// <summary>
+        /// A line of the moment from its bag (by community): one not said since the bag's refill; all said, they go back in - all
+        /// but the last one said, so a refill never starts with a repeat. Marked said by Note once it went out.
+        /// </summary>
+        private static string FromBag(int cid, string stem, List<string> keys)
+        {
+            if (keys == null || keys.Count == 0) return null;
+            string bag = cid.ToString(CultureInfo.InvariantCulture) + "|" + stem;
+            HashSet<string> u;
+            if (!used.TryGetValue(bag, out u)) used[bag] = u = new HashSet<string>(StringComparer.Ordinal);
+            var left = new List<string>();
+            foreach (string k in keys) if (!u.Contains(k)) left.Add(k);
+            if (left.Count == 0)
+            {
+                string last;
+                lastSaid.TryGetValue(bag, out last);
+                u.Clear();
+                foreach (string k in keys) if (k != last) left.Add(k);
+                if (left.Count == 0) return keys[0];
+            }
+            return left[rnd.Next(left.Count)];
+        }
+
+        private static void Note(int cid, string stem, string key)
+        {
+            string bag = cid.ToString(CultureInfo.InvariantCulture) + "|" + stem;
+            HashSet<string> u;
+            if (!used.TryGetValue(bag, out u)) used[bag] = u = new HashSet<string>(StringComparer.Ordinal);
+            u.Add(key);
+            lastSaid[bag] = key;
+        }
+
+        // ------------------------------------------------------------------ saying (the server) ----
+
+        /// <summary>
+        /// A moment for the player who made the call (the drops called, landed or called off, the refusals), in the scope's
+        /// community. A refusal to the same player is voiced at most once per RefuseGapSeconds. Never throws.
+        /// </summary>
+        public static void ToCaller(EntityPlayer caller, string stem)
+        {
+            try
+            {
+                if (caller == null || !On) return;
+                if (stem.StartsWith("mil.refuse", StringComparison.Ordinal))
+                {
+                    float now = Time.unscaledTime, at;
+                    if (refusedAt.TryGetValue(caller.entityId, out at) && now - at < RefuseGapSeconds)
+                    {
+                        skipped++;
+                        ScLog.Verbose("GRANITE's " + stem + " to " + caller.PlayerDisplayName + " not said: refused aloud " + (now - at).ToString("0", CultureInfo.InvariantCulture) + " s ago");
+                        return;
+                    }
+                    if (Say(stem, new[] { caller }, false) > 0) refusedAt[caller.entityId] = now;
+                    return;
+                }
+                Say(stem, new[] { caller }, false);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("mil-voice-caller", e);
+            }
+        }
+
+        /// <summary>A moment for the scope's community: every one of its players online (as ScPlayers.TellCommunityKey tells them). Never throws.</summary>
+        public static void ToCommunity(string stem)
+        {
+            try
+            {
+                if (stem == null || !On) return;
+                Say(stem, ScPlayers.Community(ScPlayers.CurrentCommunity).ToArray(), false);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("mil-voice-community", e);
+            }
+        }
+
+        /// <summary>
+        /// The moment's line (first contact first, once per community) to each of these players: the host's own player into this
+        /// machine's queue when they hear the radio (forced: whether they do or not), a client as a package. Returns how many
+        /// players got the moment's line; the bag moves on only when somebody did.
+        /// </summary>
+        private static int Say(string stem, EntityPlayer[] to, bool force)
+        {
+            if (!ScRegistry.Loaded || to == null || to.Length == 0) return 0;
+            Community c = ScRegistry.Community;
+            int cid = ScRegistry.CurrentId;
+            List<string> keys = Recorded(stem);
+            if (keys.Count == 0)
+            {
+                noClip++;
+                ScHandheld.Count(Tag + " unsaid: no recording");
+                ScLog.Verbose("GRANITE's " + stem + ": no recording in " + ScVoice.GraniteVoice + " yet - the text alone");
+                return 0;
+            }
+            string key = FromBag(cid, stem, keys);
+            string contact = null;
+            if (c != null && !c.Mil.Contact && stem != FirstContact) contact = FromBag(cid, FirstContact, Recorded(FirstContact));
+            int got = 0, gotContact = 0;
+            foreach (EntityPlayer p in to)
+            {
+                if (p == null) continue;
+                if (contact != null && Deliver(p, contact, force)) gotContact++;
+                if (Deliver(p, key, force)) got++;
+            }
+            if (gotContact > 0)
+            {
+                Note(cid, FirstContact, contact);
+                c.Mil.Contact = true;
+                ScRegistry.SaveAtomic();
+                ScLog.Out("military: GRANITE's first contact with " + ScRegistry.Current.Label + " (" + contact + ")");
+            }
+            if (got > 0)
+            {
+                Note(cid, stem, key);
+                said++;
+            }
+            ScLog.Out("military: GRANITE says " + key + (contact != null ? " after " + contact : "") + " - " + got + " of " + to.Length + " player(s)"
+                      + (got < to.Length ? " (the others do not hear the radio, or play no SC of this protocol)" : ""));
+            return got;
+        }
+
+        /// <summary>One line to one player: the host's own into this machine's queue (the radio's hearing rule unless forced), a client as a package.</summary>
+        private static bool Deliver(EntityPlayer p, string key, bool force)
+        {
+            EntityPlayerLocal lp = p as EntityPlayerLocal;
+            if (lp == null)
+            {
+                return ScVoice.SendTo(p, new NetPackageScVoice.Line
+                {
+                    Kind = NetPackageScVoice.KindRadio, Npc = -1, Key = key, Voice = ScVoice.GraniteVoice,
+                    Caption = NetPackageScVoice.CaptionLoc, CaptionKey = RowOf(key) ?? "", Name = ScMilitary.CallSign,
+                    Priority = (byte)RadioPriority.Runner, Tag = Tag, Flags = force ? NetPackageScVoice.FlagForced : (byte)0
+                });
+            }
+            string how;
+            if (!ScRadioSpeaker.Hears(lp, out how) && !force)
+            {
+                unheard++;
+                ScHandheld.Count(Tag + " unheard");
+                ScLog.Verbose("GRANITE on the radio, " + key + ", went unheard: " + how);
+                return false;
+            }
+            string path = ScVoice.MilitaryClip(key);
+            if (path == null) return false;
+            return ScRadioTalk.QueueMilitary(ScMilitary.CallSign, key, WordsOf(key), path, ScVoice.GraniteVoice, false, lp);
+        }
+
+        // ------------------------------------------------------------------ the caption (every machine) ----
+
+        /// <summary>
+        /// The line's caption as its clip starts (ScRadioTalk.PlayRadio): "GRANITE on the radio: "..."" as a runner's shows, and On
+        /// the air folds it into the moment's own tell (ScRadioLog.Voiced) - or lists it, for a moment with no tell.
+        /// </summary>
+        internal static void ShowCaption(EntityPlayerLocal player, string name, string words, string key)
+        {
+            if (player == null) return;
+            try
+            {
+                string text;
+                try { text = string.Format(Localization.Get("scRadioRunTalk"), string.IsNullOrEmpty(name) ? ScMilitary.CallSign : name, words); }
+                catch (FormatException) { text = (string.IsNullOrEmpty(name) ? ScMilitary.CallSign : name) + ": " + words; }
+                string[] beside;
+                Beside.TryGetValue(StemOf(key), out beside);
+                ScRadioLog.Voiced(text, beside);
+                ScCommunity.Tell(player, text, "");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("mil-voice-caption", e);
+            }
+        }
+
+        // ------------------------------------------------------------------ the console ----
+
+        /// <summary>
+        /// sc mil voice [say &lt;moment&gt; [force] | contact reset]: the switches, GRANITE's clips, first contact and the counters; say a
+        /// moment to me now (its bag, first contact first when not made yet; force: heard whatever the radio rule, and with
+        /// MilitaryVoice off); forget first contact for the console community. Host.
+        /// </summary>
+        public static void ConsoleCmd(List<string> p, Action<string> output, EntityPlayer me)
+        {
+            string sub = p.Count > 2 ? p[2].ToLowerInvariant() : "";
+            Community c = ScRegistry.Community;
+            if (sub == "" || sub == "status")
+            {
+                foreach (string line in StatusLines(c)) output("[SC] " + line);
+                return;
+            }
+            if (sub == "contact")
+            {
+                if (p.Count < 4 || p[3].ToLowerInvariant() != "reset") { output("[SC] usage: sc mil voice contact reset"); return; }
+                c.Mil.Contact = false;
+                ScRegistry.SaveAtomic();
+                output("[SC] GRANITE's first contact with " + ScRegistry.Current.Label + " is forgotten: the next line it says starts with it");
+                return;
+            }
+            if (sub == "say")
+            {
+                string m = p.Count > 3 ? p[3].ToLowerInvariant() : "";
+                bool force = p.Count > 4 && p[4].ToLowerInvariant() == "force";
+                string stem = m.StartsWith("mil.", StringComparison.Ordinal) ? m : "mil." + m;
+                if (Array.IndexOf(Moments, stem) < 0)
+                {
+                    output("[SC] usage: sc mil voice say <moment> [force] - moments: " + MomentList());
+                    return;
+                }
+                if (me == null) { output("[SC] sc mil voice say needs a player in the world (it is said to you)"); return; }
+                if (!force && !On) { output("[SC] GRANITE does not speak: VoiceLines " + ScConfig.VoiceLines + ", Military " + ScConfig.Military + ", MilitaryVoice " + ScConfig.MilitaryVoice + " (add force)"); return; }
+                int got = Say(stem, new[] { me }, force);
+                output("[SC] GRANITE's " + stem + (got > 0 ? ": said to you" : ": not said (no recording of it, or you do not hear the radio - see the log; force skips the radio rule)"));
+                return;
+            }
+            output("[SC] usage: sc mil voice [say <moment> [force] | contact reset]");
+        }
+
+        private static string MomentList()
+        {
+            var sb = new StringBuilder();
+            foreach (string m in Moments) sb.Append(sb.Length > 0 ? ", " : "").Append(m.Substring(4));
+            return sb.ToString();
+        }
+
+        /// <summary>sc mil voice's answer: the switches, the clips of each MIL1 moment, first contact, this session's counters.</summary>
+        private static List<string> StatusLines(Community c)
+        {
+            var o = new List<string>();
+            o.Add("GRANITE's voice: " + (On ? "on" : "OFF") + " (VoiceLines " + ScConfig.VoiceLines + ", Military " + ScConfig.Military + ", MilitaryVoice "
+                  + ScConfig.MilitaryVoice + "); RunnerRadioVolume " + ScConfig.RunnerRadioVolume.ToString("0.##", CultureInfo.InvariantCulture)
+                  + ", RunnerRadioEffect " + ScConfig.RunnerRadioEffect);
+            o.Add("voice folder: Resources/" + ScVoice.MilitaryFolder + "/" + ScVoice.GraniteVoice + " - " + ScVoice.DescribeMilitary());
+            EnsureLines();
+            var sb = new StringBuilder();
+            int have = 0, all = 0;
+            foreach (string m in Moments)
+            {
+                List<string> keys;
+                int n = byStem.TryGetValue(m, out keys) ? keys.Count : 0;
+                int r = Recorded(m).Count;
+                have += r;
+                all += n;
+                sb.Append(sb.Length > 0 ? ", " : "").Append(m.Substring(4)).Append(' ').Append(r).Append('/').Append(n);
+            }
+            o.Add("MIL1's moments recorded: " + have + " of " + all + " lines (" + sb + ")");
+            o.Add("first contact with " + ScRegistry.Current.Label + ": " + (c != null && c.Mil.Contact ? "made" : "not yet"));
+            o.Add("this session: " + said + " moment(s) said, " + unheard + " line(s) unheard here, " + noClip + " with no recording, " + skipped + " refusal(s) not repeated");
+            return o;
+        }
+    }
+}

@@ -12,7 +12,8 @@ namespace SurvivorCommunity
     /// Round MIL1: one community's standing with GRANITE (Community.Mil) - the reputation, the freeze, the request clocks, the
     /// passive gains' daily count, the counters, and the aimed drops on their way (ScMilDrops). Saved as the [community] keys
     /// milrep=, milfreeze=, milclock=, milpass=, milstat= (to clients too) and milcall= (the server's only); an older build has
-    /// no case for them (ParseCommunity has no default), so it ignores them and drops them at its next save.
+    /// no case for them (ParseCommunity has no default), so it ignores them and drops them at its next save. Round MILv:
+    /// milcontact= (the server's only), GRANITE's first contact made.
     /// </summary>
     public sealed class ScMilState
     {
@@ -28,6 +29,11 @@ namespace SurvivorCommunity
         public readonly SortedDictionary<string, int> Stats = new SortedDictionary<string, int>(StringComparer.Ordinal);
         /// <summary>The aimed drops called and not landed yet (ScMilDrops), oldest first. The server's only.</summary>
         public readonly List<ScMilCall> Calls = new List<ScMilCall>();
+        /// <summary>
+        /// Round MILv: GRANITE has spoken to this community (its first contact line went out: ScMilVoice), saved as milcontact=1
+        /// (the server's only; an older build ignores it and drops it at its next save, so first contact may come once more).
+        /// </summary>
+        public bool Contact;
     }
 
     /// <summary>Round MIL1: one aimed drop on its way (ScMilDrops) - what, when, who called and paid, and the clock it set.</summary>
@@ -159,6 +165,10 @@ namespace SurvivorCommunity
                 if (after > before) ScPlayers.TellCommunityKey("scMilBandUp" + after, "", now);
                 else if (after < before) ScPlayers.TellCommunityKey("scMilBandDown", "", ScCommunity.LocArg(BandKey(after)), now);
                 else ScPlayers.TellCommunityKey(d > 0 ? "scMilRepUp" : "scMilRepDown", "", signed, ScCommunity.LocArg(reasonKey), now);
+                // round MILv: GRANITE says it too - a band reached or lost, else a gain within the band (a loss within it: the text alone)
+                if (after > before) ScMilVoice.ToCommunity(ScMilVoice.BandUp(after));
+                else if (after < before) ScMilVoice.ToCommunity(ScMilVoice.BandDown);
+                else if (d > 0) ScMilVoice.ToCommunity(ScMilVoice.RepGain);
                 ScLog.Out("military: " + ScRegistry.Current.Label + " reputation " + was + " -> " + now + " (" + signed + ", " + logWhy + ")"
                           + (after != before ? " - " + before + " -> " + after : ""));
                 ScRegistry.SaveAtomic();
@@ -251,6 +261,7 @@ namespace SurvivorCommunity
             c.Mil.FreezeUntil = days > 0 ? Now() + (ulong)days * TicksPerDay : 0UL;
             if (days > 0) ScPlayers.TellCommunityKey("scMilFrozen", "ui_denied", days);
             else ScPlayers.TellCommunityKey("scMilUnfrozen", "");
+            ScMilVoice.ToCommunity(days > 0 ? ScMilVoice.Closed : ScMilVoice.Reopened);          // round MILv
             ScLog.Out("military: " + ScRegistry.Current.Label + (days > 0 ? " - the channel is closed for " + days + " day(s)" : " - the channel is open again") + " (" + logWhy + ")");
             ScRegistry.SaveAtomic();
         }
@@ -279,7 +290,7 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the save ----
 
-        /// <summary>The [community] keys: milrep=, milfreeze=, milclock=, milpass=, milstat= (clients too), milcall= (never to a client).</summary>
+        /// <summary>The [community] keys: milrep=, milfreeze=, milclock=, milpass=, milstat= (clients too), milcall= and round MILv's milcontact= (never to a client).</summary>
         internal static void WriteKeys(Community c, StringBuilder sb, bool forClients)
         {
             if (c == null || sb == null) return;
@@ -320,6 +331,7 @@ namespace SurvivorCommunity
                 }
                 sb.AppendLine("milcall=" + s);
             }
+            if (!forClients && m.Contact) sb.AppendLine("milcontact=1");          // round MILv: GRANITE's first contact made
         }
 
         /// <summary>One of the keys into the community. A value that does not read is skipped, logged.</summary>
@@ -372,6 +384,9 @@ namespace SurvivorCommunity
                         m.Stats[part.Substring(0, colon).Trim()] = Math.Max(0, n);
                     }
                     break;
+                case "milcontact":                                                  // round MILv
+                    m.Contact = val.Trim() == "1";
+                    break;
                 case "milcall":
                     m.Calls.Clear();
                     foreach (string part in val.Split(';'))
@@ -411,6 +426,7 @@ namespace SurvivorCommunity
         /// sc mil [rep &lt;n|+n|-n&gt; | freeze [days|off] | clocks reset | drop &lt;standard|supplies&gt; [resource] | fail] - the console
         /// community's standing (sc community use scoping), its clocks and the drops on their way. drop: a forced aimed drop to the
         /// typing player, free, no clock, any band; fail: every drop on its way fails now (its Influence and clock back).
+        /// Round MILv: voice [say &lt;moment&gt; [force] | contact reset] - GRANITE's voice (ScMilVoice.ConsoleCmd).
         /// </summary>
         public static void ConsoleCmd(List<string> p, Action<string> output, EntityPlayer me)
         {
@@ -469,8 +485,12 @@ namespace SurvivorCommunity
                 case "fail":
                     output("[SC] " + ScMilDrops.FailAll("sc mil fail") + " drop(s) on their way failed (their Influence and clocks back)");
                     return;
+                case "voice":                                                       // round MILv
+                    ScMilVoice.ConsoleCmd(p, output, me);
+                    return;
                 default:
-                    output("[SC] usage: sc mil [rep <n|+n|-n> | freeze [days|off] | clocks reset | drop <standard | supplies [resource]> | fail]");
+                    output("[SC] usage: sc mil [rep <n|+n|-n> | freeze [days|off] | clocks reset | drop <standard | supplies [resource]> | fail"
+                           + " | voice [say <moment> [force] | contact reset]]");
                     return;
             }
         }
@@ -492,6 +512,7 @@ namespace SurvivorCommunity
             var st = new StringBuilder();
             foreach (KeyValuePair<string, int> kv in c.Mil.Stats) st.Append(st.Length > 0 ? ", " : "").Append(kv.Key).Append(' ').Append(kv.Value);
             o.Add("counters: " + (st.Length > 0 ? st.ToString() : "none"));
+            o.Add("voice: " + (ScMilVoice.On ? "on" : "off") + ", first contact " + (c.Mil.Contact ? "made" : "not yet") + " (sc mil voice for more)");   // round MILv
             o.Add("settings: " + ScConfig.MilitaryLine());
             return o;
         }

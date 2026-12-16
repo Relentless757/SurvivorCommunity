@@ -166,6 +166,8 @@ Most useful for testing
   way; set the reputation. [HOST] [READ; rep: CHEAT]
 - sc mil drop <standard|supplies [res]> / sc mil clocks reset: A free aimed GRANITE drop by you now, any band; make the
   air drop and supply drops ready again. [HOST] [CHEAT]
+- sc mil voice / sc mil voice say <moment> [force]: GRANITE's voice: the switches, its clips, first contact; hear a
+  moment's line now. [HOST] [READ; say: CHEAT]
 - sc outpost list / yield: Outposts and tonight's yield, staff and who is on the way. [READ]
 - sc outpost post <id> <member> / recall <member>: Post someone (they walk there); recall or turn them back.
 - sc outpost skip <member>: End the current leg of a walk to or from an outpost now. [CHEAT]
@@ -1144,7 +1146,8 @@ another): whether "Military" is on, the reputation (0-100) and its band (Unknown
 start value" while the community has never gained any), today's passive gains against the daily cap, the freeze (the
 hours left while the channel is closed), the clocks (the air drop and supply drops: ready, or the hours left), each drop
 on its way (what, for whom, when it is due or how long it has been looking for open ground, the Influence charged and in
-which community), the counters ("drops": aimed crates landed) and the settings.
+which community), the counters ("drops": aimed crates landed) and the settings. Round MILv adds a "voice:" line: on or
+off, and whether GRANITE has made first contact with the community.
 
 sc mil rep <n | +n | -n> [CHEAT] [HOST]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1173,6 +1176,30 @@ sc mil fail [CHEAT] [HOST]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 Every drop on its way for your community fails now, as when no ground is found: the Influence goes back to whoever paid
 and each clock goes back to what it was (unless it was changed since). Use it to test the refund.
+
+sc mil voice [READ] [HOST] (round MILv)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+GRANITE's voice: whether it speaks ("VoiceLines", "Military" and "MilitaryVoice" all on) with the radio's volume and
+effect, its folder ("Resources/MilitaryVoices/male_White_Granite") and the clips found, how many of MIL1's lines are
+recorded ("MIL1's moments recorded: 33 of 33 lines (firstcontact 3/3, dropplane 2/2, ...)"), first contact with the
+community ("made" or "not yet"), and this session's counters (moments said, lines unheard on this machine, moments with
+no recording, refusals not repeated).
+
+sc mil voice say <moment> [force] [CHEAT] [HOST]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Says one of the moment's lines to you now, from its shuffle bag, through your radio queue as GRANITE would (first
+contact first while it is not made). Moments: "firstcontact", "dropplane", "dropaimed", "dropsupplies", "landed",
+"calledoff", "refusewait", "refuseband", "refuseclosed", "refuseinfluence", "repgain", "bandup.recognized",
+"bandup.trusted", "bandup.honored", "banddown", "closed", "reopened". Without "force" it follows the radio's rule (a
+handheld, or a powered station within 30 m) and needs GRANITE's voice on; "force" plays it anyway. "say firstcontact"
+plays one without spending first contact. Not said when it has no recording or a line of the same moment still waits.
+
+Example: "sc mil voice say landed force"
+
+sc mil voice contact reset [CHEAT] [HOST]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Forgets GRANITE's first contact with your community ("milcontact=" in the save): the next line GRANITE says to it starts
+with a first-contact line.
 
 ("sc scout", "sc barter" and "sc distress" are radio features too; see sections 2 and 4.)
 

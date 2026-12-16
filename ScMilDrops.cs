@@ -30,6 +30,9 @@ namespace SurvivorCommunity
     /// offline or nowhere open - and the call fails: its Influence back to the caller (ScInfluence.Refund, offline too), its
     /// clock back as it was (Fail). Military switched off with calls on their way: each fails the same way. A save keeps them.
     /// Host only; Influence with InfluenceRadio false costs nothing here either (as every radio act).
+    /// Round MILv: GRANITE says each of these to the caller too (ScMilVoice.ToCaller) - the plane's air drop or an aimed drop
+    /// called, a crate down or called off, and a request refused for the wait, the band, the closed channel or the Influence
+    /// (WhyNot's refusal) - beside the text, which is unchanged.
     /// </summary>
     public static class ScMilDrops
     {
@@ -129,31 +132,47 @@ namespace SurvivorCommunity
         /// </summary>
         public static string WhyNot(int cat, int pick)
         {
+            string refusal;
+            return WhyNot(cat, pick, out refusal);
+        }
+
+        /// <summary>
+        /// Round MILv: WhyNot with GRANITE's refusal for the answer (ScMilVoice's moment: the wait, the band, the closed channel),
+        /// null when it is none of those (the text alone) or the pick can be requested.
+        /// </summary>
+        internal static string WhyNot(int cat, int pick, out string refusal)
+        {
+            refusal = null;
             if (!ScCommunity.IsHost) return L("scHostOnly");
             if (!ScRegistry.Loaded) return L("scActionNotReady");
             int fh = ScMilitary.FrozenHours();
             if (cat == CatStandard && ByPlane())
             {
-                if (fh > 0) return ScMilitary.FrozenText(fh);
+                if (fh > 0) { refusal = ScMilVoice.RefuseClosed; return ScMilitary.FrozenText(fh); }
                 string key;
-                return ScRadio.CanDrop(out key) ? null : ScRadio.DropWhy(key);
+                if (ScRadio.CanDrop(out key)) return null;
+                if (key == "scRadioDropWait") refusal = ScMilVoice.RefuseWait;
+                return ScRadio.DropWhy(key);
             }
             if (!ScConfig.Military) return L("scMilOff");
             if (cat == CatWeapons || cat == CatVehicle) return L("scMilLater");
             if (cat != CatStandard && (cat != CatSupplies || !IsSupply(pick))) return L("scActionChanged");
             if (ScMilitary.Band() < MilBand.Recognized)
+            {
+                refusal = ScMilVoice.RefuseBand;
                 return string.Format(L("scMilNeedBand"), L(ScMilitary.BandKey(MilBand.Recognized)), ScMilitary.BandStart(MilBand.Recognized));
-            if (fh > 0) return ScMilitary.FrozenText(fh);
+            }
+            if (fh > 0) { refusal = ScMilVoice.RefuseClosed; return ScMilitary.FrozenText(fh); }
             Community c = ScRegistry.Community;
             ulong now = ScMilitary.Now();
             if (cat == CatStandard)
             {
-                if (now < c.RadioNextDrop) return ScRadio.DropWhy("scRadioDropWait");
+                if (now < c.RadioNextDrop) { refusal = ScMilVoice.RefuseWait; return ScRadio.DropWhy("scRadioDropWait"); }
             }
             else
             {
                 ulong t = ScMilitary.Clock(c, KindSupplies);
-                if (now < t) return string.Format(L("scMilSuppliesWait"), ScMilitary.HoursUntil(t));
+                if (now < t) { refusal = ScMilVoice.RefuseWait; return string.Format(L("scMilSuppliesWait"), ScMilitary.HoursUntil(t)); }
             }
             if (LootContainer.NoLoot) return L("scRadioDropNoLoot");
             if (cat == CatStandard && ScRadio.DropMaxDays() <= 0) return L("scRadioDropsOff");
@@ -171,21 +190,33 @@ namespace SurvivorCommunity
             if (cat == CatStandard && ByPlane())
             {
                 int fh = ScMilitary.FrozenHours();
-                if (fh > 0) { reply.Fail(ScMilitary.FrozenText(fh)); return; }
+                if (fh > 0) { reply.Fail(ScMilitary.FrozenText(fh)); ScMilVoice.ToCaller(sender, ScMilVoice.RefuseClosed); return; }   // round MILv: GRANITE says so too
                 // radio.drop's own (round IN3): a cooldown says so itself, the Influence is checked once its rules pass and charged
                 // only when the planes are sent; RequestDrop tells the sender either way (MIL1: it refuses a game with no loot first)
                 string why;
-                if (ScRadio.CanDrop(out why) && !ScInfluenceSpend.RadioAfford(sender, ScInfluenceSpend.RadioDrop, reply)) return;
+                bool can = ScRadio.CanDrop(out why);
+                if (can && !ScInfluenceSpend.RadioAfford(sender, ScInfluenceSpend.RadioDrop, reply)) { ScMilVoice.ToCaller(sender, ScMilVoice.RefuseInfluence); return; }
                 if (ScRadio.RequestDrop(sender))
                 {
                     ScInfluenceSpend.RadioCharge(sender, ScInfluenceSpend.RadioDrop, "");
                     reply.Done("scRadioDropSent");
+                    ScMilVoice.ToCaller(sender, ScMilVoice.DropPlane);              // round MILv
                 }
-                else reply.Fail("", "");
+                else
+                {
+                    reply.Fail("", "");
+                    if (!can && why == "scRadioDropWait") ScMilVoice.ToCaller(sender, ScMilVoice.RefuseWait);   // round MILv: the clock; other refusals the text alone
+                }
                 return;
             }
-            string no = WhyNot(cat, pick);
-            if (no != null) { reply.Fail(no); return; }
+            string refusal;
+            string no = WhyNot(cat, pick, out refusal);
+            if (no != null)
+            {
+                reply.Fail(no);
+                if (refusal != null) ScMilVoice.ToCaller(sender, refusal);          // round MILv: the wait, the band, the closed channel
+                return;
+            }
             World w = ScCommunity.World;
             Community c = ScRegistry.Community;
             string whatKey = WhatKey(cat, pick);
@@ -195,6 +226,7 @@ namespace SurvivorCommunity
             {
                 ScLog.Out("influence: " + ScInfluence.Who(pid) + " cannot pay " + cost + " for GRANITE's " + Log(cat, pick) + " - holds " + have + ", " + shortfall + " short: refused");
                 reply.Fail(ScInfluenceSpend.ShortText(ScInfluenceSpend.KeyRadioShort, cost, shortfall, L(whatKey)));
+                ScMilVoice.ToCaller(sender, ScMilVoice.RefuseInfluence);            // round MILv
                 return;
             }
             if (!ScInfluenceSpend.Charge(sender, cost, "GRANITE's " + Log(cat, pick), out charged, out shortfall))
@@ -236,6 +268,7 @@ namespace SurvivorCommunity
             ScOutposts.NoteLedger(string.Format(L("scMilLedgerDrop"), L(whatKey), charged, who));
             string tell = charged > 0 ? "scMilDropCalled" : "scMilDropCalledFree";
             ScCommunity.TellKey(sender, tell, "", ScCommunity.LocArg(whatKey), minutes, charged);
+            ScMilVoice.ToCaller(sender, cat == CatSupplies ? ScMilVoice.DropSupplies : ScMilVoice.DropAimed);   // round MILv
             ScLog.Out("military: " + who + " called GRANITE's " + Log(cat, pick) + " (" + ScRegistry.Current.Label + ", " + ScMilitary.Band() + ") for " + charged
                       + " Influence - due in " + minutes + " game min; the " + (k.Kind == KindStandard ? "standard drop" : "supplies") + " clock now " + days + " day(s)");
             ScRegistry.SaveAtomic();
@@ -352,6 +385,7 @@ namespace SurvivorCommunity
             ScMilitary.Count(c, "drops");
             int meters = Mathf.RoundToInt(ScRunners.XZ(ground, caller.position));
             ScCommunity.TellKey(caller, "scMilDropLanded", "", ScCommunity.LocArg(WhatKey(k)), meters);
+            ScMilVoice.ToCaller(caller, ScMilVoice.Landed);                         // round MILv
             ScLog.Out("military: GRANITE's crate (" + used + ", entity " + crate.entityId + ") falls from " + Mathf.RoundToInt(at.y) + " onto " + World.worldToBlockPos(ground)
                       + ", " + meters + " m from " + caller.PlayerDisplayName + " (" + ScRegistry.Current.Label + ")");
             ScRegistry.SaveAtomic();
@@ -382,7 +416,11 @@ namespace SurvivorCommunity
                 if (ScInfluence.Refund(k.ChargeCid, k.Payer ?? "", k.Charge, "GRANITE's " + Describe(k, false) + " fell through (" + why + ")")) back = k.Charge;
                 else ScLog.Warn("influence: GRANITE's " + Describe(k, false) + " fell through (" + why + ") - its " + k.Charge + " could not go back to " + ScInfluence.Who(k.Payer ?? ""));
             }
-            if (caller != null) ScCommunity.TellKey(caller, back > 0 ? "scMilDropRefund" : "scMilDropFailed", "ui_denied", ScCommunity.LocArg(WhatKey(k)), back);
+            if (caller != null)
+            {
+                ScCommunity.TellKey(caller, back > 0 ? "scMilDropRefund" : "scMilDropFailed", "ui_denied", ScCommunity.LocArg(WhatKey(k)), back);
+                ScMilVoice.ToCaller(caller, ScMilVoice.CalledOff);                  // round MILv (nothing while Military is off: ScMilVoice.On)
+            }
             ScOutposts.NoteLedger(string.Format(L("scMilLedgerRefund"), L(WhatKey(k)), back));
             ScLog.Out("military: GRANITE's " + Describe(k, false) + " failed (" + why + ") - " + back + " Influence back, the clock " + (k.ClockSet == ulong.MaxValue ? "untouched (forced)" : "back"));
             ScRegistry.SaveAtomic();

@@ -2823,6 +2823,87 @@ scMilDropAmmo,entityclasses,Entity,,,,GRANITE Supply Crate
 scMilDropMaterials,entityclasses,Entity,,,,GRANITE Supply Crate
 scMilDropFuel,entityclasses,Entity,,,,GRANITE Supply Crate
 scMilDropLuxury,entityclasses,Entity,,,,GRANITE Supply Crate
+# round MILv: GRANITE's voice - the captions of its spoken lines (spoken exactly; MIL1's play now, MIL2-MIL5's are for later rounds)
+scMilFirstContact_1Said,UI,Tooltip,,,,"Station on this channel, we read you. You're on our map now."
+scMilFirstContact_2Said,UI,Tooltip,,,,"Copy your signal, station. We've been watching your sector. Keep the channel clear."
+scMilFirstContact_3Said,UI,Tooltip,,,,This is the airlift. We hear you down there. Keep doing good work and we'll keep flying.
+scMilDropPlane_1Said,UI,Tooltip,,,,Copy. A crate's going out on the next run. We'll drop it in your area.
+scMilDropPlane_2Said,UI,Tooltip,,,,Request logged. A bird's flying your way soon. Can't promise how close.
+scMilDropAimed_1Said,UI,Tooltip,,,,Copy. Package is airborne.
+scMilDropAimed_2Said,UI,Tooltip,,,,"Good copy, station. Crate's on the ramp, dropping on your position."
+scMilDropAimed_3Said,UI,Tooltip,,,,Request approved. We've got your position. Watch the sky.
+scMilDropSupplies_1Said,UI,Tooltip,,,,Supplies loaded. Watch for the chute.
+scMilDropSupplies_2Said,UI,Tooltip,,,,Copy. Pallet's on the ramp and headed your way.
+scMilDropSupplies_3Said,UI,Tooltip,,,,Supply run approved. Keep the drop zone clear.
+scMilLanded_1Said,UI,Tooltip,,,,Chute's down. Follow the smoke.
+scMilLanded_2Said,UI,Tooltip,,,,Package is on the ground near you. Get to it before something or someone else does.
+scMilLanded_3Said,UI,Tooltip,,,,Crate's down. Pop it and stay sharp.
+scMilCalledOff_1Said,UI,Tooltip,,,,No clear ground near you. We're scrubbing the drop.
+scMilCalledOff_2Said,UI,Tooltip,,,,We lost you down there. Drop's called off.
+scMilRefuseWait_1Said,UI,Tooltip,,,,Negative. Birds are still out. Try us later.
+scMilRefuseWait_2Said,UI,Tooltip,,,,"Nothing to fly yet, station. Stand by."
+scMilRefuseBand_1Said,UI,Tooltip,,,,Not for you. Not yet.
+scMilRefuseBand_2Said,UI,Tooltip,,,,"That's above your clearance, station. Earn it."
+scMilRefuseClosed_1Said,UI,Tooltip,,,,Channel's closed to you. Stand down.
+scMilRefuseClosed_2Said,UI,Tooltip,,,,We're not taking your calls right now.
+scMilRefuseInfluence_1Said,UI,Tooltip,,,,"You don't have the pull for that one, station."
+scMilRefuseInfluence_2Said,UI,Tooltip,,,,Can't justify the fuel on your account. Come back when you can.
+scMilRepGain_1Said,UI,Tooltip,,,,Saw what you did out there. It's on your record.
+scMilRepGain_2Said,UI,Tooltip,,,,"Good work, station. Noted."
+scMilRepGain_3Said,UI,Tooltip,,,,That helps. We keep score.
+scMilBandUpRecognized_1Said,UI,Tooltip,,,,"You're on our board now, station. We'll aim the drops your way, and the supply runs are open."
+scMilBandUpTrusted_1Said,UI,Tooltip,,,,"You've earned our trust, station. We'll have more for you soon."
+scMilBandUpHonored_1Said,UI,Tooltip,,,,"Whatever you need, station. We've got your back."
+scMilBandDown_1Said,UI,Tooltip,,,,"We've marked you down, station. Earn it back."
+scMilClosed_1Said,UI,Tooltip,,,,That's it. This channel's closed to you for now.
+scMilReopened_1Said,UI,Tooltip,,,,Channel's open again. Don't waste it.
+scMilOfferInfestation_1Said,UI,Tooltip,,,,We've got a nest in your sector. Clear it out and we'll remember.
+scMilOfferInfestation_2Said,UI,Tooltip,,,,"Infestation flagged near you. Burn it out, station."
+scMilOfferInfestation_3Said,UI,Tooltip,,,,"There's a hive we can't reach from the air. That's your job, if you want it."
+scMilOfferKills_1Said,UI,Tooltip,,,,We need the numbers down out there. Thin the dead and report back.
+scMilOfferKills_2Said,UI,Tooltip,,,,Too many walkers in your area. Cut them down for us.
+scMilOfferKills_3Said,UI,Tooltip,,,,"Simple job, station. Put enough of them down and we'll call it square."
+scMilOfferSpecial_1Said,UI,Tooltip,,,,We've been tracking something big in your area. Put it down.
+scMilOfferSpecial_2Said,UI,Tooltip,,,,Got a priority target out there. It's not like the others. Hunt it.
+scMilOfferSpecial_3Said,UI,Tooltip,,,,One of the bad ones is loose near you. Find it and end it.
+scMilAccepted_1Said,UI,Tooltip,,,,Good copy. Clock's running.
+scMilAccepted_2Said,UI,Tooltip,,,,Contract's yours. Don't keep us waiting.
+scMilTargetSighted_1Said,UI,Tooltip,,,,Target's been sighted. We marked where.
+scMilTargetSighted_2Said,UI,Tooltip,,,,We've got eyes on it. It's on your map.
+scMilDone_1Said,UI,Tooltip,,,,Confirmed. Nice work.
+scMilDone_2Said,UI,Tooltip,,,,"That's a clean job, station. It goes on your record."
+scMilDone_3Said,UI,Tooltip,,,,Target's down. We owe you one.
+scMilFailed_1Said,UI,Tooltip,,,,Time's up. We'll mark that one lost.
+scMilFailed_2Said,UI,Tooltip,,,,Contract's expired. Better luck on the next one.
+scMilAbandoned_1Said,UI,Tooltip,,,,Understood. Pulling it.
+scMilAbandoned_2Said,UI,Tooltip,,,,Copy. Contract's off the board.
+scMilDropWeapons_1Said,UI,Tooltip,,,,Hardware's on the way. Make it count.
+scMilDropWeapons_2Said,UI,Tooltip,,,,Weapons crate is airborne. Handle it with care.
+scMilDropWeapons_3Said,UI,Tooltip,,,,Copy. The armory's sending you something with teeth.
+scMilDropVehicle_1Said,UI,Tooltip,,,,Vehicle's crated and airborne. Clear the field.
+scMilDropVehicle_2Said,UI,Tooltip,,,,We're slinging you a ride. Keep the landing zone open.
+scMilDropVehicle_3Said,UI,Tooltip,,,,Copy. Wheels are on their way down.
+scMilRecon_1Said,UI,Tooltip,,,,Copy. Flyover inbound.
+scMilRecon_2Said,UI,Tooltip,,,,Bird's going over your sector now.
+scMilReconResult_1Said,UI,Tooltip,,,,Flyover done. Marked what we saw.
+scMilReconResult_2Said,UI,Tooltip,,,,Nothing new out there.
+scMilReconResult_3Said,UI,Tooltip,,,,Flyover's back. Check your map.
+scMilOverwatchSent_1Said,UI,Tooltip,,,,Sending you a shooter. Treat them right.
+scMilOverwatchSent_2Said,UI,Tooltip,,,,One of ours is on the way. Keep them breathing.
+scMilOverwatchEnd_1Said,UI,Tooltip,,,,Recalling our shooter. Thanks for the loan.
+scMilOverwatchEnd_2Said,UI,Tooltip,,,,Time's up. We need our soldier back.
+scMilSoldierLost_1Said,UI,Tooltip,,,,We lost our soldier. We'll talk about this.
+scMilSoldierLost_2Said,UI,Tooltip,,,,Our soldier didn't make it. That goes on your record.
+scMilMortarDanger_1Said,UI,Tooltip,,,,Danger close. Confirm again to fire.
+scMilMortarDanger_2Said,UI,Tooltip,,,,"That's right on top of you, station. Confirm again."
+scMilMortarShot_1Said,UI,Tooltip,,,,"Shot, over."
+scMilMortarShot_2Said,UI,Tooltip,,,,Rounds away.
+scMilMortarSplash_1Said,UI,Tooltip,,,,Splash.
+scMilMortarSplash_2Said,UI,Tooltip,,,,"Splash, over."
+scMilMortarDone_1Said,UI,Tooltip,,,,Rounds complete.
+scMilMortarDone_2Said,UI,Tooltip,,,,Fire mission complete.
+scMilMortarRefuse_1Said,UI,Tooltip,,,,Can't put rounds there.
+scMilMortarRefuse_2Said,UI,Tooltip,,,,Negative on that target.
 # round MP6 (part relations) - grudges between communities
 scRelGrudgeHitter,UI,Tooltip,,,,{0}'s people won't forget that - they're hostile to you now.
 scRelGrudgeHit,UI,Tooltip,,,,{0} attacked {1} - our people will fight them on sight.

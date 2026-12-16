@@ -4,6 +4,29 @@ Unreleased
 Changes since pre-release 6.
 
 
+GRANITE's voice (sections 10, 16 and 20)
+----------------------------------------
+
+- GRANITE speaks on the radio, in a voice of its own: designed for GRANITE and used by nobody else, so no survivor or
+  raider ever speaks in it. It speaks when you call a drop (the air drop by plane, an aimed air drop or a supply drop),
+  when your crate comes down or is called off, when it refuses your request (the wait, your band, a closed channel, not
+  enough Influence), and when your community gains reputation, reaches or loses a band, or its channel is closed or
+  opened again. Most of these have two or three lines, and GRANITE says each of them once before it repeats one.
+- First contact. The first time GRANITE speaks to your community, it introduces itself before the rest. Once per
+  community, kept in the save.
+- Heard like every radio voice: with a handheld radio, or within 30 m of one of your radio stations with power, through
+  the radio's filter and volume ("RunnerRadioEffect", "RunnerRadioVolume"). The words show as a caption ("GRANITE on the
+  radio: ..."). The text messages stay as they were, and the Station tab's On the air keeps the message without listing
+  the spoken line too. A refusal is spoken at most once every 10 seconds, however often you press Request.
+- Who hears what: the drops and the refusals go to the player who called; the reputation, band and channel lines go to
+  every player of the community who is online, the same players who get those messages.
+- New setting (section 20, "The military"): "MilitaryVoice" (true). false keeps GRANITE to the text messages;
+  "VoiceLines" false silences it too.
+- New console command: "sc mil voice" (status, "say <moment> [force]", "contact reset").
+- Multiplayer: the host picks each line and sends it to the players it is for, and each player's own radio decides
+  whether they hear it. No new network data: the protocol stays 34.
+
+
 GRANITE, the military: reputation and drops (sections 5, 10 and 20)
 -------------------------------------------------------------------
 
@@ -39,7 +62,7 @@ GRANITE, the military: reputation and drops (sections 5, 10 and 20)
   "MilitarySoonerDays", "MilitaryCostSupplies", "MilitaryCostSuppliesValuable", "MilitaryCostSuppliesLuxury",
   "MilitaryClockSupplies", "MilitaryDropMinutes", "MilitaryDropsFollowSandboxOff".
 - New console command: "sc mil" (status, "rep", "freeze", "clocks reset", "drop", "fail").
-- No voiced lines: GRANITE speaks in text only for now.
+- GRANITE also speaks its messages on the radio: see "GRANITE's voice" above.
 - Multiplayer: the protocol is now 34; the server and every client need this version. The host keeps reputation, clocks
   and drops on their way; a client sees them on the tab, and an aimed crate lands by the player who called it. The save
   gains new keys only; an older version of SC ignores them.

@@ -2369,8 +2369,22 @@ tab is the third one.
 - **The tab's note** shows your band from Recognized up ("Recognized"), "ready" while the air drop can be called before
   that, and **closed** in red while GRANITE's channel is closed to your community (an admin's `sc mil freeze` for now).
   A closed channel refuses every military request, the air drop too.
+- **GRANITE's voice.** GRANITE speaks on the radio in a voice of its own, which no survivor or raider ever uses. It
+  speaks when you call a drop (the air drop by plane, an aimed air drop, a supply drop), when your crate comes down or is
+  called off, when it refuses your request (the wait, your band, a closed channel, not enough Influence), and when your
+  community gains reputation (not when it loses some), reaches a band, drops a band, or its channel is closed or opened
+  again. Most of these have two or three lines, and GRANITE says each of them once before it repeats one. The first time
+  it speaks to a community it introduces itself first, once per community (kept in the save).
+  - You hear it like every radio voice: with a handheld radio, or within 30 m of one of your radio stations with power,
+    through the radio's filter (`RunnerRadioEffect`, `RunnerRadioVolume`), with its words as a caption ("GRANITE on the
+    radio: ..."). Out of range you still get the text message.
+  - The text messages stay as they were; the voice comes beside them. **On the air** keeps the message and does not list
+    the spoken line too; a line with no message of its own (first contact, a refusal) is listed as said.
+  - The drops and the refusals are said to the player who called; the reputation, band and channel lines to every player
+    of the community who is online. A refusal is spoken at most once every 10 seconds, however often you press Request.
+  - `MilitaryVoice` false (section 20) keeps GRANITE to the text messages; so does `VoiceLines` false.
 - **Multiplayer:** the host keeps every community's reputation, clocks and drops; an aimed crate lands by the player
-  who called it.
+  who called it. The host picks GRANITE's lines, and each player's own radio decides whether they hear them.
 
 ### The handheld radio
 
@@ -3082,6 +3096,8 @@ When you talk to a survivor, **their line shows in a panel above your responses*
 - **Raiders have voices of their own:** eight raider voices, one for each race and sex, say the raiders' taunts. A raider
   speaks only in a raider voice, the one of their race and sex (another raider voice of their sex if that one is
   missing), and survivors never speak in a raider voice.
+- **GRANITE has a voice of its own** for its radio lines (section 10), used by nobody else: no survivor or raider ever
+  speaks in it.
 - **With Vanity Vault, voices follow the face.** Vanity Vault replaces the four races with skin tones, and the features a
   player reads as White, Native, Black or Asian come from the face (section 15). So each survivor speaks with the voices
   of their face's race, with one exception: a White or Asian face with a dark skin tone (for men Bronze, Umber and
@@ -3720,6 +3736,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MilitaryClockSupplies` | 1 | Days between supply drops, per community (every resource shares the wait; 1-30) |
 | `MilitaryDropMinutes` | 20,40 | An aimed crate lands this many game minutes after the call (rolled each time), 20 to 50 m from the caller like an ally's supply drop (`EnclaveDropRangeMin` / `EnclaveDropRangeMax`) |
 | `MilitaryDropsFollowSandboxOff` | true | With the sandbox's air drop frequency off, supply drops are off too (the air drop is off then either way) |
+| `MilitaryVoice` | true | GRANITE also speaks on the radio, in its own voice, beside its text messages (section 10). Its volume and filter are the radio's (`RunnerRadioVolume`, `RunnerRadioEffect`); `VoiceLines` false silences it too. false: the text messages alone |
 
 ### Mining runs
 

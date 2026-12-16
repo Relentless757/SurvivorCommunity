@@ -1,5 +1,6 @@
-"""SurvivorCommunity's voiced lines, and a check of the voice folders (Resources/Voices, and round RV1's raider voices in
-Resources/RaiderVoices: the taunt family lives there, and only there).
+"""SurvivorCommunity's voiced lines, and a check of the voice folders (Resources/Voices, round RV1's raider voices in
+Resources/RaiderVoices: the taunt family lives there, and only there; and round MILv's GRANITE voice in
+Resources/MilitaryVoices: the military family lives there, and only there).
 
 Two sets of lines, each clip Resources/Voices/<male|female>_<Race>_<Name>/<key>.ogg, mono Ogg Vorbis, with a <key>.txt
 beside it holding the words it says (for whoever records it):
@@ -48,6 +49,12 @@ beside it holding the words it says (for whoever records it):
    goodbyes when a talk window closes (bye.<who>) - keyed as their families, their words in this table and in
    Localization.csv's sc<Family>_<n>Said rows (scOpenerBack_1Said, scTourKitchenGood_1Said, scByeMemberUp_1Said; check
    says when the two differ). They ship as words only (a caption, no recording) until they are recorded.
+   MILv (2026-12-16, every line approved by the user): GRANITE's lines (family "military", MILITARY), what the military
+   unit's radio operator says on the radio (ScMilVoice) - keyed mil.<moment>.<n> as recorded, their words in this table and
+   in Localization.csv's scMil<Moment>_<n>Said rows (scMilDropAimed_1Said; check says when the two differ). They are
+   recorded in GRANITE's voice alone, Resources/MilitaryVoices/male_White_Granite (MILITARY_TABLE), never a resident's or a
+   raider's. Each carries the round that plays it: MIL1's moments play from round MILv; the MIL2-MIL5 lines are data
+   (listed, captioned, recorded) until those rounds hook them.
 2. The V2 lines ("new"), grouped in families so a recording round can run one family at a time (NEW, in this order):
    - greet    SC's own greetings, greet.<stranger|recruit|member|follower|enclave>.<n> (ScGreetings);
    - chatter  members at home talking to nobody in particular, chatter.<n> (ScGreetings);
@@ -63,28 +70,34 @@ beside it holding the words it says (for whoever records it):
    stale).
 
 The voices are Config/blocks.xml's Voices list (two per race and sex), plus any other folder on disk. They say every
-family but the raiders' (RAIDER_FAMILIES: taunt). Round RV1: the raider voices are Resources/RaiderVoices'
-<male|female>_<Race>_<Name> folders (RAIDER_TABLE: one per race and sex), plus any other folder there; they say the
-raiders' families alone. The game never mixes the two sets (ScVoice.RaiderVoices).
+family but the raiders' (RAIDER_FAMILIES: taunt) and GRANITE's (MILITARY_FAMILIES: military). Round RV1: the raider
+voices are Resources/RaiderVoices' <male|female>_<Race>_<Name> folders (RAIDER_TABLE: one per race and sex), plus any other
+folder there; they say the raiders' families alone. Round MILv: GRANITE's voice is Resources/MilitaryVoices/
+male_White_Granite (MILITARY_TABLE); it says the military family alone, and nothing else says it. The game never mixes the
+three sets (ScVoice.RaiderVoices, ScVoice.MilitaryVoices).
 
     python -I Tools/voice_lines.py list [--new] [--family F[,F]] [--voice FOLDER] [--tsv]
         every line's key and the words it says; --new only the V2 lines; --family only those families (dialog, radio,
-        horde, smalltalk, own, morale, hello, activity, talk, greet, chatter, taunt, xn, ack, vc); --voice only the lines that voice
-        has no clip for yet (a raider voice: of the raiders' families); --tsv key<TAB>words
+        horde, smalltalk, own, morale, hello, activity, talk, military, greet, chatter, taunt, xn, ack, vc); --voice only the
+        lines that voice has no clip for yet (a raider voice: of the raiders' families; GRANITE's: the military family);
+        --tsv key<TAB>words
     python -I Tools/voice_lines.py check [--keys]
         the lines (a token with no spoken part, a key used twice), ScVoiceLines.cs, then per voice (the residents', then
-        the raiders'): the lines not recorded yet, family by family, and clips no line of that set uses - a raider line in
-        a resident's voice is one, and the other way round (--keys also lists the keys of a voice with no folder yet).
-        A line not recorded yet is no failure (it plays once its clip is there); a problem, a stale table or a stray clip
-        is (exit code 1), and so is a raider voice of RAIDER_TABLE missing a line (round RV1: those are recorded in full)
+        the raiders', then GRANITE's): the lines not recorded yet, family by family, and clips no line of that set uses - a
+        raider line in a resident's voice is one, and the other way round, and any line of another set in GRANITE's or a
+        military line outside it (--keys also lists the keys of a voice with no folder yet). A line not recorded yet is no
+        failure (it plays once its clip is there; GRANITE's say which round plays them); a problem, a stale table or a stray
+        clip is (exit code 1), and so is a raider voice of RAIDER_TABLE missing a line (round RV1: those are recorded in
+        full)
     python -I Tools/voice_lines.py cost
         characters per voice (about one ElevenLabs credit each): per family, the new lines, the full set, and what each
         voice still lacks (a resident's of the residents' families, a raider voice's of the raiders')
     python -I Tools/voice_lines.py sidecars [--new] [--family F[,F]] [--voice FOLDER]
-        write <key>.txt (the words it says) into every voice folder that exists (--voice: that one, made if missing) -
-        the raiders' families into the raider voices only, every other family into the residents' only
+        write <key>.txt (the words it says) into every voice folder that exists, and GRANITE's (MILITARY_TABLE, made if
+        missing) (--voice: that one, made if missing) - the raiders' families into the raider voices only, the military
+        family into GRANITE's only, every other family into the residents' only
     python -I Tools/voice_lines.py gencs
-        write ScVoiceLines.cs from NEW, OWN, MORALE, HELLO, GREET_TAGS, ALIASES, ACTIVITY and TALK
+        write ScVoiceLines.cs from NEW, OWN, MORALE, HELLO, GREET_TAGS, ALIASES, ACTIVITY, TALK and MILITARY
 """
 import csv
 import io
@@ -96,6 +109,8 @@ MOD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VOICES = os.path.join(MOD, "Resources", "Voices")
 # Round RV1: the raiders' own voices (ScVoice.RaiderFolder), apart from the residents'
 RAIDER_VOICES = os.path.join(MOD, "Resources", "RaiderVoices")
+# Round MILv: GRANITE's voice (ScVoice.MilitaryFolder), apart from both
+MILITARY_VOICES = os.path.join(MOD, "Resources", "MilitaryVoices")
 CS_TABLE = os.path.join(MOD, "ScVoiceLines.cs")
 
 # The voice table when Config/blocks.xml has no Voices property (ScConfig's default is the same list).
@@ -113,6 +128,10 @@ RAIDER_TABLE = [
     "male_Asian_Rasp", "female_Asian_Sneer", "male_Native_Baritone", "female_Native_Smoke",
 ]
 RAIDER_FAMILIES = ("taunt",)
+# Round MILv (the user's pick, 2026-12-16: a voice designed for GRANITE, "SC GRANITE - Military Operator"): GRANITE's one
+# voice, Resources/MilitaryVoices/<folder> (ScVoice.GraniteVoice), and the family only it says.
+MILITARY_TABLE = ["male_White_Granite"]
+MILITARY_FAMILIES = ("military",)
 
 # Lines of other mods that SC voices, keyed "<dialog>.<statement>": 0-XNPCCore's greeting, at the root of every talk
 # (SdcsNPC_start in its Localization.csv).
@@ -1201,10 +1220,182 @@ TALK = (
     ])
 )
 
+# Round MILv (2026-12-16, every line approved by the user, research/mil/GRANITE_VOICE_LINES.md): GRANITE's lines, family
+# "military", as (key, Localization row, round, words). Spoken exactly as written; the words are the caption and the
+# sidecar, and the row holds the same English (check says when they differ). Each moment is a shuffle bag (ScMilVoice).
+# The round is the one that plays the moment: MIL1's (first contact, the drops called, landed and called off, the four
+# refusals, reputation gained, the bands, the channel) play from round MILv on; the MIL2-MIL5 lines (contracts, weapon
+# and vehicle drops, recon, Overwatch, the mortar) are data only - listed, captioned and recorded - until their rounds
+# hook them. No names, numbers or places are spoken: those stay in the text message beside the line.
+MILITARY_ROUNDS = ("MIL1", "MIL2", "MIL3", "MIL4", "MIL5")
+# The moments round MILv plays (ScMilVoice): MIL1's families, each with a hook in the game.
+MILITARY_MIL1 = ("firstcontact", "dropplane", "dropaimed", "dropsupplies", "landed", "calledoff", "refusewait", "refuseband",
+                 "refuseclosed", "refuseinfluence", "repgain", "bandup.recognized", "bandup.trusted", "bandup.honored",
+                 "banddown", "closed", "reopened")
+
+
+def mil_rows(moment, row, rnd, words):
+    """Round MILv: a GRANITE moment's lines as (key, Localization row, round, words), numbered from 1 - the key
+    mil.<moment>.<n>, the row scMil<Row>_<n>Said."""
+    return [("mil.%s.%d" % (moment, i + 1), "scMil%s_%dSaid" % (row, i + 1), rnd, w) for i, w in enumerate(words)]
+
+
+MILITARY = (
+    # MIL1 - played from round MILv
+    mil_rows("firstcontact", "FirstContact", "MIL1", [
+        "Station on this channel, we read you. You're on our map now.",
+        "Copy your signal, station. We've been watching your sector. Keep the channel clear.",
+        "This is the airlift. We hear you down there. Keep doing good work and we'll keep flying.",
+    ])
+    + mil_rows("dropplane", "DropPlane", "MIL1", [
+        "Copy. A crate's going out on the next run. We'll drop it in your area.",
+        "Request logged. A bird's flying your way soon. Can't promise how close.",
+    ])
+    + mil_rows("dropaimed", "DropAimed", "MIL1", [
+        "Copy. Package is airborne.",
+        "Good copy, station. Crate's on the ramp, dropping on your position.",
+        "Request approved. We've got your position. Watch the sky.",
+    ])
+    + mil_rows("dropsupplies", "DropSupplies", "MIL1", [
+        "Supplies loaded. Watch for the chute.",
+        "Copy. Pallet's on the ramp and headed your way.",
+        "Supply run approved. Keep the drop zone clear.",
+    ])
+    + mil_rows("landed", "Landed", "MIL1", [
+        "Chute's down. Follow the smoke.",
+        "Package is on the ground near you. Get to it before something or someone else does.",
+        "Crate's down. Pop it and stay sharp.",
+    ])
+    + mil_rows("calledoff", "CalledOff", "MIL1", [
+        "No clear ground near you. We're scrubbing the drop.",
+        "We lost you down there. Drop's called off.",
+    ])
+    + mil_rows("refusewait", "RefuseWait", "MIL1", [
+        "Negative. Birds are still out. Try us later.",
+        "Nothing to fly yet, station. Stand by.",
+    ])
+    + mil_rows("refuseband", "RefuseBand", "MIL1", [
+        "Not for you. Not yet.",
+        "That's above your clearance, station. Earn it.",
+    ])
+    + mil_rows("refuseclosed", "RefuseClosed", "MIL1", [
+        "Channel's closed to you. Stand down.",
+        "We're not taking your calls right now.",
+    ])
+    + mil_rows("refuseinfluence", "RefuseInfluence", "MIL1", [
+        "You don't have the pull for that one, station.",
+        "Can't justify the fuel on your account. Come back when you can.",
+    ])
+    + mil_rows("repgain", "RepGain", "MIL1", [
+        "Saw what you did out there. It's on your record.",
+        "Good work, station. Noted.",
+        "That helps. We keep score.",
+    ])
+    + mil_rows("bandup.recognized", "BandUpRecognized", "MIL1", [
+        "You're on our board now, station. We'll aim the drops your way, and the supply runs are open.",
+    ])
+    + mil_rows("bandup.trusted", "BandUpTrusted", "MIL1", ["You've earned our trust, station. We'll have more for you soon."])
+    + mil_rows("bandup.honored", "BandUpHonored", "MIL1", ["Whatever you need, station. We've got your back."])
+    + mil_rows("banddown", "BandDown", "MIL1", ["We've marked you down, station. Earn it back."])
+    + mil_rows("closed", "Closed", "MIL1", ["That's it. This channel's closed to you for now."])
+    + mil_rows("reopened", "Reopened", "MIL1", ["Channel's open again. Don't waste it."])
+    # MIL2 - data only until that round
+    + mil_rows("offer.infestation", "OfferInfestation", "MIL2", [
+        "We've got a nest in your sector. Clear it out and we'll remember.",
+        "Infestation flagged near you. Burn it out, station.",
+        "There's a hive we can't reach from the air. That's your job, if you want it.",
+    ])
+    + mil_rows("offer.kills", "OfferKills", "MIL2", [
+        "We need the numbers down out there. Thin the dead and report back.",
+        "Too many walkers in your area. Cut them down for us.",
+        "Simple job, station. Put enough of them down and we'll call it square.",
+    ])
+    + mil_rows("offer.special", "OfferSpecial", "MIL2", [
+        "We've been tracking something big in your area. Put it down.",
+        "Got a priority target out there. It's not like the others. Hunt it.",
+        "One of the bad ones is loose near you. Find it and end it.",
+    ])
+    + mil_rows("accepted", "Accepted", "MIL2", [
+        "Good copy. Clock's running.",
+        "Contract's yours. Don't keep us waiting.",
+    ])
+    + mil_rows("targetsighted", "TargetSighted", "MIL2", [
+        "Target's been sighted. We marked where.",
+        "We've got eyes on it. It's on your map.",
+    ])
+    + mil_rows("done", "Done", "MIL2", [
+        "Confirmed. Nice work.",
+        "That's a clean job, station. It goes on your record.",
+        "Target's down. We owe you one.",
+    ])
+    + mil_rows("failed", "Failed", "MIL2", [
+        "Time's up. We'll mark that one lost.",
+        "Contract's expired. Better luck on the next one.",
+    ])
+    + mil_rows("abandoned", "Abandoned", "MIL2", [
+        "Understood. Pulling it.",
+        "Copy. Contract's off the board.",
+    ])
+    # MIL3 - data only until that round
+    + mil_rows("dropweapons", "DropWeapons", "MIL3", [
+        "Hardware's on the way. Make it count.",
+        "Weapons crate is airborne. Handle it with care.",
+        "Copy. The armory's sending you something with teeth.",
+    ])
+    + mil_rows("dropvehicle", "DropVehicle", "MIL3", [
+        "Vehicle's crated and airborne. Clear the field.",
+        "We're slinging you a ride. Keep the landing zone open.",
+        "Copy. Wheels are on their way down.",
+    ])
+    # MIL4 - data only until that round
+    + mil_rows("recon", "Recon", "MIL4", [
+        "Copy. Flyover inbound.",
+        "Bird's going over your sector now.",
+    ])
+    + mil_rows("reconresult", "ReconResult", "MIL4", [
+        "Flyover done. Marked what we saw.",
+        "Nothing new out there.",
+        "Flyover's back. Check your map.",
+    ])
+    + mil_rows("overwatchsent", "OverwatchSent", "MIL4", [
+        "Sending you a shooter. Treat them right.",
+        "One of ours is on the way. Keep them breathing.",
+    ])
+    + mil_rows("overwatchend", "OverwatchEnd", "MIL4", [
+        "Recalling our shooter. Thanks for the loan.",
+        "Time's up. We need our soldier back.",
+    ])
+    + mil_rows("soldierlost", "SoldierLost", "MIL4", [
+        "We lost our soldier. We'll talk about this.",
+        "Our soldier didn't make it. That goes on your record.",
+    ])
+    # MIL5 - data only until that round
+    + mil_rows("mortar.danger", "MortarDanger", "MIL5", [
+        "Danger close. Confirm again to fire.",
+        "That's right on top of you, station. Confirm again.",
+    ])
+    + mil_rows("mortar.shot", "MortarShot", "MIL5", [
+        "Shot, over.",
+        "Rounds away.",
+    ])
+    + mil_rows("mortar.splash", "MortarSplash", "MIL5", [
+        "Splash.",
+        "Splash, over.",
+    ])
+    + mil_rows("mortar.done", "MortarDone", "MIL5", [
+        "Rounds complete.",
+        "Fire mission complete.",
+    ])
+    + mil_rows("mortar.refuse", "MortarRefuse", "MIL5", [
+        "Can't put rounds there.",
+        "Negative on that target.",
+    ])
+)
+
 NEW = [("greet", GREET), ("chatter", CHATTER), ("taunt", TAUNT), ("xn", XN), ("ack", ACK), ("vc", VC)]
-# round vo10: morale; vo11: hello; vo13: activity; round TG1: talk
-FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk"] + [f for f, _ in NEW]
-NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk")   # left out of --new and cost's "new (V2)"
+# round vo10: morale; vo11: hello; vo13: activity; round TG1: talk; round MILv: military
+FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk", "military"] + [f for f, _ in NEW]
+NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk", "military")   # left out of --new and cost's "new (V2)"
 
 
 # ------------------------------------------------------------------------------------------------------- the lines ----
@@ -1439,6 +1630,38 @@ def talk_lines(problems):
     return out
 
 
+def military_lines(problems):
+    """Round MILv: key -> the words said, for every GRANITE line (MILITARY). A key outside mil.<moment>.<n>, a key used twice, a
+    token, a round outside MILITARY_ROUNDS, a Localization row missing or with other words than the table's goes to problems;
+    so do MIL1's moments when they are not exactly MILITARY_MIL1 (each has a hook in ScMilVoice)."""
+    words = english()
+    pat = re.compile(r"^mil\.([a-z]+(?:\.[a-z]+)?)\.(\d+)$")
+    out = {}
+    mil1 = []
+    for k, row, rnd, said in MILITARY:
+        m = pat.match(k)
+        if not m:
+            problems.append("%s is not a GRANITE line's key (mil.<moment>.<n>)" % k)
+        elif k in out:
+            problems.append("%s is two lines" % k)
+        elif "{" in said:
+            problems.append("%s has a token: %s" % (k, said))
+        else:
+            out[k] = said
+            if rnd == "MIL1" and m.group(1) not in mil1:
+                mil1.append(m.group(1))
+        if rnd not in MILITARY_ROUNDS:
+            problems.append("%s's round %s is none of %s" % (k, rnd, "/".join(MILITARY_ROUNDS)))
+        loc = words.get(row)
+        if loc is None:
+            problems.append("no Localization row %s for the GRANITE line %s" % (row, k))
+        elif loc != said:
+            problems.append("%s's words differ from its Localization row %s: \"%s\" / \"%s\"" % (k, row, said, loc))
+    if tuple(mil1) != MILITARY_MIL1:
+        problems.append("MIL1's GRANITE moments are %s, not the ones ScMilVoice hooks (%s)" % (", ".join(mil1), ", ".join(MILITARY_MIL1)))
+    return out
+
+
 def new_lines(problems):
     """key -> (family, words) for every V2 line, in family order. A key used twice, or with a token, goes to problems."""
     out = {}
@@ -1458,7 +1681,7 @@ def new_lines(problems):
 def every_line(problems):
     """key -> (family, words): the dialog lines, the radio lines (R2), the horde warnings (vo4), the small talk (U3), SC's
     own lines (m1w), the low-morale lines (vo10), the greetings and openers (vo11), the activity lines (vo13), the talk lines
-    (TG1), then the V2 lines."""
+    (TG1), GRANITE's lines (MILv), then the V2 lines."""
     out = {k: ("dialog", v) for k, v in lines(problems).items()}
     for k, v in radio_lines(problems).items():
         if k in out:
@@ -1500,6 +1723,11 @@ def every_line(problems):
             problems.append("%s is both a talk line and another line" % k)
         else:
             out[k] = ("talk", v)
+    for k, v in military_lines(problems).items():   # round MILv
+        if k in out:
+            problems.append("%s is both a GRANITE line and another line" % k)
+        else:
+            out[k] = ("military", v)
     for k, v in new_lines(problems).items():
         if k in out:
             problems.append("%s is both a dialog line and a V2 line" % k)
@@ -1542,18 +1770,37 @@ def every_raider_voice():
     return list(RAIDER_TABLE) + [d for d in voices_on_disk(RAIDER_VOICES) if d.lower() not in seen]
 
 
+def every_military_voice():
+    """Round MILv: GRANITE's voice (MILITARY_TABLE), then any other folder in Resources/MilitaryVoices (the game plays none)."""
+    seen = {v.lower() for v in MILITARY_TABLE}
+    return list(MILITARY_TABLE) + [d for d in voices_on_disk(MILITARY_VOICES) if d.lower() not in seen]
+
+
 def is_raider_voice(d):
     """Round RV1: a raider voice's folder name (RAIDER_TABLE, or a folder in Resources/RaiderVoices)."""
     return d.lower() in {v.lower() for v in RAIDER_TABLE} or os.path.isdir(os.path.join(RAIDER_VOICES, d))
 
 
+def is_military_voice(d):
+    """Round MILv: a military voice's folder name (MILITARY_TABLE, or a folder in Resources/MilitaryVoices)."""
+    return d.lower() in {v.lower() for v in MILITARY_TABLE} or os.path.isdir(os.path.join(MILITARY_VOICES, d))
+
+
 def root_of(d):
-    """Round RV1: the folder a voice lives in - Resources/RaiderVoices for a raider voice, else Resources/Voices."""
+    """Round RV1: the folder a voice lives in - Resources/RaiderVoices for a raider voice, round MILv's
+    Resources/MilitaryVoices for GRANITE's, else Resources/Voices."""
+    if is_military_voice(d):
+        return MILITARY_VOICES
     return RAIDER_VOICES if is_raider_voice(d) else VOICES
 
 
 def says(d, fam):
-    """Round RV1: whether voice d records family fam - a raider voice the raiders' families, a resident's every other."""
+    """Round RV1: whether voice d records family fam - a raider voice the raiders' families, a resident's every other. Round
+    MILv: GRANITE's voice the military family alone, and no other voice any of it."""
+    if is_military_voice(d):
+        return fam in MILITARY_FAMILIES
+    if fam in MILITARY_FAMILIES:
+        return False
     return (fam in RAIDER_FAMILIES) == is_raider_voice(d)
 
 
@@ -1592,7 +1839,8 @@ def cs_table():
     """ScVoiceLines.cs as gencs writes it."""
     o = []
     o.append("// <auto-generated>")
-    o.append("// Written by Tools/voice_lines.py gencs from its V2 families, OWN, MORALE, HELLO, GREET_TAGS, ALIASES, ACTIVITY and TALK.")
+    o.append("// Written by Tools/voice_lines.py gencs from its V2 families, OWN, MORALE, HELLO, GREET_TAGS, ALIASES, ACTIVITY, TALK and")
+    o.append("// MILITARY.")
     o.append("// Edit the lines there and run it again;")
     o.append("// \"python -I Tools/voice_lines.py check\" says when this file is stale.")
     o.append("// </auto-generated>")
@@ -1685,6 +1933,20 @@ def cs_table():
     o.append("        {")
     for k, row, said in TALK:
         o.append("            %s, %s, %s," % (cs_string(k), cs_string(row), cs_string(said)))
+    o.append("        };")
+    o.append("")
+    # round MILv: GRANITE's lines
+    o.append("        /// <summary>")
+    o.append("        /// Round MILv: GRANITE's lines (ScMilVoice), as key, Localization row, round, English, ... - the families")
+    o.append("        /// mil.&lt;moment&gt;, recorded in GRANITE's voice alone (Resources/MilitaryVoices/male_White_Granite). The round is")
+    o.append("        /// the one that plays them: MIL1's moments play from round MILv, the MIL2-MIL5 ones are data until those rounds")
+    o.append("        /// hook them. ScMilVoice captions them from the row (each machine in its own language), the English when the row")
+    o.append("        /// is missing.")
+    o.append("        /// </summary>")
+    o.append("        public static readonly string[] Military =")
+    o.append("        {")
+    for k, row, rnd, said in MILITARY:
+        o.append("            %s, %s, %s, %s," % (cs_string(k), cs_string(row), cs_string(rnd), cs_string(said)))
     o.append("        };")
     o.append("")
     o.append("        public static readonly string[] Lines =")
@@ -1825,6 +2087,15 @@ def cmd_check(every, problems, args):
             print("  %s: the raider table's voices are complete (round RV1) - a missing line here is a failure" % d)
             bad += 1
     print("raider voices complete: %d of %d (%d x %d taunt clips)" % (complete, len(every_raider_voice()), complete, raider_total))
+    # round MILv: GRANITE's voice - the military family only; a line not recorded yet is no failure (it plays once its clip is there)
+    mil_fams = [f for f in FAMILIES if f in MILITARY_FAMILIES]
+    mil_total = sum(len(by_fam.get(f, [])) for f in mil_fams)
+    mil1 = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MIL1")
+    print("military voices (Resources/MilitaryVoices): GRANITE's %s, %d folder(s) on disk; it says %s (%d lines: %d played from round"
+          " MILv, %d data only until MIL2-MIL5), no other voice any of it"
+          % ("/".join(MILITARY_TABLE), len(voices_on_disk(MILITARY_VOICES)), "/".join(mil_fams), mil_total, mil1, mil_total - mil1))
+    for d in every_military_voice():
+        bad += check_voice(d, "" if d in MILITARY_TABLE else " (not GRANITE's: the game never plays it)", every, by_fam, keys)
     sys.exit(1 if bad else 0)
 
 
@@ -1855,7 +2126,16 @@ def check_voice(d, listed, every, by_fam, keys):
     print("%s%s: %d of %d lines (%s)" % (d, listed, total - len(missing), total, ", ".join(parts)))
     for fam in fams:
         ks = [k for k in by_fam.get(fam, []) if k not in have]
-        if ks:
+        if ks and fam in MILITARY_FAMILIES:
+            # round MILv: by the round that plays them
+            rounds = {k: rnd for k, _, rnd, _ in MILITARY}
+            for rnd in MILITARY_ROUNDS:
+                part = [k for k in ks if rounds.get(k) == rnd]
+                if part:
+                    what = "plays from round MILv" if rnd == "MIL1" else "data until " + rnd
+                    for line in wrap("  not recorded yet, %s %s (%s): " % (fam, rnd, what), part):
+                        print(line)
+        elif ks:
             for line in wrap("  not recorded yet, %s: " % fam, ks):
                 print(line)
     bad = 0
@@ -1868,8 +2148,12 @@ def check_voice(d, listed, every, by_fam, keys):
                 print("  %s is an alias of %s (ALIASES): it plays that clip - remove %s.ogg" % (k, ALIASES[k], k))
         bad += len(unknown)
     if other:
-        what = "a raider voice says only %s" % "/".join(RAIDER_FAMILIES) if is_raider_voice(d) else \
-            "%s is the raider voices' (Resources/RaiderVoices) alone" % "/".join(RAIDER_FAMILIES)
+        if is_military_voice(d):     # round MILv
+            what = "GRANITE's voice says only %s" % "/".join(MILITARY_FAMILIES)
+        elif is_raider_voice(d):
+            what = "a raider voice says only %s" % "/".join(RAIDER_FAMILIES)
+        else:
+            what = "%s: the raider voices' alone; %s: GRANITE's alone" % ("/".join(RAIDER_FAMILIES), "/".join(MILITARY_FAMILIES))
         for line in wrap("  not this voice's (%s): " % what, other):
             print(line)
         bad += len(other)
@@ -1893,10 +2177,10 @@ def cmd_cost(every, problems):
     new_c = sum(r[2] for r in rows if r[0] not in NOT_V2)
     print("  %-10s %6d %7d" % ("new (V2)", new_n, new_c))
     print("  %-10s %6d %7d" % ("full set", sum(r[1] for r in rows), sum(r[2] for r in rows)))
-    print("Still to record, per voice (from the folders; round RV1: the raider voices the raiders' families only, the residents'"
-          " every other):")
+    print("Still to record, per voice (from the folders; round RV1: the raider voices the raiders' families only; round MILv:"
+          " GRANITE's the military family only; the residents' every other):")
     all_c = 0
-    for d in every_voice() + every_raider_voice():
+    for d in every_voice() + every_raider_voice() + every_military_voice():
         have = clips(d) or set()
         miss = [(k, f, t) for k, (f, t) in every.items() if k not in have and says(d, f)]
         mn = sum(1 for _, f, _ in miss if f not in NOT_V2)
@@ -1904,7 +2188,7 @@ def cmd_cost(every, problems):
         dn = sum(1 for _, f, _ in miss if f in NOT_V2)
         dc = sum(len(t) for _, f, t in miss if f in NOT_V2)
         all_c += mc + dc
-        print("  %-26s new %3d lines %6d chars, dialog+radio+horde %3d lines %6d chars, total %6d%s"
+        print("  %-26s new %3d lines %6d chars, dialog+radio+horde+... %3d lines %6d chars, total %6d%s"
               % (d, mn, mc, dn, dc, mc + dc, "" if clips(d) is not None else "  (no folder yet)"))
     print("All voices together: %d characters" % all_c)
 
@@ -1912,16 +2196,18 @@ def cmd_cost(every, problems):
 def cmd_sidecars(every, problems, args):
     voice = option(args, "--voice")
     rows, _ = pick(every, args)          # --new / --family only: every key, clip or not
-    # round RV1: the raider voices too, each set given only the families it says
-    targets = [voice] if voice else voices_on_disk() + voices_on_disk(RAIDER_VOICES)
+    # round RV1: the raider voices too, each set given only the families it says; round MILv: and GRANITE's (made if missing)
+    targets = [voice] if voice else voices_on_disk() + voices_on_disk(RAIDER_VOICES) + every_military_voice()
     for d in targets:
         if not name_ok(d):
             print("%s: not a voice folder name - skipped" % d)
             continue
         path = os.path.join(root_of(d), d)
-        if not os.path.isdir(path):
-            os.makedirs(path)
         mine = [(k, t) for k, fam, t in rows if says(d, fam)]
+        if not os.path.isdir(path):
+            if not mine and not voice:
+                continue                 # round MILv: no folder made for nothing (GRANITE's, with --family of another set)
+            os.makedirs(path)
         for k, t in mine:
             with io.open(os.path.join(path, k + ".txt"), "w", encoding="utf-8", newline="\n") as f:
                 f.write(t + "\n")
@@ -1947,8 +2233,8 @@ def main():
         with io.open(CS_TABLE, "w", encoding="utf-8", newline="\n") as f:
             f.write(cs_table())
         print("ScVoiceLines.cs: %d V2 lines in %d families, %d own lines, %d morale lines, %d hello lines, %d greet tags, %d aliases, "
-              "%d activity lines, %d talk lines" % (sum(len(r) for _, r in NEW), len(NEW), len(OWN), len(MORALE), len(HELLO), len(GREET_TAGS),
-                                                      len(ALIASES), len(ACTIVITY), len(TALK)))
+              "%d activity lines, %d talk lines, %d GRANITE lines" % (sum(len(r) for _, r in NEW), len(NEW), len(OWN), len(MORALE), len(HELLO),
+                                                                       len(GREET_TAGS), len(ALIASES), len(ACTIVITY), len(TALK), len(MILITARY)))
         for p in problems:
             print("PROBLEM " + p)
     else:

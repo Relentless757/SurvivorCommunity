@@ -93,6 +93,7 @@ namespace SurvivorCommunity
                 ScEncSiege.Reset();
                 ScEncCalls.Reset();
                 ScMilDrops.Reset();                    // round MIL1: GRANITE's drops - each community's tick, the callers this session
+                ScMilVoice.Reset();                    // round MILv: GRANITE's voice - the bags, the refusals' gap, the counters
                 ScEncRaids.Reset();
                 ScEncMoves.Reset();
                 ScEncJoin.Reset();

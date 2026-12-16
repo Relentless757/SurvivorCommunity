@@ -12003,7 +12003,7 @@ proposed, every other open question takes the recommended answer). It adds the f
 reputation, drops and support sections, the aimed standard drop, seven supply drops, the shared aimed-crate arrival,
 refunds, the NoLoot fix, the settings and `sc mil`. Contracts (MIL2), weapon and vehicle drops (MIL3), recon and
 Overwatch (MIL4), the mortar (MIL5) and patrols are later rounds: the tab shows them locked. **Protocol 34.** No voiced
-lines: every GRANITE line is text.
+lines: every GRANITE line is text (round MILv, below, adds GRANITE's voice beside it).
 
 **Files.** New: `ScConfigMilitary.cs` (the settings), `ScMilitary.cs` (`MilBand`, `ScMilState` on `Community.Mil`,
 `ScMilCall`, the reputation, the save keys, `sc mil`), `ScMilDrops.cs` (the catalog, the checks, the requests, the
@@ -12141,6 +12141,136 @@ destroyed on close, the air drop's sounds). `blocks.xml`: the settings with thei
     `MilitarySoonerDays` / `MilitarySoonerDaysHonored`.
   - Supply crates are pre-filled, so vanilla's loot-opened events (challenge counters) do not fire for them.
   - Supplies refuse under NoLoot even though they are pre-filled (on the safe side).
+
+## GRANITE's voice (round MILv)
+
+The user asked for voiced dialogue with "a new voice exclusively used by GRANITE" (2026-12-16) and approved the voice
+and all 80 lines the same day (`research/mil/GRANITE_VOICE_LINES.md` in the dev workspace: the moments, the lines, the
+voice). MILv plays MIL1's 33 lines at MIL1's moments; the other 47 (MIL2-MIL5) are data only until their rounds. The
+text tells are unchanged: the voice goes beside them. **Protocol: still 34** (point 6). No new Harmony or reflection
+target: the expected-targets list stays at 321.
+
+**Files.** New: `ScMilVoice.cs` (the moments, the bags, first contact, delivery, the caption, `sc mil voice`). Changed:
+`ScVoice.cs` (the third voice set), `ScRadioTalk.cs` (`QueueMilitary`, `OnRemote`'s `mil` branch, the caption, the
+counters, `ScRadioLog.Voiced`), `ScMilDrops.cs` and `ScMilitary.cs` (the hooks, `milcontact=`, `sc mil voice`),
+`ScRegistry.cs` (the key), `ScConfigMilitary.cs` (`MilitaryVoice`), `ModApi.cs` (`ScMilVoice.Reset`), `ConsoleCmdSc.cs`
+(the description), `NetPackageScVoice.cs` and `ScNet.cs` (comments only), `ScVoiceLines.cs` (generated),
+`Tools/voice_lines.py`, `Config/blocks.xml`, `Config/Localization.csv` (80 rows) and the sidecars.
+
+**1. The voice's folder.** `Resources/MilitaryVoices/male_White_Granite/` (`ScVoice.MilitaryFolder`,
+`ScVoice.GraniteVoice`): a third set beside `Resources/Voices` (residents) and `Resources/RaiderVoices` (RV1), scanned
+apart (`ScVoice.MilitaryVoices`, once per world and by `sc voice rescan`; `sc voice` lists it as "military voices").
+Neither the residents' scan nor the raiders' reads it, and `Chain` deals from those two only, so no resident or raider
+can be dealt GRANITE's voice. GRANITE's lines take their clip from that one folder (`ScVoice.MilitaryClip`); a client
+finds it through `ScVoice.PathIn`, which looks in the military set last. Clips are named after the key,
+`mil.<moment>.<n>.ogg` (`mil.firstcontact.1.ogg`, `mil.bandup.recognized.1.ogg`), each with a `.txt` sidecar of its
+words, written by:
+
+    python -I Tools/voice_lines.py sidecars --voice male_White_Granite
+
+(plain `sidecars` writes them too, but also every other voice's, lines they have not recorded included). Another
+folder in `MilitaryVoices` is listed as "not GRANITE's: unused".
+
+**2. The family** (`Tools/voice_lines.py`). `MILITARY`, family `military`: 80 lines as (key, Localization row, round,
+words), built by `mil_rows(moment, Row, round, words)` - key `mil.<moment>.<n>`, row `scMil<Row>_<n>Said` (the caption,
+the same English as the table). The round is the round that plays the moment: `MIL1` for the 17 moments MILv hooks
+(`MILITARY_MIL1`), `MIL2`-`MIL5` for the rest. `check` wants every military line in GRANITE's voice only (no other voice
+may hold a `mil.` clip, and GRANITE's folder nothing else), the rows present with the table's words, and MIL1's moments
+exactly `MILITARY_MIL1`; it lists what GRANITE still lacks by round ("not recorded yet, military MIL1 (plays from round
+MILv)", "... MIL3 (data until MIL3)"), and passes before a single clip exists. `cost` counts GRANITE apart (3503
+characters). `gencs` writes `ScVoiceLines.Military` (key, row, round, words; 4 strings a line).
+
+**3. The moments and their hooks.** `ScMilVoice.ToCaller(player, moment)` (the player who called) and
+`ToCommunity(moment)` (every online player of the scope's community, `ScPlayers.Community`: the same players
+`TellCommunityKey` tells), each right after the moment's own tell:
+
+| Moment | Hook | To | Beside the tell |
+|---|---|---|---|
+| `dropplane` | `ScMilDrops.Request`, the plane's path, `RequestDrop` true | caller | `scRadioDropSent` |
+| `dropaimed` / `dropsupplies` | `Request`, the aimed path, after the charge | caller | `scMilDropCalled[Free]` |
+| `landed` | `ScMilDrops.Land` | caller | `scMilDropLanded` |
+| `calledoff` | `ScMilDrops.Fail`, when the caller is known | caller | `scMilDropRefund` / `scMilDropFailed` |
+| `refusewait` | `WhyNot`'s clocks (the standard drop's, supplies'), the plane's `CanDrop` "scRadioDropWait" | caller | none |
+| `refuseband` | `WhyNot`: under Recognized | caller | none |
+| `refuseclosed` | `WhyNot` and the plane's path: frozen | caller | none |
+| `refuseinfluence` | the plane's `RadioAfford`, the aimed path's `CanPay` | caller | none |
+| `repgain` | `ScMilitary.AddRep`: a gain within the band | community | `scMilRepUp` |
+| `bandup.recognized` / `.trusted` / `.honored` | `AddRep`: a band reached (the new band's) | community | `scMilBandUp<Band>` |
+| `banddown` | `AddRep`: a band lost | community | `scMilBandDown` |
+| `closed` / `reopened` | `ScMilitary.Freeze` (days, or 0) | community | `scMilFrozen` / `scMilUnfrozen` |
+| `firstcontact` | before the first moment said to a community | as that moment | none |
+
+`WhyNot(cat, pick, out refusal)` hands `Request` the refusal's moment; the old `WhyNot(cat, pick)` (the tab's line, the
+view) calls it and says nothing. A refusal for any other reason (Military off, a later category, NoLoot, the drops off,
+a changed pick, no crate) and a reputation loss within a band have no line: the text alone. A freeze that runs out on
+its own has no tell and no line.
+
+**4. Saying a moment** (`ScMilVoice.Say`, host). Nothing unless `On`: the host, `VoiceLines`, `Military` and
+`MilitaryVoice`. The moment's recorded keys (`Recorded`: a clip in GRANITE's folder; none: nothing at all, the text
+alone, and first contact is not spent). A line from the moment's **bag**, per community and moment (`FromBag`: one not
+said since the bag's refill; a refill leaves out the one said last, so a moment of two or more never says the same line
+twice in a row), marked said (`Note`) only once somebody got it. Then, for each player: first contact first while
+`Community.Mil.Contact` is false (its own bag), then the moment's line (`Deliver`):
+- the host's own player: `ScRadioSpeaker.Hears` (a handheld radio, or a powered SC station within 30 m - every radio
+  voice's rule), then `ScRadioTalk.QueueMilitary`; unheard: nothing (the tell still showed);
+- a client: `ScVoice.SendTo`, a `NetPackageScVoice` radio line (kind 6, `npc` -1, voice `male_White_Granite`, caption 3
+  with the row, name `GRANITE`, a runner's priority, tag `mil`; flag forced from the console). The client judges
+  `Hears` itself (`ScRadioTalk.OnRemote`'s `mil` branch) and queues it the same way.
+
+A refusal to the same player is voiced at most once per `RefuseGapSeconds` (10 s real time, per entity id, per session):
+pressing Request again and again says it once.
+
+**5. First contact.** `ScMilState.Contact`, saved as the [community] key **`milcontact=1`** (server only, never in a
+client snapshot; `ScRegistry`'s case list sends it to `ScMilitary.ParseKey`). Set and saved as soon as a first contact
+line went to at least one player (queued on the host, or sent to a client - the server can't know whether a client's
+radio heard it). An older build ignores the key and drops it at its next save; first contact may then come once more.
+`sc mil voice contact reset` clears it; `sc mil voice say firstcontact` plays one without spending it.
+
+**6. The radio, the caption and On the air.** `QueueMilitary` puts the line in `ScRadioTalk`'s queue (one line at a
+time, `QueueMax` 8) at `RadioPriority.Runner`, `Caption` true, on the radio's own 2D source with its effect and squelch
+(`RunnerRadioEffect`) and volume (`RunnerRadioVolume`); `ScVoicePause` holds it like every radio line. A line of a
+moment that already waits in the queue is not queued again (counter `mil skipped: the same moment waits`), so two gains
+in a row or Request pressed twice never stack the same words. When the clip starts, `Caption` hands it to
+`ScMilVoice.ShowCaption`: the runner's format (`scRadioRunTalk`: "GRANITE on the radio: "..."") as a tooltip, and
+`ScRadioLog.Voiced(text, beside)`: the Station tab's On the air pairs it with the newest unpaired tell of the moment's
+keys (`ScRadioLog.Entry.Key`, set by `Told`), so the list keeps the tell and not both; a moment with no tell (first
+contact, a refusal) gets an entry of its own. The words are this machine's Localization row (`WordsOf`; the table's
+English when the row is missing). Counters (`sc radio`'s): `mil said: on the radio`, `mil unheard`, `mil unsaid: no
+recording`, `mil skipped: the same moment waits`.
+
+**7. Multiplayer.** No new package kind, flag or field: GRANITE's lines are ordinary kind-6 radio lines, so the protocol
+stays 34 (`ScNet.cs` says so). A protocol-34 client from MIL1 reads them correctly, finds no clip of
+`male_White_Granite` in its copy (`PathIn`: no military set) and drops them (`mil unsaid: no recording here`); it still
+gets every tell. The host never sends to itself; `SendTo` skips clients whose protocol differs.
+
+**8. Settings and console.** `MilitaryVoice` (true; `ScConfigMilitary`, blocks.xml after `MilitaryDropsFollowSandboxOff`
+with its comment; `sc mil`'s settings line and the log's `config: military` line end `voice=on`). No volume or effect of its own: the radio's. `sc mil
+voice` (host): the switches, the folder, MIL1's moments recorded (`n/m` each), first contact, this session's counters;
+`sc mil voice say <moment> [force]` says a moment to the typing player now (first contact first when not made; `force`:
+heard whatever the radio rule, and with `MilitaryVoice` off); `sc mil voice contact reset`. `sc mil`'s status gains a
+`voice:` line.
+
+**9. Adding a later round's lines** (MIL2's contracts, MIL3's drops, MIL4's recon and Overwatch, MIL5's mortar). The
+lines are already in `MILITARY` with their round, captioned (the rows exist) and recorded with the rest:
+1. Hook the moment: a stem const in `ScMilVoice` (`mil.offer.kills`, ...), then `ToCaller(player, stem)` or
+   `ToCommunity(stem)` right after the moment's tell; add the tell's keys to `Beside` (and to `ScRadioLog.Keys` if the tell
+   is new) so On the air pairs them; add the stem to `Moments` for the console.
+2. In `voice_lines.py`, keep the lines' round (it names the round that plays them) and mark that round as played:
+   `cmd_check` calls only `MIL1` played ("plays from round MILv"; the summary's "played" count) and every other round
+   "data until" it, so extend both to the new round, and add a tuple of the round's hooked moments beside
+   `MILITARY_MIL1` for `military_lines` to check.
+3. A new line (not in the approved 80) needs the user's approval, a `mil_rows` entry, a Localization row
+   (`scMil<Row>_<n>Said`), a recording in GRANITE's voice, `gencs` and `sidecars --voice male_White_Granite`.
+
+**10. Deviations from the brief.**
+- **Unheard means unsaid.** A GRANITE line follows the radio's hearing rule (`ScRadioSpeaker.Hears`); out of range the
+  player gets the text alone, as with every radio voice. The bag moves on only when somebody got the line.
+- **No caption without a clip.** A moment with no recording plays nothing and shows no caption (the tell is the text).
+- **The caption is the runner's.** "GRANITE on the radio: ..." reuses `scRadioRunTalk`: no new Localization key beyond
+  the 80 rows.
+- **A loss within a band and a freeze that runs out say nothing**: neither has an approved line (the second has no
+  tell either). A band change replaces the gain's line (MIL1's tells are exclusive the same way).
+- **Refusals are throttled** (10 s) on top of the queue's same-moment skip.
 
 ## How it hangs together (for modders)
 

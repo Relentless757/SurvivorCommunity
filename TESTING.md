@@ -198,6 +198,89 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MILv (2026-12-16): GRANITE's voice on the radio
+
+GRANITE speaks MIL1's moments on the radio in its own voice (`Resources/MilitaryVoices/male_White_Granite`), beside the
+unchanged text: a drop called (plane, aimed, supplies), landed, called off; four refusals (wait, band, closed,
+Influence); reputation gained, a band reached or lost, the channel closed or reopened; first contact once per community.
+33 lines, each moment a shuffle bag. Heard by the radio's rule (a handheld, or a powered station within 30 m), with the
+radio's filter and a caption ("GRANITE on the radio: ..."). New setting `MilitaryVoice` (true), new save key
+`milcontact=`, new console `sc mil voice`. **Protocol still 34.** The words were approved on 2026-12-16. Not deployed
+yet; untested in game.
+
+Before testing: `sc mil voice` shows `MIL1's moments recorded: 33 of 33 lines`. With fewer, a moment with no clip stays
+text alone (that is step 7). Useful: `sc mil voice`, `sc mil voice say <moment> [force]`, `sc mil voice contact reset`,
+`sc radio` (counters: `mil said: on the radio`, `mil unheard`, ...), `sc mil rep <n>`, `sc mil freeze [days|off]`,
+`sc mil clocks reset`, `sc mil drop standard`, `sc mil fail`, `sc influence <player> add <n>`, and the MIL1 steps above
+for each moment.
+
+**A. Each moment once** (carry a handheld radio; `sc mil voice contact reset` first if this community heard GRANITE
+before). For each, the voice plays on the radio with the static and filter, its caption shows as the clip starts, and
+the text message shows as before MILv:
+
+1. **First contact:** the first moment below is preceded by one of the three first-contact lines ("Station on this
+   channel, we read you. ..."), then that moment's own line. `sc mil voice` then says `first contact ... made`.
+2. **Plane** (Unknown, `sc mil rep 0`, `sc mil clocks reset`): Request on Standard - "Copy. A crate's going out on the
+   next run. ..." or "Request logged. ...".
+3. **Aimed** (`sc mil rep 20`, `sc mil clocks reset`): Request on Standard - one of the three "package is airborne"
+   lines. **Supplies**: Request - one of the three supply lines.
+4. **Landed:** when the aimed crate comes down - "Chute's down. Follow the smoke." or another landed line.
+5. **Called off:** call a drop, `sc mil fail` - "No clear ground near you. ..." or "We lost you down there. ...".
+6. **Refusals:** Request again on the clock (wait: "Negative. Birds are still out. ..."); at Unknown, Request on
+   Supplies (band: "Not for you. Not yet." or the clearance line); `sc mil freeze`, Request (closed); `sc mil freeze off`,
+   `sc influence <you> set 0`, Request (Influence: "You don't have the pull for that one, station." or the fuel
+   line). Press Request five times fast: the refusal is spoken once, the text shows every time.
+7. **Reputation gained** (`sc mil rep +3` within a band): one of the three gain lines. **Band up**: `sc mil rep 20`, `50`,
+   `80` - the Recognized, Trusted and Honored lines (not a gain line too). **Band down**: `sc mil rep 10` - "We've marked
+   you down, station. Earn it back." A loss within a band (`sc mil rep -1`): text alone.
+8. **Channel**: `sc mil freeze` - "That's it. This channel's closed to you for now."; `sc mil freeze off` - the reopened
+   line.
+
+**B. Captions and On the air.**
+
+1. Each caption reads "GRANITE on the radio: "<the line's words>"", in the game's language.
+2. The Station tab's **On the air**: a moment with a message (a drop called, landed, called off, a gain, a band, the
+   channel) lists the message only, not the spoken line too; first contact and a refusal are listed as said
+   ("GRANITE on the radio: ...").
+
+**C. The radio effect and volume.**
+
+1. `RunnerRadioEffect` false: the line plays clean, no static. `RunnerRadioVolume` 0.3: quieter.
+2. A runner's or an enclave's radio line and a GRANITE line at once: one at a time, never on top of each other. Pause the
+   game (single player): the line holds and goes on when you resume.
+
+**D. Hearing.**
+
+1. No handheld radio, away from any station: a moment shows its text and no voice (`sc radio`: `mil unheard`). The
+   next moment in range still plays first contact if it was not made.
+2. No handheld, within 30 m of a powered SC radio station: heard. Cut its power: unheard.
+
+**E. Shuffle.** `sc mil voice say repgain` (with a radio) six times, each after the last line ended (one still waiting
+is not queued again: `mil skipped`): the three gain lines come once each before any repeats, and a refill never starts with the line said last. `say landed`, `say dropaimed`: the same. A one-line moment
+(`say closed`) repeats its line.
+
+**F. `MilitaryVoice` false** (blocks.xml, restart): no GRANITE voice anywhere, every text message as before; `sc mil
+voice` says `OFF`; `sc mil voice say landed force` still plays a line (the console's test). `VoiceLines` false: the same.
+A missing clip: move the three `mil.landed.*.ogg` out of the folder and `sc voice rescan`; a crate that lands shows its
+text alone, `sc mil voice` lists `landed 0/3`, and nothing errors in the log. Put them back and rescan.
+
+**G. Multiplayer** (a dedicated server, or a host and a client, both this version).
+
+1. A client with a handheld calls an aimed drop: the client hears its line with the caption in the client's language;
+   the host's player does not. The landed line goes to that client.
+2. `sc mil rep +3` on the server: every online player of that community with a radio hears the gain line; a player of
+   another community hears nothing.
+3. A client without a radio: the text, no voice (its own log: `mil unheard`). First contact still counts as made (the
+   server sent it).
+4. A client of the previous build (MIL1, protocol 34) joins: it gets the messages and no voice (`mil unsaid: no
+   recording here` in its log), and nothing errors.
+
+**H. An old save.**
+
+1. Load a save from MIL1 (no `milcontact=`): first contact plays at the first moment. Save: the registry file's
+   community gains `milcontact=1`. Reload: no first contact again.
+2. Load that save with the MIL1 build (if at hand): it loads; `milcontact=` is dropped at its next save.
+
 ## Round MIL1 (2026-12-16): GRANITE, the military - reputation, the aimed air drop, supply drops
 
 The radio's Military tab belongs to GRANITE: a reputation per community (0-100; Unknown, Recognized, Trusted,
@@ -206,7 +289,7 @@ held; at most +6 a day), the air drop as the **Standard** category (vanilla's pl
 caller from Recognized, a day sooner), seven supply drops from Recognized (two Large bundles; 250, Meds and Ammo 300; one
 a day), refunds when a crate can't come, and the NoLoot fix. **Protocol 34.** New save keys only. The user approved the
 wording on 2026-12-16. **Deployed to 3.5 on 2026-12-16 at 17:53** (13e47faf, DLL fcf53614); untested in
-game (task t213). GRANITE's voice comes in its own round (MILv). With AshfallUI absent (3.5), the vanilla look shows; check A's layout in both looks where
+game (task t213). GRANITE's voice is round MILv (above). With AshfallUI absent (3.5), the vanilla look shows; check A's layout in both looks where
 AshfallUI is available.
 
 Useful: `sc mil`, `sc mil rep <n>`, `sc mil freeze [days|off]`, `sc mil clocks reset`, `sc mil drop <standard | supplies

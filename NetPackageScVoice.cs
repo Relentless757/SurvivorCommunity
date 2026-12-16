@@ -34,7 +34,7 @@ namespace SurvivorCommunity
     ///   byte   argc, then argc strings: the caption's arguments
     ///   string name      the speaker's name (the caption's name)
     ///   byte   priority  RadioPriority (radio and horde lines)
-    ///   string tag       the radio counters' word ("enc", "horde"; "" for a runner)
+    ///   string tag       the radio counters' word ("enc", "horde", "mil" for GRANITE; "" for a runner)
     ///   float  range     the meters the server measured earshot by (0: sent to one player)
     /// Everything is captured in Setup (a copy of the line); write() only copies (once per recipient, on a network thread).
     /// A line is a few hundred bytes. ScNet.Protocol counts this package from round MP4 on (the merge sets it).
@@ -43,6 +43,10 @@ namespace SurvivorCommunity
     /// there). The layout and the meaning of every field are unchanged, so the protocol stays 12.
     /// Round vo13: a taunt's earshot is TauntMaxMeters - the voice's VoiceMaxDistance by default (a raider carries as a survivor
     /// does); the layout is unchanged.
+    /// Round MILv: GRANITE's lines (ScMilVoice) are kind 6 radio lines with tag "mil": npc -1, voice ScVoice.GraniteVoice (found
+    /// in Resources/MilitaryVoices), caption 3 (the line's Localization row), name GRANITE, priority a runner's. The client
+    /// judges the radio's hearing rule itself (ScRadioTalk.OnRemote). No new kind, flag or field: the protocol stays 34, and a
+    /// copy of SC from before MILv finds no clip of that voice and drops the line.
     /// </summary>
     public class NetPackageScVoice : NetPackage
     {

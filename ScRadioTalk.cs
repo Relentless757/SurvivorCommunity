@@ -66,6 +66,9 @@ namespace SurvivorCommunity
     /// Round MP5 (part R): the horde warnings on the radio too (ScHordeVoice): a line the server marks FlagHordeRadio (the
     /// guard can send, or the radio from home) is heard on a client's radio while that client carries a handheld, as the
     /// host's own rule; in person beside the guard as before.
+    /// Round MILv: GRANITE's lines (ScMilVoice) share the queue too (QueueMilitary), at a runner's priority, on the radio only,
+    /// with a caption of their own like a runner's ("GRANITE on the radio: ...") that On the air folds into the moment's own
+    /// tell (ScRadioLog.Voiced); a GRANITE line of a moment that already waits here is not queued again.
     /// </summary>
     public static class ScRadioTalk
     {
@@ -361,6 +364,34 @@ namespace SurvivorCommunity
             return true;
         }
 
+        /// <summary>
+        /// Round MILv (ScMilVoice): one of GRANITE's lines into the queue at a runner's priority - on the radio's source with its
+        /// effect, the caption (words: this machine's language) as the clip starts, as a runner's - for this machine's own
+        /// player, who was judged to hear it (ScRadioSpeaker.Hears, or forced). Not queued when a GRANITE line of the same moment
+        /// already waits here (a refused request pressed again, two gains at once): GRANITE never stacks the same words. It starts
+        /// at once when the queue is idle. False: not queued.
+        /// </summary>
+        internal static bool QueueMilitary(string name, string key, string words, string path, string voice, bool remote, EntityPlayerLocal player)
+        {
+            if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(key)) return false;
+            string stem = ScMilVoice.StemOf(key);
+            for (int i = 0; i < queue.Count; i++)
+            {
+                if (queue[i].Tag != ScMilVoice.Tag || ScMilVoice.StemOf(queue[i].Key) != stem) continue;
+                ScHandheld.Count(ScMilVoice.Tag + " skipped: the same moment waits");
+                ScLog.Verbose("GRANITE's " + key + " was not queued: " + queue[i].Key + " of the same moment still waits");
+                return false;
+            }
+            var line = new Line
+            {
+                Name = string.IsNullOrEmpty(name) ? ScMilitary.CallSign : name, Key = key, Words = string.IsNullOrEmpty(words) ? key : words,
+                Path = path, Voice = voice, Caption = true, Priority = RadioPriority.Runner, Tag = ScMilVoice.Tag, Remote = remote
+            };
+            if (!Enqueue(line)) return false;
+            PlayNext(player);
+            return true;
+        }
+
         // ------------------------------------------------------------------ round MP4: a client's own radio ----
 
         /// <summary>Round MP4: when a client's queue next looks for a line (ClientTick).</summary>
@@ -379,6 +410,8 @@ namespace SurvivorCommunity
         ///    the radio when the server marked it FlagHordeRadio and this player carries a handheld radio (the host's own rule);
         /// A forced line (the console) skips the hearing rule. A voice this copy of the mod has no clip of is not said (a runner's
         /// caption still shows).
+        /// Round MILv: a GRANITE line (tag ScMilVoice.Tag, no body): on the radio when ScRadioSpeaker.Hears (or forced), with its
+        /// caption, as the host's (QueueMilitary). A copy of SC from before MILv has no military voices, finds no clip and drops it.
         /// </summary>
         internal static void OnRemote(NetPackageScVoice.Line d)
         {
@@ -432,6 +465,19 @@ namespace SurvivorCommunity
                 }
                 string tag = string.IsNullOrEmpty(d.Tag) ? "enc" : d.Tag;
                 if (path == null) { ScHandheld.Count(tag + " unsaid: no recording here"); return; }
+                if (tag == ScMilVoice.Tag)
+                {
+                    // round MILv: GRANITE has no body - on the radio only, by the radio's hearing rule, with its caption
+                    string heard;
+                    if (!forced && !ScRadioSpeaker.Hears(lp, out heard))
+                    {
+                        ScHandheld.Count(tag + " unheard");
+                        ScLog.Verbose("GRANITE on the radio, " + d.Key + ", went unheard: " + heard);
+                        return;
+                    }
+                    QueueMilitary(name, d.Key, ScVoice.CaptionOf(d) ?? ScMilVoice.WordsOf(d.Key), path, d.Voice, true, lp);
+                    return;
+                }
                 if (d.Has(NetPackageScVoice.FlagInPerson) && body != null && !body.IsDead() && Vector3.Distance(body.position, lp.position) <= InPersonRange)
                 {
                     if (ScDowned.IsDown(body)) { ScHandheld.Count(tag + " unsaid: they are down"); return; }
@@ -632,11 +678,12 @@ namespace SurvivorCommunity
                     if (line.Caption) Caption(p, line);                // vo4: a horde warning's caption is the moment's own text
                     if (clip == null || GameManager.Instance == null)
                     {
-                        ScHandheld.Count(line.Caption ? "talk said: caption alone (clip did not load)" : line.Tag + " unsaid: clip did not load");
+                        ScHandheld.Count(line.Tag == ScMilVoice.Tag ? line.Tag + " said: caption alone (clip did not load)"            // round MILv
+                                         : line.Caption ? "talk said: caption alone (clip did not load)" : line.Tag + " unsaid: clip did not load");
                         busyUntil = Time.unscaledTime + (line.Caption ? CaptionSeconds : 0.3f);
                         return;
                     }
-                    ScHandheld.Count(line.Caption ? "talk said: voiced" : line.Tag + " said: on the radio");
+                    ScHandheld.Count(line.Caption && line.Tag != ScMilVoice.Tag ? "talk said: voiced" : line.Tag + " said: on the radio");   // round MILv: GRANITE's counted apart
                     if (!line.Caption) ScRadioLog.Spoken(line.Name, line.Key);     // round MIL0: on the air (a caption is its tell's)
                     bool effect = ScConfig.RunnerRadioEffect;
                     busyUntil = Time.unscaledTime + clip.length + (effect ? 0.6f : 0.3f) + 30f;   // the coroutine lowers it when the line ends
@@ -749,6 +796,7 @@ namespace SurvivorCommunity
         private static void Caption(EntityPlayerLocal player, Line line)
         {
             if (player == null) return;
+            if (line.Tag == ScMilVoice.Tag) { ScMilVoice.ShowCaption(player, line.Name, line.Words, line.Key); return; }   // round MILv
             // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
             ScCommunity.TellKey(player, "scRadioRunTalk", "", line.Name, line.Words);
         }
@@ -953,6 +1001,9 @@ namespace SurvivorCommunity
     /// - a speaker's or a horde warning's line that plays on the radio's source (ScRadioTalk.PlayRadio), in its caption row's
     ///   words, unless a tell of the last DedupeSeconds already holds them (the line's own tell, as most callers show one).
     /// A tell made of ready words (ScCommunity.Tell with no key) is not caught: its voiced line is, when it plays.
+    /// Round MILv: GRANITE's voiced line (Voiced) shows its own caption on screen; here it folds into the newest tell of its
+    /// moment not yet paired (by the tell's key: "GRANITE: copy - ..." keeps its entry, the spoken words add none), and is an
+    /// entry of its own only for a moment with no tell (first contact, a refused request).
     /// Cleared per world and at shutdown (ScRadioTalk.Reset).
     /// </summary>
     internal static class ScRadioLog
@@ -967,6 +1018,8 @@ namespace SurvivorCommunity
             public string Text;
             /// <summary>Review L2: a voiced line (Spoken), and a tell whose voiced line was already folded into it (Paired).</summary>
             public bool Spoken, Paired;
+            /// <summary>Round MILv: a tell's localization key (null for a voiced line), so GRANITE's caption finds the tell it goes beside.</summary>
+            public string Key;
         }
 
         private static readonly List<Entry> entries = new List<Entry>();
@@ -991,7 +1044,37 @@ namespace SurvivorCommunity
         public static void Told(string key, string text)
         {
             if (key == null || !Keys.Contains(key)) return;
-            Add(text, false);
+            Add(text, false, null, key);
+        }
+
+        /// <summary>
+        /// Round MILv: GRANITE's voiced line as its caption shows (ScMilVoice.ShowCaption; text: the caption as shown). Folded into
+        /// the newest tell of one of beside's keys not paired yet - On the air keeps the tell's words, which carry the details -
+        /// else its own entry (a moment with no tell: first contact, a refusal; or its tell went by unlogged).
+        /// </summary>
+        public static void Voiced(string text, string[] beside)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(text)) return;
+                if (beside != null && beside.Length > 0)
+                {
+                    lock (entries)
+                    {
+                        foreach (Entry e in entries)                   // newest first
+                        {
+                            if (e.Spoken || e.Paired || e.Key == null || Array.IndexOf(beside, e.Key) < 0) continue;
+                            e.Paired = true;
+                            return;
+                        }
+                    }
+                }
+                Add(text, true);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("radio-log-voiced", e);
+            }
         }
 
         /// <summary>A speaker's or a horde warning's line on the radio's source: its caption row's words, as a runner's caption shows them.</summary>
@@ -1015,7 +1098,7 @@ namespace SurvivorCommunity
             }
         }
 
-        private static void Add(string text, bool spoken, string words = null)
+        private static void Add(string text, bool spoken, string words = null, string key = null)
         {
             if (string.IsNullOrEmpty(text)) return;
             text = text.Replace('\n', ' ').Trim();
@@ -1037,7 +1120,7 @@ namespace SurvivorCommunity
                         if (e.Spoken && now - e.Real <= DedupeSeconds) return;     // the same line spoken twice in a row
                     }
                 }
-                entries.Insert(0, new Entry { WorldTime = w != null ? w.worldTime : 0UL, Real = now, Text = text, Spoken = spoken });
+                entries.Insert(0, new Entry { WorldTime = w != null ? w.worldTime : 0UL, Real = now, Text = text, Spoken = spoken, Key = key });
                 if (entries.Count > Max) entries.RemoveRange(Max, entries.Count - Max);
             }
         }

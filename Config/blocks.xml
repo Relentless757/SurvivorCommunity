@@ -2569,6 +2569,14 @@
 			<property name="MilitaryClockSupplies" value="1" />
 			<property name="MilitaryDropMinutes" value="20,40" />
 			<property name="MilitaryDropsFollowSandboxOff" value="true" />
+			<!-- GRANITE's voice (round MILv). MilitaryVoice: true (default) = GRANITE also speaks on the radio, in a voice of its
+			     own, when a drop is called, comes down or is called off, when it refuses a request, and when your community gains
+			     reputation, reaches or loses a band, or the channel is closed or opened again. The first time it speaks to a
+			     community it introduces itself. The text messages stay as they are; the voice comes beside them, with its words
+			     as a caption. You hear it as every radio voice: with a handheld radio, or within 30 m of one of your radio stations
+			     with power. RunnerRadioVolume and RunnerRadioEffect set its volume and the radio effect; VoiceLines false
+			     silences it too. false = the text messages alone. -->
+			<property name="MilitaryVoice" value="true" />
 			<!-- Influence for killing special zombies (round IN5). Each kill pays the player who made it, into their balance
 			     with their community (a player with no community holds it until they start or join one), with the leadership
 			     bonus (InfluenceLeadership) and InfluenceDailyCap as for every earn.

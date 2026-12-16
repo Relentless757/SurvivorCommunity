@@ -1883,8 +1883,9 @@ namespace SurvivorCommunity
                 case "ration": { float f; if (float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out f)) c.RationLeft = Math.Max(0f, f); break; }
                 case "rationday": c.RationDay = I(val); break;
                 case ScFarmBoost.Key: ScFarmBoost.ParseKey(c, val); break;      // round FB3: farmboost=day[:paid] (an older build ignores it)
-                // round MIL1: GRANITE - reputation, freeze, clocks, the passive gains' day, counters, drops on their way (keys an older build ignores)
-                case "milrep": case "milfreeze": case "milclock": case "milpass": case "milstat": case "milcall": ScMilitary.ParseKey(c, key, val); break;
+                // round MIL1: GRANITE - reputation, freeze, clocks, the passive gains' day, counters, drops on their way (keys an older build ignores);
+                // round MILv: milcontact= (GRANITE's first contact made)
+                case "milrep": case "milfreeze": case "milclock": case "milpass": case "milstat": case "milcall": case "milcontact": ScMilitary.ParseKey(c, key, val); break;
                 // round m1f: the Facilities tab's sites, Lights out, the last attack, the Guard Towers (keys an older build ignores)
                 case "scansites": case "lightsout": case "lastattack": case "towers": ScFacilityTab.ParseKey(c, key, val); break;
                 // round FA1: the new facilities' pieces (server only), bought levels, pits and the latrines' clean clock (keys an older build ignores)
@@ -2649,7 +2650,7 @@ namespace SurvivorCommunity
             ScFacDay.Write(c, sb);                          // rounds FA2a and FA3a: facday= (clients too: Treat everyone's button, the tab's "held today")
             ScRelations.WriteGrudges(sb, c, forClients);    // round MP6 (part relations): grudge= (never to a client)
             ScInfluence.Write(sb, c, forClients);           // round IN1: inflpool= and infl= (never to a client)
-            ScMilitary.WriteKeys(c, sb, forClients);        // round MIL1: milrep=, milfreeze=, milclock=, milpass=, milstat= (clients too), milcall= (never to a client)
+            ScMilitary.WriteKeys(c, sb, forClients);        // round MIL1: milrep=, milfreeze=, milclock=, milpass=, milstat= (clients too), milcall= (never to a client); MILv: milcontact= (never to a client)
             if (legacy) WriteEnclaveIds(sb, WorldState);                   // round MP6 (core): enclaveid=, enclaveseed= (the world's)
             sb.AppendLine("enclaveradio=" + c.EnclaveRadioDay);
             if (legacy) WriteWorldIds(sb, WorldState);                     // round MP6 (core): infestid= ... encreqday= (the world's)

@@ -784,4 +784,10 @@
     <Compile Include="XUiC_ScRadioMilitary.cs" />
   </ItemGroup>
 
+  <!-- round MILv (2026-12-16): GRANITE's voice on the radio at MIL1's moments (ScMilVoice; its clips in
+       Resources/MilitaryVoices, ScVoice) -->
+  <ItemGroup>
+    <Compile Include="ScMilVoice.cs" />
+  </ItemGroup>
+
 </Project>

@@ -9,6 +9,8 @@ namespace SurvivorCommunity
     /// block ConfigSurvivorCommunity, after InfluenceGearFactor; each is commented there. The aimed standard drop costs what the
     /// radio's air drop costs (InfluenceRadioDrop, free with InfluenceRadio false) and lands where an ally's supply drop does
     /// (EnclaveDropRangeMin..Max m from the caller, from EnclaveDropHeight): no keys of its own for those.
+    /// Round MILv: MilitaryVoice, GRANITE's voice on the radio (ScMilVoice); its volume and effect are the radio's own
+    /// (RunnerRadioVolume, RunnerRadioEffect), and VoiceLines false silences it with every other voice.
     /// </summary>
     public static partial class ScConfig
     {
@@ -34,6 +36,8 @@ namespace SurvivorCommunity
         public static int MilitaryDropMinutesMin = 20, MilitaryDropMinutesMax = 40;
         /// <summary>The sandbox's air drops off (frequency Never): supply drops off too. The aimed standard drop is off then whatever this says.</summary>
         public static bool MilitaryDropsFollowSandboxOff = true;
+        /// <summary>Round MILv: GRANITE also speaks its moments on the radio, in its own voice, beside the text (ScMilVoice). false: the text alone.</summary>
+        public static bool MilitaryVoice = true;
 
         private static void ResetMilitary()
         {
@@ -57,6 +61,7 @@ namespace SurvivorCommunity
             MilitaryDropMinutesMin = 20;
             MilitaryDropMinutesMax = 40;
             MilitaryDropsFollowSandboxOff = true;
+            MilitaryVoice = true;                      // round MILv
         }
 
         private static void ParseMilitary(DynamicProperties p)
@@ -80,6 +85,7 @@ namespace SurvivorCommunity
             if (p.Values.TryGetValue("MilitaryDropMinutes", out v) && !string.IsNullOrEmpty(v))
                 ParseMilitaryPair("MilitaryDropMinutes", v, 1, 600, ref MilitaryDropMinutesMin, ref MilitaryDropMinutesMax);
             ParseBoolKey(p, "MilitaryDropsFollowSandboxOff", ref MilitaryDropsFollowSandboxOff);
+            ParseBoolKey(p, "MilitaryVoice", ref MilitaryVoice);           // round MILv
         }
 
         /// <summary>"20,50,80": three ascending numbers within 1..100. Anything else keeps the bands as they were, with a warning.</summary>
@@ -116,7 +122,8 @@ namespace SurvivorCommunity
                    + MilitaryGainBaseHeld + " base held (at most +" + MilitaryPassiveCap + " a day) freeze=" + MilitaryFreezeDays + "d"
                    + " standard=" + MilitarySoonerDays + "/" + MilitarySoonerDaysHonored + "d sooner supplies=" + MilitaryCostSupplies + "/"
                    + MilitaryCostSuppliesValuable + "/" + MilitaryCostSuppliesLuxury + " every " + MilitaryClockSupplies + "d lands="
-                   + MilitaryDropMinutesMin + "-" + MilitaryDropMinutesMax + "min followSandboxOff=" + MilitaryDropsFollowSandboxOff;
+                   + MilitaryDropMinutesMin + "-" + MilitaryDropMinutesMax + "min followSandboxOff=" + MilitaryDropsFollowSandboxOff
+                   + " voice=" + (MilitaryVoice ? "on" : "off");                                       // round MILv
         }
     }
 }

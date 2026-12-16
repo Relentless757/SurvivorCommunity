@@ -101,6 +101,10 @@ namespace SurvivorCommunity
         // [community] keys milrep=, milfreeze=, milclock=, milpass=, milstat= (to clients too) and milcall= (server only). An
         // older client would ask for no military view and drop the keys (its tab without GRANITE); an older server would not
         // know the op.
+        // Still 34: round MILv (2026-12-16, GRANITE's voice) - its lines are NetPackageScVoice radio lines (kind 6, tag "mil",
+        // voice male_White_Granite, a Localization caption): no new kind, flag or field, so a 34 client from MIL1 reads them
+        // correctly, finds no clip of that voice and drops them (its text tells are unchanged); the [community] key milcontact=
+        // never goes to a client.
 
         /// <summary>This build's id (the assembly's module version id, short) - logged beside a protocol mismatch.</summary>
         public static readonly string Build = MakeBuild();
