@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING APPROVAL (round MIL1): this section, and the new and changed lines its bullets quote -->
 ## GRANITE, the military: reputation and drops (sections 5, 10 and 20)
 
 - **Meet GRANITE.** The radio's **Military** tab now belongs to GRANITE, what is left of an army airlift unit flying
@@ -30,7 +29,7 @@ Changes since pre-release 6.
   A drop on its way is kept in the save.
 - **Fixed: an air drop with the sandbox's loot turned off.** With loot abundance 0 the radio took 100 Influence and
   started the wait, but no crate came. It now refuses: "No air drops: loot is turned off in this game's settings." So do
-  GRANITE's drops.
+  GRANITE's drops and an ally enclave's supply drop (it used to charge and send an empty crate).
 - **The Military tab's note** shows your band from Recognized up, "ready" before that while the air drop can be called,
   and "closed" in red while GRANITE's channel is closed to your community (for now only an admin's `sc mil freeze`).
 - New settings (section 20, "The military"): `Military`, `MilitaryRepStart`, `MilitaryBands`, `MilitaryPassiveCap`,

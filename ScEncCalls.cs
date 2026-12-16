@@ -219,6 +219,9 @@ namespace SurvivorCommunity
                 if (PickFighter(e) == null) { why = Loc(e.PeopleRolled || ScEnclavePeople.PeopleOf(e).Count > 0 ? "scEncCallNobody" : "scEncCallNotMet"); return false; }
             }
             else if (kind != Drop) { why = Loc("scInternal"); return false; }
+            // round MIL1 review L3: with the sandbox's loot abundance at 0 the crate would come empty - refused before the charge, as the
+            // radio's air drop is (ScRadio.CanDrop)
+            else if (LootContainer.NoLoot) { why = Loc("scRadioDropNoLoot"); return false; }
             return true;
         }
 

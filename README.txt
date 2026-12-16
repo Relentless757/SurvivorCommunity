@@ -2424,7 +2424,8 @@ is the third one.
 - How it grows, for now: +3 when an infestation is cleared with one of your community's players near it, +3 when a
   raider band is wiped out by or near one of you, +3 for an enclave's siege beaten, +2 for a base attack held. At most
   +6 a day for each community. Contracts come in a later update and will be the main way up. Reputation does not drop in
-  this version, and GRANITE never turns on you.
+  this version, and GRANITE never turns on you. When two communities merge, the one that stays keeps its own standing
+  with GRANITE; the other's reputation, clocks and closed channel go with it (its drops on their way are refunded).
 - Drops. Pick a category, then press Request. The line under it says what the drop is and when it lands, or why it can't
   be called now; under that, when each drop can be called again and the drops on their way.
   - Standard: the air drop. With SC installed, vanilla's scheduled air drops never come: the radio requests one instead.

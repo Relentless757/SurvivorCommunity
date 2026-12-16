@@ -316,21 +316,16 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the acts ----
 
-        /// <summary>radio.drop: the radio's air drop. RequestDrop tells the sender either way, so the answer carries no words of its own.</summary>
+        /// <summary>
+        /// radio.drop: the radio's air drop, as an older client asks for it (round MIL1's tab sends radio.mil.drop). The MIL1
+        /// review's L2: it goes the way GRANITE's standard drop goes - the freeze, the plane or the aimed crate by the band - so no
+        /// client can call a plane past a closed channel. With GRANITE off it is the plane as before (ScMilDrops.Request's ByPlane).
+        /// </summary>
         [ScAction(OpDrop)]
         private static void Drop(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
         {
             if (!Radio(sender, args, true, reply)) return;
-            // round IN3 (decision 9): the air drop costs Influence - checked once its own rules pass (a cooldown says so itself), charged
-            // only when the planes are sent
-            string why;
-            if (ScRadio.CanDrop(out why) && !ScInfluenceSpend.RadioAfford(sender, ScInfluenceSpend.RadioDrop, reply)) return;
-            if (ScRadio.RequestDrop(sender))
-            {
-                ScInfluenceSpend.RadioCharge(sender, ScInfluenceSpend.RadioDrop, "");
-                reply.Done();
-            }
-            else reply.Fail("", "");
+            ScMilDrops.Request(sender, ScMilDrops.CatStandard, 0, reply);
         }
 
         /// <summary>radio.call: reach out for a survivor (a contact). Call tells the sender either way.</summary>

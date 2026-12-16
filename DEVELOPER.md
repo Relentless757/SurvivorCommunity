@@ -12079,8 +12079,7 @@ call (free, `ClockSet = ulong.MaxValue`, so a failure never touches a clock).
 **5. The NoLoot fix.** `AIDirectorAirDropComponent.SpawnAirDrop` returns true without spawning when
 `LootContainer.NoLoot` (sandbox loot abundance 0), so `ScRadio.RequestDrop` charged and set the clock for nothing.
 `ScRadio.CanDrop` now refuses first (`scRadioDropNoLoot`), and `WhyNot` does the same for aimed drops (a crate would open
-empty). E9's ally supply drop is unchanged (it charges on the ally's answer; its crate is a code-registered
-`sc_General`-class entity and would open empty): left for a later round.
+empty). E9's ally supply drop is refused the same way in `ScEncCalls.CanCall` (the review's L3, point 10).
 
 **6. Save keys** (all in `[community]`; an older build has no case for them in `ParseCommunity`, so it ignores them and
 drops them at its next save): `milrep=` (only once set), `milfreeze=` (world time), `milclock=res:<time>` (unknown
@@ -12123,7 +12122,25 @@ destroyed on close, the air drop's sounds). `blocks.xml`: the settings with thei
   `MilitarySoonerDays` = "1,2" (Recognized and Trusted, Honored).
 - Supply crates are filled in code at the spawn (3.3 allowed pure XML), so the loot abundance cannot shrink a paid drop.
 - A merge or a disband refunds the retiring record's drops on their way and tells nobody (the record is gone).
-- The ally drop's NoLoot case is not fixed here (above).
+- The ally drop's NoLoot case was left out at first; the review's L3 fixed it (point 10).
+
+**10. Review fixes (2026-12-16, Opus review: DEPLOYABLE, no blocker or medium).**
+- **L1:** `ScDropCrates.Spawn` registers the crate with the air drop director inside its own try/catch. Once
+  `SpawnEntityInWorld` ran, nothing may throw out of Spawn: a call left due would spawn another crate every tick (GRANITE's
+  and E9's alike).
+- **L2:** `radio.drop` (an older client's air drop) goes through `ScMilDrops.Request(CatStandard)`, so the freeze and the
+  plane-or-aimed switch apply to it too. With GRANITE off, Request's `ByPlane` path is the old plane.
+- **L3:** `ScEncCalls.CanCall` refuses E9's ally drop under `LootContainer.NoLoot` (`scRadioDropNoLoot`), before the
+  charge. Before this it charged and sent an empty crate.
+- **L4:** a merge or a disband keeps the target's GRANITE standing only (README section 10 says so); the retiring
+  record's drops on their way are refunded first (`RefundAll`).
+- **Left as is:**
+  - A call of a community with nobody online waits for someone to come online before it lands or is refunded (MP6).
+  - A caller who left the community still gets the crate; a refund goes to the community that was charged.
+  - `scMilNextRecognized`, `scMilNextHonored` and `scMilBandUpHonored` say "a day" and "two days" sooner, the defaults of
+    `MilitarySoonerDays` / `MilitarySoonerDaysHonored`.
+  - Supply crates are pre-filled, so vanilla's loot-opened events (challenge counters) do not fire for them.
+  - Supplies refuse under NoLoot even though they are pre-filled (on the safe side).
 
 ## How it hangs together (for modders)
 

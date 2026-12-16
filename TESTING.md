@@ -204,8 +204,8 @@ The radio's Military tab belongs to GRANITE: a reputation per community (0-100; 
 Honored), passive gains (+3 infestation cleared, +3 raider band wiped out, +3 enclave siege beaten, +2 base attack
 held; at most +6 a day), the air drop as the **Standard** category (vanilla's plane while Unknown, an aimed crate by the
 caller from Recognized, a day sooner), seven supply drops from Recognized (two Large bundles; 250, Meds and Ammo 300; one
-a day), refunds when a crate can't come, and the NoLoot fix. **Protocol 34.** New save keys only. Not deployed yet; the
-wording is AWAITING APPROVAL. With AshfallUI absent (3.5), the vanilla look shows; check A's layout in both looks where
+a day), refunds when a crate can't come, and the NoLoot fix. **Protocol 34.** New save keys only. The user approved the
+wording on 2026-12-16. With AshfallUI absent (3.5), the vanilla look shows; check A's layout in both looks where
 AshfallUI is available.
 
 Useful: `sc mil`, `sc mil rep <n>`, `sc mil freeze [days|off]`, `sc mil clocks reset`, `sc mil drop <standard | supplies
@@ -291,12 +291,14 @@ force` / `win`, `settime`, the sandbox options **Air Drop Frequency** and **Loot
    community again."
 6. `Military` false (blocks.xml, restart): the tab says "Off" and "GRANITE is switched off in this game's settings.";
    Standard works as the plane before MIL1; Supplies refuse; no gains. A drop on its way when it was switched off is
-   called off and refunded at load.
+   called off and refunded once someone of the community is online (right after loading, in single player).
 
 **F. The NoLoot fix.**
 
 1. Loot Abundance **0** (a new world): Standard refuses "No air drops: loot is turned off in this game's settings.", at
    Unknown and from Recognized, and charges nothing; the clock does not start. Supplies refuse the same.
+2. Same world, an ally enclave (E9): its supply drop on the Enclaves tab refuses the same words and charges nothing
+   (review L3).
 
 **G. Remote mode.**
 

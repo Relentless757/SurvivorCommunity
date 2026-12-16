@@ -102,16 +102,25 @@ namespace SurvivorCommunity
             if (crate == null) { err = "the factory made no " + used; return null; }
             if (contents != null) Fill(crate, contents, who);
             w.SpawnEntityInWorld(crate);
-            AIDirectorAirDropComponent comp = AirDrops();
-            if (comp != null)
+            // MIL1 review L1: the crate is in the world from here on, so nothing below may throw out of Spawn - a caller whose
+            // Spawn threw would keep its call due and spawn another crate on its next tick
+            try
             {
-                // as AIDirectorAirDropComponent.SpawnSupplyCrate registers its own (without its random class and its eviction of
-                // the oldest of 12): the crate's landing sets its position, and breaking it removes it, with no warning
-                comp.AddSupplyCrate(crate.entityId);
-                comp.SetSupplyCratePosition(crate.entityId, World.worldToBlockPos(ground));
-                comp.RefreshCrates();
+                AIDirectorAirDropComponent comp = AirDrops();
+                if (comp != null)
+                {
+                    // as AIDirectorAirDropComponent.SpawnSupplyCrate registers its own (without its random class and its eviction of
+                    // the oldest of 12): the crate's landing sets its position, and breaking it removes it, with no warning
+                    comp.AddSupplyCrate(crate.entityId);
+                    comp.SetSupplyCratePosition(crate.entityId, World.worldToBlockPos(ground));
+                    comp.RefreshCrates();
+                }
+                else ScLog.Once("dropcrate-noairdrops", who + ": the world has no air drop director - the crate is not registered with it (breaking it may warn)");
             }
-            else ScLog.Once("dropcrate-noairdrops", who + ": the world has no air drop director - the crate is not registered with it (breaking it may warn)");
+            catch (Exception e)
+            {
+                ScLog.Once("dropcrate-register", e);   // the crate stays: no marker or smoke for it
+            }
             return crate;
         }
 
