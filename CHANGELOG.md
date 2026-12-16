@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING APPROVAL (round MIL0): this section, and the new radio window lines listed in its last bullet -->
 ## The radio window: five tabs and an alert strip (section 10)
 
 - **The radio window has tabs.** It is one column now, about half as wide as before, with five tabs: **Station** (the

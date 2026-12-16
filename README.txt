@@ -2124,10 +2124,10 @@ Put a Handheld Radio (section 10) in a member's inventory before a run, and:
   - A runner rolls for distress only while carrying a radio, and the call is heard only while you carry a handheld or a
     radio station at home has power.
   - A runner you are escorting (within 70 m on arrival) does not roll for distress.
-- <!-- AWAITING APPROVAL (round MIL0): where Call home is --> Calling them home: you can turn a runner around with Call
-  home in the Supply runs section of the radio window's Our people tab, or with Recall home in the community window.
-  Both need the runner to carry a radio (or you to be with them). Called over the radio, they answer "Copy that." A
-  runner turned around mid-search brings home a share of what they found.
+- Calling them home: you can turn a runner around with Call home in the Supply runs section of the radio window's Our
+  people tab, or with Recall home in the community window. Both need the runner to carry a radio (or you to be with
+  them). Called over the radio, they answer "Copy that." A runner turned around mid-search brings home a share of what
+  they found.
 
 Lending a vehicle
 ~~~~~~~~~~~~~~~~~
@@ -2357,8 +2357,7 @@ another player's land claim, and a wrench still takes one apart for parts.
 It is a powered block: wire it like a light. Hold E and pick Use the radio while it has power. Without power its dials
 are dark and it is silent; with power they light up and it hums quietly (a stand-in sound for now).
 
-<!-- AWAITING APPROVAL (round MIL0): from here to the handheld radio --> The radio window has five tabs and an alert
-strip above them:
+The radio window has five tabs and an alert strip above them:
 
 - The alert strip shows on every tab: up to two things that need you now, the most urgent first. A siege call comes with
   On our way and We can't come (press it twice: they fall without you), raider demands on your outposts with Pay and
@@ -2672,9 +2671,8 @@ What they ask for, and what it is worth:
 - A siege: "They're coming over the walls! Please, hurry!" You have 15 minutes to get within 70 m (halfway through, if
   you are not there yet, they call once more: "Where are you? We're losing the wall! Hurry!"). Then the horde comes over
   their walls from the far side, and their people fight beside you. Kill every one to win. Too late, or all of their
-  people dead, and the enclave falls: its building becomes an infestation. <!-- AWAITING APPROVAL (round MIL0): this
-  sentence --> In the radio window's alert strip, On our way tells them you are coming, and We can't come (press twice)
-  gives them up.
+  people dead, and the enclave falls: its building becomes an infestation. In the radio window's alert strip, On our way
+  tells them you are coming, and We can't come (press twice) gives them up.
 
 Gifts
 ~~~~~
@@ -2701,10 +2699,9 @@ An enclave at standing 70 or more is Allied, and does something for your communi
   a day.
 - Allies tell you about the enclave nearest to them that you do not know, when you become allies and every 7 days after.
 - Only an ally lets one of its people join your community ("Would you join us?", see Enlist and recruit above).
-- <!-- AWAITING APPROVAL (round MIL0): Allies tab --> Ally barter (radio window, Allies tab): pick an ally, Give what
-  you send from the stockpile, Get what they make, and Trade swaps 2 of yours for 1 of theirs, once a day per ally (1
-  for 1 with a Bartering member at home).
-- <!-- AWAITING APPROVAL (round MIL0): Allies tab --> Radio calls (Allies tab), each ally once every 3 days:
+- Ally barter (radio window, Allies tab): pick an ally, Give what you send from the stockpile, Get what they make, and
+  Trade swaps 2 of yours for 1 of theirs, once a day per ally (1 for 1 with a Bartering member at home).
+- Radio calls (Allies tab), each ally once every 3 days:
   - Send a fighter: about half a game hour later, one of their best people turns up near you and follows and fights with
     you for 12 game hours, then heads home.
   - Supply drop: about 20 game minutes later, a crate falls by parachute 20 to 50 m from you, holding what they make and

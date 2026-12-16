@@ -258,6 +258,10 @@ red rim. Nothing from the other look shows, and no control is missing or doubled
    (with its buttons), "+1 more" at the end of slot 2's text, gold. Each slot's buttons answer that slot's alert (Pay in
    slot 2 pays the demand, not the siege).
 8. Every alert in steps 1-7 shows on every tab: switch tabs while it is up.
+9. Reorder safety (review M1): call a siege and make a demand (`sc outpost demand <id>`), so slot 1 is the siege and
+   slot 2 the demand. Press **We can't come** three times quickly. The first two lose the siege, and the demand moves
+   up into slot 1. The third click only plays the denied sound: the demand is still there, not refused. About a second
+   later, Refuse works again.
 
 **D. On the air.**
 

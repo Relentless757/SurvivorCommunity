@@ -965,6 +965,8 @@ namespace SurvivorCommunity
             public ulong WorldTime;
             public float Real;
             public string Text;
+            /// <summary>Review L2: a voiced line (Spoken), and a tell whose voiced line was already folded into it (Paired).</summary>
+            public bool Spoken, Paired;
         }
 
         private static readonly List<Entry> entries = new List<Entry>();
@@ -1021,12 +1023,18 @@ namespace SurvivorCommunity
             {
                 if (spoken)
                 {
-                    // the line's own tell came first (most callers show one as they queue it): one entry for both
                     string probe = words ?? text;
                     foreach (Entry e in entries)
-                        if (now - e.Real <= DedupeSeconds && e.Text.IndexOf(probe, StringComparison.Ordinal) >= 0) return;
+                    {
+                        if (e.Text.IndexOf(probe, StringComparison.Ordinal) < 0) continue;
+                        // the line's own tell came first (most callers show one as they queue it): one entry for both, however long
+                        // the line waited in the voice queue or a pause (review L2) - once per tell, so a later playing of the same
+                        // words for a new call with no tell of its own is still listed
+                        if (!e.Spoken && !e.Paired) { e.Paired = true; return; }
+                        if (e.Spoken && now - e.Real <= DedupeSeconds) return;     // the same line spoken twice in a row
+                    }
                 }
-                entries.Insert(0, new Entry { WorldTime = w != null ? w.worldTime : 0UL, Real = now, Text = text });
+                entries.Insert(0, new Entry { WorldTime = w != null ? w.worldTime : 0UL, Real = now, Text = text, Spoken = spoken });
                 if (entries.Count > Max) entries.RemoveRange(Max, entries.Count - Max);
             }
         }

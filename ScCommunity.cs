@@ -1813,7 +1813,8 @@ namespace SurvivorCommunity
                 ScLog.Once("tell-key-format-" + key, e);
                 text = Localization.Get(key);
             }
-            ScRadioLog.Told(key, text);                                      // round MIL0: the radio window's On the air
+            try { ScRadioLog.Told(key, text); }                              // round MIL0: the radio window's On the air
+            catch (Exception e) { ScLog.Once("radio-log-told", e); }         // review N1: never at the tell's cost
             Tell(player, text, sound);
         }
 

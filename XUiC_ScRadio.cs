@@ -95,6 +95,15 @@ namespace SurvivorCommunity
         }
         /// <summary>The strip's alerts, highest first (BuildAlerts, once a second and after an answer); slot n shows alerts[n - 1].</summary>
         private readonly List<Alert> alerts = new List<Alert>();
+        /// <summary>
+        /// Review M1: what each strip slot held at the last build ("kind:id", "" for nothing) and since when (unscaled time). A
+        /// press on a slot whose alert changed less than SlotSettle s ago does nothing but the denied sound, so a reorder under the
+        /// cursor (an answer, a siege going live or ending, a new demand) can't turn a click meant for one alert into Refuse or Pay
+        /// on another. The alerts already there when the window opens count as settled (OnOpen).
+        /// </summary>
+        private readonly string[] slotWas = { "", "" };
+        private readonly float[] slotSince = { float.NegativeInfinity, float.NegativeInfinity };
+        private const float SlotSettle = 1f;
 
         // ---- E7: the Allies panel (the generator's allies()): an Allied enclave picked, nearest first, and the barter with them ----
         // Every field is set here, not in Init: the bindings are read while the XML is parsed (xui-gotchas).
@@ -293,6 +302,13 @@ namespace SurvivorCommunity
                 return;
             }
             if (a == null || !a.Buttons) return;
+            if (slot >= 0 && slot < slotSince.Length && now - slotSince[slot] < SlotSettle)
+            {
+                // review M1: this slot's alert changed under the cursor just now - a click meant for the one before does nothing
+                EntityPlayerLocal pl = Player;
+                if (pl != null) pl.PlayOneShot("ui_denied", true);
+                return;
+            }
             if (a.Kind == AlertKind.Demand)
             {
                 // round MP5 (part R): the demand's answer as a request, with the outpost the strip shows (another one is refused)
@@ -376,6 +392,24 @@ namespace SurvivorCommunity
             catch (Exception e)
             {
                 ScLog.Once("radio-window-alerts", e);
+            }
+            finally
+            {
+                NoteSlots();
+            }
+        }
+
+        /// <summary>Review M1: each strip slot's alert ("kind:id"), and since when it holds that one when it changed.</summary>
+        private void NoteSlots()
+        {
+            float now = Time.unscaledTime;
+            for (int i = 0; i < slotWas.Length; i++)
+            {
+                Alert a = AlertIn(i);
+                string key = a != null ? (int)a.Kind + ":" + a.Id : "";
+                if (key == slotWas[i]) continue;
+                slotWas[i] = key;
+                slotSince[i] = now;
             }
         }
 
@@ -918,6 +952,7 @@ namespace SurvivorCommunity
                 ResetView();
                 AskView(true);
                 BuildAlerts();                  // round MIL0: the strip
+                for (int i = 0; i < slotSince.Length; i++) slotSince[i] = float.NegativeInfinity;   // review M1: what shows at opening is settled
                 RefreshBindings();
             }
             catch (Exception e)

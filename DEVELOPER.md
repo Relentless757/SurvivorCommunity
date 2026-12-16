@@ -11836,6 +11836,24 @@ said in person. Cleared per world (`ScRadioTalk.Reset`).
   is gone.
 - The distress alert counts only runners still pinned (`RunSafe` ones are on their way home).
 
+**10. Review fixes (2026-12-16, Opus review: DEPLOYABLE).**
+- **M1: a click on a slot that just changed is refused.** The strip reorders under the cursor: an answer rebuilds it at
+  once on the host, and a siege call ends by itself at its deadline (`TickCalled` -> `Lose`) or when someone arrives
+  (`GoLive`). A third click on *We can't come*, or a click just as the call ended, then landed on the demand's
+  one-press **Refuse** (or **Pay**). `BuildAlerts` now notes each slot's alert as "kind:id" and since when it holds
+  it (`NoteSlots`, in a `finally`). `PressAlert` refuses, with the denied sound and no request, a press on a slot whose
+  alert changed less than `SlotSettle` (1 s) ago. What shows when the window opens counts as settled (`OnOpen`).
+- **L2: On the air pairs a voiced line with its tell regardless of age.** A line can wait in the voice queue or a pause
+  for more than 60 s. Before this fix it was listed a second time when it finally played. Each tell entry now absorbs
+  one voiced line with its words (`Entry.Paired`). Voiced lines alone still fold into one another within 60 s.
+- **N1:** `ShowTellKey` wraps `ScRadioLog.Told` in a try, so the log can never cost the tell.
+- **Left as is:**
+  - L1, PhysicalPDA: not installed in 3.5. Its own SC adapter presses the four retired ids by name; noted in
+    `research/uicompat` for its author.
+  - N2, "with you": community-wide in co-op.
+  - N3: bound gold stays SC gold in the vanilla look, as `allyhintcolor` already did.
+  - N4: the remote status line shrinks to about 14 pt.
+
 **9. AshfallUI.** No change needed there: the window uses only `scui_window`, `scui_btn`, `scui_btn_hover`,
 `scui_btn_danger`, `scui_divider` and `scui_tab_selected`, and the vanilla symbols it used before
 (`ui_game_symbol_talk` for On the air). The vanilla look (`Tools/vanilla_look.py`) maps all of them already.
