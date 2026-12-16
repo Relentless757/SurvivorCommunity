@@ -1764,10 +1764,11 @@ Spending:
   or fuel, 15 of medical or ammo, 20 of luxuries. A bundle that could not go into the box goes back to the stockpile,
   and its Influence back to you. Taking a bundle and depositing it again always loses Influence. A bundle that never
   reaches you (in multiplayer, you disconnect before it lands in the box) is lost with its Influence.
-- Radio calls: an air drop 100, scouting 25, an ally's fighter 50, an ally's supply drop 50. You pay only when the call
-  goes through, and scouting that finds nothing to mark is free (it still uses the day's scouting). An ally's call is
-  charged when the ally answers and given back if it falls through before it arrives (it is canceled, or their fighter
-  or crate can't reach you). A call still waiting for its time says so, as before.
+- Radio calls: an air drop 100, scouting 25, an ally's fighter 50, an ally's supply drop 50, a GRANITE supply drop 250
+  (Medical or Ammo 300; section 10). You pay only when the call goes through (a GRANITE drop that can't come is given
+  back), and scouting that finds nothing to mark is free (it still uses the day's scouting). An ally's call is charged
+  when the ally answers and given back if it falls through before it arrives (it is canceled, or their fighter or crate
+  can't reach you). A call still waiting for its time says so, as before.
 - A member's own gear (section 15): what a member wore and carried when they joined (weapons and armor, not tools) is
   theirs. Swapping it for something as good or better is free, and so is anything on a slot they joined without. A
   change that leaves them worse equipped than when they joined costs twice what their gear score drops (a weapon scores
@@ -2382,7 +2383,8 @@ The radio window has five tabs and an alert strip above them:
   Refuse (section 11), then a siege in progress and a runner calling for help. More than two show as "+N more". Your
   reply to the last button shows at the bottom of the window, on every tab.
 - Each tab shows a short note under its name: how many survivors were heard, how many runners are out, how many enclaves
-  you know, how many allies, or whether an air drop is ready. SOS or Siege in red means that tab has an alert.
+  you know, how many allies, or your band with GRANITE (or whether an air drop is ready). SOS or Siege in red means that
+  tab has an alert.
 - The window opens on the tab you used last in this game session, and on Station the first time.
 
 Station
@@ -2410,12 +2412,43 @@ strip; section 12).
 
 Allies (only while enclaves are on): the Allies panel: ally barter, Send a fighter and Supply drop (section 12).
 
-Military
+Military: GRANITE
 
-- Request an air drop. With SC installed, vanilla's scheduled air drops never come: the radio requests one instead. The
-  sandbox air drop frequency is its cooldown. Turn that setting off and the radio cannot call a plane. It costs the
-  player who calls it 100 Influence (section 5); scouting costs 25, and an ally's fighter or supply drop 50. With
-  enclaves off, this tab is the third one.
+GRANITE is what is left of an army airlift unit, flying from somewhere off the map: the people who flew the supply
+crates all along. They never turn hostile, never trade, and you reach them only on this tab. With enclaves off, this tab
+is the third one.
+
+- Reputation. Each community has its own reputation with GRANITE, 0 to 100, starting at 0 (a game saved before this
+  version too). The tab shows the band, the number, a bar, and what the next band opens. The bands: Unknown 0-19,
+  Recognized 20-49, Trusted 50-79, Honored 80-100.
+- How it grows, for now: +3 when an infestation is cleared with one of your community's players near it, +3 when a
+  raider band is wiped out by or near one of you, +3 for an enclave's siege beaten, +2 for a base attack held. At most
+  +6 a day for each community. Contracts come in a later update and will be the main way up. Reputation does not drop in
+  this version, and GRANITE never turns on you.
+- Drops. Pick a category, then press Request. The line under it says what the drop is and when it lands, or why it can't
+  be called now; under that, when each drop can be called again and the drops on their way.
+  - Standard: the air drop. With SC installed, vanilla's scheduled air drops never come: the radio requests one instead.
+    The sandbox air drop frequency is its cooldown; turn that setting off and the air drop is off. It costs the player
+    who calls it 100 Influence (section 5). While your community is Unknown to GRANITE it comes as before: vanilla's
+    plane flies over and drops it somewhere near you. From Recognized it is aimed: GRANITE's crate, with the same loot,
+    lands 20 to 50 m from you, 20 to 40 game minutes after the call, and the next one can be called a day sooner than
+    the sandbox frequency gives (two days sooner at Honored; never under a day).
+  - Supplies (from Recognized): a crate with two Large bundles of one resource for your stockpile. Press the pick to go
+    through Food, Water, Medical, Ammo, Materials, Fuel and Luxury. Food, Water, Materials, Fuel and Luxury cost 250
+    Influence, Medical and Ammo 300. One supply drop per community a day, whichever resource. It lands like the aimed
+    air drop. Off while the sandbox's air drops are off.
+  - Weapons and Vehicle are not on GRANITE's list yet: a later update adds them.
+  - When a crate can't come. If the player who called it dies or leaves the game, or no open ground is found near them
+    in 5 minutes after it is due, GRANITE calls the drop off: the Influence goes back to that player and the wait is
+    undone, so it can be called again.
+  - With the sandbox's loot turned off (loot abundance 0) the radio refuses the air drop and supply drops. Before this
+    version it took the Influence and started the wait, but no crate came.
+- Support: a recon flyover, Overwatch and a mortar show locked; they come in later updates.
+- The tab's note shows your band from Recognized up ("Recognized"), "ready" while the air drop can be called before
+  that, and closed in red while GRANITE's channel is closed to your community (an admin's "sc mil freeze" for now). A
+  closed channel refuses every military request, the air drop too.
+- Multiplayer: the host keeps every community's reputation, clocks and drops; an aimed crate lands by the player who
+  called it.
 
 The handheld radio
 ~~~~~~~~~~~~~~~~~~
@@ -3687,7 +3720,7 @@ Community
   stockpile: food, water, materials and fuel; medical and ammo; luxuries. A Take hands out one small bundle and costs
   this for each of its units (3 by default, 2 for luxuries). 0 = free
 - InfluenceRadio = true: The radio's air drop, scouting and an ally's fighter or supply drop cost Influence (the next
-  four). false: all four free
+  four), and so do GRANITE's supply drops ("MilitaryCostSupplies*"). false: all free
 - InfluenceRadioDrop / InfluenceRadioScout / InfluenceRadioFighter / InfluenceRadioAllyDrop = 100 / 25 / 50 / 50: What
   each radio call costs the player who makes it, charged only when it goes through: scouting only when it marks a site,
   an ally's call when the ally answers (given back if it falls through before it arrives). 0 = that one free
@@ -3987,6 +4020,30 @@ Supply runs and radio
   away
 - EnclaveVoiceLines = true: Enclaves and drifters speak their messages to you: in person within 30 m, else on the radio
   while you carry a handheld or stand within 30 m of one of your radio stations with power
+
+The military (GRANITE)
+~~~~~~~~~~~~~~~~~~~~~~
+
+- Military = true: GRANITE answers on the radio's Military tab: reputation, the aimed air drop, supply drops. false: the
+  air drop works as before (vanilla's plane) and reputation stands still
+- MilitaryRepStart = 0: The reputation a community starts with, a game saved before this version too (0-100)
+- MilitaryBands = 20,50,80: Where Recognized, Trusted and Honored begin (three rising numbers; under the first is
+  Unknown)
+- MilitaryPassiveCap = 6: The most reputation the four gains below add in one day, per community (0: none)
+- MilitaryGainInfestation / MilitaryGainRaiders / MilitaryGainSiege / MilitaryGainBaseHeld = 3 / 3 / 3 / 2: Reputation
+  for an infestation cleared with a community player near it, a raider band wiped out by or near one, an enclave's siege
+  beaten, a base attack held
+- MilitaryFreezeDays = 3: How long a closed channel lasts (1-30): every military request is refused until it ends. For
+  now only "sc mil freeze" closes it
+- MilitarySoonerDays = 1,2: The aimed air drop can be called this many days sooner than the sandbox's air drop frequency
+  gives: the first at Recognized and Trusted, the second at Honored. Never under a day
+- MilitaryCostSupplies / MilitaryCostSuppliesValuable / MilitaryCostSuppliesLuxury = 250 / 300 / 250: Influence for a
+  supply drop: Food, Water, Materials or Fuel; Medical or Ammo; Luxury. 0 = free ("InfluenceRadio" false: all free)
+- MilitaryClockSupplies = 1: Days between supply drops, per community (every resource shares the wait; 1-30)
+- MilitaryDropMinutes = 20,40: An aimed crate lands this many game minutes after the call (rolled each time), 20 to 50 m
+  from the caller like an ally's supply drop ("EnclaveDropRangeMin" / "EnclaveDropRangeMax")
+- MilitaryDropsFollowSandboxOff = true: With the sandbox's air drop frequency off, supply drops are off too (the air
+  drop is off then either way)
 
 Mining runs
 ~~~~~~~~~~~

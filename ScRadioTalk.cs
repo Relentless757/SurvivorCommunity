@@ -976,7 +976,10 @@ namespace SurvivorCommunity
         {
             "scRadioRunTalk", "scRadioDistress", "scRunnerAttacked", "scRadioFaded", "scRadioContact", "scRadioDropSent", "scRiskDemand",
             "scDefRadioCall", "scDefRadioArrived", "scDefRadio", "scEnclaveRadio", "scEncReqHeard", "scInfestRadio", "scEncSiegeCall",
-            "scEncRefillRadio", "scRadioSiegeGoTell", "scEncCallRadio"
+            "scEncRefillRadio", "scRadioSiegeGoTell", "scEncCallRadio",
+            // round MIL1: GRANITE's words
+            "scMilDropCalled", "scMilDropCalledFree", "scMilDropLanded", "scMilDropRefund", "scMilDropFailed", "scMilBandUpRecognized",
+            "scMilBandUpTrusted", "scMilBandUpHonored", "scMilBandDown", "scMilRepUp", "scMilRepDown", "scMilFrozen", "scMilUnfrozen"
         };
 
         public static void Clear()

@@ -254,4 +254,57 @@
 			<item group="groupScEncDropGeneral"/>
 		</lootcontainer>
 	</append>
+
+	<!-- MIL1: GRANITE's supply drops, called from the radio's Military tab (ScMilDrops; the crates are the entity classes
+	     scMilDrop<Resource> in entityclasses.xml, whose LootList names these containers - the standard drop's scMilDropStandard
+	     uses vanilla's own airDrop). A crate is the air drop's own: 8x4, it breaks open when closed. SC puts two Large bundles
+	     of the resource (14 stockpile units, Luxury 8, at the default BundleUnits*) into the crate as it spawns, so vanilla
+	     never rolls these lists and the sandbox's loot abundance cannot shrink a paid drop. The lists are the fallback, with
+	     the same two bundles (then scaled by the abundance as any loot), for a crate whose bundle item did not load, and they
+	     give each crate its 8x4 bag. At loot abundance 0 GRANITE refuses the drop (LootContainer.NoLoot). Each container
+	     after its group: the loot parser is single-pass, in document order. -->
+	<append xpath="/lootcontainers">
+		<lootgroup name="groupScMilDropFood" count="all">
+			<item name="scBundleFoodLarge" count="2"/>
+		</lootgroup>
+		<lootgroup name="groupScMilDropWater" count="all">
+			<item name="scBundleWaterLarge" count="2"/>
+		</lootgroup>
+		<lootgroup name="groupScMilDropMeds" count="all">
+			<item name="scBundleMedsLarge" count="2"/>
+		</lootgroup>
+		<lootgroup name="groupScMilDropAmmo" count="all">
+			<item name="scBundleAmmoLarge" count="2"/>
+		</lootgroup>
+		<lootgroup name="groupScMilDropMaterials" count="all">
+			<item name="scBundleMaterialsLarge" count="2"/>
+		</lootgroup>
+		<lootgroup name="groupScMilDropFuel" count="all">
+			<item name="scBundleFuelLarge" count="2"/>
+		</lootgroup>
+		<lootgroup name="groupScMilDropLuxury" count="all">
+			<item name="scBundleLuxuryLarge" count="2"/>
+		</lootgroup>
+		<lootcontainer name="scMilDropFood" count="1" size="8,4" destroy_on_close="true" sound_open="SupplyDrops/open_supply_crate" sound_close="SupplyDrops/close_supply_crate" loot_quality_template="qualBaseTemplate">
+			<item group="groupScMilDropFood"/>
+		</lootcontainer>
+		<lootcontainer name="scMilDropWater" count="1" size="8,4" destroy_on_close="true" sound_open="SupplyDrops/open_supply_crate" sound_close="SupplyDrops/close_supply_crate" loot_quality_template="qualBaseTemplate">
+			<item group="groupScMilDropWater"/>
+		</lootcontainer>
+		<lootcontainer name="scMilDropMeds" count="1" size="8,4" destroy_on_close="true" sound_open="SupplyDrops/open_supply_crate" sound_close="SupplyDrops/close_supply_crate" loot_quality_template="qualBaseTemplate">
+			<item group="groupScMilDropMeds"/>
+		</lootcontainer>
+		<lootcontainer name="scMilDropAmmo" count="1" size="8,4" destroy_on_close="true" sound_open="SupplyDrops/open_supply_crate" sound_close="SupplyDrops/close_supply_crate" loot_quality_template="qualBaseTemplate">
+			<item group="groupScMilDropAmmo"/>
+		</lootcontainer>
+		<lootcontainer name="scMilDropMaterials" count="1" size="8,4" destroy_on_close="true" sound_open="SupplyDrops/open_supply_crate" sound_close="SupplyDrops/close_supply_crate" loot_quality_template="qualBaseTemplate">
+			<item group="groupScMilDropMaterials"/>
+		</lootcontainer>
+		<lootcontainer name="scMilDropFuel" count="1" size="8,4" destroy_on_close="true" sound_open="SupplyDrops/open_supply_crate" sound_close="SupplyDrops/close_supply_crate" loot_quality_template="qualBaseTemplate">
+			<item group="groupScMilDropFuel"/>
+		</lootcontainer>
+		<lootcontainer name="scMilDropLuxury" count="1" size="8,4" destroy_on_close="true" sound_open="SupplyDrops/open_supply_crate" sound_close="SupplyDrops/close_supply_crate" loot_quality_template="qualBaseTemplate">
+			<item group="groupScMilDropLuxury"/>
+		</lootcontainer>
+	</append>
 </configs>

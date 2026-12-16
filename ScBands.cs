@@ -2238,6 +2238,14 @@ namespace SurvivorCommunity
                     if (b.Known || near || favor) ScOutposts.NoteLedger(string.Format(Loc(LedgerGoneKey(b)), KindWord(b), DestText(b)));
                 }
             ScFavorRaiders.OnDestroyed(b, by);         // round FV5: her favor is done (a crew made for one)
+            // round MIL1: a raider band wiped out - GRANITE credits the community whose player killed the last of them, and each with a
+            // player near them (the tell's range)
+            if (b.IsRaiders)
+            {
+                Vector3 at = Where(b);
+                ScMilitary.PassiveNear(p => ScRunners.XZ(at, p.position) <= ScConfig.BandDespawnRange, by, ScConfig.MilitaryGainRaiders, "scMilWhyRaiders",
+                                       "raider band " + b.Id + " (" + DisplayName(b) + ") wiped out");
+            }
             End(b, "destroyed" + (by != null ? " (the last killed by " + by.EntityName + ")" : ""), false);
         }
 

@@ -906,6 +906,7 @@ namespace SurvivorCommunity
             ScEncRequests.Close(r, ScEncRequests.Done, dispersed ? "the rest of the horde scattered" : "every attacker is dead", ScEncRequests.GainFor(r), null, ScEncRequests.EventFor(r));
             e.Thanks = EnclaveRequest.KindSiege;
             if (player != null) ScCommunity.TellKey(player, "scEncSiegeWonTell", "", e.Name, killed);
+            ScMilitary.Passive(ScConfig.MilitaryGainSiege, "scMilWhySiege", "the siege at " + e.Name + " won");     // round MIL1: GRANITE hears of it
             ScRegistry.SaveAtomic();
         }
 

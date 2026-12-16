@@ -142,6 +142,9 @@ namespace SurvivorCommunity
             World w = ScCommunity.World;
             if (w == null) { why = "scInternal"; return false; }
             if (w.worldTime < ScRegistry.Community.RadioNextDrop) { why = "scRadioDropWait"; return false; }
+            // round MIL1 (the NoLoot fix): with the sandbox's loot abundance at 0 vanilla's SpawnAirDrop answers true and sends nothing
+            // (LootContainer.NoLoot) - refused here, before the Influence is charged and the clock set
+            if (LootContainer.NoLoot) { why = "scRadioDropNoLoot"; return false; }
             return true;
         }
 

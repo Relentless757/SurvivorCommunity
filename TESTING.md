@@ -198,6 +198,130 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL1 (2026-12-16): GRANITE, the military - reputation, the aimed air drop, supply drops
+
+The radio's Military tab belongs to GRANITE: a reputation per community (0-100; Unknown, Recognized, Trusted,
+Honored), passive gains (+3 infestation cleared, +3 raider band wiped out, +3 enclave siege beaten, +2 base attack
+held; at most +6 a day), the air drop as the **Standard** category (vanilla's plane while Unknown, an aimed crate by the
+caller from Recognized, a day sooner), seven supply drops from Recognized (two Large bundles; 250, Meds and Ammo 300; one
+a day), refunds when a crate can't come, and the NoLoot fix. **Protocol 34.** New save keys only. Not deployed yet; the
+wording is AWAITING APPROVAL. With AshfallUI absent (3.5), the vanilla look shows; check A's layout in both looks where
+AshfallUI is available.
+
+Useful: `sc mil`, `sc mil rep <n>`, `sc mil freeze [days|off]`, `sc mil clocks reset`, `sc mil drop <standard | supplies
+[res]>`, `sc mil fail`, `sc influence <player> add <n>`, `sc infest list`, `sc band list`, `sc enclave siege <id> now
+force` / `win`, `settime`, the sandbox options **Air Drop Frequency** and **Loot Abundance** (a new world).
+
+**A. The tab.**
+
+1. Open the radio at a powered station, Military tab: **Reputation** shows "Unknown" (dim), "0 / 100", an empty bar and
+   "Recognized at 20: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops." **Drops** shows
+   four categories with Standard selected, the pick row "Air drop: the usual crate", "100 Influence" and **Request**;
+   under it the plane's description (as before MIL1) and "Air drop: ready. Supply drops: at Recognized (20)."
+   **Support** shows Recon flyover, Overwatch and Mortar grayed and the hint about later updates. No `radio window: no
+   control named` error in the log.
+2. Press **Supplies**: the pick reads "2 x Large Food Bundle" with the food icon and an arrow; Request is grayed and the
+   line says "GRANITE flies this from Recognized (reputation 20)." Press the pick: Water, Medical, Ammo, Materials,
+   Fuel, Luxury, then Food again; the icon and the cost follow (250, 300 for Medical and Ammo).
+3. **Weapons** and **Vehicle**: the pick reads "Not on the list yet", no cost, Request grayed, "Not on GRANITE's list
+   yet - a later update adds it."
+4. Close and open the window: the category and the pick are kept (this session).
+
+**B. Reputation and bands.**
+
+1. Clear an infestation (`sc infest list`, then kill it out) with you near it: "GRANITE: +3 reputation for an
+   infestation cleared. Now 3." and a ledger line in the community window; `sc mil` shows rep 3 and "passive today +3 of
+   6". The tab's number and bar move.
+2. Wipe out a raider band (or kill its last raider near you): +3 more ("a raider band wiped out"). A third gain the
+   same day (a base attack held, +2): capped, "+0" is not told; the log says "the day's passive reputation is used up".
+   The next day gains count again.
+3. Win an enclave siege (`sc enclave siege <id> now force`, then `win`): +3 "an enclave's siege beaten" (once the cap
+   allows). Hold a base attack: +2 "a base attack held".
+4. `sc mil rep 20`: "GRANITE recognizes your community (reputation 20). Aimed air drops and supply drops are open on
+   the radio's Military tab." The band reads "Recognized" (white), the badge "Recognized", the next line names
+   Trusted at 50. `sc mil rep 50` and `80`: Trusted and Honored (gold) with their messages; at Honored the line reads
+   "Honored: GRANITE flies everything they have for your community." `sc mil rep 10`: "your community is Unknown again".
+5. Two communities (multiplayer, PerPlayer or PerParty): each has its own reputation; a gain near one community's player
+   does not move the other's.
+
+**C. The standard drop.**
+
+1. At Unknown, **Request** on Standard: the plane comes as before (100 Influence, the footer "Air drop requested - watch
+   the sky."), and the clock line reads "Air drop: in N h". Request is grayed with the wait.
+2. `sc mil clocks reset`, `sc mil rep 20`: the description now says "Lands 20-50 m from you, 20-40 minutes after the
+   call. The next one after N day(s)." (the sandbox's range minus one day). **Request**: "GRANITE: copy - the air drop
+   lands by you in about N minutes (100 Influence)." No plane. The clocks line lists "On the way: the air drop for
+   <you>, about N min." Wait (or `settime` ahead): the crate parachutes down 20-50 m from you, the map marker and smoke
+   show, "GRANITE: the air drop is down, N m from you. Follow the smoke." It holds the air drop's usual loot.
+3. The air drop's wait after an aimed drop is a day shorter than the sandbox's roll (two at Honored: `sc mil rep 80`,
+   reset, call again); never under a day.
+4. Too little Influence (from Recognized): "Not enough Influence for the air drop: it costs 100, you hold N (M
+   short)."; nothing charged, no clock. At Unknown the plane's refusal is as before MIL1.
+5. Sandbox air drops **Never** (a new world): Standard refuses "Air drops are turned off in this game's settings." at
+   every band.
+
+**D. Supply drops.**
+
+1. At Recognized with 300+ Influence: Supplies, Ammo, **Request**: 300 charged, "GRANITE: copy - an ammo supply drop
+   lands by you in about N minutes (300 Influence)." The crate lands like the aimed air drop and holds exactly **2
+   Large Ammo Bundles**; deposit them: 14 stockpile units (default sizes).
+2. Request any supply drop again the same day: "Supply drops: GRANITE can fly again in N h." The clocks line reads
+   "Supply drops: in N h"; the next day it is ready.
+3. Each resource once (`sc mil clocks reset` between): Food, Water, Materials, Fuel and Luxury cost 250, Medical 300;
+   each crate holds its own two Large bundles.
+4. Loot Abundance 25% (a new world): a supply crate still holds two bundles.
+5. With `MilitaryDropsFollowSandboxOff` true and air drops Never: Supplies refuse "Supply drops are off: this game's air
+   drops are turned off." Set it false: they work.
+6. `sc mil drop supplies fuel` (any band): a free crate comes down by you at once with two Large Fuel Bundles.
+
+**E. Refunds and refusals.**
+
+1. Call a supply drop, then `sc mil fail`: "GRANITE called off an ammo supply drop. 300 Influence refunded; you can
+   call again." The Influence is back (`sc influence <you>`), the supplies clock is ready again, and a ledger line says
+   so.
+2. Call a drop and die before it lands, or leave the game: after it is due and 5 real minutes pass, it is called off and
+   the Influence goes back (offline too: check `sc influence <player>` on the host).
+3. Call a drop and stand where no open ground is within 20-50 m (deep in a city block or a building): after 5 real
+   minutes it is called off and refunded.
+4. Call a drop, exit to the menu before it lands, load the save: the drop is still on its way (`sc mil` lists it) and
+   lands.
+5. `sc mil freeze`: "GRANITE has closed the channel to your community for 3 days." The badge reads "closed" in red, the
+   band in red, the next line "GRANITE's channel is closed to your community: 3 days left."; every Request refuses with
+   it, the Unknown plane too. Passive gains still count. `sc mil freeze off`: "GRANITE's channel is open to your
+   community again."
+6. `Military` false (blocks.xml, restart): the tab says "Off" and "GRANITE is switched off in this game's settings.";
+   Standard works as the plane before MIL1; Supplies refuse; no gains. A drop on its way when it was switched off is
+   called off and refunded at load.
+
+**F. The NoLoot fix.**
+
+1. Loot Abundance **0** (a new world): Standard refuses "No air drops: loot is turned off in this game's settings.", at
+   Unknown and from Recognized, and charges nothing; the clock does not start. Supplies refuse the same.
+
+**G. Remote mode.**
+
+1. With a handheld radio away from home and the home station powered: every Military request works as at the station
+   and the crate lands by **you**, not at home.
+2. Cut the home station's power: Request grays with the offline line; the reputation and clocks stay readable.
+
+**H. Multiplayer (a dedicated server, or a host and a client).**
+
+1. On a client: the tab shows the server's reputation, band, clocks and costs; the badge matches the host's.
+2. A client calls an aimed drop: it is charged on the server, the crate lands by **that client**, and the client is
+   told. Another player of the same community sees it under "On the way: ... for <name>".
+3. A client cycles the supply pick: Request is not ready for a moment, then shows the server's answer for that pick.
+4. A client calls a supply drop and disconnects: after it is due and 5 real minutes pass, it is called off and the
+   Influence goes back to that player (`sc influence <player>` on the server).
+5. An older client (protocol 33 or less) is refused at join as for every protocol change.
+
+**I. An old save.**
+
+1. Load a save from before MIL1: every community starts at reputation 0 (Unknown), the air drop's clock carries over
+   (`radiodrop=`), and nothing else changes. Save and look in the registry file: `milrep=` appears only after the first
+   gain; `milcall=` only while a drop is on its way.
+2. Load that save with the previous SC build (if at hand): it loads; the `mil*` lines are ignored and dropped at its next
+   save.
+
 ## Round N352 (2026-12-16): 0-XNPCCore 3.5.02 - stamina from Cardio and Fighting, taunts on heard gunfire, Standard, no paid hire
 
 Cardio raises an NPC's max stamina (+10 a star above the first: 100 to 160) and Fighting cuts a melee swing's stamina

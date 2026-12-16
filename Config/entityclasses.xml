@@ -475,4 +475,37 @@
 			<property name="LootList" value="scEncDropGeneral"/>
 		</entity_class>
 	</append>
+
+	<!-- HAND-WRITTEN BLOCK, emitted verbatim by Tools/gen_arsenal.py (MILITARY_DROP_CLASSES): edit it there, not here.
+
+	     MIL1's crates (the military design, 3.3.1): GRANITE's aimed drops, called from the radio's Military tab, land by
+	     the player who called them (ScMilDrops.CrateClass). Each is vanilla's air drop crate again (sc_General) with its own
+	     LootList: the standard drop vanilla's own airDrop loot; a supply drop the container of the same name in
+	     Config/loot.xml, two Large bundles of its resource. The DLL spawns and registers them as E9's crates (ScDropCrates). -->
+	<append xpath="/entity_classes">
+		<entity_class name="scMilDropStandard" extends="sc_General">
+			<property name="LootList" value="airDrop"/>
+		</entity_class>
+		<entity_class name="scMilDropFood" extends="sc_General">
+			<property name="LootList" value="scMilDropFood"/>
+		</entity_class>
+		<entity_class name="scMilDropWater" extends="sc_General">
+			<property name="LootList" value="scMilDropWater"/>
+		</entity_class>
+		<entity_class name="scMilDropMeds" extends="sc_General">
+			<property name="LootList" value="scMilDropMeds"/>
+		</entity_class>
+		<entity_class name="scMilDropAmmo" extends="sc_General">
+			<property name="LootList" value="scMilDropAmmo"/>
+		</entity_class>
+		<entity_class name="scMilDropMaterials" extends="sc_General">
+			<property name="LootList" value="scMilDropMaterials"/>
+		</entity_class>
+		<entity_class name="scMilDropFuel" extends="sc_General">
+			<property name="LootList" value="scMilDropFuel"/>
+		</entity_class>
+		<entity_class name="scMilDropLuxury" extends="sc_General">
+			<property name="LootList" value="scMilDropLuxury"/>
+		</entity_class>
+	</append>
 </configs>

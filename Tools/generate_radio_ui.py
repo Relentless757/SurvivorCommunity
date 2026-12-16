@@ -20,7 +20,7 @@ one column with five tabs:
     |  Our people: supply runs, outposts, scout, barter                         |
     |  Enclaves:   enclaves you know (11 rows), their requests (4), siege calls  |
     |  Allies:     the ally pick, Send a fighter / Supply drop, the ally barter  |
-    |  Military:   the air drop                                                 |
+    |  Military:   GRANITE - reputation, drops (four categories), support        |
     +--------------------------------------------------------------------------+
     the last action's message (the footer, on every tab)
 
@@ -80,6 +80,21 @@ second one ({enclavestabvisible}): every child keeps its window coordinates and 
 the strip is scui_window with a scui_btn_danger plate behind a live slot, the tabs AshfallUI's scui_tab_selected (vanilla's
 look maps all three already), and On the air uses ui_game_symbol_talk, already in this window.
 
+MIL1 (2026-12-16, the military design's sections 3.2, 3.3 and 3.10): the Military tab is GRANITE's - three sections:
+  - REPUTATION: the header band carries the band's word ({milband}, colored {milbandcolor}), the reputation ({milrep}: "34 /
+    100") and a bar ({milrepfill}, the community window's bar: scui_bar_track, a filled scui_fill_skill, scui_bar_frame);
+    under it {milnext} (two lines: the next band and what it opens, the freeze, or GRANITE switched off);
+  - DROPS: four category buttons (btnMilCatStandard, btnMilCatSupplies, btnMilCatWeapons, btnMilCatVehicle; the selected one
+    under a scui_tab_selected plate, {milcat<name>}), the pick row (btnMilPick: {milpickicon} and {milpick}, its arrow while
+    {milpickready}; {milcost}; btnMilRequest: the air drop icon and {milreqlabel}, grayed by {milreqready}), {milwhen} (two
+    lines in {milwhencolor}: what the drop is and when it lands, or why it can't be called now) and {milclocks} (three
+    lines: the clocks, then the drops on their way);
+  - SUPPORT: three locked plates (recon, Overwatch, the mortar: no buttons until their rounds) and a hint line.
+MIL0's btnDrop is RETIRED: the Standard category's Request is the air drop now (vanilla's plane while the community is
+Unknown to GRANITE). New icons: none outside vanilla's atlas (ui_game_symbol_airdrop, _fork, _water, _medical, _shape_ammo,
+_brick, _gas, _beer, _rifle, _4x4, _sight, _hard_target, _explosion; the pick's icon is bound). The room under SUPPORT
+(708-876) is MIL2's contract section's.
+
 RULES THAT MATTER (the community window's, unchanged):
 - Buttons are <button> views: XUiC_ScRadio hooks each control's own OnPress (GetChildById), which a
   simplebutton's clickable child never raises. Each is a scui_btn plate with a label (and icon) over it.
@@ -88,10 +103,11 @@ RULES THAT MATTER (the community window's, unchanged):
 - A control that cannot act now keeps its plate but loses its hover plate, and its label dims: the
   {dropready} / {callready} / {scoutready} / {barterready} bindings say which. The labels still carry
   the reason (the controller writes it into {droplabel} / {calllabel} / {scoutdesc} / {barterdesc}).
-- Control names are the controller's (HOOKED below - each must be in each look exactly once): btnClose, btnDrop, btnCall,
+- Control names are the controller's (HOOKED below - each must be in each look exactly once): btnClose, btnCall,
   btnScout<Resource>, btnBarterGive, btnBarterGet, btnBarterTrade; E7's btnAllyPick, btnAllyGive, btnAllyGet,
   btnAllyTrade; E9's btnAllyFighter, btnAllyDrop; R2's btnRunPick, btnRunRecall; MIL0's btnAlert1A, btnAlert1B,
-  btnAlert2A, btnAlert2B and btnTabStation, btnTabPeople, btnTabEnclaves, btnTabAllies, btnTabMilitary, btnTabMilitaryAlt.
+  btnAlert2A, btnAlert2B and btnTabStation, btnTabPeople, btnTabEnclaves, btnTabAllies, btnTabMilitary, btnTabMilitaryAlt;
+  MIL1's btnMilCatStandard, btnMilCatSupplies, btnMilCatWeapons, btnMilCatVehicle, btnMilPick and btnMilRequest.
 - E6's rows are bound by index: enc<1..ENC_ROWS><name|standing|standingcolor|benefit|benefitcolor|where|visible>
   and req<1..REQ_ROWS><enc|what|due|duecolor|visible> - XUiC_ScRadio's EncRows / ReqRows must equal ENC_ROWS /
   REQ_ROWS. Bound colours are numeric "r,g,b,a" strings.
@@ -106,6 +122,9 @@ RULES THAT MATTER (the community window's, unchanged):
   alert<n>visible, alert<n>text, alert<n>buttons, alert<n>wide (shown, no buttons: the text takes the whole slot),
   alert<n>alabel, alert<n>aready, alert<n>blabel, alert<n>bready (n = 1, 2), alertnone and alertmore; Station binds
   airlog.
+- MIL1's Military tab binds milband, milbandcolor, milrep, milrepfill, milnext, milcatstandard, milcatsupplies,
+  milcatweapons, milcatvehicle, milpick, milpickicon, milpickready, milcost, milreqready, milreqlabel, milwhen, milwhencolor
+  and milclocks.
 - Round 32b (U32): two looks in one <conditional> - the window above when AshfallUI is loaded, vanilla's look otherwise
   (Tools/vanilla_look.py: vanilla's message box for the window, a header bar under the title, [darkGrey] sections with
   black rims, vanilla's buttons - a control that cannot act keeps its rest color under the pointer - and white text).
@@ -134,15 +153,16 @@ LEGACY = re.compile(r"\t<!-- The radio window \(.*?\t\t</window>\n\t</append>\n"
 CONTROLLER = "SurvivorCommunity.ScRadio, SurvivorCommunity"
 
 # MIL0: every control XUiC_ScRadio hooks (its Init) - each must be in each look exactly once, and no other button may be
-HOOKED = ("btnClose", "btnCall", "btnDrop",
+HOOKED = ("btnClose", "btnCall",
           "btnScoutFood", "btnScoutMeds", "btnScoutAmmo", "btnScoutMaterials", "btnScoutFuel",
           "btnBarterGive", "btnBarterGet", "btnBarterTrade",
           "btnAllyPick", "btnAllyGive", "btnAllyGet", "btnAllyTrade", "btnAllyFighter", "btnAllyDrop",
           "btnRunPick", "btnRunRecall",
           "btnAlert1A", "btnAlert1B", "btnAlert2A", "btnAlert2B",
-          "btnTabStation", "btnTabPeople", "btnTabEnclaves", "btnTabAllies", "btnTabMilitary", "btnTabMilitaryAlt")
-# MIL0: retired into the alert strip's btnAlert<n>A / B - none may come back
-RETIRED = ("btnDemandPay", "btnDemandRefuse", "btnSiegeGo", "btnSiegeCant")
+          "btnTabStation", "btnTabPeople", "btnTabEnclaves", "btnTabAllies", "btnTabMilitary", "btnTabMilitaryAlt",
+          "btnMilCatStandard", "btnMilCatSupplies", "btnMilCatWeapons", "btnMilCatVehicle", "btnMilPick", "btnMilRequest")
+# MIL0: retired into the alert strip's btnAlert<n>A / B - none may come back. MIL1: btnDrop, into the Military tab's btnMilRequest
+RETIRED = ("btnDemandPay", "btnDemandRefuse", "btnSiegeGo", "btnSiegeCant", "btnDrop")
 
 # ---------------------------------------------------------------- geometry
 WIN_W, WIN_H = 760, 940               # MIL0: one column, the station's own width before E6; 940 tall (the community window 924)
@@ -192,8 +212,25 @@ ALLY_GIVE_W, ALLY_GET_W, ALLY_GAP = 200, 170, 10    # E7: the barter row's Give 
 ALLY_ROW = 36                         # E7: a row of the panel
 ALLY_CALL_W = (CW - ALLY_GAP) // 2    # E9: each command button (Send a fighter, Supply drop): half the row
 RUN_PICK_W, RUN_CALL_W, RUN_ROW = 200, 190, 36   # R2: the Supply runs row - the runner pick, Call home, the row's height
-# Military
-DROP_Y, DROP_H = 260, 124             # MIL0: the air drop (the calls' layout: one full-width button, its description)
+# Military (MIL1: GRANITE's reputation, drops and support; MIL0's lone air drop button retired)
+MILREP_Y, MILREP_H = 260, 88          # the header band carries the band, the reputation and the bar; {milnext} under it
+MILBAR_W, MILBAR_H = 180, 14          # the reputation bar, at the header band's right end
+MILDROP_Y, MILDROP_H = 356, 220       # the categories, the pick row, {milwhen} (2 lines), {milclocks} (3 lines)
+MILSUP_Y, MILSUP_H = 584, 124         # three locked plates and a hint line (MIL4, MIL5 make them buttons)
+MIL_ROW = 36                          # a row of the Military tab (the categories, the pick, the support plates)
+MIL_GAP = 8
+MIL_CAT_W = (CW - 3 * MIL_GAP) // 4   # four categories over the content's width (164)
+MIL_PICK_W, MIL_COST_W, MIL_REQ_W = 300, 150, 200
+MIL_SUP_W = (CW - 2 * 10) // 3        # three support plates (220)
+# (button, its selected binding, label key)
+MIL_CATS = (("btnMilCatStandard", "milcatstandard", "scMilCatStandard"),
+            ("btnMilCatSupplies", "milcatsupplies", "scMilCatSupplies"),
+            ("btnMilCatWeapons", "milcatweapons", "scMilCatWeapons"),
+            ("btnMilCatVehicle", "milcatvehicle", "scMilCatVehicle"))
+# (icon, label key) - locked: no buttons in MIL1
+MIL_SUPPORT = (("ui_game_symbol_sight", "scMilSupportRecon"),
+               ("ui_game_symbol_hard_target", "scMilSupportOverwatch"),
+               ("ui_game_symbol_explosion", "scMilSupportMortar"))
 
 # ---------------------------------------------------------------- palette (the community window's)
 TITLE = "226,219,203,255"
@@ -540,8 +577,80 @@ def people():
     return o
 
 
+def mil_reputation():
+    """MIL1: REPUTATION - its header band also carries the band's word, the reputation and the bar (the community window's bar);
+    {milnext} under it: the next band and what it opens, the freeze, or GRANITE switched off."""
+    x0, y = M + PAD, MILREP_Y
+    bar_x = x0 + CW - MILBAR_W
+    rep_x = bar_x - 12 - 110
+    band_x = rep_x - 8 - 170
+    ix, iy = 3, 3                         # the bar's fill inside its rim (the community window's THIN)
+    by = y + 13
+    return [plate("scui_window", M, -y, PW, MILREP_H),
+            icon("ui_game_symbol_map_fortress", x0 + 11, -(y + 19), 22),
+            label(x0 + 30, -(y + 9), band_x - 8 - (x0 + 30), 24, 18, TITLE, key="scMilRepHeader", extra='upper_case="true" ' + ELLIPSIS),
+            label(band_x, -(y + 11), 170, 22, 17, "{milbandcolor}", text="{milband}", extra='justify="right" upper_case="true" ' + ELLIPSIS),
+            label(rep_x, -(y + 12), 110, 20, 15, BODY, text="{milrep}", extra='justify="center"'),
+            plate("scui_bar_track", bar_x, -by, MILBAR_W, MILBAR_H, depth=2),
+            '<sprite depth="3" sprite="scui_fill_skill" type="filled" fill="{milrepfill}" color="[white]" pos="%d,%d" width="%d" height="%d"/>'
+            % (bar_x + ix, -(by + iy), MILBAR_W - 2 * ix, MILBAR_H - 2 * iy),
+            plate("scui_bar_frame", bar_x, -by, MILBAR_W, MILBAR_H, depth=4, extra='fillcenter="false"'),
+            plate("scui_divider", x0, -(y + HEAD_H - 4), CW, 3, depth=1),
+            label(x0, -(y + HEAD_H + 2), CW, MILREP_H - HEAD_H - 8, 14, BODY, text="{milnext}", extra=ELLIPSIS)]
+
+
+def mil_drops():
+    """MIL1: DROPS - the four categories (the selected one under a scui_tab_selected plate), the pick row (btnMilPick cycles
+    inside the category: its arrow while there is another; the cost; btnMilRequest, grayed with the reason in {milwhen}),
+    {milwhen} (what the drop is and when it lands, or why not) and {milclocks} (the clocks, the drops on their way)."""
+    x0 = M + PAD
+    cy = MILDROP_Y + HEAD_H + 4           # the categories
+    py = cy + MIL_ROW + MIL_GAP           # the pick row
+    wy = py + MIL_ROW + 6                 # {milwhen}
+    ky = wy + 2 * LINE + 4                # {milclocks}
+    cost_x = MIL_PICK_W + 12
+    req_x = CW - MIL_REQ_W
+    o = section(MILDROP_Y, MILDROP_H, "ui_game_symbol_airdrop", "scMilDropsHeader")
+    for i, (name, selected, key) in enumerate(MIL_CATS):
+        x = x0 + i * (MIL_CAT_W + MIL_GAP)
+        o += [button(name, x, -cy, MIL_CAT_W, MIL_ROW),
+              '<rect depth="0" pos="0,0" width="%d" height="%d" visible="{%s}">' % (WIN_W, WIN_H, selected),
+              "	" + plate("scui_tab_selected", x, -cy, MIL_CAT_W, MIL_ROW, depth=3),
+              "</rect>",
+              centred(x + 4, -cy, MIL_CAT_W - 8, MIL_ROW, 15, TITLE, key=key, extra='justify="center" upper_case="true"')]
+    o += ['<rect depth="1" pos="%d,%d" width="%d" height="%d">' % (x0, -py, CW, MIL_ROW),
+          "	" + button("btnMilPick", 0, 0, MIL_PICK_W, MIL_ROW, ready="milpickready"),
+          "	" + icon("{milpickicon}", 22, -(MIL_ROW // 2), 20, depth=4),
+          "	" + centred(38, 0, MIL_PICK_W - 38 - 30, MIL_ROW, 15, BODY, text="{milpick}", extra=ELLIPSIS),
+          "	" + icon("ui_game_symbol_arrow_right", MIL_PICK_W - 20, -(MIL_ROW // 2), 18, depth=4, extra='visible="{milpickready}"'),
+          "	" + centred(cost_x, 0, MIL_COST_W, MIL_ROW, 15, GOLD, text="{milcost}", extra=ELLIPSIS),
+          "	" + button("btnMilRequest", req_x, 0, MIL_REQ_W, MIL_ROW, ready="milreqready"),
+          "	" + icon("ui_game_symbol_airdrop", req_x + 22, -(MIL_ROW // 2), 20, depth=4),
+          "	" + centred(req_x + 36, 0, MIL_REQ_W - 44, MIL_ROW, 15, tone("milreqready"), text="{milreqlabel}",
+                         extra='justify="center" upper_case="true" ' + ELLIPSIS),
+          "</rect>",
+          label(x0, -wy, CW, 2 * LINE + 2, 14, "{milwhencolor}", text="{milwhen}", extra=ELLIPSIS),
+          label(x0, -ky, CW, MILDROP_Y + MILDROP_H - 6 - ky, 13, DIM, text="{milclocks}", extra=ELLIPSIS)]
+    return o
+
+
+def mil_support():
+    """MIL1: SUPPORT - recon, Overwatch and the mortar as locked plates (no buttons: their rounds, MIL4 and MIL5, add them) and
+    a hint line saying when each opens."""
+    x0 = M + PAD
+    ry = MILSUP_Y + HEAD_H + 4
+    o = section(MILSUP_Y, MILSUP_H, "ui_game_symbol_hard_target", "scMilSupportHeader")
+    for i, (sprite, key) in enumerate(MIL_SUPPORT):
+        x = x0 + i * (MIL_SUP_W + 10)
+        o += [plate("scui_btn", x, -ry, MIL_SUP_W, MIL_ROW, depth=2),
+              icon(sprite, x + 22, -(ry + MIL_ROW // 2), 20, depth=4),
+              centred(x + 38, -ry, MIL_SUP_W - 44, MIL_ROW, 15, OFF, key=key, extra='upper_case="true" ' + ELLIPSIS)]
+    o.append(label(x0, -(ry + MIL_ROW + 6), CW, 2 * LINE + 2, 13, DIM, key="scMilSupportHint", extra=ELLIPSIS))
+    return o
+
+
 def military():
-    return call(DROP_Y, DROP_H, "btnDrop", "ui_game_symbol_airdrop", "droplabel", "dropdesc", "dropready")
+    return mil_reputation() + mil_drops() + mil_support()
 
 
 # MIL0: each tab's name, its wrapper's binding and its sections' (y, h), in order
@@ -551,7 +660,7 @@ TAB_CONTENT = (("Station", "tabstation", station, [(CALLS_Y, CALLS_H), (CONTACTS
                ("Enclaves", "tabenclaves", lambda: enclaves() + requests() + siege(),
                 [(ENC_Y, ENC_H), (REQ_Y, REQ_H), (SIEGE_Y, SIEGE_H)]),
                ("Allies", "taballies", allies, [(ALLY_Y, ALLY_H)]),
-               ("Military", "tabmilitary", military, [(DROP_Y, DROP_H)]))
+               ("Military", "tabmilitary", military, [(MILREP_Y, MILREP_H), (MILDROP_Y, MILDROP_H), (MILSUP_Y, MILSUP_H)]))
 
 
 def content():
@@ -651,7 +760,25 @@ def check():
         for (y0, h0), (y1, _) in zip(stack, stack[1:]):
             assert y0 + h0 <= y1, "a %s section at %d runs into the next at %d" % (name, y0, y1)
     # inside the sections
-    assert CALLS_H - 14 - 56 - 6 >= 3 * LINE and DROP_H - 14 - 56 - 6 >= 3 * LINE, "a call's description loses its third line"
+    assert CALLS_H - 14 - 56 - 6 >= 3 * LINE, "a call's description loses its third line"
+    # MIL1: the Military tab - the reputation's header parts and its two lines; the drops' rows and lines; the support plates
+    assert 170 + 8 + 110 + 12 + MILBAR_W + 30 + 140 <= CW, "the reputation's header band leaves too little room for its title"
+    assert MILREP_H - HEAD_H - 8 >= 2 * LINE, "the reputation loses its second line"
+    cy = MILDROP_Y + HEAD_H + 4
+    ky = cy + MIL_ROW + MIL_GAP + MIL_ROW + 6 + 2 * LINE + 4
+    assert MILDROP_Y + MILDROP_H - 6 - ky >= 3 * LINE, "the drops' clocks lose their third line"
+    assert 4 * MIL_CAT_W + 3 * MIL_GAP <= CW, "the four categories run past the plate"
+    assert MIL_PICK_W + 12 + MIL_COST_W + 8 + MIL_REQ_W <= CW, "the pick row's parts run past the plate"
+    assert 3 * MIL_SUP_W + 2 * 10 <= CW, "the support plates run past the plate"
+    assert HEAD_H + 4 + MIL_ROW + 6 + 2 * LINE + 2 <= MILSUP_H, "the support's hint runs past its plate"
+    for _b, _s, key in MIL_CATS:
+        assert key in loc, "no Localization row %s" % key
+        assert len(loc[key]) * 10 <= MIL_CAT_W - 8, "the category %r does not fit" % loc[key]
+    for _i, key in MIL_SUPPORT:
+        assert key in loc, "no Localization row %s" % key
+        assert len(loc[key]) * 10 <= MIL_SUP_W - 44, "the support label %r does not fit" % loc[key]
+    for key in ("scMilRepHeader", "scMilDropsHeader", "scMilSupportHeader", "scMilSupportHint"):
+        assert key in loc, "no Localization row %s" % key
     assert CONTACTS_H - HEAD_H - 6 >= 6 * LINE, "the contacts lose their sixth line"
     assert AIR_H - HEAD_H - 6 >= 16 * LINE, "on the air loses lines (8 lines of two each)"
     assert HEAD_H + 2 + RUN_ROW + 4 + 4 * LINE + 4 <= DISTRESS_H, "the Supply runs row and four distress lines run past the plate"
@@ -703,7 +830,7 @@ def main():
     with io.open(TARGET, "w", encoding="utf-8", newline="") as f:
         f.write(text)
     print("generate_radio_ui: wrote windowScRadio %dx%d - five tabs (Station, Our people, Enclaves: %d enclave rows and %d "
-          "request rows, Allies, Military), the alert strip (two slots), the footer" % (WIN_W, WIN_H, ENC_ROWS, REQ_ROWS))
+          "request rows, Allies, Military: reputation, drops, support), the alert strip (two slots), the footer" % (WIN_W, WIN_H, ENC_ROWS, REQ_ROWS))
 
 
 if __name__ == "__main__":

@@ -2,6 +2,47 @@
 
 Changes since pre-release 6.
 
+<!-- AWAITING APPROVAL (round MIL1): this section, and the new and changed lines its bullets quote -->
+## GRANITE, the military: reputation and drops (sections 5, 10 and 20)
+
+- **Meet GRANITE.** The radio's **Military** tab now belongs to GRANITE, what is left of an army airlift unit flying
+  from somewhere off the map: the people who flew the supply crates all along. They never turn hostile and never trade.
+  The tab has three parts: **Reputation**, **Drops** and **Support**.
+- **Reputation, per community.** 0 to 100 in four bands: **Unknown** (0-19), **Recognized** (20-49), **Trusted**
+  (50-79) and **Honored** (80-100). Every community starts at 0, a game saved before this version too. The tab shows
+  the band, the number, a bar and what the next band opens. For now it grows by itself: **+3** for an infestation
+  cleared with one of your players near it, **+3** for a raider band wiped out by or near one of you, **+3** for an
+  enclave's siege beaten and **+2** for a base attack held, at most **+6 a day**. Contracts come in a later update.
+  Each gain is a message ("GRANITE: +3 reputation for an infestation cleared. Now 23.") and a line in the community
+  ledger, and reaching a new band says what it opens.
+- **The air drop moved into Drops** as the **Standard** category. While your community is Unknown to GRANITE it works
+  as before: 100 Influence, the sandbox's air drop frequency as its wait, vanilla's plane. **From Recognized it is
+  aimed:** GRANITE's crate, with the air drop's own loot, lands 20 to 50 m from the player who called it, 20 to 40 game
+  minutes after the call ("GRANITE: copy - the air drop lands by you in about 27 minutes (100 Influence)."), and the
+  next one can be called a day sooner (two days at Honored).
+- **Supply drops, from Recognized.** A crate with **two Large bundles** of Food, Water, Medical, Ammo, Materials, Fuel or
+  Luxury for your stockpile: **250 Influence**, Medical and Ammo **300**. One a day per community, whichever resource.
+  The bundles are put in the crate when it spawns, so the sandbox's loot abundance does not shrink them. **Weapons**
+  and **Vehicle** show as "not on GRANITE's list yet", and the **Support** section shows a recon flyover, Overwatch and
+  a mortar locked: they come in later updates.
+- **A crate that can't come is refunded.** If the caller dies or leaves, or no open ground is near them within 5
+  minutes after it is due, GRANITE calls the drop off: the Influence goes back to the caller and the wait is undone.
+  A drop on its way is kept in the save.
+- **Fixed: an air drop with the sandbox's loot turned off.** With loot abundance 0 the radio took 100 Influence and
+  started the wait, but no crate came. It now refuses: "No air drops: loot is turned off in this game's settings." So do
+  GRANITE's drops.
+- **The Military tab's note** shows your band from Recognized up, "ready" before that while the air drop can be called,
+  and "closed" in red while GRANITE's channel is closed to your community (for now only an admin's `sc mil freeze`).
+- New settings (section 20, "The military"): `Military`, `MilitaryRepStart`, `MilitaryBands`, `MilitaryPassiveCap`,
+  `MilitaryGainInfestation`, `MilitaryGainRaiders`, `MilitaryGainSiege`, `MilitaryGainBaseHeld`, `MilitaryFreezeDays`,
+  `MilitarySoonerDays`, `MilitaryCostSupplies`, `MilitaryCostSuppliesValuable`, `MilitaryCostSuppliesLuxury`,
+  `MilitaryClockSupplies`, `MilitaryDropMinutes`, `MilitaryDropsFollowSandboxOff`.
+- New console command: `sc mil` (status, `rep`, `freeze`, `clocks reset`, `drop`, `fail`).
+- No voiced lines: GRANITE speaks in text only for now.
+- **Multiplayer:** the protocol is now 34; the server and every client need this version. The host keeps reputation,
+  clocks and drops on their way; a client sees them on the tab, and an aimed crate lands by the player who called it.
+  The save gains new keys only; an older version of SC ignores them.
+
 <!-- AWAITING APPROVAL (round N352): this section, and the new and changed lines its bullets quote -->
 ## 0-XNPCCore 3.5.02: stamina, Standard, no paid hire (sections 3, 4, 7, 13 and 16)
 

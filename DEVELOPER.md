@@ -11970,6 +11970,136 @@ alone (Q7).
 - Accepted as is (Q9, Q11): bandits' damage to turrets ignores land claims; residents can show 0-XNPCCore's gray combat
   icons. Q10 needed nothing from SC.
 
+## GRANITE, the military: reputation and drops (round MIL1)
+
+The second round of the military design (`research/mil/MIL_DESIGN.md` in the dev workspace, sections 0, 1, 3.1-3.3,
+3.9, 3.10, 4 and 6, with the user's answers of 2026-12-16 in section 7: the call sign is **GRANITE**, the prices are as
+proposed, every other open question takes the recommended answer). It adds the faction's reputation, the Military tab's
+reputation, drops and support sections, the aimed standard drop, seven supply drops, the shared aimed-crate arrival,
+refunds, the NoLoot fix, the settings and `sc mil`. Contracts (MIL2), weapon and vehicle drops (MIL3), recon and
+Overwatch (MIL4), the mortar (MIL5) and patrols are later rounds: the tab shows them locked. **Protocol 34.** No voiced
+lines: every GRANITE line is text.
+
+**Files.** New: `ScConfigMilitary.cs` (the settings), `ScMilitary.cs` (`MilBand`, `ScMilState` on `Community.Mil`,
+`ScMilCall`, the reputation, the save keys, `sc mil`), `ScMilDrops.cs` (the catalog, the checks, the requests, the
+calls' tick, landing and refunds, the tab's clock and pending lines), `ScDropCrates.cs` (the crate spot and spawn, moved
+out of `ScEncCalls` so E9's ally drop and GRANITE share them), `ScActionsMilitary.cs` (`radio.mil.drop`, the view's
+military hints), `XUiC_ScRadioMilitary.cs` (the tab's controls and bindings, a `partial` of `XUiC_ScRadio`). Changed:
+`XUiC_ScRadio.cs` (`partial`; `HookMilitary`; the Military badge; ints 10-11 of the view; the R2 gray of
+`milreqready`), `ScActionsRadio.cs` (`Radio` and `Put` internal; the view calls `ScActionsMilitary.View`;
+`ScRadioView` reads the hints), `ScEncCalls.cs` (`ArriveDrop` uses `ScDropCrates`), `ScRadio.cs` (`CanDrop` refuses
+NoLoot), `ScModels.cs` (`Community.Mil`), `ScRegistry.cs` (the keys), `ScBaseAttack.cs`, `ScEncSiege.cs`,
+`ScInfestations.cs`, `ScBands.cs` (the passive gains), `ScMembership.cs` (refunds on a merge or disband),
+`ScTicker.cs`, `ModApi.cs`, `ConsoleCmdSc.cs`, `ScRadioTalk.cs` (On the air keeps the new tells), `ScConfig.cs`,
+`ScNet.cs`, `Tools/generate_radio_ui.py`, `Tools/gen_arsenal.py` and the Config files below. No new Harmony or
+reflection target: the expected-targets list stays at 321.
+
+**1. Reputation** (`ScMilitary`). Per community (`Community.Mil`, scoped by `ScRegistry.Use` like every MP6 value),
+0-100. `Rep(c)` is the stored value, or `MilitaryRepStart` while it was never set (`Rep = -1`: a new community, and
+every save from before MIL1, so an old save starts at 0 with no migration). Bands from `MilitaryBands` (20/50/80):
+`BandOf`, `BandStart`, `BandKey` ("scMilBand" + band). Every change goes through `AddRep(delta, reasonKey, logWhy)`,
+modeled on `ScEnclaves.AddStanding`: host only, clamped, a ledger line (`scMilLedgerRep`), the community told
+(`scMilBandUp<Band>` on a rise into a band, which says what it opens; `scMilBandDown`; else `scMilRepUp` /
+`scMilRepDown`), logged, `SaveAtomic`. The passive gains (`Passive`) are capped at `MilitaryPassiveCap` a day of the
+request clock (`ScEncRequests.Now`; `PassDay`/`PassGained`, saved as `milpass=`), counted before `AddRep` saves and
+corrected when the top cut the gain. Hooks: `ScBaseAttack.Held` (+2, the scope's community), `ScEncSiege.Win` (+3, the
+scope's), `ScInfestations.End` when cleared (+3 to each community with a living player within `InfestDiscoverRange` of
+it) and `ScBands.Destroyed` for a raider band (+3 to the killer's community and each community with a living player
+within `BandDespawnRange`), the last two through `PassiveNear`, which runs `Passive` in each community's scope and skips
+personal records. No losses yet (the soldier and the contracts come later). **A freeze** (`FreezeUntil`, `milfreeze=`)
+refuses every military request, the plane's air drop too, but not the passive gains (the design's 3.2 freezes
+requests); in MIL1 only `sc mil freeze` sets one.
+
+**2. The catalog and the checks** (`ScMilDrops`). Categories `CatStandard`, `CatSupplies`, `CatWeapons`, `CatVehicle`
+(the last two answer `scMilLater`). A supply pick is the resource's number (not a list index), so the server checks the
+real thing. `WhyNot(cat, pick)` in order: host and registry; the standard drop by plane (`ByPlane`: Military off or the
+band Unknown) - the freeze, then `ScRadio.CanDrop`; else Military on, the category, the band (`scMilNeedBand`), the
+freeze, the clock (the standard drop's `RadioNextDrop` via `ScRadio.DropWhy("scRadioDropWait")`; supplies' `milclock=res:`
+via `scMilSuppliesWait`), `LootContainer.NoLoot` (`scRadioDropNoLoot`), the sandbox's air drops off (`DropMaxDays() <= 0`:
+`scRadioDropsOff` for the standard drop, `scMilSuppliesOff` for supplies while `MilitaryDropsFollowSandboxOff`), the
+crate class loaded (`scMilNoCrate`). Influence is checked after them (IN3's order). `Cost`: the standard drop is
+`InfluenceRadioDrop` either way; supplies `MilitaryCostSupplies` / `...Valuable` (Meds, Ammo) / `...Luxury`; 0 with
+`InfluenceRadio` or `Influence` off.
+
+**3. A request** (`radio.mil.drop`: `ScActionsMilitary.Drop`, ints 4 = category, 5 = pick, after
+`ScActionsRadio.Radio(..., stationControl: true)`, so it is a station control: refused remotely with the home station
+offline). By plane it is `radio.drop` exactly (afford, `RequestDrop`, charge). Aimed (`Request`): `WhyNot`, `CanPay`
+(`KeyRadioShort` refusal), `Charge`, then the call (`ScMilCall`: kind `std`/`res`, pick, due, payer id, charge and the
+community it was charged in (`ScInfluence.Locate`), the clock before and the clock set). The standard clock is the
+sandbox's roll (`DropMinDays..DropMaxDays`, as `RequestDrop`) minus `MilitarySoonerDays` (Honored:
+`MilitarySoonerDaysHonored`), at least a day; supplies' is `MilitaryClockSupplies` days. Due is
+`MilitaryDropMinutes` game minutes from now (rolled). Ledger `scMilLedgerDrop`, the caller told (`scMilDropCalled` /
+`scMilDropCalledFree`), the reply carries the same words for the footer, save. `radio.drop` stays on the server for an
+older client.
+
+**4. Arrival** (`ScMilDrops.Tick`, per community from `ScTicker` after `ScEncCalls.Tick`, once a real second).
+`Normalize` first (a world clock that went back: the freeze and the supplies clock are pulled to their longest span from
+now; a due beyond `MilitaryDropMinutesMax` from now is pulled in). Military switched off with calls on their way: each
+fails (refunded). A due call looks for a spot by its caller (`Caller`: this session's entity id when it still has the
+payer's id, else the payer online by id) with `ScDropCrates.Spot` (E9's `DropSpot`: an open column
+`EnclaveDropRangeMin..Max` m away) and `Land`s: `ScDropCrates.Spawn` (the crate class, `EnclaveDropHeight` up, capped
+at 250, registered with `AIDirectorAirDropComponent` for the marker and the smoke), the call gone, `milstat=drops:`+1,
+`scMilDropLanded`, save. Supply crates get their **contents put in at the spawn** (`Contents`: `SupplyBundles` (2) Large
+bundles into `Entity.bag`, made by `InitializeBagFromLootList` in `Init`, before `SpawnEntityInWorld`): vanilla rolls
+loot only into an empty, untouched bag (`LootManager.LootBagOpened`), so the sandbox's loot abundance, which scales a
+bag's roll with no way out (`LootBagOpened` passes `ignoreLootAbundance: false`; at 25% two bundles would be 0 or 1),
+cannot shrink a paid drop, and the bag is saved with the entity. The loot lists in `loot.xml` are the fallback and give
+the 8x4 bag. No spot within `GiveUpSeconds` (300 real s) of the search starting, or the caller dead or gone: `Fail` -
+the call gone, the clock back to `ClockBefore` while it still reads `ClockSet` (a later call's clock is kept), the
+charge back with `ScInfluence.Refund(ChargeCid, payer, ...)` (offline too), the caller told when online
+(`scMilDropRefund` / `scMilDropFailed`), ledger `scMilLedgerRefund`, save. A merge or a disband (`ScMembership`) calls
+`RefundAll` on the retiring record before its balances fold: each charge back, no tells. `sc mil drop` makes a forced
+call (free, `ClockSet = ulong.MaxValue`, so a failure never touches a clock).
+
+**5. The NoLoot fix.** `AIDirectorAirDropComponent.SpawnAirDrop` returns true without spawning when
+`LootContainer.NoLoot` (sandbox loot abundance 0), so `ScRadio.RequestDrop` charged and set the clock for nothing.
+`ScRadio.CanDrop` now refuses first (`scRadioDropNoLoot`), and `WhyNot` does the same for aimed drops (a crate would open
+empty). E9's ally supply drop is unchanged (it charges on the ally's answer; its crate is a code-registered
+`sc_General`-class entity and would open empty): left for a later round.
+
+**6. Save keys** (all in `[community]`; an older build has no case for them in `ParseCommunity`, so it ignores them and
+drops them at its next save): `milrep=` (only once set), `milfreeze=` (world time), `milclock=res:<time>` (unknown
+sub-keys kept; the standard drop keeps `radiodrop=`), `milpass=<day>:<gained>`, `milstat=drops:<n>` (unknown counters
+kept), and **server only** `milcall=` - `kind:pick:due:chargecid:charge:clockbefore:clockset:payer` per call, `;`
+between, the payer `%`-escaped as `infl=` escapes ids. The client snapshot carries all but `milcall=`. Format version
+unchanged.
+
+**7. The view and the tab.** `radio.view` gains ints 10 (the category shown) and 11 (the pick) and answers hints `mo`
+(Military on), `mr` (rep), `mb` (band), `mz` (freeze hours), `mq` and `mp` (the category and pick the answer is for),
+`mpr` (the pick can be requested now), `mpw` (why not: the server's words, or `scRadioNoPower` while the station is
+unpowered), `mpc` (the cost), `mk` (the clocks line) and `mn` (the drops on their way, when any). A client shows the server's answer only
+for the category and pick it asked about (`MilAnswered`); another pick is not ready until the next view. An older
+server answers none of them: the tab shows Unknown, 0, and Request grayed. Layout (generator, both looks; content band
+260-876): **Reputation** 260/88 (icon, title, the band in its color - Unknown dim, Recognized body, Trusted and Honored
+gold, the danger red while frozen - `{milrep}`, a 180 x 14 bar, `{milnext}`), **Drops** 356/220 (four category buttons
+164 wide with the selected plate, the pick row: `btnMilPick` 300 wide with its icon and arrow, `{milcost}`,
+`btnMilRequest` 200 wide; `{milwhen}` two lines; `{milclocks}` three lines), **Support** 584/124 (three locked plates
+and `scMilSupportHint`). 708-876 is left for MIL2's contract. Controls: `btnMilCatStandard`, `btnMilCatSupplies`,
+`btnMilCatWeapons`, `btnMilCatVehicle`, `btnMilPick`, `btnMilRequest` (in `StationControls`); **`btnDrop` is retired**
+(the generator's `RETIRED`): the Standard category's Request is the air drop. Bindings: `milband`, `milbandcolor`,
+`milrep`, `milrepfill`, `milnext`, `milcatstandard`, `milcatsupplies`, `milcatweapons`, `milcatvehicle`, `milpick`,
+`milpickicon`, `milpickready`, `milcost`, `milreqready`, `milreqlabel`, `milwhen`, `milwhencolor`, `milclocks`. Kept
+answered but unused: `droplabel`, `dropready`, `dropdesc`, `dropcolor`. The badge: "closed" (danger) while frozen,
+the band's word from Recognized, else MIL0's "ready".
+
+**8. Config.** `entityclasses.xml`: `scMilDropStandard` (LootList `airDrop`) and `scMilDrop<Resource>` x 7, all
+extending `sc_General` (written by `gen_arsenal.py`'s `military_drop_classes`, like E9's). `loot.xml`: groups
+`groupScMilDrop<Resource>` (count all, 2 x `scBundle<Resource>Large`) and containers `scMilDrop<Resource>` (8x4,
+destroyed on close, the air drop's sounds). `blocks.xml`: the settings with their comment, after `InfluenceGearFactor`;
+`RadioOnlyAirdrops`' comment mentions the move. `Localization.csv`: 84 rows (the list with where each shows:
+`research/mil/MIL1_WORDING.md` in the dev workspace). `XUi_InGame/windows.xml`: regenerated.
+
+**9. Deviations from the design.**
+
+- The design's 3.10 kept a separate air drop button; MIL1 folds it into the Standard category (one Request, `btnDrop`
+  retired), so the tab has a single request path and the plane-or-aimed choice is the server's.
+- The freeze does not stop passive gains (3.2 only says requests are refused).
+- The aimed standard drop keeps `radiodrop=` (as 3.2's table says) and the plane's price; its "1-2 days sooner" is
+  `MilitarySoonerDays` = "1,2" (Recognized and Trusted, Honored).
+- Supply crates are filled in code at the spawn (3.3 allowed pure XML), so the loot abundance cannot shrink a paid drop.
+- A merge or a disband refunds the retiring record's drops on their way and tells nobody (the record is gone).
+- The ally drop's NoLoot case is not fixed here (above).
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

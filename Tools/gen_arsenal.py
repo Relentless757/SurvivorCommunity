@@ -310,6 +310,34 @@ def enclave_drop_classes():
     return "".join(out)
 
 
+# MIL1 (the military design, 3.3.1): GRANITE's aimed crates - the standard drop (vanilla's own airDrop loot) and the seven
+# supply drops (ScMilDrops.CrateClass names them; Config/loot.xml holds the supply drops' containers: two Large bundles of
+# the resource). Hand-written like E9's above, emitted after them.
+MILITARY_DROP_RESOURCES = ["Food", "Water", "Meds", "Ammo", "Materials", "Fuel", "Luxury"]
+MILITARY_DROP_HEAD = """
+\t<!-- HAND-WRITTEN BLOCK, emitted verbatim by Tools/gen_arsenal.py (MILITARY_DROP_CLASSES): edit it there, not here.
+
+\t     MIL1's crates (the military design, 3.3.1): GRANITE's aimed drops, called from the radio's Military tab, land by
+\t     the player who called them (ScMilDrops.CrateClass). Each is vanilla's air drop crate again (%(base)s) with its own
+\t     LootList: the standard drop vanilla's own airDrop loot; a supply drop the container of the same name in
+\t     Config/loot.xml, two Large bundles of its resource. The DLL spawns and registers them as E9's crates (ScDropCrates). -->
+\t<append xpath="/entity_classes">
+"""
+MILITARY_DROP_XML = """\t\t<entity_class name="%(name)s" extends="%(base)s">
+\t\t\t<property name="LootList" value="%(loot)s"/>
+\t\t</entity_class>
+"""
+
+
+def military_drop_classes():
+    out = [MILITARY_DROP_HEAD % {"base": VANILLA_CRATE}]
+    out.append(MILITARY_DROP_XML % {"name": "scMilDropStandard", "base": VANILLA_CRATE, "loot": "airDrop"})
+    for k in MILITARY_DROP_RESOURCES:
+        out.append(MILITARY_DROP_XML % {"name": "scMilDrop" + k, "base": VANILLA_CRATE, "loot": "scMilDrop" + k})
+    out.append("\t</append>\n")
+    return "".join(out)
+
+
 # M10 (DESIGN_M10_RAIDERS.md 2.1): SurvivorCommunity's raiders, hostile EntityAliveSDXV4 classes on 0-XNPCCore's player
 # body. Keep in step with ScXnpc.DefaultRaiderClasses in the DLL and XnpcRaiderClasses in Config/blocks.xml. The tier
 # (T1..T3) is the band the class stands for: it caps the weapons the DLL rolls (with the gamestage) and picks the
@@ -2049,6 +2077,7 @@ def bandit_variant_cond(has_izy, has_eftx, has_wota):
 
 ec_out.append(bandit_block())
 ec_out.append(enclave_drop_classes())
+ec_out.append(military_drop_classes())     # MIL1: GRANITE's crates
 ec_out.append("</configs>\n")
 io.open(os.path.join(MOD, "entityclasses.xml"), "w", encoding="utf-8", newline="\n").write("".join(ec_out))
 

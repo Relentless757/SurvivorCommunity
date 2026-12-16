@@ -952,6 +952,10 @@ namespace SurvivorCommunity
                         }
                     }
             }
+            // round MIL1: GRANITE hears of it - each community with a player of theirs near it (the tell's range) gains reputation
+            if (how == "cleared")
+                ScMilitary.PassiveNear(p => inf.DistanceXZ(p.position.x, p.position.z) <= ScConfig.InfestDiscoverRange, null, ScConfig.MilitaryGainInfestation,
+                                       "scMilWhyInfestation", "infestation #" + inf.Id + " at " + inf.PoiName + " cleared");
             ScLog.Out("infestation #" + inf.Id + " at " + inf.PoiName + " ended (" + how + ") after " + Math.Max(0, ScCommunity.Today - inf.StartDay) + " day(s)"
                       + (inf.Special == SpecialState.Met ? "; its special was " + inf.SpecialClass : ""));
             ScEncInfest.OnEnded(inf, how);

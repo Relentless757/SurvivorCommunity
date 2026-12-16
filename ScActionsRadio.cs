@@ -32,6 +32,13 @@ namespace SurvivorCommunity
         public string SiegeClock = "";
         /// <summary>The picks this answer was made for.</summary>
         public int BarterGive = -1, BarterGet = -1, AllyId = -1, AllyGive = -1, AllyGet = -1, RunId = -1;
+        /// <summary>
+        /// Round MIL1: the Military tab - GRANITE on, the reputation, its band and the freeze's hours; the category and pick this answer
+        /// was made for (-1: none), the pick's readiness, reason and cost; the clocks line and the drops on their way (the server's words).
+        /// </summary>
+        public bool MilOn, MilReady;
+        public int MilRep, MilBand, MilFrozen, MilCat = -1, MilPick = -1, MilCost;
+        public string MilWhy = "", MilClocks = "", MilPending = "";
 
         public void Clear()
         {
@@ -40,6 +47,10 @@ namespace SurvivorCommunity
             DropMin = DropMax = 0;
             BarterN = BarterGetN = AllyN = AllyGetN = 1;
             SiegeId = BarterGive = BarterGet = AllyId = AllyGive = AllyGet = RunId = -1;
+            MilOn = MilReady = false;                       // round MIL1
+            MilRep = MilBand = MilFrozen = MilCost = 0;
+            MilCat = MilPick = -1;
+            MilWhy = MilClocks = MilPending = "";
         }
 
         /// <summary>The view an answer carries (hint v=1), into this; false when the answer has none (a refusal).</summary>
@@ -90,6 +101,18 @@ namespace SurvivorCommunity
                     case "ri": RunId = Num(v, -1); break;
                     case "rr": RecallReady = v == "1"; break;
                     case "rw": RecallWhy = v; break;
+                    // round MIL1: the Military tab (ScActionsMilitary.View)
+                    case "mo": MilOn = v == "1"; break;
+                    case "mr": MilRep = Num(v); break;
+                    case "mb": MilBand = Num(v); break;
+                    case "mz": MilFrozen = Num(v); break;
+                    case "mq": MilCat = Num(v, -1); break;
+                    case "mp": MilPick = Num(v, -1); break;
+                    case "mpr": MilReady = v == "1"; break;
+                    case "mpw": MilWhy = v; break;
+                    case "mpc": MilCost = Num(v); break;
+                    case "mk": MilClocks = v; break;
+                    case "mn": MilPending = v; break;
                 }
             }
             if (any) Has = true;
@@ -130,12 +153,15 @@ namespace SurvivorCommunity
     ///   radio.allytrade m x y z, enclave id, give, get   ScEncBarter.Trade (stockpile only)
     ///   radio.allycall  m x y z, enclave id, 0 fighter / 1 drop   ScEncCalls.Call (it comes to the sender)
     ///   radio.recall    m x y z, member id          ScRunners.Recall + ScRadioTalk.OnRecalled ("Copy that." to the sender)
+    ///   radio.mil.drop  m x y z, category, pick      ScMilDrops.Request (round MIL1: ScActionsMilitary)
     /// A pick that changed on the server since the client saw it (another siege, another demand) answers the verb's own "gone"
     /// words or scActionChanged, never the other one's act.
     /// The view's hints (values %-escaped: Esc): v=1; on (home station); dr/dw, dn/dx (drop ready, why, the sandbox days);
     /// cr/cw (call); sr/sw (scout); bg/bt the barter pair answered, br/bw, bn/bm (terms); ai/ag/at the ally pick answered,
     /// atr/atw (trade), afr/afw (fighter), adr/adw (drop), ac (the call that is on), an/am (terms); si (open siege id, -1),
-    /// sc (its clock), sa (answered "on our way"); ri the runner answered, rr/rw (recall).
+    /// sc (its clock), sa (answered "on our way"); ri the runner answered, rr/rw (recall). Round MIL1 (ScActionsMilitary.View, for
+    /// the category and pick in ints 10 and 11): mo (GRANITE on), mr/mb/mz (reputation, band, freeze hours), mq/mp (the category
+    /// and pick answered), mpr/mpw/mpc (the pick ready, why, cost), mk (the clocks line), mn (the drops on their way).
     /// Nothing here moves an item: every trade is the stockpile's (MP3's no-loss rules have nothing to hold).
     /// Round IN3 (decision 9, InfluenceRadio on by default): radio.drop (100), radio.scout (25) and radio.allycall (a fighter 50, a supply
     /// drop 50) cost the sender Influence - checked once the act's own rules pass (a cooldown still answers with its own words), refused
@@ -158,7 +184,7 @@ namespace SurvivorCommunity
         /// stationControl: the control acts through the station (refused over a handheld with the home station offline). False:
         /// refused, the reply set.
         /// </summary>
-        private static bool Radio(EntityPlayer sender, ScActionArgs args, bool stationControl, ScActionReply reply)
+        internal static bool Radio(EntityPlayer sender, ScActionArgs args, bool stationControl, ScActionReply reply)     // round MIL1: internal (ScActionsMilitary)
         {
             bool handheld = args.Int(0, ModeStation) == ModeHandheld;
             if (!(sender is EntityPlayerLocal))
@@ -265,9 +291,10 @@ namespace SurvivorCommunity
             reply.SetHint("ri", runId);
             ok = ScRadioTalk.CanRecall(ScGates.OwnMember(runId), out why);      // round MP6 (part G): the sender's community's runner only
             Put(reply, "rr", ok, "rw", why);
+            ScActionsMilitary.View(sender, args, reply, powered);     // round MIL1: the Military tab (the category and pick in ints 10 and 11)
         }
 
-        private static void Put(ScActionReply reply, string readyKey, bool ready, string whyKey, string why)
+        internal static void Put(ScActionReply reply, string readyKey, bool ready, string whyKey, string why)     // round MIL1: internal (ScActionsMilitary)
         {
             reply.SetHint(readyKey, ready ? 1 : 0);
             if (!ready && !string.IsNullOrEmpty(why)) reply.SetHint(whyKey, Esc(why));

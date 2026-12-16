@@ -1144,6 +1144,7 @@ namespace SurvivorCommunity
                     atFight.Add(all[i]);
                 }
             ScInfluenceEarn.BaseHeld(atFight);
+            ScMilitary.Passive(ScConfig.MilitaryGainBaseHeld, "scMilWhyBaseHeld", "a base attack held");     // round MIL1: GRANITE hears of it
             if (player != null) TellInFightKey("scBaseHeld", "", killed, ammo);   // round MP0: everyone at the fight
             // vo4: the guard on watch calls the all clear (its own tooltip, and their voice) - not when a timeout let stragglers go
             if (!(dispersed && left > 0))

@@ -772,4 +772,16 @@
     <Compile Include="DialogOpsN352.cs" />
   </ItemGroup>
 
+  <!-- round MIL1 (2026-12-16): GRANITE, the military faction - its settings (ScConfigMilitary), reputation and the save keys
+       (ScMilitary), the drops and their calls (ScMilDrops), the aimed crate shared with the allies' supply drop (ScDropCrates),
+       the ops (ScActionsMilitary) and the radio window's Military tab (XUiC_ScRadioMilitary) -->
+  <ItemGroup>
+    <Compile Include="ScConfigMilitary.cs" />
+    <Compile Include="ScMilitary.cs" />
+    <Compile Include="ScMilDrops.cs" />
+    <Compile Include="ScDropCrates.cs" />
+    <Compile Include="ScActionsMilitary.cs" />
+    <Compile Include="XUiC_ScRadioMilitary.cs" />
+  </ItemGroup>
+
 </Project>

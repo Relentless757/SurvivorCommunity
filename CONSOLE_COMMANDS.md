@@ -101,6 +101,8 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc radio give <member>` | Put a handheld radio in a member's inventory. [CHEAT] |
 | `sc radio horde <moment>` | Hear a horde warning now (gather, spotted, clear, call, arrived, held, damaged, overrun). [CHEAT] |
 | `sc radio enc <moment> [id]` | Hear an enclave's or a drifter band's line now, by the radio rule (fighter, drop, demand, join, thanks, hurry ...). [CHEAT] |
+| `sc mil` / `sc mil rep <n>` | GRANITE (the military): your community's reputation, band, freeze, clocks and drops on their way; set the reputation. [HOST] [READ; rep: CHEAT] |
+| `sc mil drop <standard\|supplies [res]>` / `sc mil clocks reset` | A free aimed GRANITE drop by you now, any band; make the air drop and supply drops ready again. [HOST] [CHEAT] |
 | `sc outpost list` / `yield` | Outposts and tonight's yield, staff and who is on the way. [READ] |
 | `sc outpost post <id> <member>` / `recall <member>` | Post someone (they walk there); recall or turn them back. |
 | `sc outpost skip <member>` | End the current leg of a walk to or from an outpost now. [CHEAT] |
@@ -746,6 +748,39 @@ Nothing else happens (no request, siege, move or join).
 - `force` ignores `EnclaveVoiceLines` and the radio rule.
 `sc radio` shows whether you would hear the radio right now and who speaks for the nearest group.
 Example: `sc radio enc fighter`, `sc radio enc demand 7 force`
+
+### `sc mil` (also `sc military`, `sc mil status`) [READ] [HOST] (round MIL1)
+GRANITE, the military unit on the radio's Military tab, for the community you act for (`sc community use` picks another):
+whether `Military` is on, the reputation (0-100) and its band (Unknown, Recognized, Trusted, Honored; "the start value"
+while the community has never gained any), today's passive gains against the daily cap, the freeze (the hours left while
+the channel is closed), the clocks (the air drop and supply drops: ready, or the hours left), each drop on its way (what,
+for whom, when it is due or how long it has been looking for open ground, the Influence charged and in which community),
+the counters (`drops`: aimed crates landed) and the settings.
+
+### `sc mil rep <n | +n | -n>` [CHEAT] [HOST]
+Sets the reputation (0-100), or raises or lowers it, through the same path as a real gain: the ledger line, the message
+to your community ("GRANITE: +5 reputation for an admin's command. Now 25." or the band change), the log and a save. It
+skips the daily cap of passive gains.
+Example: `sc mil rep 20` (Recognized at the default bands), `sc mil rep +30`
+
+### `sc mil freeze [days | off]` [CHEAT] [HOST]
+Closes GRANITE's channel to your community for `days` (1-30; default `MilitaryFreezeDays`, 3): every military request
+is refused, the air drop too, and the tab shows "closed". `off` (or `0`) opens it again. Nothing else closes it in this
+version (later, killing one of GRANITE's soldiers will).
+
+### `sc mil clocks reset` [CHEAT] [HOST]
+Makes the air drop and the supply drops ready again for your community (it clears `radiodrop=` and `milclock=`).
+
+### `sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury]>` [CHEAT] [HOST]
+A forced aimed drop to you: free, no clock set, at any band (Military must be on). It is due at once and comes down 20
+to 50 m from you as soon as there is open ground there (a supply crate holds two Large bundles of the resource; `supplies`
+alone is food). If none is found in 5 real minutes it fails like a real call (nothing to give back). Needs you in the
+world: not from a dedicated server's own console.
+Example: `sc mil drop supplies ammo`
+
+### `sc mil fail` [CHEAT] [HOST]
+Every drop on its way for your community fails now, as when no ground is found: the Influence goes back to whoever paid
+and each clock goes back to what it was (unless it was changed since). Use it to test the refund.
 
 (`sc scout`, `sc barter` and `sc distress` are radio features too; see sections 2 and 4.)
 

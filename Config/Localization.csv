@@ -2738,6 +2738,91 @@ scRadioSiegeAnswerAbove,UI,Menu,,,,Answer their call in the alert strip at the t
 scRadioOnAirHeader,UI,Menu,,,,On the air
 scRadioOnAirNone,UI,Menu,,,,Nothing heard on the radio yet.
 scRadioOnAirDay,UI,Menu,,,,"Day {0}, {1}"
+# round MIL1: GRANITE, the military - the Military tab, reputation, drops, refusals, the crates
+scMilRepHeader,UI,Menu,,,,Reputation
+scMilDropsHeader,UI,Menu,,,,Drops
+scMilSupportHeader,UI,Menu,,,,Support
+scMilBandUnknown,UI,Menu,,,,Unknown
+scMilBandRecognized,UI,Menu,,,,Recognized
+scMilBandTrusted,UI,Menu,,,,Trusted
+scMilBandHonored,UI,Menu,,,,Honored
+scMilBandOff,UI,Menu,,,,Off
+scMilRepOf,UI,Menu,,,,{0} / {1}
+scMilNextRecognized,UI,Menu,,,,"{0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops."
+scMilNextTrusted,UI,Menu,,,,"{0} at {1}: weapons, vehicles, recon and Overwatch - GRANITE adds them in later updates."
+scMilNextHonored,UI,Menu,,,,"{0} at {1}: the air drop two days sooner, then top-tier weapons and the mortar in later updates."
+scMilNextTop,UI,Menu,,,,Honored: GRANITE flies everything they have for your community.
+scMilOff,UI,Menu,,,,GRANITE is switched off in this game's settings.
+scMilCatStandard,UI,Menu,,,,Standard
+scMilCatSupplies,UI,Menu,,,,Supplies
+scMilCatWeapons,UI,Menu,,,,Weapons
+scMilCatVehicle,UI,Menu,,,,Vehicle
+scMilPickStandard,UI,Menu,,,,Air drop: the usual crate
+scMilPickSupplies,UI,Menu,,,,{1} x {0}
+scMilPickLater,UI,Menu,,,,Not on the list yet
+scMilCost,UI,Menu,,,,{0} Influence
+scMilCostFree,UI,Menu,,,,Free
+scMilRequest,UI,Menu,,,,Request
+scMilWhenStandard,UI,Menu,,,,"Lands {0}-{1} m from you, {2}-{3} minutes after the call. The next one after {4} day(s)."
+scMilWhenSupplies,UI,Menu,,,,"{0} units for the stockpile (two Large bundles). Lands {2}-{3} m from you, {4}-{5} minutes after the call. The next one after {6} day(s)."
+scMilLater,UI,Menu,,,,Not on GRANITE's list yet - a later update adds it.
+scMilClockStandard,UI,Menu,,,,Air drop: {0}.
+scMilClockSupplies,UI,Menu,,,,Supply drops: {0}.
+scMilInHours,UI,Menu,,,,in {0} h
+scMilReady,UI,Menu,,,,ready
+scMilAtBand,UI,Menu,,,,at {0} ({1})
+scMilPending,UI,Menu,,,,"On the way: {0} for {1}, about {2} min."
+scMilPendingDue,UI,Menu,,,,"On the way: {0} for {1}, coming down now."
+scMilCallerUnknown,UI,Menu,,,,a caller
+scMilBadgeClosed,UI,Menu,,,,closed
+scMilSupportRecon,UI,Menu,,,,Recon flyover
+scMilSupportOverwatch,UI,Menu,,,,Overwatch
+scMilSupportMortar,UI,Menu,,,,Mortar
+scMilSupportHint,UI,Menu,,,,"Recon and Overwatch open at Trusted, the mortar at Honored - GRANITE adds them in later updates."
+scMilWhatStandard,UI,Menu,,,,the air drop
+scMilWhatFood,UI,Menu,,,,a food supply drop
+scMilWhatWater,UI,Menu,,,,a water supply drop
+scMilWhatMeds,UI,Menu,,,,a medical supply drop
+scMilWhatAmmo,UI,Menu,,,,an ammo supply drop
+scMilWhatMaterials,UI,Menu,,,,a building materials supply drop
+scMilWhatFuel,UI,Menu,,,,a fuel supply drop
+scMilWhatLuxury,UI,Menu,,,,a luxury supply drop
+scRadioDropNoLoot,UI,Tooltip,,,,No air drops: loot is turned off in this game's settings.
+scMilNeedBand,UI,Tooltip,,,,GRANITE flies this from {0} (reputation {1}).
+scMilClosedDays,UI,Tooltip,,,,GRANITE's channel is closed to your community: {0} days left.
+scMilClosedHours,UI,Tooltip,,,,GRANITE's channel is closed to your community: {0} h left.
+scMilSuppliesWait,UI,Tooltip,,,,Supply drops: GRANITE can fly again in {0} h.
+scMilSuppliesOff,UI,Tooltip,,,,Supply drops are off: this game's air drops are turned off.
+scMilNoCrate,UI,Tooltip,,,,GRANITE's crate is missing from this game's config.
+scMilDropCalled,UI,Tooltip,,,,GRANITE: copy - {0} lands by you in about {1} minutes ({2} Influence).
+scMilDropCalledFree,UI,Tooltip,,,,GRANITE: copy - {0} lands by you in about {1} minutes.
+scMilDropLanded,UI,Tooltip,,,,"GRANITE: {0} is down, {1} m from you. Follow the smoke."
+scMilDropRefund,UI,Tooltip,,,,GRANITE called off {0}. {1} Influence refunded; you can call again.
+scMilDropFailed,UI,Tooltip,,,,GRANITE called off {0}. You can call again.
+scMilLedgerDrop,UI,Tooltip,,,,"GRANITE: {0}, {1} Influence, {2}"
+scMilLedgerRefund,UI,Tooltip,,,,"GRANITE: {0} called off, {1} Influence refunded"
+scMilLedgerRep,UI,Tooltip,,,,"GRANITE: reputation {0} ({1}, {2})"
+scMilRepUp,UI,Tooltip,,,,GRANITE: {0} reputation for {1}. Now {2}.
+scMilRepDown,UI,Tooltip,,,,GRANITE: {0} reputation ({1}). Now {2}.
+scMilBandUpRecognized,UI,Tooltip,,,,GRANITE recognizes your community (reputation {0}). Aimed air drops and supply drops are open on the radio's Military tab.
+scMilBandUpTrusted,UI,Tooltip,,,,GRANITE trusts your community now (reputation {0}). More of their help comes in later updates.
+scMilBandUpHonored,UI,Tooltip,,,,GRANITE honors your community (reputation {0}). Their air drop comes two days sooner.
+scMilBandDown,UI,Tooltip,,,,GRANITE: your community is {0} again (reputation {1}).
+scMilFrozen,UI,Tooltip,,,,GRANITE has closed the channel to your community for {0} days.
+scMilUnfrozen,UI,Tooltip,,,,GRANITE's channel is open to your community again.
+scMilWhyInfestation,UI,Tooltip,,,,an infestation cleared
+scMilWhyRaiders,UI,Tooltip,,,,a raider band wiped out
+scMilWhySiege,UI,Tooltip,,,,an enclave's siege beaten
+scMilWhyBaseHeld,UI,Tooltip,,,,a base attack held
+scMilWhyConsole,UI,Tooltip,,,,an admin's command
+scMilDropStandard,entityclasses,Entity,,,,GRANITE Supply Crate
+scMilDropFood,entityclasses,Entity,,,,GRANITE Supply Crate
+scMilDropWater,entityclasses,Entity,,,,GRANITE Supply Crate
+scMilDropMeds,entityclasses,Entity,,,,GRANITE Supply Crate
+scMilDropAmmo,entityclasses,Entity,,,,GRANITE Supply Crate
+scMilDropMaterials,entityclasses,Entity,,,,GRANITE Supply Crate
+scMilDropFuel,entityclasses,Entity,,,,GRANITE Supply Crate
+scMilDropLuxury,entityclasses,Entity,,,,GRANITE Supply Crate
 # round MP6 (part relations) - grudges between communities
 scRelGrudgeHitter,UI,Tooltip,,,,{0}'s people won't forget that - they're hostile to you now.
 scRelGrudgeHit,UI,Tooltip,,,,{0} attacked {1} - our people will fight them on sight.

@@ -47,9 +47,12 @@ namespace SurvivorCommunity
     /// still takes two presses, keyed to the siege's id. The tab opens where this player left it this session (Station the
     /// first time; a hidden Enclaves or Allies tab shows Station); the reply to the last press is a footer on every tab.
     /// Nothing on the server, in the save or on the wire changed: the tabs are this window's own state.
+    /// Round MIL1: the Military tab is GRANITE's (XUiC_ScRadioMilitary.cs, this class's other part): reputation, drops in four
+    /// categories with Request (radio.mil.drop), support. MIL0's btnDrop is retired: Request in the Standard category is the
+    /// radio's air drop, by vanilla's plane while the community is Unknown to GRANITE.
     /// </summary>
     [Preserve]
-    public class XUiC_ScRadio : XUiController
+    public partial class XUiC_ScRadio : XUiController
     {
         /// <summary>The window's size in windows.xml (windowScRadio), for ScMothUI.FitPage (round MIL0: one column, 1384 wide before).</summary>
         private const int PageWidth = 760, PageHeight = 940;
@@ -128,10 +131,11 @@ namespace SurvivorCommunity
         /// <summary>
         /// The controls that act through the station: refused while remote with the home station offline (Hook). Round MIL0: the
         /// alert strip's four buttons in place of the demand's and the siege's (btnDemandPay / Refuse, btnSiegeGo / Cant, retired).
+        /// Round MIL1: the Military tab's Request in place of the air drop's btnDrop (retired); its categories and pick are the window's.
         /// </summary>
         private static readonly HashSet<string> StationControls = new HashSet<string>(StringComparer.Ordinal)
         {
-            "btnDrop", "btnCall", "btnScoutFood", "btnScoutMeds", "btnScoutAmmo", "btnScoutMaterials", "btnScoutFuel", "btnBarterTrade",
+            "btnMilRequest", "btnCall", "btnScoutFood", "btnScoutMeds", "btnScoutAmmo", "btnScoutMaterials", "btnScoutFuel", "btnBarterTrade",
             "btnAlert1A", "btnAlert1B", "btnAlert2A", "btnAlert2B", "btnAllyTrade", "btnAllyFighter", "btnAllyDrop"
         };
 #endif
@@ -163,7 +167,7 @@ namespace SurvivorCommunity
                 // round MP5 (part R): every act is a request (ScActionsRadio) - inline on the host, the old lines and sounds; the verb
                 // tells the drop's and the call's outcome itself, so their answers carry words only when the request was refused
                 // before the verb (a client too far from the station, a server that cannot answer)
-                Hook("btnDrop", () => Act(ScActionsRadio.OpDrop, r => { Sound(r); message = r.Ok ? Localization.Get("scRadioDropSent") : r.Text; RefreshBindings(); }));
+                HookMilitary();                 // round MIL1: the Military tab (btnDrop retired: the Standard category's Request is the air drop)
                 Hook("btnCall", () => Act(ScActionsRadio.OpCall, r => { Sound(r); message = r.Ok ? Localization.Get("scRadioCalled") : r.Text; RefreshBindings(); }));
                 Hook("btnScoutFood", () => DoScout(Resource.Food));
                 Hook("btnScoutMeds", () => DoScout(Resource.Meds));
@@ -480,7 +484,6 @@ namespace SurvivorCommunity
         /// </summary>
         private bool TabBinding(string name, ref string value)
         {
-            string why;
             switch (name)
             {
                 case "tabstation": value = (ShownTab() == RadioTab.Station).ToString(); return true;
@@ -520,8 +523,9 @@ namespace SurvivorCommunity
                     value = with ? Localization.Get("scRadioBadgeWithYou") : n > 0 ? string.Format(Localization.Get("scRadioBadgeAllied"), n) : "";
                     return true;
                 }
-                case "badgemilitary": value = DropOk(out why) && StationOk() ? Localization.Get("scRadioBadgeReady") : ""; return true;
-                case "badgestationcolor": case "badgealliescolor": case "badgemilitarycolor": value = Gold; return true;
+                case "badgemilitary": { string c; value = MilBadge(out c); return true; }           // round MIL1: the band, closed, or MIL0's "ready"
+                case "badgemilitarycolor": MilBadge(out value); return true;
+                case "badgestationcolor": case "badgealliescolor": value = Gold; return true;
                 case "airlog": value = ScRadioLog.Text(); return true;
             }
             return false;
@@ -643,7 +647,7 @@ namespace SurvivorCommunity
             viewAsking = true;
             viewAgain = false;
             viewAskedAt = t;
-            var ints = new int[10];
+            var ints = new int[12];
             FillRadio(ints);
             ints[4] = (int)barterGive;
             ints[5] = (int)barterGet;
@@ -651,6 +655,8 @@ namespace SurvivorCommunity
             ints[7] = (int)allyGive;
             ints[8] = (int)allyGet;
             ints[9] = PickedRunnerId();
+            ints[10] = milCat;                  // round MIL1: the Military tab's category and pick
+            ints[11] = MilPick();
             int token = viewToken;
             ScActions.Request(ScActionsRadio.OpView, ints, null, r =>
             {
@@ -901,9 +907,11 @@ namespace SurvivorCommunity
             {
                 case "dropready": case "callready": case "scoutready": case "barterready":
                 case "allyfighterready": case "allydropready": case "allytradeready": case "siegegoready":
+                case "milreqready":             // round MIL1
                     value = "False";
                     return true;
                 case "droplabel": case "calllabel": case "allyfighterlabel": case "allydroplabel": case "scoutdesc": case "barterdesc":
+                case "milreqlabel":             // round MIL1
                     value = Localization.Get("scRadioRemoteOfflineShort");
                     return true;
                 case "dropcolor": case "callcolor": case "bartercolor": case "scoutcolor":
@@ -1038,6 +1046,7 @@ namespace SurvivorCommunity
 #else
             if (R2Fallback(_bindingName, ref _value)) return true;      // R2's markup in a 3.2 build: no Supply runs row, the controls as before
 #endif
+            if (MilBinding(_bindingName, ref _value)) return true;      // round MIL1: the Military tab (after R2's: remote offline grays Request)
             switch (_bindingName)
             {
                 // ---- E7: the Allies panel ----

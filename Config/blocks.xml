@@ -1066,7 +1066,9 @@
 			     screen); a number only lowers that. Rows are 9 wide (8 with AshfallUI), so N rows means N x 9 cells. -->
 			<property name="LinkedStorageRows" value="0" />
 			<!-- radio station. RadioOnlyAirdrops: vanilla's scheduled air drops are refused; the sandbox "air drop
-			     frequency" (hours) is the radio's cooldown instead. Calls find a hireable survivor at a real POI
+			     frequency" (hours) is the radio's cooldown instead (round MIL1: the radio's air drop is in the Military tab, and
+			     with the sandbox's loot abundance at 0 the radio refuses it, as vanilla would drop an empty crate; from
+			     Recognized with GRANITE it is an aimed drop instead: Military* below). Calls find a hireable survivor at a real POI
 			     RadioContactMinDist..MaxDist from the home block, marked on the map, who fades after RadioContactDays.
 			     A supply run may radio for help (RadioDistressChance) while a radio is powered: zombies =
 			     DistressZombiesBase + gamestage x PerGamestage, at least PerCombatStar x (Fighting + Shooting stars - 2),
@@ -2524,6 +2526,49 @@
 			<property name="InfluenceRadioFighter" value="50" />
 			<property name="InfluenceRadioAllyDrop" value="50" />
 			<property name="InfluenceGearFactor" value="2" />
+			<!-- GRANITE, the military (round MIL1): a remnant airlift unit off the map that answers the radio's Military tab.
+			     Never hostile, never a trader. Each community has its own reputation with them, 0-100.
+			     Military: true (default) = GRANITE answers - reputation, aimed drops, supply drops. false = the Military tab's
+			     air drop works as before (vanilla's plane, InfluenceRadioDrop) and reputation stands still.
+			     MilitaryRepStart: the reputation a community starts with (a save from before this version too). 0-100.
+			     MilitaryBands: where Recognized, Trusted and Honored begin, three rising numbers (under the first: Unknown).
+			     Recognized opens the aimed air drop (it lands near the player who called it, 20-40 minutes after the call, and
+			     comes MilitarySoonerDays sooner than the sandbox's air drop frequency) and the supply drops. Trusted and
+			     Honored open what later versions add; Honored also makes the aimed air drop come sooner still.
+			     MilitaryPassiveCap: the most reputation the four gains below add in one day, per community. 0 = none.
+			     MilitaryGainInfestation: an infestation cleared with a community player near it. MilitaryGainRaiders: a raider
+			     band wiped out by or near a community player. MilitaryGainSiege: an enclave's siege beaten.
+			     MilitaryGainBaseHeld: a base attack held.
+			     MilitaryFreezeDays: how long GRANITE closes the channel after a serious offense (the console's "sc mil freeze"
+			     for now): every military request is refused until it ends, the air drop too. 1-30.
+			     MilitarySoonerDays: "a,b" - the aimed air drop comes a days sooner than the sandbox's roll (Recognized and
+			     Trusted), b days at Honored; never sooner than a day. It costs what the radio's air drop costs (InfluenceRadioDrop)
+			     and lands where an ally's supply drop lands (EnclaveDropRangeMin..Max meters from the caller).
+			     MilitaryCostSupplies: a Food, Water, Materials or Fuel supply drop's Influence; MilitaryCostSuppliesValuable:
+			     Meds or Ammo; MilitaryCostSuppliesLuxury: Luxury. Each crate holds two Large bundles of its resource, whatever the
+			     sandbox's loot abundance. 0 = free; InfluenceRadio false makes them free too.
+			     MilitaryClockSupplies: one supply drop per community every this many days (every kind shares the wait). 1-30.
+			     MilitaryDropMinutes: "low,high" - an aimed crate lands this many game minutes after the call, rolled each time.
+			     A crate that finds no open ground near its caller in 5 real minutes (or whose caller is dead or gone) is called off:
+			     its Influence goes back to the caller and the wait is undone.
+			     MilitaryDropsFollowSandboxOff: true (default) = with the sandbox's air drops off (frequency Never) supply drops
+			     are off too. The aimed air drop is off then either way. With the loot abundance at 0 every drop is refused. -->
+			<property name="Military" value="true" />
+			<property name="MilitaryRepStart" value="0" />
+			<property name="MilitaryBands" value="20,50,80" />
+			<property name="MilitaryPassiveCap" value="6" />
+			<property name="MilitaryGainInfestation" value="3" />
+			<property name="MilitaryGainRaiders" value="3" />
+			<property name="MilitaryGainSiege" value="3" />
+			<property name="MilitaryGainBaseHeld" value="2" />
+			<property name="MilitaryFreezeDays" value="3" />
+			<property name="MilitarySoonerDays" value="1,2" />
+			<property name="MilitaryCostSupplies" value="250" />
+			<property name="MilitaryCostSuppliesValuable" value="300" />
+			<property name="MilitaryCostSuppliesLuxury" value="250" />
+			<property name="MilitaryClockSupplies" value="1" />
+			<property name="MilitaryDropMinutes" value="20,40" />
+			<property name="MilitaryDropsFollowSandboxOff" value="true" />
 			<!-- Influence for killing special zombies (round IN5). Each kill pays the player who made it, into their balance
 			     with their community (a player with no community holds it until they start or join one), with the leadership
 			     bonus (InfluenceLeadership) and InfluenceDailyCap as for every earn.

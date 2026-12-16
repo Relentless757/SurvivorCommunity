@@ -58,12 +58,9 @@ namespace SurvivorCommunity
         private const float ResumeSeconds = 15f;
         /// <summary>The fighter says hello once within this many metres of the player, if within GreetMaxSeconds of coming.</summary>
         private const float GreetRange = 8f, GreetMaxSeconds = 240f;
-        private const int FighterTries = 16, DropTries = 24;
+        private const int FighterTries = 16;
         /// <summary>At least this many of a group at home - the leader with them - before one can be sent.</summary>
         private const int HomeAtLeast = 3;
-        /// <summary>The highest a crate may start (vanilla's planes fly at most 276).</summary>
-        private const float CrateCeiling = 250f;
-        private const string CrateFallback = "sc_General";
 
         /// <summary>Session-only state of one enclave's call.</summary>
         private sealed class Session
@@ -231,12 +228,6 @@ namespace SurvivorCommunity
             int n = 0;
             foreach (EncPerson p in ScRegistry.EncPeople) if (p.EnclaveId == e.Id && p.State == EncPerson.StateHome) n++;
             return n;
-        }
-
-        private static AIDirectorAirDropComponent AirDrops()
-        {
-            World w = ScCommunity.World;
-            return w != null && w.aiDirector != null ? w.aiDirector.GetComponent<AIDirectorAirDropComponent>() : null;
         }
 
         /// <summary>Game minutes as world ticks (1000 an hour).</summary>
@@ -559,41 +550,21 @@ namespace SurvivorCommunity
         /// <summary>
         /// The supply drop: an open column found, the crate of their kind spawned EnclaveDropHeight above it, registered with
         /// the air drop director; a tell, a ledger line, the log; the call is done (the crate is vanilla's from here on).
+        /// Round MIL1: the spot and the crate are ScDropCrates' (shared with GRANITE's aimed drops), unchanged.
         /// </summary>
         private static bool ArriveDrop(World w, EntityPlayer player, Enclave e, Session s, float now)  // round MP0: any player
         {
             Vector3 ground;
-            if (!DropSpot(w, player, out ground))
+            if (!ScDropCrates.Spot(w, player.position, out ground))
             {
                 if (now - s.SearchSince <= GiveUpSeconds) return false;
                 Fail(e, player, "no open ground within " + ScConfig.EnclaveDropRangeMin + "-" + ScConfig.EnclaveDropRangeMax + " m in " + Mathf.RoundToInt(GiveUpSeconds) + " s");
                 return true;
             }
-            string cls = CrateClass(e);
-            int cid = EntityClass.FromString(cls);
-            if (!ScCommunity.ClassExists(cid))
-            {
-                ScLog.Once("enccalls-crate-" + cls, "radio calls: no entity class " + cls + " (Config/entityclasses.xml did not apply) - the drop uses vanilla's " + CrateFallback);
-                cls = CrateFallback;
-                cid = EntityClass.FromString(cls);
-            }
-            if (!ScCommunity.ClassExists(cid)) { Fail(e, player, "no supply crate class (" + cls + ")"); return true; }
-            GameRandom r = w.GetGameRandom();
-            float top = Mathf.Min(ground.y + Math.Max(10, ScConfig.EnclaveDropHeight), CrateCeiling);
-            Vector3 at = new Vector3(ground.x, Mathf.Max(top, ground.y + 10f), ground.z);
-            Entity crate = EntityFactory.CreateEntity(cid, at, new Vector3(0f, r != null ? r.RandomFloat * 360f : 0f, 0f));
-            if (crate == null) { Fail(e, player, "the factory made no " + cls); return true; }
-            w.SpawnEntityInWorld(crate);
-            AIDirectorAirDropComponent comp = AirDrops();
-            if (comp != null)
-            {
-                // as AIDirectorAirDropComponent.SpawnSupplyCrate registers its own (without its random class and its eviction of
-                // the oldest of 12): the crate's landing sets its position, and breaking it removes it, with no warning
-                comp.AddSupplyCrate(crate.entityId);
-                comp.SetSupplyCratePosition(crate.entityId, World.worldToBlockPos(ground));
-                comp.RefreshCrates();
-            }
-            else ScLog.Once("enccalls-noairdrops", "radio calls: the world has no air drop director - the crate is not registered with it (breaking it may warn)");
+            string cls, err;
+            Vector3 at;
+            Entity crate = ScDropCrates.Spawn(w, CrateClass(e), ground, "radio calls", out cls, out at, out err);
+            if (crate == null) { Fail(e, player, err); return true; }
             Clear(e);
             ScCommunity.TellKey(player, "scEncCallDropFalling", "", e.Name);
             ScOutposts.NoteLedger(string.Format(Loc("scEncCallLedgerDrop"), e.Name));
@@ -644,51 +615,6 @@ namespace SurvivorCommunity
                 return true;
             }
             return false;
-        }
-
-        /// <summary>
-        /// An open column for the crate EnclaveDropRangeMin..Max m from the player, any side: loaded, the terrain its top block
-        /// (a plant on it at most) and its eight neighbours' too within two blocks of it - no roof, wall or tree in the way -
-        /// never water, never a trader's area. ground: the cell on the terrain.
-        /// </summary>
-        private static bool DropSpot(World w, EntityPlayer player, out Vector3 ground)    // round MP0: near the anchor. Round MP5 (part R): near the caller (TickCall)
-        {
-            ground = Vector3.zero;
-            GameRandom r = w.GetGameRandom();
-            if (r == null) return false;
-            float min = Mathf.Max(3f, ScConfig.EnclaveDropRangeMin), max = Mathf.Max(min, ScConfig.EnclaveDropRangeMax);
-            for (int i = 0; i < DropTries; i++)
-            {
-                float ang = r.RandomFloat * 360f, dist = min + r.RandomFloat * (max - min);
-                Vector3 at = player.position + Quaternion.Euler(0f, ang, 0f) * Vector3.forward * dist;
-                int x = Mathf.FloorToInt(at.x), z = Mathf.FloorToInt(at.z), t;
-                if (!OpenColumn(w, x, z, out t)) continue;
-                bool open = true;
-                for (int dx = -1; dx <= 1 && open; dx++)
-                {
-                    for (int dz = -1; dz <= 1 && open; dz++)
-                    {
-                        if (dx == 0 && dz == 0) continue;
-                        int tn;
-                        if (!OpenColumn(w, x + dx, z + dz, out tn) || Math.Abs(tn - t) > 2) open = false;
-                    }
-                }
-                if (!open || w.IsWithinTraderArea(new Vector3i(x, t, z))) continue;
-                ground = new Vector3(x + 0.5f, t + 1, z + 0.5f);
-                return true;
-            }
-            return false;
-        }
-
-        /// <summary>A loaded column whose highest block is the terrain or one block on it (grass, a plant), and no water at the top.</summary>
-        private static bool OpenColumn(World w, int x, int z, out int terrain)
-        {
-            terrain = 0;
-            if (w.GetChunkFromWorldPos(x, 0, z) == null) return false;
-            terrain = w.GetTerrainHeight(x, z);
-            int top = w.GetHeight(x, z);
-            if (terrain <= 0 || top > terrain + 1) return false;
-            return !w.IsWater(x, terrain + 1, z) && !w.IsWater(x, top, z);
         }
 
         // ------------------------------------------------------------------ the panel, the clock ----

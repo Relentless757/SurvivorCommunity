@@ -871,6 +871,8 @@ namespace SurvivorCommunity
         /// <summary>Radio: world time the next air drop may be requested; day of the next survivor call.</summary>
         public ulong RadioNextDrop;
         public int RadioNextCallDay;
+        /// <summary>Round MIL1: the community's standing with GRANITE - reputation, freeze, clocks, drops on their way (ScMilitary, ScMilDrops).</summary>
+        public readonly ScMilState Mil = new ScMilState();
         /// <summary>Round MP6 (core): forwards to the world's contact id counter (ScWorldState: ids never collide between communities).</summary>
         public int NextContactId { get { return ScRegistry.WorldState.NextContactId; } set { ScRegistry.WorldState.NextContactId = value; } }
         /// <summary>Radio blocks inside the home zone, remembered so outposts can check their power from anywhere.</summary>
