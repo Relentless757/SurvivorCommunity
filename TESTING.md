@@ -230,9 +230,10 @@ line ("all 321 targets patched").
    A raider (`sc spawn hostile T3`): `(raider)` Fighting and Cardio 4-6; a T1 raider 1-2.
 6. Save, quit and load: every line shows the same stars, max and cut (the raiders keep their rolls).
 7. A feast (Facilities tab, Campfire): a member's max goes up by the feast's stamina while it lasts, and back after.
-8. Power swing (review L1): with the same knife at Fighting 7 and perkDeepCuts rank 1, a power attack costs no less
-   than 70% of its bare cost: the perk's two cuts (8% + 7%) topped up to 30%, never 37% or more. At rank 3 (20% + 20%)
-   the power swing keeps the perk's own 40% and SC adds nothing.
+8. Power swing (review L1), by eye only: `sc stamina` shows the normal swing, not the power swing. A member at Fighting
+   7 holds perkDeepCuts rank 3 (20% + 20% on a power swing), so SC adds nothing to her power swing; her normal swing
+   shows `rank 3 (20%) + SC 10%`. In a fight her power swings should take about 60% of a bare power swing's stamina,
+   not about 50% (the old double cut). A precise check waits for the probe to show the power swing (next round).
 
 **B. A winded NPC.**
 

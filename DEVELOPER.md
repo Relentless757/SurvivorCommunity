@@ -11912,9 +11912,10 @@ SC's part, the user's answers Q1-Q4:
   tags="secondary" (-max(0, T - untagged cut - secondary cut), `TopUpPower`). A power swing's whole cut is
   max(T, both perk cuts), never more.
 - **The buff** `buffSCStamina` (Config/buffs.xml, hidden): `StaminaMax base_add @sc_stammax`; per class an effect group
-  with `ItemHasTags tags="perkX"` and `StaminaLoss perc_add @sc_stamcut_<class>`; a last group with `ItemHasTags
-  melee` and `!ItemHasTags` all six. The passives carry **no tags**, as vanilla's perks: 0-XNPCCore asks with the
-  action's tags (primary, secondary), so a `tags="melee"` passive would never match. `ItemHasTags` reads the item
+  with `ItemHasTags tags="perkX"` and two `StaminaLoss perc_add` passives, `@sc_stamcut_<class>` tags="primary" and
+  `@sc_stamcut2_<class>` tags="secondary" (review L1); a last group with `ItemHasTags melee` and `!ItemHasTags` all
+  six, untagged. 0-XNPCCore asks with the action's tags (primary, secondary), so a `tags="melee"` passive would never
+  match. `ItemHasTags` reads the item
   `EffectManager.GetValue` was given. Cvars read only `@name` (no negation), so the cuts are stored negative.
 - **The max** (`ScStamina.Refresh`): `Stats.Stamina.BaseMax` = (int)`GetValue(StaminaMax, null, 100, npc)`, SCore's own
   formula (not over `OriginalMax`, which already holds the passives SCore read at init). A full bar stays full; a lower

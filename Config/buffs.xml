@@ -32,7 +32,8 @@
 		       takes to reach MeleeStaminaCutPerStar (5%) a star above the first, at most MeleeStaminaCutMax (30%), over that
 		       perk's own cut at her rank (-8, -15, -20, -25, -25%): a top-up, never both stacked. 0 when the perk gives as much.
 		     - sc_stamcut: the same for any other melee item (no class perk tag): the whole cut.
-		     The passives carry no tags (as vanilla's perks): a swing is asked for with "primary" or "secondary", and each counts. -->
+		     A swing is asked for with "primary" (the normal swing) or "secondary" (the power swing): StaminaMax and the sc_stamcut
+		     fallback carry no tags and count for both; the class top-ups are tagged, see below. -->
 		<!-- Review fix (N352 L1): a weapon class perk cuts a power swing (secondary) twice, its untagged cut and its
 		     secondary one, so SC tops up each swing kind on its own: sc_stamcut_<class> for the primary swing, sc_stamcut2_<class>
 		     for the power swing (ScStamina.TopUp / TopUpPower). -->
