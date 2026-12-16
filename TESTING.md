@@ -206,7 +206,8 @@ band people, strangers and raiders (new `RaiderFightingStars` / `RaiderCardioSta
 or give up on a heard noise; stationing clears the snipe order; the Hunting stance is called Standard and a first-time
 follower with no stance starts on it; SC's strangers have no paid Hire (`HideXnpcHireOnStrangers`). N352c (walking bands
 not breaking off for gunfire) was dropped: bands hearing gunfire is intended. **Protocol 33** (no package or
-save change; the bump makes an older client see the mismatch message). The user approved the wording on 2026-12-16.
+save change; the bump makes an older client see the mismatch message). The user approved the wording on 2026-12-16. **Deployed to 3.5
+on 2026-12-16 at 16:50** (17014e9c, DLL 0e0b6f7b); untested in game (task t212).
 
 Useful: `sc stamina [id|name]`, `sc xp <member> cardio|fighting <n>`, `sc spawn [hostile] [T1|T2|T3]`, `sc members`,
 `sc xnpc [id|name]` (counters), `sc perks <member>`, the start-up log's `config: N352` line and its patch verification
