@@ -1405,7 +1405,7 @@ namespace SurvivorCommunity
         {
             try
             {
-                if (closingByCode || !IsQuest(q)) return;
+                if (closingByCode || !IsQuest(q)) return;       // (vanilla's RemoveQuest closes it Cancelled before the event, and fires only for an active one)
                 int id = IntVar(q, IdVar);
                 if (id <= 0) return;
                 int slot = 0;
