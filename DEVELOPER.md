@@ -11997,6 +11997,9 @@ alone (Q7).
 
 ## GRANITE, the military: reputation and drops (round MIL1)
 
+(Round MIL2, below, replaced the bands with levels - 100/300/500 by default - and added the contracts; this section
+describes MIL1 as it shipped.)
+
 The second round of the military design (`research/mil/MIL_DESIGN.md` in the dev workspace, sections 0, 1, 3.1-3.3,
 3.9, 3.10, 4 and 6, with the user's answers of 2026-12-16 in section 7: the call sign is **GRANITE**, the prices are as
 proposed, every other open question takes the recommended answer). It adds the faction's reputation, the Military tab's
@@ -12277,6 +12280,184 @@ lines are already in `MILITARY` with their round, captioned (the rows exist) and
 - **A loss within a band and a freeze that runs out say nothing**: neither has an approved line (the second has no
   tell either). A band change replaces the gain's line (MIL1's tells are exclusive the same way).
 - **Refusals are throttled** (10 s) on top of the queue's same-moment skip.
+
+## GRANITE's contracts and reputation levels (round MIL2)
+
+The third round of the military design (`research/mil/MIL_DESIGN.md` in the dev workspace, section 8, the user's
+answers of 2026-12-16): GRANITE posts a daily board of contracts per community, and reputation levels replace MIL1's
+bands. **Protocol 35.** One new save key (`milboard=`). No new Harmony or reflection target: the expected-targets list
+stays at 321 (the `Patch_RescueNoUnlock` prefix only learned to skip the contracts' quests too). The voice lines are
+MILv's approved MIL2 lines, now hooked; the new text waits for the user's approval (`research/mil/MIL2_WORDING.md`).
+
+**Files.** New: `ScMilContracts.cs` (the board, the kinds, the tick, accept and abandon, done, failed, withdrawn, the
+hunts' spots and zombies, the journal quests, `milboard=`, `sc mil contract`). Changed: `ScMilitary.cs` (the levels,
+`AddRep`'s `quiet`, `ScMilState.Board`/`BoardDay`/`NextContractId`, `sc mil`), `ScConfigMilitary.cs` (the settings),
+`ScMilDrops.cs` and `ScMilVoice.cs` (band to level; the MIL2 moments), `ScActionsMilitary.cs` (`radio.mil.contract`, the
+hints), `ScActionsRadio.cs` (`ScRadioView`), `XUiC_ScRadioMilitary.cs` and `XUiC_ScRadio.cs` (the section, the alert,
+the badge), `ScInfestations.cs` (`ContractCandidate`, `InfestForContract`, the end hook), `ScQuestNet.cs`,
+`NetPackageScQuestOp.cs`, `NetPackageScJournalReport.cs` (kinds 8, 9 and 4), `ScQuests.cs` (`IsOurs`, the markers),
+`Objectives.cs` (`ObjectiveScMilContract`), `ScQuestGiverApi.cs`, `Patches_Quest.cs`, `ScMembership.cs` (`RetireAll`),
+`ScRegistry.cs`, `ScTicker.cs`, `ModApi.cs`, `ScRadioTalk.cs`, `ScConfig.cs`, `ScNet.cs`, `Tools/generate_radio_ui.py`,
+`Tools/voice_lines.py`, `ScVoiceLines.cs` (comments), and `Config/blocks.xml`, `Config/quests.xml`,
+`Config/Localization.csv`, `Config/XUi_InGame/windows.xml`.
+
+**1. Levels** (`ScMilitary`). `MilitaryLevels` ("100,300,500"; 1-20 rising numbers) gives N+1 levels: level 1 below the
+first number, level i+1 from the i-th. `LevelOf(rep)`, `Level(c)`, `LevelStart(level)` (0 for level 1), `RepTop` (the last
+number: reputation is clamped to it), `LevelCount`. Names are Localization rows `scMilLevel<N>` (`LevelName`; a level
+with no row is `scMilLevelNoName`, "Level 5"), the tab's line `scMilLevelLine` ("Level 2 - Recognized", `LevelLine`).
+The points read against the next level's start (`PointsText`: "140 / 300"; at the top "500 / 500"), the bar from the
+level's start to the next (`PointsFill`). The level-up tell is `scMilLevelUp<N>` (levels 2-4 say what they open), else
+`scMilLevelUp`; a loss that drops a level, `scMilLevelDown`. The voice's level-up moment is `ScMilVoice.LevelUp(level)`:
+levels 2, 3 and 4 play MIL1's `mil.bandup.recognized`, `.trusted` and `.honored` clips (their names kept), a higher
+level has no line (its tell alone). `AddRep(delta, reasonKey, logWhy, quiet)`: `quiet` drops the gain or loss tell (the
+contract's own tell carries the number) but keeps the ledger line and a level change's tell and voice.
+
+**The save is unchanged:** `milrep=` holds the points as before, so a MIL1 save keeps its 0-100 (100 is level 2; 80 was
+Honored and is level 1 now - the user's decision: keep the points). `MilitaryBands` is ignored with one warning
+(`ScConfigMilitary`). Gates that read a band now read a level: the aimed drop and supplies from level 2
+(`ScMilDrops.ByPlane`, `WhyNot`'s `scMilNeedLevel`), the sooner days (`Sooner(level)`: `MilitarySoonerDaysHonored`
+from level 4).
+
+**Adding a level:** add a number to `MilitaryLevels` (blocks.xml) and a `MilitaryKillTargets` range for it (else it uses
+the last); give it a name row `scMilLevel5` (else "Level 5"), and a `scMilNextLevel5` row for the line under the level
+(else `scMilNextLevel`, "{0} at {1}.") and a `scMilLevelUp5` tell (else `scMilLevelUp`). Its voice: `ScMilVoice.LevelUp`
+returns null past 4 (no approved line); a new line needs the user's approval and a recording. `LevelColor` in
+`XUiC_ScRadioMilitary` colors every level from 3 gold. Nothing in the save changes.
+
+**2. The board** (`ScMilContracts`, host). `ScMilState.Board` (at most `MaxSlots` 4 `MilContract`s), `BoardDay` (the
+community day it was posted for, -1 none), `NextContractId` (ids never reused in a community). `Tick` runs from
+`ScTicker` per community online, in its scope, once a real second: a personal record is skipped; `Community.LastDay`
+below 0 waits for the ticker's first look; a `BoardDay` past the day (`sc day` or a clock set back) is pulled to it; a
+`BoardDay` before it ends the old board (`DayPass`) and rolls the new one (`Roll`). So a community with nobody online
+rolls when someone comes back, and its taken contracts fail then (they were due at the midnight that passed).
+
+- `DayPass`: every taken contract fails (`Fail`: quiet `AddRep(-MilitaryContractFailRep)`, `scMilContractFailed` to the
+  community, its quest closed as failed, a hunt's zombie removed when no player is within `HuntRemoveRange` 70 m, counter
+  `contractsfailed`); GRANITE's `failed` line once for the pass unless a level was lost (that line plays instead). Offers
+  never taken just go.
+- `Roll`: `MilitaryContractsPerDay` slots, one random slot High Priority (`Rep = floor(MilitaryContractRep x
+  MilitaryHighPriorityMult + 0.5)`: 23 for 15), each slot a random kind of those with fewer than 2 on the board that can
+  be made now; when none can, a kill contract. `scMilBoardRolled` to the community and the High Priority kind's offer line
+  (`mil.offer.kills`, `.infestation`, `.special`). The log line names the level, the highest game stage and each slot.
+- **Kills** (`kill`): `Target` from `MilitaryKillTargets[level - 1]` (the last range past the list), rolled. Progress in
+  `OnEntityKilled` (`ModEvents.EntityKilled`): an `EntityZombie` whose killer is an `EntityPlayer` of a non-personal
+  community advances every taken kill contract of that community (`ScPlayers.TryCommunityOf`), done at the target.
+  Animals, raiders, NPCs and kills with no player killer do not count. The count is saved in batches (`saveOwed`, the next
+  tick).
+- **Infestation** (`inf`): `InfestationFor` - an infestation within `InfestHomeRange` of home (`ScInfestations.NearHome`)
+  that no open contract of any community names, else `ScInfestations.ContractCandidate` (the infestation roll's own
+  rules: `Infestations` on, the cap, the tier window, a POI near home that `Refuse` allows), stored as the POI (`InfId`
+  0, `Prefab`, `At`, `Size`) and **infested only when taken** (`InfestForContract`: an infestation there since is taken
+  as it is). It is done in `OnInfestationEnded` (called from `ScInfestations.End`) when it ends `cleared` with a player of
+  the taker's community within `InfestDiscoverRange` - the same rule as MIL1's passive gain, which still pays beside it;
+  any other end withdraws it (no cost). A contract-made infestation stays after its contract ends, like any other.
+- **Hunt** (`hunt`): only when a kind of `HuntKinds` has a class (Elisk's Zombie Pack: `ClassExists`, no reference to the
+  pack) and a biome is open. `BiomesFor`: `MilitarySpecialBiomeGS` pairs at or below the highest game stage of the
+  community's players online, kept only if this map has the biome (`MapBiomes`: a coarse 128 m scan of the biome map,
+  once per world). The kind and the biome are picked at the roll; the **variant** at the accept from the taker's game
+  stage (`VariantFor`, `MilitarySpecialTierGS`: base, feral, radiated, charged, infernal; the nearest tier the kind has,
+  lower first). The Reaper's radiated tier is `zombieReaperShadow`; the Mole and the Reaper Harvester have no base class.
+
+**3. Accept, abandon, done** (`radio.mil.contract`, `ScActionsMilitary`; ints 4 = slot, 5 = action (1 accept, 2 abandon,
+3 journal abandon), 6 = contract id; through `ScActionsRadio.Radio` without `stationControl`, so a handheld works with
+home unpowered; the journal path skips the radio check). `Act` checks `WhyNotHere` (Military, `MilitaryContracts`, a
+community, the freeze) and the id (a stale press answers `scMilContractGone`).
+
+- **Accept**: one taker each; a taken one answers `scMilContractTakenAlready`. An infestation offer is infested now (or
+  withdrawn when it can't be: `scMilContractGone`) and made known to the community (its marker). A hunt picks its variant
+  and its spot (`FindHuntSpot`: from home, or the taker without one, rings 48 m apart out to the map's edge (64 m
+  margin); the first point of the biome on a ring is a stretch, tried with up to 80 random points within 160 m of it for
+  open ground - the biome, no water, terrain height 2 or more, no prefab within 6 m, no trader area, claim or bedroll
+  within 10 m, no enclave within 40 m - then the next ring, at most 4 stretches); none found answers `scMilHuntNoSpot`
+  and the offer stays. The ring scan is synchronous on the server (on a large map with the biome far away it reads the
+  biome map a few thousand times). Then `Taken`, the taker's platform id (server only),
+  name and day, the quest started (point 5), `scMilTaken<Kind>` to the community, GRANITE's `accepted` line to the taker;
+  a hunt also `scMilContractSighted` (meters from the taker) and `targetsighted`.
+- **Abandon** (only its taker; from the journal, a contract that is no longer theirs answers quietly): quiet
+  `AddRep(-MilitaryContractAbandonRep)`, `scMilContractAbandoned` to the community, `abandoned` to the taker, the quest
+  closed (not from the journal: it is gone already), a hunt's zombie removed when no player is near, `contractsabandoned`.
+  An abandoned contract is not offered again.
+- **Done** (`Complete`): quiet `AddRep(+Rep)` with `scMilWhyContract[Hp]`, `MilitaryContractInfluence` to the taker
+  (`ScInfluenceEarn.Pay` with the tell `scMilContractInfluence`, or `PayOffline`), `scMilDone<Kind>` to the community,
+  `done` unless a level was reached, the quest completed, `contractsdone`.
+- **Withdrawn**: a target gone (an infestation that ended otherwise, a hunt class that no longer exists), `sc mil
+  contract roll`, or `RetireAll` (a disband or merge: `ScMembership` beside `ScMilDrops.RefundAll`) - no cost; a taken
+  one tells `scMilContractWithdrawn` (not on a retire) and closes its quest.
+
+**4. The hunt's zombie** (`TickHunts`, `Spawn`, `RemoveHuntZombie`). Made at the spot when a player of the community is
+within `HuntSpawnRange` (120 m) and the chunk is loaded (`FindStandable` at the spot), `EntityFactory.CreateEntity`,
+spawner source `Dynamic` (never saved: `EntityEnemy.IsSavedToFile` is false), `IsHordeZombie = true` (so it never
+despawns while a player is in the world: `EntityEnemy.canDespawn`). Its entity id is session-only (`EntityId`); after a
+load it is made again at the spot. Its death finishes the hunt whoever killed it (and, killed by a player, also counts
+for that player's community's kill contracts). Failed, abandoned or withdrawn: removed unless a player is within 70 m
+(then it stays as an ordinary zombie until the session ends).
+
+**5. The journal quests** (display-only; `Config/quests.xml` `quest_scMilContract1..4`, one class per slot, objective
+`ObjectiveScMilContract`, repeatable, never shared, `AutoComplete`). `StartQuestData` builds the quest: the slot's class,
+`POIPosition`/`POISize` for an infestation or a hunt (the marker), the `DataVariables` (`ScMilContract` = id, the
+community, the kind, the target, the place, the biome, the zombie class, high priority), the title `scMilQuestTitle[Hp]`
+with the contract's words, a fresh `QuestUniqueId` (`scMilContract_<cid>_<id>_<entity>_<UTC time>_<unscaled time>`)
+and a non-zero `QuestCode` (its hash), then `AddQuest(q, QuestSource.QuestSystem)` (SC_V34 and later); a hunt becomes the
+tracked quest. The code owns its state: `CloseQuest` completes it or removes it (`closingByCode`, so `OnQuestRemoved` does
+not take it for an abandon). `ScQuests.IsOurs` includes them (the title swap, the marker, the giver panel), `TickMarkers`
+re-places their markers, `Patch_RescueNoUnlock` skips them, `ScQuestGiverApi` describes GRANITE as the giver. Removing one in the journal
+(`EntityPlayerLocal.QuestRemoved`, hooked once per session in `HookTick`) sends `radio.mil.contract` with action 3.
+
+**Multiplayer:** the host starts and closes a client's quest with `NetPackageScQuestOp` kinds 8 (start: ints
+`QuestData.Ints()` - community, slot, target, high priority, has a place, corner x/y/z, size x/y/z; strings
+`QuestData.Strs()` - kind, place, biome, zombie class, the kind's name class) and 9 (close: `id` the contract, `to` the
+community, `completed`). A client's `ScJournalReport` lists its contract quests as entry kind 4 (id, community);
+`ScMilContracts.OnReport` closes one whose contract is no longer theirs and re-sends one they lack (once a session per
+contract). The host's own journal is squared once a session (`SyncHostJournal`).
+
+**6. Save key** (`[community]`, written by `ScMilitary.WriteKeys`, parsed by `ScRegistry`'s `case "milboard"`):
+
+    milboard=day:12,next:57|id:53,slot:1,kind:kill,hp:0,state:taken,rep:15,target:27,prog:12,taker:<pid>,name:<name>,tday:12|id:54,slot:2,kind:inf,hp:1,state:offered,rep:23,inf:0,place:<name>,prefab:<prefab>,ax:..,ay:..,az:..,sx:..,sy:..,sz:..|id:55,slot:3,kind:hunt,...,biome:desert,zombie:charger,cls:zombieChargerFeral,spot:1,ax:..,ay:..,az:..
+
+`|` between contracts, `name:value` pairs between commas, values `%`-escaped (`%25 %2C %7C %3A %3B %3D %0D %0A`). States
+are words (`offered taken done failed abandoned withdrawn`). **Forward-safe:** a reader skips names it does not know,
+and a contract of an unknown kind (logged once) or state (warned). `taker:` is **server only**: the client snapshot
+(`forClients`) carries everything else, so a client sees the board and who took what, and learns which are its own from
+the view hint `km`. An older build has no case for the key and drops it at its next save (its board, not its points).
+
+**7. The tab and the view.** Hints: `ko` (contracts on), `kr`/`kw` (a contract can be taken now / why not), `km` (a bit
+mask of the slots this player took), and `mb` is now the level (1-4; MIL1 sent the band 0-3). The generator's
+**Contracts** section (716/160, the room MIL1 left): a heading with `{milkhead}` (hours to midnight, the Influence a
+contract pays), four rows (`{milk<n>visible}`): the High Priority star (`ui_game_symbol_star`, `{milk<n>hp}`), what it
+asks (`{milk<n>what}`), `{milk<n>reward}`, `{milk<n>state}` in `{milk<n>statecolor}`, and `btnMilContract<n>` in a rect
+shown by `{milk<n>btn}`, grayed by `{milk<n>btnready}`, labeled Accept or Abandon (`{milk<n>btnlabel}`); `{milknone}`
+while the board is empty. The reputation header now binds `{millevel}`/`{millevelcolor}` (230 wide, 16 points) beside
+`{milrep}` (100) and a 150-wide bar. The Military badge: closed, then **due** (danger) while a contract is due, then the
+level's name from level 2. The alert strip's last kind `ContractDue`: any taken contract of the community unfinished with
+fewer than `DueHours` (6) game hours to midnight, no buttons.
+
+**8. Console.** `sc mil` shows the level, the points, the next level's start and the board; `sc mil rep` takes points
+(0-`RepTop`); `sc mil contract [list | roll | done <slot> | fail <slot> | spawn <slot> [here]]` (CONSOLE_COMMANDS.md).
+
+**9. Traps.**
+- **`QuestUniqueId`:** every contract quest gets a fresh one before `AddQuest` (round n11b's trap: a quest in progress
+  with no unique id fails the whole player save; a reused one confuses two quests). `AddQuest` takes the `QuestSource`
+  argument from 3.4 on.
+- **POI resets:** the quest's only objective is SC's own (no rally point, no clear or fetch objective), so the game
+  never resets or locks the POI; its `POIPosition` only places the marker.
+- **Unloaded chunks:** a hunt's spot is chosen on the biome map and `World.GetHeightAt` (the terrain generator: works
+  unloaded); the zombie is made only once its chunk is loaded and a player is near.
+- **Scope:** everything runs in the community's `ScRegistry.Use` scope; `OnEntityKilled` and `OnInfestationEnded` open
+  it per community.
+- **`IsHordeZombie`:** keeps the hunted zombie from despawning, but also means it never despawns until removed or killed;
+  every end path calls `RemoveHuntZombie`.
+
+**10. Deviations and readings of the spec.**
+- Kills count when a player of the community makes them (the killer entity), not a member NPC.
+- An infestation offer names a POI and infests it only when taken, so untaken offers leave nothing behind.
+- An infestation contract whose infestation ends some other way is withdrawn at no cost.
+- The offer names the kind ("Hunt a Charger in the Desert"); the variant (feral, radiated, ...) is fixed at the accept
+  and named in the taken tell and the objective.
+- The hunt is done by anyone's kill; a hunted zombie killed by a player also counts as a kill.
+- Contract buttons are not station controls: a handheld radio works with the home station unpowered.
+- `MilitaryContractsPerDay` is capped at 4 (the tab's rows).
+- A level-up line replaces the done line, and a level lost replaces the failed line (MIL1's tells are exclusive the
+  same way).
 
 ## How it hangs together (for modders)
 

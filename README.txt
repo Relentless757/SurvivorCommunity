@@ -1765,10 +1765,11 @@ Spending:
   and its Influence back to you. Taking a bundle and depositing it again always loses Influence. A bundle that never
   reaches you (in multiplayer, you disconnect before it lands in the box) is lost with its Influence.
 - Radio calls: an air drop 100, scouting 25, an ally's fighter 50, an ally's supply drop 50, a GRANITE supply drop 250
-  (Medical or Ammo 300; section 10). You pay only when the call goes through (a GRANITE drop that can't come is given
-  back), and scouting that finds nothing to mark is free (it still uses the day's scouting). An ally's call is charged
-  when the ally answers and given back if it falls through before it arrives (it is canceled, or their fighter or crate
-  can't reach you). A call still waiting for its time says so, as before.
+  (Medical or Ammo 300; section 10). A GRANITE contract you took and finished earns you 20 (section 10). You pay only
+  when the call goes through (a GRANITE drop that can't come is given back), and scouting that finds nothing to mark is
+  free (it still uses the day's scouting). An ally's call is charged when the ally answers and given back if it falls
+  through before it arrives (it is canceled, or their fighter or crate can't reach you). A call still waiting for its
+  time says so, as before.
 - A member's own gear (section 15): what a member wore and carried when they joined (weapons and armor, not tools) is
   theirs. Swapping it for something as good or better is free, and so is anything on a slot they joined without. A
   change that leaves them worse equipped than when they joined costs twice what their gear score drops (a weapon scores
@@ -2380,11 +2381,12 @@ The radio window has five tabs and an alert strip above them:
 
 - The alert strip shows on every tab: up to two things that need you now, the most urgent first. A siege call comes with
   On our way and We can't come (press it twice: they fall without you), raider demands on your outposts with Pay and
-  Refuse (section 11), then a siege in progress and a runner calling for help. More than two show as "+N more". Your
-  reply to the last button shows at the bottom of the window, on every tab.
+  Refuse (section 11), then a siege in progress, a runner calling for help and a GRANITE contract due (one your
+  community took and has not finished, under 6 game hours before midnight). More than two show as "+N more". Your reply
+  to the last button shows at the bottom of the window, on every tab.
 - Each tab shows a short note under its name: how many survivors were heard, how many runners are out, how many enclaves
-  you know, how many allies, or your band with GRANITE (or whether an air drop is ready). SOS or Siege in red means that
-  tab has an alert.
+  you know, how many allies, or your level with GRANITE (or whether an air drop is ready). SOS or Siege in red means
+  that tab has an alert (due in red on Military: a contract is due).
 - The window opens on the tab you used last in this game session, and on Station the first time.
 
 Station
@@ -2418,23 +2420,33 @@ GRANITE is what is left of an army airlift unit, flying from somewhere off the m
 crates all along. They never turn hostile, never trade, and you reach them only on this tab. With enclaves off, this tab
 is the third one.
 
-- Reputation. Each community has its own reputation with GRANITE, 0 to 100, starting at 0 (a game saved before this
-  version too). The tab shows the band, the number, a bar, and what the next band opens. The bands: Unknown 0-19,
-  Recognized 20-49, Trusted 50-79, Honored 80-100.
-- How it grows, for now: +3 when an infestation is cleared with one of your community's players near it, +3 when a
-  raider band is wiped out by or near one of you, +3 for an enclave's siege beaten, +2 for a base attack held. At most
-  +6 a day for each community. Contracts come in a later update and will be the main way up. Reputation does not drop in
-  this version, and GRANITE never turns on you. When two communities merge, the one that stays keeps its own standing
-  with GRANITE; the other's reputation, clocks and closed channel go with it (its drops on their way are refunded).
+- Reputation and levels. Each community has its own reputation with GRANITE, starting at 0 (a game saved before this
+  version too), and its level from it:
+
+  | Level | Reputation | What it opens | |---|---|---| | 1 Unknown | 0-99 | The air drop as before (vanilla's plane) | |
+  2 Recognized | 100-299 | The aimed air drop, a day sooner; supply drops | | 3 Trusted | 300-499 | Weapons, vehicles,
+  recon and Overwatch (later updates) | | 4 Honored | 500 | The aimed air drop two days sooner; top-tier weapons and the
+  mortar (later updates) |
+
+  The tab's header shows the level ("Level 2 - Recognized"), the reputation against the next level ("140 / 300"), a bar,
+  and under it what the next level opens. Reputation stops at 500. A loss can drop a level, but never below 0. A game
+  saved with round MIL1's bands keeps its reputation as it was, so its old band may now be a lower level (MIL1 counted
+  0-100: 100 is level 2 now).
+- How it grows: mostly by contracts (below). Besides them: +3 when an infestation is cleared with one of your
+  community's players near it, +3 when a raider band is wiped out by or near one of you, +3 for an enclave's siege
+  beaten, +2 for a base attack held. At most +6 a day for each community from these four. Reputation drops only for a
+  failed or abandoned contract, and GRANITE never turns on you. When two communities merge, the one that stays keeps its
+  own standing with GRANITE; the other's reputation, clocks, contracts and closed channel go with it (its drops on their
+  way are refunded, its taken contracts end at no cost).
 - Drops. Pick a category, then press Request. The line under it says what the drop is and when it lands, or why it can't
   be called now; under that, when each drop can be called again and the drops on their way.
   - Standard: the air drop. With SC installed, vanilla's scheduled air drops never come: the radio requests one instead.
     The sandbox air drop frequency is its cooldown; turn that setting off and the air drop is off. It costs the player
     who calls it 100 Influence (section 5). While your community is Unknown to GRANITE it comes as before: vanilla's
-    plane flies over and drops it somewhere near you. From Recognized it is aimed: GRANITE's crate, with the same loot,
-    lands 20 to 50 m from you, 20 to 40 game minutes after the call, and the next one can be called a day sooner than
-    the sandbox frequency gives (two days sooner at Honored; never under a day).
-  - Supplies (from Recognized): a crate with two Large bundles of one resource for your stockpile. Press the pick to go
+    plane flies over and drops it somewhere near you. From level 2 (Recognized) it is aimed: GRANITE's crate, with the
+    same loot, lands 20 to 50 m from you, 20 to 40 game minutes after the call, and the next one can be called a day
+    sooner than the sandbox frequency gives (two days sooner from level 4, Honored; never under a day).
+  - Supplies (from level 2): a crate with two Large bundles of one resource for your stockpile. Press the pick to go
     through Food, Water, Medical, Ammo, Materials, Fuel and Luxury. Food, Water, Materials, Fuel and Luxury cost 250
     Influence, Medical and Ammo 300. One supply drop per community a day, whichever resource. It lands like the aimed
     air drop. Off while the sandbox's air drops are off.
@@ -2445,25 +2457,59 @@ is the third one.
   - With the sandbox's loot turned off (loot abundance 0) the radio refuses the air drop and supply drops. Before this
     version it took the Influence and started the wait, but no crate came.
 - Support: a recon flyover, Overwatch and a mortar show locked; they come in later updates.
-- The tab's note shows your band from Recognized up ("Recognized"), "ready" while the air drop can be called before
-  that, and closed in red while GRANITE's channel is closed to your community (an admin's "sc mil freeze" for now). A
-  closed channel refuses every military request, the air drop too.
+- Contracts. GRANITE posts a board of 4 contracts for each community at the start of every day (midnight), on the tab's
+  Contracts section. One of them is High Priority (a gold star): it pays 1.5 times the reputation, +23 instead of +15.
+  No more than two are of one kind.
+  - Accept takes one: it becomes yours, a quest in your journal (an infestation or a hunt marked on your map), and the
+    whole community hears who took it. Every contract on the board can be taken, each by one player; a player can take
+    more than one. The row shows who took it and how far it is.
+  - Done: your community gains the contract's reputation, and the player who took it gains 20 Influence (with the
+    leadership bonus and the daily cap, like every earn; paid even while they are offline, without the bonus).
+  - At midnight the offers nobody took go away at no cost, and every contract taken but not finished fails: your
+    community loses 2 reputation. Under 6 game hours before midnight, a taken contract shows in the alert strip.
+  - Abandon (on your own contract's row, or removing its quest in your journal) costs 1 reputation.
+  - Kill zombies: a number of zombies (more at each level: 20-30 at level 1, up to 50-60 at level 4). Every zombie
+    killed by a player of your community counts, not just the one who took it (no animals, raiders or survivors).
+  - Clear an infestation near your home: one already there, or a building near home that the dead take over when the
+    contract is taken (section 12; with "Infestations" off there are none of these). It is done when the infestation is
+    cleared with one of your community's players near it, as for the reputation gain above. If it ends any other way,
+    GRANITE withdraws the contract at no cost.
+  - Hunt a special zombie (only with Elisk's Zombie Pack installed): "Hunt a Charger in the Desert". The kinds: Charger,
+    Mole, Riot Cop, Conductor, Hush, Reaper and Reaper Harvester. The biome opens with the highest game stage of your
+    community's players online when the board is posted: the pine forest from the start, the burnt forest from 25, the
+    desert from 40, the snow from 70, the wasteland from 120 (only the biomes this map has). The zombie's variant
+    follows the game stage of the player who takes it: feral from 60, radiated from 120, charged from 200, infernal from
+    300 (a kind without that variant gets the nearest one it has; a radiated Reaper is a Shadow Reaper). GRANITE marks a
+    spot on open ground in the part of that biome nearest your home (away from buildings, traders and claims), and the
+    zombie appears there when one of your community comes near. Whoever kills it, the contract is done. If GRANITE finds
+    no open ground in that biome, the contract stays on the board for another try.
+  - Removing a contract's quest from your journal abandons it; a finished, failed or withdrawn contract closes its quest
+    on its own. Your community's level when the board is posted sets the kill counts.
+- The tab's note shows your level's name from level 2 up ("Recognized"), "ready" while the air drop can be called before
+  that, due in red while a contract your community took is due before midnight, and closed in red while GRANITE's
+  channel is closed to your community (an admin's "sc mil freeze" for now). A closed channel refuses every military
+  request, the air drop and the contracts too.
 - GRANITE's voice. GRANITE speaks on the radio in a voice of its own, which no survivor or raider ever uses. It speaks
   when you call a drop (the air drop by plane, an aimed air drop, a supply drop), when your crate comes down or is
-  called off, when it refuses your request (the wait, your band, a closed channel, not enough Influence), and when your
-  community gains reputation (not when it loses some), reaches a band, drops a band, or its channel is closed or opened
-  again. Most of these have two or three lines, and GRANITE says each of them once before it repeats one. The first time
-  it speaks to a community it introduces itself first, once per community (kept in the save).
+  called off, when it refuses your request (the wait, your level, a closed channel, not enough Influence), and when your
+  community gains reputation (not when it loses some), reaches a level, drops a level, or its channel is closed or
+  opened again. For the contracts: when the day's board is posted (a High Priority line), when one is taken, when a
+  hunt's target is sighted, and when one is done, failed or abandoned. Most of these have two or three lines, and
+  GRANITE says each of them once before it repeats one. The first time it speaks to a community it introduces itself
+  first, once per community (kept in the save).
   - You hear it like every radio voice: with a handheld radio, or within 30 m of one of your radio stations with power,
     through the radio's filter ("RunnerRadioEffect", "RunnerRadioVolume"), with its words as a caption ("GRANITE on the
     radio: ..."). Out of range you still get the text message.
   - The text messages stay as they were; the voice comes beside them. On the air keeps the message and does not list the
     spoken line too; a line with no message of its own (first contact, a refusal) is listed as said.
-  - The drops and the refusals are said to the player who called; the reputation, band and channel lines to every player
-    of the community who is online. A refusal is spoken at most once every 10 seconds, however often you press Request.
+  - The drops and the refusals are said to the player who called; the reputation, level and channel lines to every
+    player of the community who is online. A contract taken, sighted or abandoned is said to the player who took it; the
+    board, done and failed lines to the whole community. A refusal is spoken at most once every 10 seconds, however
+    often you press Request.
   - "MilitaryVoice" false (section 20) keeps GRANITE to the text messages; so does "VoiceLines" false.
-- Multiplayer: the host keeps every community's reputation, clocks and drops; an aimed crate lands by the player who
-  called it. The host picks GRANITE's lines, and each player's own radio decides whether they hear them.
+- Multiplayer: the host keeps every community's reputation, clocks, drops and contract boards; an aimed crate lands by
+  the player who called it, and a contract's quest goes to the player who took it. The host picks GRANITE's lines, and
+  each player's own radio decides whether they hear them.
 
 The handheld radio
 ~~~~~~~~~~~~~~~~~~
@@ -4041,11 +4087,13 @@ Supply runs and radio
 The military (GRANITE)
 ~~~~~~~~~~~~~~~~~~~~~~
 
-- Military = true: GRANITE answers on the radio's Military tab: reputation, the aimed air drop, supply drops. false: the
-  air drop works as before (vanilla's plane) and reputation stands still
-- MilitaryRepStart = 0: The reputation a community starts with, a game saved before this version too (0-100)
-- MilitaryBands = 20,50,80: Where Recognized, Trusted and Honored begin (three rising numbers; under the first is
-  Unknown)
+- Military = true: GRANITE answers on the radio's Military tab: reputation, the aimed air drop, supply drops, contracts.
+  false: the air drop works as before (vanilla's plane) and reputation stands still
+- MilitaryRepStart = 0: The reputation a community starts with, a game saved before this version too (0 to the top of
+  "MilitaryLevels")
+- MilitaryLevels = 100,300,500: Where each level after the first begins (rising numbers): levels 2 Recognized, 3 Trusted
+  and 4 Honored; under the first is level 1, Unknown. Reputation stops at the last number. Another number adds a level
+  (shown as "Level 5"). Round MIL1's "MilitaryBands" is ignored now, with one warning in the log
 - MilitaryPassiveCap = 6: The most reputation the four gains below add in one day, per community (0: none)
 - MilitaryGainInfestation / MilitaryGainRaiders / MilitaryGainSiege / MilitaryGainBaseHeld = 3 / 3 / 3 / 2: Reputation
   for an infestation cleared with a community player near it, a raider band wiped out by or near one, an enclave's siege
@@ -4053,7 +4101,7 @@ The military (GRANITE)
 - MilitaryFreezeDays = 3: How long a closed channel lasts (1-30): every military request is refused until it ends. For
   now only "sc mil freeze" closes it
 - MilitarySoonerDays = 1,2: The aimed air drop can be called this many days sooner than the sandbox's air drop frequency
-  gives: the first at Recognized and Trusted, the second at Honored. Never under a day
+  gives: the first at levels 2 and 3, the second from level 4. Never under a day
 - MilitaryCostSupplies / MilitaryCostSuppliesValuable / MilitaryCostSuppliesLuxury = 250 / 300 / 250: Influence for a
   supply drop: Food, Water, Materials or Fuel; Medical or Ammo; Luxury. 0 = free ("InfluenceRadio" false: all free)
 - MilitaryClockSupplies = 1: Days between supply drops, per community (every resource shares the wait; 1-30)
@@ -4064,6 +4112,22 @@ The military (GRANITE)
 - MilitaryVoice = true: GRANITE also speaks on the radio, in its own voice, beside its text messages (section 10). Its
   volume and filter are the radio's ("RunnerRadioVolume", "RunnerRadioEffect"); "VoiceLines" false silences it too.
   false: the text messages alone
+- MilitaryContracts = true: GRANITE posts a board of daily contracts for each community (section 10). false: none
+- MilitaryContractsPerDay = 4: Contracts on each day's board (1-4); one of them is High Priority
+- MilitaryContractRep = 15: Reputation a done contract gives its community (0-1000)
+- MilitaryHighPriorityMult = 1.5: The High Priority contract's reputation is "MilitaryContractRep" times this, rounded
+  (1-10; 15 x 1.5 = 23)
+- MilitaryContractInfluence = 20: Influence a done contract pays the player who took it (with the leadership bonus and
+  "InfluenceDailyCap")
+- MilitaryContractFailRep / MilitaryContractAbandonRep = 2 / 1: Reputation lost for a taken contract unfinished at
+  midnight, and for one abandoned (0-1000)
+- MilitaryKillTargets = 20-30,30-40,40-50,50-60: How many zombies a kill contract asks, a "low-high" range per level in
+  order (a level past the list uses the last)
+- MilitarySpecialBiomeGS = pine_forest:0,burnt_forest:25,desert:40,snow:70,wasteland:120: Which biomes a hunt can be in:
+  a biome (its name in biomes.xml) opens at this highest game stage of the community's players online. A biome the map
+  does not have is never offered
+- MilitarySpecialTierGS = 0,60,120,200,300: The game stage of the player who takes a hunt at which its zombie's variant
+  starts: base, feral, radiated, charged, infernal
 
 Mining runs
 ~~~~~~~~~~~

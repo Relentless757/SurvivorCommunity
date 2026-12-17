@@ -198,6 +198,122 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL2 (2026-12-16): GRANITE's daily contracts and reputation levels
+
+Reputation now has **levels**: 1 Unknown 0-99, 2 Recognized 100-299, 3 Trusted 300-499, 4 Honored 500 (the top). The tab
+shows "Level 2 - Recognized" and "140 / 300". GRANITE posts **4 contracts** per community each midnight on the Military
+tab's new **Contracts** section: kill zombies, clear an infestation near home, hunt a special zombie (Elisk's Zombie Pack
+only). One is **High Priority** (+23 instead of +15). Done: +15 reputation to the community, +20 Influence to the taker.
+At midnight untaken offers go and taken unfinished ones fail (-2); abandoning costs 1. Each taken contract is a journal
+quest. GRANITE's MIL2 voice lines play (offer, accepted, target sighted, done, failed, abandoned). **Protocol 35.** New
+save key `milboard=`. The wording awaits the user's approval (`research/mil/MIL2_WORDING.md`). **Built, not deployed;
+untested in game.**
+
+Useful: `sc mil`, `sc mil rep <n|+n|-n>`, `sc mil contract [list|roll|done <slot>|fail <slot>|spawn <slot> [here]]`,
+`sc day` (and the game's `settime`), `sc mil voice`, `sc mil voice say <moment> force`, `sc infest list`, `sc influence
+<player>`, `sc community use <id>`, the game's `gamestage` / `settime` / `teleport` and `spawnentity`.
+
+**A. Levels** (a community, a handheld radio).
+
+1. `sc mil rep 0`: the tab's header reads "LEVEL 1 - UNKNOWN" (dim), "0 / 100", an empty bar; the line under it says
+   level 2's line and what it opens. The tab's note is "ready" (or empty) as before.
+2. `sc mil rep 99`, then `sc mil rep +1` (across 100): the level-up message "GRANITE recognizes your community: level 2
+   (reputation 100). ..." and GRANITE's Recognized line; no "+1 reputation" message too. The header: "LEVEL 2 -
+   RECOGNIZED", "100 / 300"; the note "Recognized". Supplies can be requested now (they could not at 99).
+3. `sc mil rep 300`, `sc mil rep 500`: levels 3 and 4 with their messages and lines; "500 / 500", a full bar, the line
+   under it "Level 4 - Honored: GRANITE flies everything ...". `sc mil rep +10` stays at 500.
+4. `sc mil rep 290`, then `sc mil rep -200` (from level 3 to 1): "GRANITE: your community is back to level 1, Unknown
+   (reputation 90)." and GRANITE's marked-down line. `sc mil rep -500`: 0, never below.
+5. **An old save:** a MIL1 save whose community had reputation 80 (Honored then) loads at level 1, "80 / 100"; one at 100
+   is level 2. Nothing else changes; `sc mil` shows the same points.
+6. **The old setting:** put `<property name="MilitaryBands" value="20,50,80" />` back in blocks.xml: the log says once
+   that `MilitaryBands` is ignored now; the levels stay 100/300/500.
+7. Both looks (AshfallUI and vanilla, where AshfallUI is available): the level line, the points and the bar fit the
+   header band, nothing overlaps the title.
+
+**B. The board** (a community with a home, Infestations on; Elisk's Zombie Pack installed for the hunts).
+
+1. At the first midnight (or `sc mil contract roll`): the message "GRANITE: 4 new contracts on the radio's Military tab.
+   One is high priority." and an offer line in GRANITE's voice. The Contracts section shows 4 rows: what each asks, "+15"
+   (one "+23" with a gold star), "Offered" and an **Accept** button. Never three of one kind.
+2. The heading's right says "New board in N h. Each one done: +20 Influence to its taker." and counts down.
+3. `sc mil contract list` matches the tab, with each slot's id, kind and state.
+4. Without Elisk's Zombie Pack: no hunt is ever offered. With `Infestations` false: no infestation contract.
+5. `MilitaryContracts` false (restart): no board, the heading says contracts are switched off, Accept refuses.
+
+**C. Kill contract.**
+
+1. Accept a kill contract: "Contract taken - it's in your journal." at the bottom; the community gets "GRANITE: <you>
+   took a contract - kill 27 zombies. ..."; GRANITE's accepted line; the row says "0 of 27, <you>" and the button
+   **Abandon**; the journal has "GRANITE: Kill 27 zombies" with "Zombies killed by your community 0/27".
+2. Kill zombies: the count rises on the tab and in the journal. A second player of the same community kills some: they
+   count too. A player of another community: theirs do not. Animals, raiders and survivors never count.
+3. At the target: "GRANITE: contract done - 27 zombies killed (<you>). +15 reputation.", "+20 Influence for GRANITE's
+   contract.", GRANITE's done line; the quest completes; the row says "Done by <you>". The ledger has the gain.
+4. `sc mil contract done <slot>` on another taken one finishes it the same way.
+
+**D. High Priority pay.** Take and finish the starred contract: "+23 reputation" (not 15); `sc mil` shows 23 more
+points. With `MilitaryHighPriorityMult` 2: "+30".
+
+**E. Infestation contract.**
+
+1. Accept one naming a building near home: it is infested now (marker on the map, `sc infest list`), the quest points at
+   it. One that names an infestation already there takes that one.
+2. Clear it with you near it: done (+15, +20 Influence) and MIL1's own "+3 an infestation cleared" too.
+3. Take another, then end its infestation some other way (`sc infest end <id>` or similar): "the contract <you> took is
+   withdrawn - its target is gone. No cost." and no reputation lost; the quest closes.
+
+**F. Hunts in each biome tier** (Elisk's Zombie Pack installed; `sc mil contract roll` after each game stage change).
+
+1. All players' game stage under 25: hunts are offered in the Pine Forest only. 25-39: the Burnt Forest too; 40: the
+   Desert; 70: the Snow; 120: the Wasteland. A biome the map does not have is never offered.
+2. Accept a hunt: "GRANITE: target sighted - the <zombie>, N m from you. It's marked on your map." and GRANITE's
+   target-sighted line; the quest is tracked and its marker sits on open ground in the nearest stretch of that biome
+   from home, never in a building, a trader's area or near a claim.
+3. Go there: within 120 m the zombie appears at the marker (`sc mil contract list`: "zombie in the world"). Kill it:
+   done. Another player's kill finishes it too.
+4. The variant follows the taker's game stage: under 60 the base kind (the Mole and the Reaper Harvester have none: their
+   feral), 60 feral, 120 radiated (a Reaper is a Shadow Reaper), 200 charged, 300 infernal. Set it with `gamestage` (or
+   play at that stage), accept, and check the class in `sc mil contract list`.
+5. Save and quit with a hunt taken and its zombie made; load: the zombie is made again at the marker when you come near.
+6. `sc mil contract spawn <slot> here` makes it in front of you.
+7. No open ground found (a tiny biome patch): "GRANITE can't find open ground in the <biome> for this hunt. Try another
+   contract." and the contract stays offered.
+
+**G. Midnight.**
+
+1. Take a contract and leave it unfinished. After 18:00 (under 6 game hours left) the alert strip says "GRANITE contract due: <what> (<state>) - N h
+   to midnight." and the Military badge says **due** in red.
+2. At midnight: "GRANITE: <you>'s contract failed. -2 reputation.", GRANITE's failed line (once, even with two failed),
+   the quest is removed, the untaken offers are gone, and a new board is posted at once.
+3. A failed hunt's zombie: gone when nobody is within 70 m; with you near it, it stays as an ordinary zombie.
+4. Nobody of the community online at midnight: when someone comes back, the old board's taken contracts fail then and
+   the new board is posted.
+
+**H. Abandon.**
+
+1. Abandon on the tab: "GRANITE: <you> abandoned a contract. -1 reputation.", GRANITE's abandoned line, the quest gone,
+   the row says "Abandoned" with no button.
+2. Remove a contract's quest in the journal: the same (the log: "quest removed in the journal - abandoning it").
+3. Another player's taken contract shows no button for you.
+
+**I. Multiplayer** (a dedicated server, or a host and a client, both this version).
+
+1. A client accepts: the quest appears in the client's journal (with its marker for an infestation or a hunt), the
+   community's other players see "Taken by <name>" on the row, without an Accept.
+2. Two players press Accept on the same row together: one gets it, the other "<name> has already taken that contract."
+3. The client finishes a kill contract: the quest completes on the client, Influence goes to the client.
+4. The client logs off with a taken contract; it fails at midnight; on rejoin the quest is gone from the journal (the
+   log: the stale quest closed).
+5. The client removes its quest in the journal: the contract is abandoned on the server.
+6. A client of the previous build (protocol 34) joins: it is told the versions differ (the log warns on both sides),
+   gets no SC data and no contract quests, and nothing errors. The reverse (a 34 server) the same.
+7. A disband: the community's taken contracts end at no cost, their quests close, a hunt's zombie is removed.
+
+**J. Voice.** `sc mil voice` says `moments hooked (MIL1, MIL2): 25, recorded 53 of 53 lines`. `sc mil voice say
+offer.kills force`, `accepted`, `targetsighted`, `done`, `failed`, `abandoned`, `offer.infestation`, `offer.special`: each
+plays. On the air pairs each line with its message.
+
 ## Round MILv (2026-12-16): GRANITE's voice on the radio
 
 GRANITE speaks MIL1's moments on the radio in its own voice (`Resources/MilitaryVoices/male_White_Granite`), beside the

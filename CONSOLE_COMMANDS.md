@@ -101,9 +101,10 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc radio give <member>` | Put a handheld radio in a member's inventory. [CHEAT] |
 | `sc radio horde <moment>` | Hear a horde warning now (gather, spotted, clear, call, arrived, held, damaged, overrun). [CHEAT] |
 | `sc radio enc <moment> [id]` | Hear an enclave's or a drifter band's line now, by the radio rule (fighter, drop, demand, join, thanks, hurry ...). [CHEAT] |
-| `sc mil` / `sc mil rep <n>` | GRANITE (the military): your community's reputation, band, freeze, clocks and drops on their way; set the reputation. [HOST] [READ; rep: CHEAT] |
-| `sc mil drop <standard\|supplies [res]>` / `sc mil clocks reset` | A free aimed GRANITE drop by you now, any band; make the air drop and supply drops ready again. [HOST] [CHEAT] |
+| `sc mil` / `sc mil rep <n>` | GRANITE (the military): your community's level and reputation, freeze, clocks, drops on their way and the day's contracts; set the reputation. [HOST] [READ; rep: CHEAT] |
+| `sc mil drop <standard\|supplies [res]>` / `sc mil clocks reset` | A free aimed GRANITE drop by you now, at any level; make the air drop and supply drops ready again. [HOST] [CHEAT] |
 | `sc mil voice` / `sc mil voice say <moment> [force]` | GRANITE's voice: the switches, its clips, first contact; hear a moment's line now. [HOST] [READ; say: CHEAT] |
+| `sc mil contract [list\|roll\|done <slot>\|fail <slot>\|spawn <slot> [here]]` | GRANITE's contract board: list it, post a new one now, finish or fail a taken contract, make a hunt's zombie now. [HOST] [READ; the rest: CHEAT] |
 | `sc outpost list` / `yield` | Outposts and tonight's yield, staff and who is on the way. [READ] |
 | `sc outpost post <id> <member>` / `recall <member>` | Post someone (they walk there); recall or turn them back. |
 | `sc outpost skip <member>` | End the current leg of a walk to or from an outpost now. [CHEAT] |
@@ -754,18 +755,22 @@ Example: `sc radio enc fighter`, `sc radio enc demand 7 force`
 
 ### `sc mil` (also `sc military`, `sc mil status`) [READ] [HOST] (round MIL1)
 GRANITE, the military unit on the radio's Military tab, for the community you act for (`sc community use` picks another):
-whether `Military` is on, the reputation (0-100) and its band (Unknown, Recognized, Trusted, Honored; "the start value"
-while the community has never gained any), today's passive gains against the daily cap, the freeze (the hours left while
-the channel is closed), the clocks (the air drop and supply drops: ready, or the hours left), each drop on its way (what,
-for whom, when it is due or how long it has been looking for open ground, the Influence charged and in which community),
-the counters (`drops`: aimed crates landed) and the settings. Round MILv adds a `voice:` line: on or off, and whether
-GRANITE has made first contact with the community.
+whether `Military` is on, the level (round MIL2: `level 2 (Recognized)`) and the reputation, the points the next level
+starts at (or "the top"), "the start value" while the community has never gained any, and the levels setting
+(`levels from 100,300,500`); today's passive gains against the daily cap, the freeze (the hours left while the channel is
+closed), the clocks (the air drop and supply drops: ready, or the hours left), each drop on its way (what, for whom, when
+it is due or how long it has been looking for open ground, the Influence charged and in which community), the counters
+(`drops`: aimed crates landed; round MIL2: `contractsdone`, `contractsfailed`, `contractsabandoned`) and the settings.
+Round MILv adds a `voice:` line: on or off, and whether GRANITE has made first contact with the community. Round MIL2
+adds the contract board, as `sc mil contract list` shows it.
 
 ### `sc mil rep <n | +n | -n>` [CHEAT] [HOST]
-Sets the reputation (0-100), or raises or lowers it, through the same path as a real gain: the ledger line, the message
-to your community ("GRANITE: +5 reputation for an admin's command. Now 25." or the band change), the log and a save. It
-skips the daily cap of passive gains.
-Example: `sc mil rep 20` (Recognized at the default bands), `sc mil rep +30`
+Sets the reputation (0 to the last `MilitaryLevels` number, 500 by default), or raises or lowers it, through the same
+path as a real gain: the ledger line, the message to your community ("GRANITE: +5 reputation for an admin's command. Now
+105." or the level change), the log and a save. It skips the daily cap of passive gains. The answer gives the points and
+the level now.
+Example: `sc mil rep 100` (level 2, Recognized, at the default levels), `sc mil rep +30`, `sc mil rep -50` (a level can
+drop)
 
 ### `sc mil freeze [days | off]` [CHEAT] [HOST]
 Closes GRANITE's channel to your community for `days` (1-30; default `MilitaryFreezeDays`, 3): every military request
@@ -776,7 +781,7 @@ version (later, killing one of GRANITE's soldiers will).
 Makes the air drop and the supply drops ready again for your community (it clears `radiodrop=` and `milclock=`).
 
 ### `sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury]>` [CHEAT] [HOST]
-A forced aimed drop to you: free, no clock set, at any band (Military must be on). It is due at once and comes down 20
+A forced aimed drop to you: free, no clock set, at any level (Military must be on). It is due at once and comes down 20
 to 50 m from you as soon as there is open ground there (a supply crate holds two Large bundles of the resource; `supplies`
 alone is food). If none is found in 5 real minutes it fails like a real call (nothing to give back). Needs you in the
 world: not from a dedicated server's own console.
@@ -788,8 +793,9 @@ and each clock goes back to what it was (unless it was changed since). Use it to
 
 ### `sc mil voice` [READ] [HOST] (round MILv)
 GRANITE's voice: whether it speaks (`VoiceLines`, `Military` and `MilitaryVoice` all on) with the radio's volume and
-effect, its folder (`Resources/MilitaryVoices/male_White_Granite`) and the clips found, how many of MIL1's lines are
-recorded (`MIL1's moments recorded: 33 of 33 lines (firstcontact 3/3, dropplane 2/2, ...)`), first contact with the
+effect, its folder (`Resources/MilitaryVoices/male_White_Granite`) and the clips found, how many lines of the moments the
+game plays are recorded (round MIL2: `moments hooked (MIL1, MIL2): 25, recorded 53 of 53 lines (firstcontact 3/3,
+dropplane 2/2, ...)`), first contact with the
 community (`made` or `not yet`), and this session's counters (moments said, lines unheard on this machine, moments with
 no recording, refusals not repeated).
 
@@ -797,7 +803,10 @@ no recording, refusals not repeated).
 Says one of the moment's lines to you now, from its shuffle bag, through your radio queue as GRANITE would (first
 contact first while it is not made). Moments: `firstcontact`, `dropplane`, `dropaimed`, `dropsupplies`, `landed`,
 `calledoff`, `refusewait`, `refuseband`, `refuseclosed`, `refuseinfluence`, `repgain`, `bandup.recognized`,
-`bandup.trusted`, `bandup.honored`, `banddown`, `closed`, `reopened`. Without `force` it follows the radio's rule (a
+`bandup.trusted`, `bandup.honored`, `banddown`, `closed`, `reopened`; round MIL2's `offer.infestation`, `offer.kills`,
+`offer.special`, `accepted`, `targetsighted`, `done`, `failed`, `abandoned`. (Round MIL2 turned the bands into levels;
+the moments keep MIL1's names: `refuseband` is a refusal for the level, `bandup.recognized` is level 2 reached,
+`bandup.trusted` level 3, `bandup.honored` level 4, `banddown` a level lost.) Without `force` it follows the radio's rule (a
 handheld, or a powered station within 30 m) and needs GRANITE's voice on; `force` plays it anyway. `say firstcontact`
 plays one without spending first contact. Not said when it has no recording or a line of the same moment still waits.
 
@@ -806,6 +815,31 @@ Example: `sc mil voice say landed force`
 ### `sc mil voice contact reset` [CHEAT] [HOST]
 Forgets GRANITE's first contact with your community (`milcontact=` in the save): the next line GRANITE says to it starts
 with a first-contact line.
+
+### `sc mil contract` (also `sc mil contracts`, `sc mil contract list`) [READ] [HOST] (round MIL2)
+GRANITE's contract board for the community you act for: whether contracts are on, the day the board was posted for (and
+the community's day), the next contract id, the hours to midnight; then one line per slot: its id, what it asks (`kill 27
+zombies`, `clear infestation #4 at <place> <position>`, `hunt a charger (zombieChargerFeral) in desert at <position>`),
+`[HIGH PRIORITY]`, the reputation it pays, its state (offered, taken, done, failed, abandoned, withdrawn) and who took it
+(name and platform id), a kill contract's count (`12/27`), and whether a hunt's zombie is in the world (its entity id) or
+not made yet; and the counts of contracts done, failed and abandoned. A personal record gets no board.
+
+### `sc mil contract roll` [CHEAT] [HOST]
+Posts a new board now, for today: every open contract of the old one is withdrawn at no cost (a taken one's quest closes
+and a hunt's zombie is removed), then the board is rolled as at midnight (the community's level, the highest game stage
+online, the biomes this map has) and listed.
+
+### `sc mil contract done <slot>` / `sc mil contract fail <slot>` [CHEAT] [HOST]
+Finishes or fails the taken contract in slot 1-4 now, as in play: done pays the reputation (High Priority's too) and the
+taker's Influence and completes their quest; fail costs `MilitaryContractFailRep` and closes the quest. A slot with no
+taken contract says what it holds.
+Example: `sc mil contract done 2`
+
+### `sc mil contract spawn <slot> [here]` [CHEAT] [HOST]
+Makes a taken hunt's zombie now at its spot, if that spot's chunk is loaded. `here` moves the spot 12 m in front of you
+and makes it there (needs you in the world). Its zombie is in the world already, a slot that is no hunt, or a spot not
+loaded each say so.
+Example: `sc mil contract spawn 3 here`
 
 (`sc scout`, `sc barter` and `sc distress` are radio features too; see sections 2 and 4.)
 
