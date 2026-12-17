@@ -240,6 +240,12 @@ Useful: `sc mil`, `sc mil rep <n|+n|-n>`, `sc mil contract [list|roll|done <slot
 3. `sc mil contract list` matches the tab, with each slot's id, kind and state.
 4. Without Elisk's Zombie Pack: no hunt is ever offered. With `Infestations` false: no infestation contract.
 5. `MilitaryContracts` false (restart): no board, the heading says contracts are switched off, Accept refuses.
+   Switched off with contracts taken (a hunt among them): at load they end at no cost - no reputation lost, the quests
+   close, the hunt's zombie is removed, the log says "open contract(s) withdrawn, no cost: contracts switched off". Clear
+   an infestation a contract named while off: no contract pay. Back on (restart): a fresh board at the next midnight,
+   nothing fails. The same with `Military` false.
+6. `MilitaryContractsPerDay` 1 (restart, then `sc mil contract roll`): the message is "GRANITE: a new high-priority
+   contract on the radio's Military tab." (not "1 new contracts").
 
 **C. Kill contract.**
 
@@ -247,7 +253,10 @@ Useful: `sc mil`, `sc mil rep <n|+n|-n>`, `sc mil contract [list|roll|done <slot
    took a contract - kill 27 zombies. ..."; GRANITE's accepted line; the row says "0 of 27, <you>" and the button
    **Abandon**; the journal has "GRANITE: Kill 27 zombies" with "Zombies killed by your community 0/27".
 2. Kill zombies: the count rises on the tab and in the journal. A second player of the same community kills some: they
-   count too. A player of another community: theirs do not. Animals, raiders and survivors never count.
+   count too. A player of another community: theirs do not. Animals, raiders and survivors never count. Kills by
+   spikes, barbed wire and other damaging blocks don't count; kills by turrets and powered traps (a blade trap, a dart
+   trap, a shotgun or auto turret, the junk turret) count for their owner while the owner is in the game; a vehicle
+   kill counts for its driver.
 3. At the target: "GRANITE: contract done - 27 zombies killed (<you>). +15 reputation.", "+20 Influence for GRANITE's
    contract.", GRANITE's done line; the quest completes; the row says "Done by <you>". The ledger has the gain.
 4. `sc mil contract done <slot>` on another taken one finishes it the same way.
@@ -262,6 +271,10 @@ points. With `MilitaryHighPriorityMult` 2: "+30".
 2. Clear it with you near it: done (+15, +20 Influence) and MIL1's own "+3 an infestation cleared" too.
 3. Take another, then end its infestation some other way (`sc infest end <id>` or similar): "the contract <you> took is
    withdrawn - its target is gone. No cost." and no reputation lost; the quest closes.
+4. An offer whose building changed since the roll: take a trader's quest for that building and start it at its rally
+   point (that locks the building), or send a supply run or a favor there, then Accept the contract: "That contract is no longer on the board.", the row says "Withdrawn", no
+   reputation lost, no infestation made, and the trader's quest is untouched. Standing next to the building yourself
+   does not stop the accept.
 
 **F. Hunts in each biome tier** (Elisk's Zombie Pack installed; `sc mil contract roll` after each game stage change).
 
@@ -286,7 +299,8 @@ points. With `MilitaryHighPriorityMult` 2: "+30".
    to midnight." and the Military badge says **due** in red.
 2. At midnight: "GRANITE: <you>'s contract failed. -2 reputation.", GRANITE's failed line (once, even with two failed),
    the quest is removed, the untaken offers are gone, and a new board is posted at once.
-3. A failed hunt's zombie: gone when nobody is within 70 m; with you near it, it stays as an ordinary zombie.
+3. A failed hunt's zombie: gone when nobody is within 70 m; with you near it, it stays as an ordinary zombie (the log
+   says so) and despawns like one once you leave.
 4. Nobody of the community online at midnight: when someone comes back, the old board's taken contracts fail then and
    the new board is posted.
 
@@ -294,7 +308,8 @@ points. With `MilitaryHighPriorityMult` 2: "+30".
 
 1. Abandon on the tab: "GRANITE: <you> abandoned a contract. -1 reputation.", GRANITE's abandoned line, the quest gone,
    the row says "Abandoned" with no button.
-2. Remove a contract's quest in the journal: the same (the log: "quest removed in the journal - abandoning it").
+2. Remove a contract's quest in the journal: the same (the log: "quest removed in the journal - abandoning it"). The
+   game's `removequest` console command on it is an abandon too (-1).
 3. Another player's taken contract shows no button for you.
 
 **I. Multiplayer** (a dedicated server, or a host and a client, both this version).
@@ -309,6 +324,13 @@ points. With `MilitaryHighPriorityMult` 2: "+30".
 6. A client of the previous build (protocol 34) joins: it is told the versions differ (the log warns on both sides),
    gets no SC data and no contract quests, and nothing errors. The reverse (a 34 server) the same.
 7. A disband: the community's taken contracts end at no cost, their quests close, a hunt's zombie is removed.
+8. Contract ids are per community: a player with a taken contract leaves for another community whose board has a
+   contract with the same id (`sc mil contract list` on both). Their old quest is never taken for the new community's
+   contract: taking that one starts its own quest beside the old one, and the old one closes at the next journal check.
+   Removing the old quest before then abandons nothing (the log: "... of community N, not of ... - nothing
+   abandoned").
+9. A client whose `MilitaryLevels` differs from the server's (edit the client's blocks.xml): the tab shows the server's
+   level, not one worked out from the client's numbers.
 
 **J. Voice.** `sc mil voice` says `moments hooked (MIL1, MIL2): 25, recorded 53 of 53 lines`. `sc mil voice say
 offer.kills force`, `accepted`, `targetsighted`, `done`, `failed`, `abandoned`, `offer.infestation`, `offer.special`: each

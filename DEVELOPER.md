@@ -12329,7 +12329,10 @@ community day it was posted for, -1 none), `NextContractId` (ids never reused in
 `ScTicker` per community online, in its scope, once a real second: a personal record is skipped; `Community.LastDay`
 below 0 waits for the ticker's first look; a `BoardDay` past the day (`sc day` or a clock set back) is pulled to it; a
 `BoardDay` before it ends the old board (`DayPass`) and rolls the new one (`Roll`). So a community with nobody online
-rolls when someone comes back, and its taken contracts fail then (they were due at the midnight that passed).
+rolls when someone comes back, and its taken contracts fail then (they were due at the midnight that passed). With
+`Military` or `MilitaryContracts` off, `Tick` retires the open contracts instead (`RetireAll`: no cost, quests closed, a
+hunt's zombie removed, one log line) and does nothing else, so nothing hangs to fail when contracts come back on;
+`OnInfestationEnded` and `OnEntityKilled` pay nothing while they are off.
 
 - `DayPass`: every taken contract fails (`Fail`: quiet `AddRep(-MilitaryContractFailRep)`, `scMilContractFailed` to the
   community, its quest closed as failed, a hunt's zombie removed when no player is within `HuntRemoveRange` 70 m, counter
@@ -12337,34 +12340,45 @@ rolls when someone comes back, and its taken contracts fail then (they were due 
   never taken just go.
 - `Roll`: `MilitaryContractsPerDay` slots, one random slot High Priority (`Rep = floor(MilitaryContractRep x
   MilitaryHighPriorityMult + 0.5)`: 23 for 15), each slot a random kind of those with fewer than 2 on the board that can
-  be made now; when none can, a kill contract. `scMilBoardRolled` to the community and the High Priority kind's offer line
+  be made now; when none can, a kill contract. `scMilBoardRolled` to the community (`scMilBoardRolledOne` when
+  `MilitaryContractsPerDay` is 1) and the High Priority kind's offer line
   (`mil.offer.kills`, `.infestation`, `.special`). The log line names the level, the highest game stage and each slot.
 - **Kills** (`kill`): `Target` from `MilitaryKillTargets[level - 1]` (the last range past the list), rolled. Progress in
   `OnEntityKilled` (`ModEvents.EntityKilled`): an `EntityZombie` whose killer is an `EntityPlayer` of a non-personal
   community advances every taken kill contract of that community (`ScPlayers.TryCommunityOf`), done at the target.
-  Animals, raiders, NPCs and kills with no player killer do not count. The count is saved in batches (`saveOwed`, the next
-  tick).
+  Animals, raiders, NPCs and kills with no player killer do not count. The killer is vanilla's `entityThatKilledMe`
+  (the damage source's entity): spikes, barbed wire and other damaging blocks name none (`BlockDamage`: -1), so they never
+  count; powered traps and turrets name their owner (blade and dart traps, shotgun and auto turrets:
+  `TileEntity.OwnerEntityID`, while the owner is in the game; the junk turret: `belongsPlayerId`), so they count for
+  them; a vehicle's crush names its driver (`EntityVehicle`: the first attached entity). The count is saved in batches
+  (`saveOwed`, the next tick).
 - **Infestation** (`inf`): `InfestationFor` - an infestation within `InfestHomeRange` of home (`ScInfestations.NearHome`)
   that no open contract of any community names, else `ScInfestations.ContractCandidate` (the infestation roll's own
   rules: `Infestations` on, the cap, the tier window, a POI near home that `Refuse` allows), stored as the POI (`InfId`
   0, `Prefab`, `At`, `Size`) and **infested only when taken** (`InfestForContract`: an infestation there since is taken
-  as it is). It is done in `OnInfestationEnded` (called from `ScInfestations.End`) when it ends `cleared` with a player of
+  as it is; else the roll's `Refuse` again, not forced, less the player-margin rule - the accept can come hours after the
+  roll, and a vanilla quest may have locked the building since (`CheckQuestLock`), a favor, a supply run or a scouting
+  mark taken it (`Rules.Taken`), or a room gone live; infesting it then would re-arm rooms under someone's clear quest. A
+  refusal withdraws the offer at no cost and answers `scMilContractGone`). It is done in `OnInfestationEnded` (called from `ScInfestations.End`) when it ends `cleared` with a player of
   the taker's community within `InfestDiscoverRange` - the same rule as MIL1's passive gain, which still pays beside it;
   any other end withdraws it (no cost). A contract-made infestation stays after its contract ends, like any other.
 - **Hunt** (`hunt`): only when a kind of `HuntKinds` has a class (Elisk's Zombie Pack: `ClassExists`, no reference to the
   pack) and a biome is open. `BiomesFor`: `MilitarySpecialBiomeGS` pairs at or below the highest game stage of the
   community's players online, kept only if this map has the biome (`MapBiomes`: a coarse 128 m scan of the biome map,
-  once per world). The kind and the biome are picked at the roll; the **variant** at the accept from the taker's game
+  once per world; an empty scan - the biome map not ready yet - is not kept, so the next roll scans again). The kind and the biome are picked at the roll; the **variant** at the accept from the taker's game
   stage (`VariantFor`, `MilitarySpecialTierGS`: base, feral, radiated, charged, infernal; the nearest tier the kind has,
   lower first). The Reaper's radiated tier is `zombieReaperShadow`; the Mole and the Reaper Harvester have no base class.
 
 **3. Accept, abandon, done** (`radio.mil.contract`, `ScActionsMilitary`; ints 4 = slot, 5 = action (1 accept, 2 abandon,
-3 journal abandon), 6 = contract id; through `ScActionsRadio.Radio` without `stationControl`, so a handheld works with
-home unpowered; the journal path skips the radio check). `Act` checks `WhyNotHere` (Military, `MilitaryContracts`, a
-community, the freeze) and the id (a stale press answers `scMilContractGone`).
+3 journal abandon), 6 = contract id, 7 = (the journal's) the contract's community; through `ScActionsRadio.Radio`
+without `stationControl`, so a handheld works with home unpowered; the journal path skips the radio check). `Act` checks
+`WhyNotHere` (Military, `MilitaryContracts`, a community, the freeze) and the id (a stale press answers
+`scMilContractGone`). Contract ids are per community: a journal abandon naming another community than the sender's
+(they changed community since) answers done quietly and abandons nothing (that board fails it at midnight, or a retire
+withdrew it).
 
 - **Accept**: one taker each; a taken one answers `scMilContractTakenAlready`. An infestation offer is infested now (or
-  withdrawn when it can't be: `scMilContractGone`) and made known to the community (its marker). A hunt picks its variant
+  withdrawn at no cost when it can't be - `InfestForContract`'s checks, point 2: `scMilContractGone`) and made known to the community (its marker). A hunt picks its variant
   and its spot (`FindHuntSpot`: from home, or the taker without one, rings 48 m apart out to the map's edge (64 m
   margin); the first point of the biome on a ring is a stretch, tried with up to 80 random points within 160 m of it for
   open ground - the biome, no water, terrain height 2 or more, no prefab within 6 m, no trader area, claim or bedroll
@@ -12381,7 +12395,8 @@ community, the freeze) and the id (a stale press answers `scMilContractGone`).
   (`ScInfluenceEarn.Pay` with the tell `scMilContractInfluence`, or `PayOffline`), `scMilDone<Kind>` to the community,
   `done` unless a level was reached, the quest completed, `contractsdone`.
 - **Withdrawn**: a target gone (an infestation that ended otherwise, a hunt class that no longer exists), `sc mil
-  contract roll`, or `RetireAll` (a disband or merge: `ScMembership` beside `ScMilDrops.RefundAll`) - no cost; a taken
+  contract roll`, or `RetireAll` (a disband or merge: `ScMembership` beside `ScMilDrops.RefundAll`; contracts switched
+  off: `Tick`) - no cost; a taken
   one tells `scMilContractWithdrawn` (not on a retire) and closes its quest.
 
 **4. The hunt's zombie** (`TickHunts`, `Spawn`, `RemoveHuntZombie`). Made at the spot when a player of the community is
@@ -12389,8 +12404,8 @@ within `HuntSpawnRange` (120 m) and the chunk is loaded (`FindStandable` at the 
 spawner source `Dynamic` (never saved: `EntityEnemy.IsSavedToFile` is false), `IsHordeZombie = true` (so it never
 despawns while a player is in the world: `EntityEnemy.canDespawn`). Its entity id is session-only (`EntityId`); after a
 load it is made again at the spot. Its death finishes the hunt whoever killed it (and, killed by a player, also counts
-for that player's community's kill contracts). Failed, abandoned or withdrawn: removed unless a player is within 70 m
-(then it stays as an ordinary zombie until the session ends).
+for that player's community's kill contracts). Failed, abandoned or withdrawn: removed unless a player is within 70 m;
+then it stays as an ordinary zombie: `IsHordeZombie` is cleared, so it despawns as the game's own do (still never saved).
 
 **5. The journal quests** (display-only; `Config/quests.xml` `quest_scMilContract1..4`, one class per slot, objective
 `ObjectiveScMilContract`, repeatable, never shared, `AutoComplete`). `StartQuestData` builds the quest: the slot's class,
@@ -12406,7 +12421,10 @@ re-places their markers, `Patch_RescueNoUnlock` skips them, `ScQuestGiverApi` de
 **Multiplayer:** the host starts and closes a client's quest with `NetPackageScQuestOp` kinds 8 (start: ints
 `QuestData.Ints()` - community, slot, target, high priority, has a place, corner x/y/z, size x/y/z; strings
 `QuestData.Strs()` - kind, place, biome, zombie class, the kind's name class) and 9 (close: `id` the contract, `to` the
-community, `completed`). A client's `ScJournalReport` lists its contract quests as entry kind 4 (id, community);
+community, `completed`). Every match of a quest to its contract (`FindQuest`, a client's kind 9 and its start's skip,
+`SyncHostJournal`, the report) takes the id **and** the community (`ScMilContract` and the community variable): ids are
+per community, so a player who changed community may hold another one's quest with the same id. A client's
+`ScJournalReport` lists its contract quests as entry kind 4 (id, community);
 `ScMilContracts.OnReport` closes one whose contract is no longer theirs and re-sends one they lack (once a session per
 contract). The host's own journal is squared once a session (`SyncHostJournal`).
 
@@ -12421,7 +12439,10 @@ and a contract of an unknown kind (logged once) or state (warned). `taker:` is *
 the view hint `km`. An older build has no case for the key and drops it at its next save (its board, not its points).
 
 **7. The tab and the view.** Hints: `ko` (contracts on), `kr`/`kw` (a contract can be taken now / why not), `km` (a bit
-mask of the slots this player took), and `mb` is now the level (1-4; MIL1 sent the band 0-3). The generator's
+mask of the slots this player took), and `mb` is now the level (1-4; MIL1 sent the band 0-3), by the server's
+`MilitaryLevels`: a client shows it as sent (`ScRadioView.MilLevel`; `XUiC_ScRadioMilitary.MilLevelNow`) and works the
+level out from `mr` by its own settings only while no `mb` has come, so a client with other settings shows the right
+level. The generator's
 **Contracts** section (716/160, the room MIL1 left): a heading with `{milkhead}` (hours to midnight, the Influence a
 contract pays), four rows (`{milk<n>visible}`): the High Priority star (`ui_game_symbol_star`, `{milk<n>hp}`), what it
 asks (`{milk<n>what}`), `{milk<n>reward}`, `{milk<n>state}` in `{milk<n>statecolor}`, and `btnMilContract<n>` in a rect
@@ -12445,7 +12466,11 @@ fewer than `DueHours` (6) game hours to midnight, no buttons.
 - **Scope:** everything runs in the community's `ScRegistry.Use` scope; `OnEntityKilled` and `OnInfestationEnded` open
   it per community.
 - **`IsHordeZombie`:** keeps the hunted zombie from despawning, but also means it never despawns until removed or killed;
-  every end path calls `RemoveHuntZombie`.
+  every end path calls `RemoveHuntZombie`, which clears it when the zombie has to stay (a player near).
+- **Vanilla's forced quest removals count as abandons:** `QuestJournal.ForceRemoveQuest` fires `QuestRemoved` like the
+  journal's own Remove, so each one reaches `OnQuestRemoved` and abandons its contract (-1 reputation): the `removequest`
+  console command, a quest action `ActionFailQuest`, and `QuestJournal.Clear` (a player's data reset). Only SC's own
+  closes (`closingByCode`) are left out.
 
 **10. Deviations and readings of the spec.**
 - Kills count when a player of the community makes them (the killer entity), not a member NPC.

@@ -2469,11 +2469,14 @@ is the third one.
     community loses 2 reputation. Under 6 game hours before midnight, a taken contract shows in the alert strip.
   - Abandon (on your own contract's row, or removing its quest in your journal) costs 1 reputation.
   - Kill zombies: a number of zombies (more at each level: 20-30 at level 1, up to 50-60 at level 4). Every zombie
-    killed by a player of your community counts, not just the one who took it (no animals, raiders or survivors).
+    killed by a player of your community counts, not just the one who took it (no animals, raiders or survivors). Kills
+    by spikes, barbed wire and other damaging blocks don't count; kills by turrets and powered traps (a blade trap, a
+    dart trap) count for their owner; a vehicle kill counts for its driver.
   - Clear an infestation near your home: one already there, or a building near home that the dead take over when the
     contract is taken (section 12; with "Infestations" off there are none of these). It is done when the infestation is
     cleared with one of your community's players near it, as for the reputation gain above. If it ends any other way,
-    GRANITE withdraws the contract at no cost.
+    GRANITE withdraws the contract at no cost. If the building can no longer be taken over when you accept (a trader's
+    quest has locked it since, or a supply run or a favor uses it), GRANITE withdraws the offer at no cost.
   - Hunt a special zombie (only with Elisk's Zombie Pack installed): "Hunt a Charger in the Desert". The kinds: Charger,
     Mole, Riot Cop, Conductor, Hush, Reaper and Reaper Harvester. The biome opens with the highest game stage of your
     community's players online when the board is posted: the pine forest from the start, the burnt forest from 25, the
@@ -4112,7 +4115,8 @@ The military (GRANITE)
 - MilitaryVoice = true: GRANITE also speaks on the radio, in its own voice, beside its text messages (section 10). Its
   volume and filter are the radio's ("RunnerRadioVolume", "RunnerRadioEffect"); "VoiceLines" false silences it too.
   false: the text messages alone
-- MilitaryContracts = true: GRANITE posts a board of daily contracts for each community (section 10). false: none
+- MilitaryContracts = true: GRANITE posts a board of daily contracts for each community (section 10). false: none, and
+  contracts already taken end at no cost (so does "Military" false)
 - MilitaryContractsPerDay = 4: Contracts on each day's board (1-4); one of them is High Priority
 - MilitaryContractRep = 15: Reputation a done contract gives its community (0-1000)
 - MilitaryHighPriorityMult = 1.5: The High Priority contract's reputation is "MilitaryContractRep" times this, rounded

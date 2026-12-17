@@ -14,7 +14,10 @@ Changes since pre-release 6.
   new **Contracts** section. One is **High Priority** (a gold star) and pays 1.5 times the reputation: **+23** instead
   of **+15**. Every contract can be taken, each by one player, with **Accept**; it becomes a quest in their journal.
   - **Kill zombies:** 20-30 at level 1, more at each level. Every zombie a player of your community kills counts.
-  - **Clear an infestation** near your home: one already there, or a building the dead take over when you accept.
+    Kills by spikes, barbed wire and other damaging blocks don't count; kills by turrets and powered traps (a blade
+    trap, a dart trap) count for their owner; a vehicle kill counts for its driver.
+  - **Clear an infestation** near your home: one already there, or a building the dead take over when you accept
+    (if a trader's quest, a supply run or a favor has taken that building since, the offer is withdrawn at no cost).
   - **Hunt a special zombie** of **Elisk's Zombie Pack** (only with it installed): "Hunt a Charger in the Desert". New
     biomes open with your community's game stage, and the zombie's variant (feral, radiated, charged, infernal) follows
     the game stage of the player who takes it. GRANITE marks a spot in the part of that biome nearest your home, and the
@@ -25,6 +28,7 @@ Changes since pre-release 6.
     in the alert strip under 6 game hours before.
 - **GRANITE's voice** speaks the contracts too: the day's board, a contract taken, a hunt's target sighted, and a
   contract done, failed or abandoned.
+- Turning `MilitaryContracts` (or `Military`) off ends the contracts already taken at no cost.
 - New settings (section 20, "The military"): `MilitaryLevels`, `MilitaryContracts`, `MilitaryContractsPerDay`,
   `MilitaryContractRep`, `MilitaryHighPriorityMult`, `MilitaryContractInfluence`, `MilitaryContractFailRep`,
   `MilitaryContractAbandonRep`, `MilitaryKillTargets`, `MilitarySpecialBiomeGS` and `MilitarySpecialTierGS`.
