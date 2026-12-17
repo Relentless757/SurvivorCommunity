@@ -1781,6 +1781,10 @@ namespace SurvivorCommunity
                         step = "the Influence";
                         if (separate || zero) res.InfluenceLost = ScInfluence.OnDisbanded(cs, pids, whose);
                     }
+                    // round MIL2 (delta review): every disband path - its open GRANITE contracts end at no cost, their quests closed
+                    // and a hunt's zombie removed (RetireAll catches its own failures)
+                    step = "GRANITE's contracts";
+                    ScMilContracts.RetireAll(cs, "the community was disbanded");
                     // 5. its players keep what it knew, by mode
                     step = "the relations";
                     if (!separate && !zero) DisbandMerged(cs, pids, whose, res);
@@ -1850,7 +1854,6 @@ namespace SurvivorCommunity
             // payer here first, in this community, so it folds into community 0 with the rest of the balances (never lost, the user's decision)
             ScInfluenceSpend.RefundCallsOf(cs.Id, "the community was disbanded into community 0");
             ScMilDrops.RefundAll(cs.Community, "the community was disbanded into community 0");   // round MIL1: GRANITE's drops on their way, the same way
-            ScMilContracts.RetireAll(cs, "the community was disbanded into community 0");       // round MIL2: its open contracts, their quests and hunts
             // round IN1 (re-check): the user's decision - the players' Influence folds into community 0 first, all or nothing (MergeInto plans,
             // then applies): a throw here stops the disband before anything else of this step and before the retire, the community and its
             // balances intact for a retry. The real amount moved is reported; Merge's own step then finds nothing left to move
@@ -1896,11 +1899,13 @@ namespace SurvivorCommunity
             var contacts = new List<Contact>(cs.Contacts);
             var scouts = new List<Scout>(cs.Community.Scouts);
             string name = cs.Community.Name ?? "";
+            int nextContract = cs.Community.Mil.NextContractId;     // round MIL2 (delta review): ids go on, so an old quest never matches
             ScCommunities.ResetZero(false);
             res.Retired = true;                         // round db1 (review): m2 - the old record is gone from here on
             ScRegistry.WorldState.ZeroNoAutoHome = true;     // round db1 (review): m5
             CommunityState z = ScCommunities.Zero;
             z.Community.Name = name;
+            z.Community.Mil.NextContractId = Math.Max(z.Community.Mil.NextContractId, nextContract);
             foreach (Prospect p in prospects)
             {
                 z.Prospects[p.Id] = p;

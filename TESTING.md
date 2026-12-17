@@ -274,7 +274,8 @@ points. With `MilitaryHighPriorityMult` 2: "+30".
 4. An offer whose building changed since the roll: take a trader's quest for that building and start it at its rally
    point (that locks the building), or send a supply run or a favor there, then Accept the contract: "That contract is no longer on the board.", the row says "Withdrawn", no
    reputation lost, no infestation made, and the trader's quest is untouched. Standing next to the building yourself
-   does not stop the accept.
+   does not stop the accept, but standing in a room of it that is already live (its zombies spawned) does: the offer is
+   withdrawn the same way.
 
 **F. Hunts in each biome tier** (Elisk's Zombie Pack installed; `sc mil contract roll` after each game stage change).
 
@@ -329,8 +330,8 @@ points. With `MilitaryHighPriorityMult` 2: "+30".
    contract: taking that one starts its own quest beside the old one, and the old one closes at the next journal check.
    Removing the old quest before then abandons nothing (the log: "... of community N, not of ... - nothing
    abandoned").
-9. A client whose `MilitaryLevels` differs from the server's (edit the client's blocks.xml): the tab shows the server's
-   level, not one worked out from the client's numbers.
+9. A client always shows the server's level: the server sends its blocks.xml (with `MilitaryLevels`) to every client, so
+   the numbers cannot differ in a real game. Nothing to test here; the tab reads the level the server sends (`mb`).
 
 **J. Voice.** `sc mil voice` says `moments hooked (MIL1, MIL2): 25, recorded 53 of 53 lines`. `sc mil voice say
 offer.kills force`, `accepted`, `targetsighted`, `done`, `failed`, `abandoned`, `offer.infestation`, `offer.special`: each
@@ -403,6 +404,7 @@ release) and `military: GRANITE's crate (entity N) is down` (the touchdown).
    - The client who called it gets the "is down" message and the voice at touchdown; nobody else does.
 4. A client of the previous build (MIL1/MILv, protocol 34) joins this server: it sees the plane and the crate too (they
    are vanilla's), and nothing errors.
+   (This step was for the MIL1p build only: since round MIL2, protocol 35, a protocol 34 client gets no SC data.)
 
 ## Round MILv (2026-12-16): GRANITE's voice on the radio
 

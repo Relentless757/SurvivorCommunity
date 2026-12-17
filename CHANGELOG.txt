@@ -51,8 +51,7 @@ GRANITE's plane (sections 10 and 20)
 - An ally enclave's supply drop is unchanged: it has no plane.
 - New setting (section 20, "The military"): "MilitaryDropPlane" (true). false: the crate appears in the sky above the
   spot with no plane, as before.
-- Multiplayer: every player near the drop sees the plane, as with the game's own air drop. No new network data: the
-  protocol stays 34.
+- Multiplayer: every player near the drop sees the plane, as with the game's own air drop. No network data of its own.
 
 
 GRANITE's voice (sections 10, 16 and 20)
@@ -75,7 +74,7 @@ GRANITE's voice (sections 10, 16 and 20)
   "VoiceLines" false silences it too.
 - New console command: "sc mil voice" (status, "say <moment> [force]", "contact reset").
 - Multiplayer: the host picks each line and sends it to the players it is for, and each player's own radio decides
-  whether they hear it. No new network data: the protocol stays 34.
+  whether they hear it. No network data of its own.
 
 
 GRANITE, the military: reputation and drops (sections 5, 10 and 20)

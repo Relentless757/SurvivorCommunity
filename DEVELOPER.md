@@ -12395,9 +12395,11 @@ withdrew it).
   (`ScInfluenceEarn.Pay` with the tell `scMilContractInfluence`, or `PayOffline`), `scMilDone<Kind>` to the community,
   `done` unless a level was reached, the quest completed, `contractsdone`.
 - **Withdrawn**: a target gone (an infestation that ended otherwise, a hunt class that no longer exists), `sc mil
-  contract roll`, or `RetireAll` (a disband or merge: `ScMembership` beside `ScMilDrops.RefundAll`; contracts switched
-  off: `Tick`) - no cost; a taken
-  one tells `scMilContractWithdrawn` (not on a retire) and closes its quest.
+  contract roll`, or `RetireAll` (a record joining another; every disband path - merged, community 0 reset in place,
+  PerPlayer/PerParty - once in `ScMembership.Disband` before its step 5; contracts switched off: `Tick`) - no cost; a
+  taken one tells `scMilContractWithdrawn` (not on a retire) and closes its quest. Community 0 reset in place
+  (`DisbandZeroShared`) carries `NextContractId` over to the new record, so an old quest's (0, #n) never stands in for
+  the new board's #n.
 
 **4. The hunt's zombie** (`TickHunts`, `Spawn`, `RemoveHuntZombie`). Made at the spot when a player of the community is
 within `HuntSpawnRange` (120 m) and the chunk is loaded (`FindStandable` at the spot), `EntityFactory.CreateEntity`,
