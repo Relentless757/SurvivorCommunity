@@ -37,7 +37,8 @@ namespace SurvivorCommunity
     /// comes by vanilla's supply plane. Once a due call's ground is found, Launch sends supplyPlane over the spot from a random
     /// heading (PlanePath: PlaneApproach m out, inside the map) at vanilla's height, and the call is in flight (flights, session
     /// only); FlightStep, every frame, releases the crate as the plane passes over (Release, then Land: the crate at the plane's
-    /// height - CrateUnderPlane, the tell, the voice, the counter, the log, the save). The call stays in Community.Mil.Calls until
+    /// height - CrateUnderPlane, the call done, the counter, the log, the save) and tells the caller when it is down (a Fall:
+    /// the tell and the landed voice at its touchdown, Down). The call stays in Community.Mil.Calls until
     /// the crate exists, so a save or quit in flight only repeats the arrival on load (a new plane), and every refund path is
     /// unchanged. No plane could be made: logged once, the crate appears in the sky as in MIL1. An ally's drop (ScEncCalls) has no
     /// plane. The plane is vanilla's entity and replicates as vanilla's does (NetEntityDistribution: 1200 m, its motion sent).
@@ -74,8 +75,14 @@ namespace SurvivorCommunity
         private const int PlaneTries = 12;
         /// <summary>A start clamped into the map with less than this left to the spot: the plane comes from off the map instead (as vanilla's can).</summary>
         private const float PlaneMinApproach = 150f;
-        /// <summary>A plane still short of the spot this many seconds after it was due over it: the crate is released anyway.</summary>
-        private const float PlaneLateSeconds = 15f;
+        /// <summary>
+        /// A plane still in the world and short of the spot this long after it was due over it has stopped moving: the crate is
+        /// released anyway. Only that: a slow server's plane is slow by the same game ticks it counts its flight in, so it still
+        /// passes first (unless it runs under about a sixteenth of its speed).
+        /// </summary>
+        private const float PlaneStuckSeconds = 120f;
+        /// <summary>A released crate's caller is told it is down at its touchdown, or after this many seconds whatever (Fall).</summary>
+        private const float TouchdownSeconds = 90f;
 
         /// <summary>Round MIL1p, session only: a call's plane in the air - the crate falls when it passes over the spot (FlightStep).</summary>
         private sealed class Flight
@@ -97,12 +104,31 @@ namespace SurvivorCommunity
         private static readonly Dictionary<ScMilCall, Flight> flights = new Dictionary<ScMilCall, Flight>();
         private static readonly List<ScMilCall> flying = new List<ScMilCall>();
 
+        /// <summary>
+        /// Round MIL1p, session only: a crate released by the plane, still under its parachute. Its call is done and saved; the
+        /// caller is told it is down (scMilDropLanded, the landed voice) at its touchdown (Down). Not saved: a reload mid-fall
+        /// tells nobody.
+        /// </summary>
+        private sealed class Fall
+        {
+            /// <summary>The crate's entity; the caller's entity at the release (-1: none) and platform id; the call's community.</summary>
+            public int CrateId, CallerId = -1, Cid;
+            public string Payer = "", WhatKey = "";
+            /// <summary>The ground it was aimed at (the meters when the crate is gone).</summary>
+            public Vector3 Ground;
+            /// <summary>Time.time the caller is told whatever (TouchdownSeconds after the release).</summary>
+            public float Deadline;
+        }
+
+        private static readonly List<Fall> falls = new List<Fall>();
+
         public static void Reset()
         {
             nextTick.Clear();
             callers.Clear();
             flights.Clear();                       // round MIL1p: a plane in the air is not saved (vanilla's); its call is, and flies again
             flying.Clear();
+            falls.Clear();                         // round MIL1p: a crate falling at the quit is saved (vanilla's); its "down" goes untold
         }
 
         // ------------------------------------------------------------------ the catalog (every machine) ----
@@ -424,18 +450,25 @@ namespace SurvivorCommunity
         private static EntityPlayer Caller(ScMilCall k)
         {
             int eid;
-            if (callers.TryGetValue(k, out eid))
+            return CallerOf(callers.TryGetValue(k, out eid) ? eid : -1, k.Payer);
+        }
+
+        /// <summary>The player by an entity id while it still has the platform id, else by the platform id (online), else none.</summary>
+        private static EntityPlayer CallerOf(int eid, string payer)
+        {
+            if (eid != -1)
             {
                 EntityPlayer p = ScPlayers.ByEntity(eid);
-                if (p != null && string.Equals(ScPlayers.IdOf(p), k.Payer ?? "", StringComparison.Ordinal)) return p;
+                if (p != null && string.Equals(ScPlayers.IdOf(p), payer ?? "", StringComparison.Ordinal)) return p;
             }
-            return string.IsNullOrEmpty(k.Payer) ? ScInfluence.LocalWithNoId() : ScPlayers.ById(k.Payer);
+            return string.IsNullOrEmpty(payer) ? ScInfluence.LocalWithNoId() : ScPlayers.ById(payer);
         }
 
         /// <summary>
         /// The crate falls: spawned and registered (ScDropCrates), the call done, the caller told, a counter, the log, a save.
         /// Round MIL1p: f, the plane it falls from (its release height; null: no plane - EnclaveDropHeight up, as in MIL1). caller
-        /// null when they are gone by the time the plane passes: the crate still falls, nobody is told.
+        /// null when they are gone by the time the plane passes: the crate still falls, nobody is told. From a plane the crate
+        /// starts about 170 m up, so the caller is told at its touchdown instead (a Fall; FlightStep); without one, at once (MIL1).
         /// </summary>
         private static void Land(World w, Community c, ScMilCall k, EntityPlayer caller, Vector3 ground, Flight f)
         {
@@ -451,12 +484,29 @@ namespace SurvivorCommunity
             if (caller != null)
             {
                 int meters = Mathf.RoundToInt(ScRunners.XZ(ground, caller.position));
-                ScCommunity.TellKey(caller, "scMilDropLanded", "", ScCommunity.LocArg(WhatKey(k)), meters);
-                ScMilVoice.ToCaller(caller, ScMilVoice.Landed);                     // round MILv
                 near = meters + " m from " + caller.PlayerDisplayName;
+                if (f == null)
+                {
+                    ScCommunity.TellKey(caller, "scMilDropLanded", "", ScCommunity.LocArg(WhatKey(k)), meters);
+                    ScMilVoice.ToCaller(caller, ScMilVoice.Landed);                 // round MILv
+                }
+            }
+            if (f != null)                                                          // round MIL1p: told at its touchdown
+            {
+                falls.Add(new Fall
+                {
+                    CrateId = crate.entityId,
+                    CallerId = caller != null ? caller.entityId : -1,
+                    Payer = k.Payer ?? "",
+                    Cid = ScRegistry.CurrentId,
+                    WhatKey = WhatKey(k),
+                    Ground = ground,
+                    Deadline = Time.time + TouchdownSeconds
+                });
             }
             ScLog.Out("military: GRANITE's crate (" + used + ", entity " + crate.entityId + ") falls from " + Mathf.RoundToInt(at.y)
-                      + (f != null ? " under its plane (entity " + f.PlaneId + ")" : "") + " onto " + World.worldToBlockPos(ground) + ", " + near + " (" + ScRegistry.Current.Label + ")");
+                      + (f != null ? " under its plane (entity " + f.PlaneId + ")" : "") + " onto " + World.worldToBlockPos(ground) + ", " + near
+                      + (f != null && caller != null ? " (told at its touchdown)" : "") + " (" + ScRegistry.Current.Label + ")");
             ScRegistry.SaveAtomic();
         }
 
@@ -601,11 +651,12 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round MIL1p, every frame (ScTicker.OnGameUpdate, ahead of its once-a-second gate: a second is 120 m of flight), the
         /// server: each plane past its spot (Passed) releases its crate (Release), in its call's community's scope. The flight goes
-        /// first, so a plane releases one crate at most whatever follows. Nothing at all while no plane is in the air.
+        /// first, so a plane releases one crate at most whatever follows. Then each released crate that is down (Down) tells its
+        /// caller (Touchdown), once. Nothing at all while no plane is in the air and no crate is falling.
         /// </summary>
         public static void FlightStep()
         {
-            if (flights.Count == 0) return;
+            if (flights.Count == 0 && falls.Count == 0) return;
             try
             {
                 World w = ScCommunity.World;
@@ -627,6 +678,16 @@ namespace SurvivorCommunity
                     using (ScRegistry.Use(f.Cid)) Release(w, k, f);
                 }
                 flying.Clear();
+                for (int i = falls.Count - 1; i >= 0; i--)
+                {
+                    if (i >= falls.Count) continue;
+                    Fall d = falls[i];
+                    string how = Down(w, d, t);
+                    if (how == null) continue;
+                    falls.RemoveAt(i);                     // first: one message a crate, whatever follows
+                    if (ScCommunities.ById(d.Cid) == null) continue;
+                    using (ScRegistry.Use(d.Cid)) Touchdown(w, d, how);
+                }
             }
             catch (Exception e)
             {
@@ -636,19 +697,56 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The plane is over (or past) the spot: its position along its heading reached the spot's distance (it moves by game
-        /// ticks, so a paused game holds it and its crate alike), or it is PlaneLateSeconds late. Gone (unloaded): by the clock.
+        /// ticks, so a paused game or a slow server holds it and its crate alike; it unloads itself only after passing, its ticks
+        /// counted the same way). Gone (unloaded early): by the clock. Still there PlaneStuckSeconds after it was due: stopped.
         /// </summary>
         private static bool Passed(World w, Flight f, float t)
         {
             Entity plane = w.GetEntity(f.PlaneId);
             if (plane == null || plane.IsMarkedForUnload()) return t >= f.ReleaseAt;
             float along = (plane.position.x - f.Start.x) * f.Dir.x + (plane.position.z - f.Start.z) * f.Dir.y;
-            return along >= f.Distance || t >= f.ReleaseAt + PlaneLateSeconds;
+            return along >= f.Distance || t >= f.ReleaseAt + PlaneStuckSeconds;
         }
 
         /// <summary>
-        /// Round MIL1p: the plane is over the spot - the crate falls from under it (Land at the flight's height, to the caller
-        /// when they are still in the world). Not when the call is gone meanwhile (failed or refunded: sc mil fail, Military
+        /// Round MIL1p: a released crate is down - on the ground (its onGround, set by the server's own physics: what vanilla's
+        /// EntitySupplyCrate.OnUpdateEntity answers its landing with), in water (where vanilla folds its parachute too), gone
+        /// (opened, broken or unloaded), or TouchdownSeconds after its release (an area unloaded under it holds it in the air).
+        /// Why, for the log; null while it falls.
+        /// </summary>
+        private static string Down(World w, Fall d, float t)
+        {
+            Entity crate = w.GetEntity(d.CrateId);
+            if (crate == null || crate.IsMarkedForUnload() || crate.IsDead()) return "gone";
+            if (crate.onGround) return "on the ground";
+            if (crate.IsInWater()) return "in water";
+            if (t >= d.Deadline) return "still falling after " + Mathf.RoundToInt(TouchdownSeconds) + " s";
+            return null;
+        }
+
+        /// <summary>
+        /// Round MIL1p: the crate is down - its caller told (scMilDropLanded with the meters to the crate, the landed voice) when
+        /// they are in the world, and a log line. Its community in scope. The call was done and saved at the release.
+        /// </summary>
+        private static void Touchdown(World w, Fall d, string how)
+        {
+            Entity crate = w.GetEntity(d.CrateId);
+            Vector3 at = crate != null ? crate.position : d.Ground;
+            EntityPlayer caller = CallerOf(d.CallerId, d.Payer);
+            string told = "its caller not in the world: nobody told";
+            if (caller != null)
+            {
+                int meters = Mathf.RoundToInt(ScRunners.XZ(at, caller.position));
+                ScCommunity.TellKey(caller, "scMilDropLanded", "", ScCommunity.LocArg(d.WhatKey), meters);
+                ScMilVoice.ToCaller(caller, ScMilVoice.Landed);                     // round MILv
+                told = meters + " m from " + caller.PlayerDisplayName + ", told";
+            }
+            ScLog.Out("military: GRANITE's crate (entity " + d.CrateId + ") is down (" + how + ") at " + World.worldToBlockPos(at) + ", " + told);
+        }
+
+        /// <summary>
+        /// Round MIL1p: the plane is over the spot - the crate falls from under it (Land at the flight's height; its caller is
+        /// told at its touchdown). Not when the call is gone meanwhile (failed or refunded: sc mil fail, Military
         /// off, a merge - it was told and refunded then), nor when the spot's chunk unloaded (the call stays due: the next tick
         /// finds ground by its caller and sends another plane, or gives up as before). The call's community in scope.
         /// </summary>

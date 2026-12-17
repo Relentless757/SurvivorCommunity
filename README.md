@@ -2361,7 +2361,7 @@ tab is the third one.
     like the aimed air drop. Off while the sandbox's air drops are off.
   - **By plane.** When an aimed air drop or a supply drop is due, the game's own supply plane flies over the spot from a
     random direction, at the height the game's air drops fly, and the crate falls by parachute from under it as it
-    passes. Saving or quitting while the plane is in the air is safe: when you load, the drop comes again with a new
+    passes. GRANITE tells you it is down when it touches the ground. Saving or quitting while the plane is in the air is safe: when you load, the drop comes again with a new
     plane. `MilitaryDropPlane` false (section 20): the crate appears in the sky above the spot with no plane. An ally
     enclave's supply drop has no plane.
   - **Weapons** and **Vehicle** are not on GRANITE's list yet: a later update adds them.

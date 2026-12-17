@@ -12306,16 +12306,29 @@ of the world and passes through blocks). The plane flies 900 m on past the spot.
 `World.ClampToValidWorldPos`, which is public).
 
 **2. The release** (`FlightStep`, every frame from `ScTicker.OnGameUpdate` ahead of its once-a-second gate, since a
-second is 120 m of flight; nothing at all with no plane in the air). A flight is released when the plane's position
-along its heading reaches the spot's distance (`Passed`: it moves by game ticks, so a paused single-player game holds
-both), or 15 s after it was due over the spot by `Time.time` (a slow server), or by the clock alone when the plane
-entity is gone. The flight is removed first, so one plane drops one crate whatever follows. `Release` runs in the
+second is 120 m of flight; nothing at all with no plane in the air and no crate falling). A flight is released when the
+plane's position along its heading reaches the spot's distance (`Passed`: it moves by game ticks, so a paused
+single-player game or a slow server holds both, and it unloads itself only after passing, its ticks counted the same
+way), by the clock (`ReleaseAt`, `Time.time`) when the plane entity is gone early, or 120 s after it was due while the
+plane is still there (`PlaneStuckSeconds`: a plane that stopped moving; a slow server's plane passes first unless it
+runs under about a sixteenth of its speed). The flight is removed first, so one plane drops one crate whatever follows. `Release` runs in the
 call's community's scope (`ScRegistry.Use(Cid)`; a community gone: no crate, logged): the call must still be in
 `Community.Mil.Calls` (else it was called off meanwhile: no crate), and the spot's chunk must still be loaded (else the
 call stays due and the next tick finds ground by its caller and sends another plane). Then `Land` with the flight:
-`ScDropCrates.Spawn(..., startY)`, and only once the crate exists the call is removed, `scMilDropLanded` and the
-`landed` voice (when the caller is still in the world: a caller who left gets the crate and no tell), `milstat=drops:`,
-the log, the save.
+`ScDropCrates.Spawn(..., startY)`, and only once the crate exists the call is removed, `milstat=drops:`, the log, the
+save: the drop is done at the release and can be neither lost nor doubled after it.
+
+**2b. The touchdown** (a follow-up in the same round). From about 170 m (vanilla's own fall, less under the 250 ceiling
+on high ground) the crate hangs under its parachute for a good while, so `scMilDropLanded` ("... is down, N m from
+you. Follow the smoke.", the meters from the crate) and the `landed` voice wait for it to be down. `Land` adds a `Fall`
+(session only: the crate's entity, the caller's entity and platform id, the community, the `WhatKey`, the ground, a
+deadline 90 s on); `FlightStep` checks each every frame (`Down`): the crate's `onGround` (set by the server's own
+physics; vanilla's `EntitySupplyCrate.OnUpdateEntity` answers its landing with the same flag - the impact effect and
+`SetSupplyCratePosition`), in water (where vanilla folds the parachute too), gone (opened, broken, unloaded), or the
+deadline (an area unloaded under it holds it in the air). Then `Touchdown`, in the community's scope: the caller (by
+entity while it still has the platform id, else by id online; `CallerOf`, shared with `Caller`) is told once, and a log
+line. Removed first, so one message a crate. Nothing saved: a reload mid-fall tells nobody. Without a plane
+(`MilitaryDropPlane` false, or none could be made) the message comes at the spawn, as in MIL1.
 
 **3. Save, quit and failure.** The flight is session only (`flights`, keyed by the call object like `callers`; cleared
 by `Reset`). The call stays in `Community.Mil.Calls` (and in `milcall=`) until the crate exists, and vanilla's plane is
@@ -12334,16 +12347,15 @@ vanilla's own plane, and the server's unload removes the client's copy. The crat
 
 **5. Logs.** The launch: `military: GRANITE's plane (supplyPlane, entity N) for the <drop> starts at (x, y, z), heading H
 deg[ (how)]: over <spot> in S s (D m), the crate released at Y (<caller>, <community>)`. The landing gains `under its
-plane (entity N)` (and `its caller gone` when they left). `sc mil`'s calls show `due, its plane in the air (entity N,
-over <spot> in about S s)`.
+plane (entity N)` (and `its caller gone` when they left, `(told at its touchdown)` otherwise). The touchdown:
+`military: GRANITE's crate (entity N) is down (on the ground | in water | gone | still falling after 90 s) at <block>,
+M m from <caller>, told`. `sc mil`'s calls show `due, its plane in the air (entity N, over <spot> in about S s)`.
 
 **6. Setting.** `MilitaryDropPlane` (true; `ScConfigMilitary`, blocks.xml after `MilitaryDropsFollowSandboxOff`, in
 `sc mil`'s settings line as `plane=`). false: MIL1's crate from the sky.
 
 **7. Left as is.**
-- `scMilDropLanded` ("... is down, N m from you. Follow the smoke.") and the `landed` line still come when the crate is
-  made (the brief): it now starts about 170 m above the ground (vanilla's own fall, less under the 250 ceiling on high
-  ground) instead of `EnclaveDropHeight` (60), so it touches down under its parachute a while after the message.
+- A crate opened or broken in midair (or stuck 90 s) still says "is down": the message goes with the first of the four.
 - The plane flies over whatever is on the path (vanilla's does too: it never collides).
 - A plane that started off the map (a spot within about 150 m of a tiny map's edge) is vanilla's behavior.
 

@@ -11,7 +11,7 @@ GRANITE's plane (sections 10 and 20)
 
 - GRANITE's drops come by plane. An aimed air drop or a supply drop no longer appears out of an empty sky: when it is
   due, the game's own supply plane flies over the spot from a random direction, at the height the game's air drops fly,
-  and the crate falls by parachute from under it as it passes.
+  and the crate falls by parachute from under it as it passes. GRANITE tells you it is down when it touches the ground.
 - Saving or quitting while the plane is in the air is safe: when you load, the drop comes again with a new plane. No
   crate is lost or doubled.
 - An ally enclave's supply drop is unchanged: it has no plane.
