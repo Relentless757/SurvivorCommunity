@@ -12278,6 +12278,75 @@ lines are already in `MILITARY` with their round, captioned (the rows exist) and
   tell either). A band change replaces the gain's line (MIL1's tells are exclusive the same way).
 - **Refusals are throttled** (10 s) on top of the queue's same-moment skip.
 
+## GRANITE's plane (round MIL1p)
+
+The user tested a supply drop and expected vanilla's supply plane to fly over, as it does for the plain Unknown-level
+drop (`ScRadio.RequestDrop`, vanilla's air drop director). MIL1's aimed crates appeared in the sky with no aircraft.
+MIL1p sends vanilla's plane for GRANITE's aimed standard drop and the seven supply drops. Ally enclave drops
+(`ScEncCalls.ArriveDrop`) are untouched. **Protocol: still 34**: the plane is vanilla's entity and nothing SC-specific
+goes over the network. No new Harmony or reflection target: the expected-targets list stays at 321. No new save key and
+no new Localization row.
+
+**Files.** `ScMilDrops.cs` (`Launch`, `PlanePath`, `FlightStep`, `Passed`, `Release`, the session's `flights`; `Land`
+takes the flight), `ScDropCrates.cs` (`Spawn`'s optional `startY`; `CrateCeiling` internal), `ScTicker.cs`
+(`ScMilDrops.FlightStep` every frame), `ScConfigMilitary.cs` (`MilitaryDropPlane`), `Config/blocks.xml`.
+
+**1. The plane** (`Launch`, from `Tick` once a due call's ground is found by `ScDropCrates.Spot`). Made as
+`AIAirDrop.SpawnPlane` makes its own: `EntityFactory.CreateEntity(EntityClass.FromString("supplyPlane"), start, (0,
+AIAirDrop.Angle(dirXZ), 0))`, `SetDirectionToFly(dir, (int)(20 * (length / 120 + 10)))` (6 m a tick, 120 m/s; it
+unloads itself when its ticks run out, and plays its own loop), `SpawnEntityInWorld`. The path (`PlanePath`): of 12
+random headings, the first whose start, 900 m before the spot, is inside the map (`World.ClampToValidWorldPos` leaves
+it where it is: the map less vanilla's 90 m edge, what `AIAirDrop.ClampToMapExtents` uses for its crates) and 600 m from
+every player (vanilla's `FindSafePoint`); else the first inside the map; else the first heading's start clamped into the
+map, or unclamped when that leaves under 150 m (vanilla's own starts can be off the map: the plane is never killed out
+of the world and passes through blocks). The plane flies 900 m on past the spot. Height (vanilla's): the caller's y + 180
+(the ground's y when higher: a caller in a basement), at most 276. The crate's start: the plane's height - 10, at most
+`ScDropCrates.CrateCeiling` (250), at least the ground + 15 (the plane is raised to stay 10 above it on a peak).
+`AIAirDrop`'s private `FindSafePoint` and `ClampToMapExtents` are not called: their rules are copied (the second is
+`World.ClampToValidWorldPos`, which is public).
+
+**2. The release** (`FlightStep`, every frame from `ScTicker.OnGameUpdate` ahead of its once-a-second gate, since a
+second is 120 m of flight; nothing at all with no plane in the air). A flight is released when the plane's position
+along its heading reaches the spot's distance (`Passed`: it moves by game ticks, so a paused single-player game holds
+both), or 15 s after it was due over the spot by `Time.time` (a slow server), or by the clock alone when the plane
+entity is gone. The flight is removed first, so one plane drops one crate whatever follows. `Release` runs in the
+call's community's scope (`ScRegistry.Use(Cid)`; a community gone: no crate, logged): the call must still be in
+`Community.Mil.Calls` (else it was called off meanwhile: no crate), and the spot's chunk must still be loaded (else the
+call stays due and the next tick finds ground by its caller and sends another plane). Then `Land` with the flight:
+`ScDropCrates.Spawn(..., startY)`, and only once the crate exists the call is removed, `scMilDropLanded` and the
+`landed` voice (when the caller is still in the world: a caller who left gets the crate and no tell), `milstat=drops:`,
+the log, the save.
+
+**3. Save, quit and failure.** The flight is session only (`flights`, keyed by the call object like `callers`; cleared
+by `Reset`). The call stays in `Community.Mil.Calls` (and in `milcall=`) until the crate exists, and vanilla's plane is
+never saved (`IsSavedToFile` false), so a save or quit in flight repeats the arrival on load: the due call finds ground
+by its caller and a new plane flies. Never a lost or doubled crate. `Fail` and `RefundAll` drop the flight with the
+call (the plane flies on empty), so `sc mil fail`, Military switched off and a merge are unchanged. A crate that cannot
+be made at the release runs `Fail` (refunded) as before. No plane could be made (the class missing, the factory's
+entity not an `EntitySupplyPlane`, an exception): logged once (`mil-plane-class`, `mil-plane-make`, `mil-plane`) and
+`Land` drops the crate at once from `EnclaveDropHeight`, as MIL1 did.
+
+**4. Multiplayer.** Nothing SC-specific. `World.SpawnEntityInWorld` adds the plane to `NetEntityDistribution`, whose
+table has `EntitySupplyPlane` at 1200 m with motion updates on: a client in range gets `NetPackageEntitySpawn` (the
+position and the heading) and `NetPackageEntityVelocity` (the motion), and its copy moves itself in
+`OnUpdatePosition`; `SetDirectionToFly` turns the server's position updates off (`IsMovementReplicated`) exactly as for
+vanilla's own plane, and the server's unload removes the client's copy. The crate replicates as before.
+
+**5. Logs.** The launch: `military: GRANITE's plane (supplyPlane, entity N) for the <drop> starts at (x, y, z), heading H
+deg[ (how)]: over <spot> in S s (D m), the crate released at Y (<caller>, <community>)`. The landing gains `under its
+plane (entity N)` (and `its caller gone` when they left). `sc mil`'s calls show `due, its plane in the air (entity N,
+over <spot> in about S s)`.
+
+**6. Setting.** `MilitaryDropPlane` (true; `ScConfigMilitary`, blocks.xml after `MilitaryDropsFollowSandboxOff`, in
+`sc mil`'s settings line as `plane=`). false: MIL1's crate from the sky.
+
+**7. Left as is.**
+- `scMilDropLanded` ("... is down, N m from you. Follow the smoke.") and the `landed` line still come when the crate is
+  made (the brief): it now starts about 170 m above the ground (vanilla's own fall, less under the 250 ceiling on high
+  ground) instead of `EnclaveDropHeight` (60), so it touches down under its parachute a while after the message.
+- The plane flies over whatever is on the path (vanilla's does too: it never collides).
+- A plane that started off the map (a spot within about 150 m of a tiny map's edge) is vanilla's behavior.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

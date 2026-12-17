@@ -93,6 +93,9 @@ namespace SurvivorCommunity
             {
                 float now = Time.unscaledTime;
                 ScShelter.Step();                     // round rt1: the shelter cache's scan, a few seeds a frame (nothing when idle)
+                // round MIL1p: GRANITE's planes in the air drop their crates as they pass over (every frame: a second is 120 m of
+                // flight; host only, each in its call's community's scope, its own try; nothing while no plane flies)
+                ScMilDrops.FlightStep();
                 if (now < nextTick) return;
                 nextTick = now + Interval;
 

@@ -198,6 +198,62 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL1p (2026-12-16): GRANITE's drops come by vanilla's plane
+
+The aimed standard drop (Recognized and up) and the seven supply drops now come by vanilla's supply plane: when a call
+is due and open ground is found by its caller, the plane flies over the spot from a random heading, about 900 m out, at
+vanilla's height (the caller's y + 180, at most 276), and the crate is released under it as it passes (plane height -
+10, at least the ground + 15, at most 250). The landed message, GRANITE's `landed` line, the counter, the log and the
+save come once the crate exists. Ally enclave drops have no plane; the Unknown drop is vanilla's own air drop as before.
+New setting `MilitaryDropPlane` (true). **Protocol still 34.** No new save key or text. Not deployed yet; untested in
+game. The CHANGELOG entry's wording is AWAITING the user's approval.
+
+Useful: `sc mil`, `sc mil rep 20`, `sc mil clocks reset`, `sc mil drop <standard | supplies [res]>`, `sc mil fail`. The
+log lines start with `military: GRANITE's plane` (the launch) and `military: GRANITE's crate` (the release).
+
+**A. Single player.**
+
+1. `sc mil rep 20`, `sc mil drop supplies ammo`, stand in the open. Within a second or two the log says `GRANITE's plane
+   (supplyPlane, entity N) for the Ammo supply drop starts at (...), heading H deg: over (...) in 7.5 s (900 m), the crate
+   released at Y`. The plane comes in from that heading with its engine sound, over the spot, and on; it disappears
+   about 15 s after passing.
+2. The crate appears right under the plane as it passes over the spot (not behind it, not before it) and falls by
+   parachute; the smoke and the map marker as before. The "is down" message and GRANITE's `landed` line come as the
+   crate leaves the plane (it touches down later: it starts about 170 m up). Open it: two Large Ammo bundles.
+3. A real call: `sc mil clocks reset`, Request on Standard (Recognized): 20-40 game minutes later the plane comes the
+   same way; the crate holds the air drop's loot. `sc mil` while the plane is in the air shows `due, its plane in the air
+   (entity N, over (...) in about S s)`.
+4. Pause the game (Esc) while the plane is on its way: the plane and the crate wait; on resume the crate still falls
+   under the plane.
+5. Near a map edge: stand within 300 m of the edge and `sc mil drop standard` a few times. The plane always starts
+   inside the map (its start in the log, no `(its start clamped ...)` unless the map is tiny) and comes in from the
+   inland side.
+6. On a hill or in a basement: the crate never starts inside the ground, and never above the plane.
+7. Call a drop, then `sc mil fail` while the plane is in the air: the refund message as before, the plane flies on with
+   no crate (log: `passed over ... with its call gone ... - no crate`).
+8. `MilitaryDropPlane` false (blocks.xml, restart): `sc mil drop supplies` - the crate appears 60 m above the spot with
+   no plane, as in MIL1. `sc mil`'s settings line ends with `plane=off`.
+9. An ally enclave's supply drop (`sc enclave call <id> drop force now`): no plane, the crate from 60 m as before.
+10. The Unknown drop (`sc mil rep 0`, `sc mil clocks reset`, Request on Standard): vanilla's own air drop, unchanged.
+
+**B. Save or quit while the plane is in the air.**
+
+1. `sc mil drop supplies food`; as soon as the plane's log line shows, save and quit to the menu. No crate came. Load:
+   within a few seconds a new plane flies over a new spot by you and the crate falls; `sc mil` before it shows the call
+   due. Exactly one crate, one landed message.
+2. The same with a real paid call: no refund, no second charge; the counter (`drops`) goes up by one.
+3. Quit the game entirely (not to the menu) while the plane flies, restart, load: the same as 1.
+
+**C. Multiplayer** (a dedicated server, or a host and a client, both this version).
+
+1. A client calls a supply drop: the client sees the plane fly over and the crate fall from under it; another player
+   near them sees the same plane. The host's log has the launch line.
+2. A player 1 km away from the drop: they see the plane pass if it comes within about 1200 m of them, nothing else.
+3. The client disconnects while the plane is in the air: the crate still falls at the spot (log: `its caller gone`),
+   no message; the call is not refunded.
+4. A client of the previous build (MIL1/MILv, protocol 34) joins this server: it sees the plane and the crate too (they
+   are vanilla's), and nothing errors.
+
 ## Round MILv (2026-12-16): GRANITE's voice on the radio
 
 GRANITE speaks MIL1's moments on the radio in its own voice (`Resources/MilitaryVoices/male_White_Granite`), beside the

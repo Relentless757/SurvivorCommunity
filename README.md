@@ -2359,6 +2359,11 @@ tab is the third one.
     pick to go through Food, Water, Medical, Ammo, Materials, Fuel and Luxury. Food, Water, Materials, Fuel and Luxury
     cost **250 Influence**, Medical and Ammo **300**. One supply drop per community a day, whichever resource. It lands
     like the aimed air drop. Off while the sandbox's air drops are off.
+  - **By plane.** When an aimed air drop or a supply drop is due, the game's own supply plane flies over the spot from a
+    random direction, at the height the game's air drops fly, and the crate falls by parachute from under it as it
+    passes. Saving or quitting while the plane is in the air is safe: when you load, the drop comes again with a new
+    plane. `MilitaryDropPlane` false (section 20): the crate appears in the sky above the spot with no plane. An ally
+    enclave's supply drop has no plane.
   - **Weapons** and **Vehicle** are not on GRANITE's list yet: a later update adds them.
   - **When a crate can't come.** If the player who called it dies or leaves the game, or no open ground is found near
     them in 5 minutes after it is due, GRANITE calls the drop off: the Influence goes back to that player and the wait is
@@ -2384,7 +2389,8 @@ tab is the third one.
     of the community who is online. A refusal is spoken at most once every 10 seconds, however often you press Request.
   - `MilitaryVoice` false (section 20) keeps GRANITE to the text messages; so does `VoiceLines` false.
 - **Multiplayer:** the host keeps every community's reputation, clocks and drops; an aimed crate lands by the player
-  who called it. The host picks GRANITE's lines, and each player's own radio decides whether they hear them.
+  who called it, and every player near it sees GRANITE's plane fly over, as with the game's own air drop. The host picks
+  GRANITE's lines, and each player's own radio decides whether they hear them.
 
 ### The handheld radio
 
@@ -3736,6 +3742,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MilitaryClockSupplies` | 1 | Days between supply drops, per community (every resource shares the wait; 1-30) |
 | `MilitaryDropMinutes` | 20,40 | An aimed crate lands this many game minutes after the call (rolled each time), 20 to 50 m from the caller like an ally's supply drop (`EnclaveDropRangeMin` / `EnclaveDropRangeMax`) |
 | `MilitaryDropsFollowSandboxOff` | true | With the sandbox's air drop frequency off, supply drops are off too (the air drop is off then either way) |
+| `MilitaryDropPlane` | true | An aimed air drop or a supply drop comes by the game's own supply plane: it flies over the spot and the crate falls from under it. false: the crate appears in the sky above the spot with no plane |
 | `MilitaryVoice` | true | GRANITE also speaks on the radio, in its own voice, beside its text messages (section 10). Its volume and filter are the radio's (`RunnerRadioVolume`, `RunnerRadioEffect`); `VoiceLines` false silences it too. false: the text messages alone |
 
 ### Mining runs

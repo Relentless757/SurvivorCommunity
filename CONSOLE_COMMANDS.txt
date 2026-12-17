@@ -1147,7 +1147,9 @@ start value" while the community has never gained any), today's passive gains ag
 hours left while the channel is closed), the clocks (the air drop and supply drops: ready, or the hours left), each drop
 on its way (what, for whom, when it is due or how long it has been looking for open ground, the Influence charged and in
 which community), the counters ("drops": aimed crates landed) and the settings. Round MILv adds a "voice:" line: on or
-off, and whether GRANITE has made first contact with the community.
+off, and whether GRANITE has made first contact with the community. Round MIL1p: a drop whose plane is in the air says
+so, with the plane's entity and about how many seconds until it is over the spot; the settings end with "plane=on" or
+"plane=off" ("MilitaryDropPlane").
 
 sc mil rep <n | +n | -n> [CHEAT] [HOST]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1168,9 +1170,10 @@ Makes the air drop and the supply drops ready again for your community (it clear
 sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury]> [CHEAT] [HOST]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 A forced aimed drop to you: free, no clock set, at any band (Military must be on). It is due at once and comes down 20
-to 50 m from you as soon as there is open ground there (a supply crate holds two Large bundles of the resource;
-"supplies" alone is food). If none is found in 5 real minutes it fails like a real call (nothing to give back). Needs
-you in the world: not from a dedicated server's own console. Example: "sc mil drop supplies ammo"
+to 50 m from you as soon as there is open ground there, from GRANITE's plane while "MilitaryDropPlane" is on (a supply
+crate holds two Large bundles of the resource; "supplies" alone is food). If none is found in 5 real minutes it fails
+like a real call (nothing to give back). Needs you in the world: not from a dedicated server's own console. Example:
+"sc mil drop supplies ammo"
 
 sc mil fail [CHEAT] [HOST]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~

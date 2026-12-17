@@ -11,6 +11,7 @@ namespace SurvivorCommunity
     /// (EnclaveDropRangeMin..Max m from the caller, from EnclaveDropHeight): no keys of its own for those.
     /// Round MILv: MilitaryVoice, GRANITE's voice on the radio (ScMilVoice); its volume and effect are the radio's own
     /// (RunnerRadioVolume, RunnerRadioEffect), and VoiceLines false silences it with every other voice.
+    /// Round MIL1p: MilitaryDropPlane, vanilla's supply plane flies GRANITE's aimed drops in (ScMilDrops.Launch).
     /// </summary>
     public static partial class ScConfig
     {
@@ -38,6 +39,8 @@ namespace SurvivorCommunity
         public static bool MilitaryDropsFollowSandboxOff = true;
         /// <summary>Round MILv: GRANITE also speaks its moments on the radio, in its own voice, beside the text (ScMilVoice). false: the text alone.</summary>
         public static bool MilitaryVoice = true;
+        /// <summary>Round MIL1p: vanilla's supply plane flies an aimed drop in and the crate falls from it. false: the crate appears in the sky above the spot (as MIL1).</summary>
+        public static bool MilitaryDropPlane = true;
 
         private static void ResetMilitary()
         {
@@ -62,6 +65,7 @@ namespace SurvivorCommunity
             MilitaryDropMinutesMax = 40;
             MilitaryDropsFollowSandboxOff = true;
             MilitaryVoice = true;                      // round MILv
+            MilitaryDropPlane = true;                  // round MIL1p
         }
 
         private static void ParseMilitary(DynamicProperties p)
@@ -86,6 +90,7 @@ namespace SurvivorCommunity
                 ParseMilitaryPair("MilitaryDropMinutes", v, 1, 600, ref MilitaryDropMinutesMin, ref MilitaryDropMinutesMax);
             ParseBoolKey(p, "MilitaryDropsFollowSandboxOff", ref MilitaryDropsFollowSandboxOff);
             ParseBoolKey(p, "MilitaryVoice", ref MilitaryVoice);           // round MILv
+            ParseBoolKey(p, "MilitaryDropPlane", ref MilitaryDropPlane);   // round MIL1p
         }
 
         /// <summary>"20,50,80": three ascending numbers within 1..100. Anything else keeps the bands as they were, with a warning.</summary>
@@ -123,7 +128,8 @@ namespace SurvivorCommunity
                    + " standard=" + MilitarySoonerDays + "/" + MilitarySoonerDaysHonored + "d sooner supplies=" + MilitaryCostSupplies + "/"
                    + MilitaryCostSuppliesValuable + "/" + MilitaryCostSuppliesLuxury + " every " + MilitaryClockSupplies + "d lands="
                    + MilitaryDropMinutesMin + "-" + MilitaryDropMinutesMax + "min followSandboxOff=" + MilitaryDropsFollowSandboxOff
-                   + " voice=" + (MilitaryVoice ? "on" : "off");                                       // round MILv
+                   + " voice=" + (MilitaryVoice ? "on" : "off")                                        // round MILv
+                   + " plane=" + (MilitaryDropPlane ? "on" : "off");                                   // round MIL1p
         }
     }
 }

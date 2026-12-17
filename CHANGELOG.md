@@ -2,6 +2,20 @@
 
 Changes since pre-release 6.
 
+<!-- AWAITING the user's approval (round MIL1p): this section's wording -->
+## GRANITE's plane (sections 10 and 20)
+
+- **GRANITE's drops come by plane.** An aimed air drop or a supply drop no longer appears out of an empty sky: when it
+  is due, the game's own supply plane flies over the spot from a random direction, at the height the game's air drops
+  fly, and the crate falls by parachute from under it as it passes.
+- **Saving or quitting while the plane is in the air is safe:** when you load, the drop comes again with a new plane.
+  No crate is lost or doubled.
+- An ally enclave's supply drop is unchanged: it has no plane.
+- New setting (section 20, "The military"): `MilitaryDropPlane` (true). false: the crate appears in the sky above the
+  spot with no plane, as before.
+- **Multiplayer:** every player near the drop sees the plane, as with the game's own air drop. No new network data: the
+  protocol stays 34.
+
 ## GRANITE's voice (sections 10, 16 and 20)
 
 - **GRANITE speaks on the radio,** in a voice of its own: designed for GRANITE and used by nobody else, so no survivor
