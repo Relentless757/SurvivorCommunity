@@ -605,6 +605,40 @@ namespace SurvivorCommunity
             return o;
         }
 
+        /// <summary>
+        /// Round MIL1p (review): the community holds something of GRANITE's worth keeping its record for - reputation above 0, a
+        /// drop on its way (charged and not landed: a refund still owed), a freeze or a request clock still running (the supply
+        /// drops' milclock= and the standard drop's radiodrop=, Community.RadioNextDrop, which the radio's own air drop shares).
+        /// Not the counters (milstat=: display only - reputation can fall back to 0, and a counter alone would keep the record
+        /// for good), nor first contact alone (milcontact=: it plays again). ScMembership.HoldsNothing asks, so a personal record
+        /// holding only this is not pruned at load. Reads no scope.
+        /// </summary>
+        internal static bool HoldsAnything(Community c)
+        {
+            if (c == null) return false;
+            ScMilState m = c.Mil;
+            if (m.Rep > 0 || m.Calls.Count > 0) return true;
+            ulong now = LoadNow();
+            if (m.FreezeUntil > now || c.RadioNextDrop > now) return true;
+            foreach (KeyValuePair<string, ulong> kv in m.Clocks) if (kv.Value > now) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// HoldsAnything's now: the world's time, or with no world yet - the registry loads from PersistentPlayerList.ReadXML's
+        /// postfix, ahead of createWorld, and PruneEmptyPersonal and AfterParse's AnyCommunityStarted ask then - the start of the
+        /// last day the world daily ran (ScWorldState.LastDay, parsed by then: [world] lastday=, or an older file's community's).
+        /// That is never later than the saved world's time (unless its clock was set back, or "sc day" saved a day ahead of it),
+        /// so a clock still running is never read as run out (only one that ran out on the save's last day is read as running:
+        /// kept, the safe side). No day yet (a new save): 0.
+        /// </summary>
+        private static ulong LoadNow()
+        {
+            World w = ScCommunity.World;
+            if (w != null) return w.worldTime;
+            return (ulong)Math.Max(0, ScRegistry.WorldState.LastDay - 1) * TicksPerDay;
+        }
+
         /// <summary>A clock's next time (0: ready).</summary>
         internal static ulong Clock(Community c, string kind)
         {

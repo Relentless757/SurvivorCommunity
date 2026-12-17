@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING APPROVAL (round MIL2): this section, and the new and changed lines its bullets quote -->
 ## GRANITE's contracts and reputation levels (sections 5, 10 and 20)
 
 - **Reputation has levels now,** in place of the four bands below: **Level 1 Unknown** (0-99), **Level 2 Recognized**
@@ -36,6 +35,20 @@ Changes since pre-release 6.
   shows the level and the board.
 - **Multiplayer:** the host keeps the boards, and a contract's quest goes to the player who took it. Host and players
   need this version together (protocol 35).
+
+## GRANITE's plane (sections 10 and 20)
+
+- **GRANITE's drops come by plane.** An aimed air drop or a supply drop no longer appears out of an empty sky: when it
+  is due, the game's own supply plane flies over the spot from a random direction, at the height the game's air drops
+  fly, and the crate falls by parachute from under it as it passes. GRANITE tells you it is down when it touches the
+  ground.
+- **Saving or quitting while the plane is in the air is safe:** when you load, the drop comes again with a new plane.
+  No crate is lost or doubled.
+- An ally enclave's supply drop is unchanged: it has no plane.
+- New setting (section 20, "The military"): `MilitaryDropPlane` (true). false: the crate appears in the sky above the
+  spot with no plane, as before.
+- **Multiplayer:** every player near the drop sees the plane, as with the game's own air drop. No new network data: the
+  protocol stays 34.
 
 ## GRANITE's voice (sections 10, 16 and 20)
 

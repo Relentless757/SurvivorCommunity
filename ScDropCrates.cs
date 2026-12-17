@@ -11,6 +11,7 @@ namespace SurvivorCommunity
     /// sc_General when the class did not load) EnclaveDropHeight above it, at most CrateCeiling, and registers it with the air drop
     /// director as vanilla's own crates are (AddSupplyCrate, SetSupplyCratePosition, RefreshCrates): the supply_drop map marker,
     /// the smoke, and breaking it warns nothing. From then on the crate is vanilla's. Server only, main thread; no Harmony patch.
+    /// Round MIL1p: GRANITE's crates start where its plane releases them instead (Spawn's startY; ScMilDrops), an ally's as before.
     /// </summary>
     public static class ScDropCrates
     {
@@ -81,8 +82,13 @@ namespace SurvivorCommunity
         /// empty, untouched bag (LootManager.LootBagOpened), so these are what it holds, whatever the sandbox's loot abundance, and
         /// they are saved with it. An item that will not go in is logged; with none in, the crate's own loot list rolls at the
         /// first open as usual.
+        /// startY (round MIL1p, optional): the height the crate starts at instead of EnclaveDropHeight above ground - GRANITE's
+        /// plane releases it under itself (ScMilDrops), as vanilla's planes do: at that height even above CrateCeiling (up to
+        /// 255, vanilla's crate clamp), still at least 10 above ground. Left out (or 0 and below): EnclaveDropHeight, at most
+        /// CrateCeiling, as before, so an ally's drop (ScEncCalls) is unchanged.
         /// </summary>
-        public static Entity Spawn(World w, string cls, Vector3 ground, string who, out string used, out Vector3 at, out string err, ItemStack[] contents = null)
+        public static Entity Spawn(World w, string cls, Vector3 ground, string who, out string used, out Vector3 at, out string err, ItemStack[] contents = null,
+                                   float startY = -1f)
         {
             used = cls;
             at = ground;
@@ -96,7 +102,7 @@ namespace SurvivorCommunity
             }
             if (!ScCommunity.ClassExists(cid)) { err = "no supply crate class (" + used + ")"; return null; }
             GameRandom r = w.GetGameRandom();
-            float top = Mathf.Min(ground.y + Math.Max(10, ScConfig.EnclaveDropHeight), CrateCeiling);
+            float top = startY > 0f ? startY : Mathf.Min(ground.y + Math.Max(10, ScConfig.EnclaveDropHeight), CrateCeiling);
             at = new Vector3(ground.x, Mathf.Max(top, ground.y + 10f), ground.z);
             Entity crate = EntityFactory.CreateEntity(cid, at, new Vector3(0f, r != null ? r.RandomFloat * 360f : 0f, 0f));
             if (crate == null) { err = "the factory made no " + used; return null; }

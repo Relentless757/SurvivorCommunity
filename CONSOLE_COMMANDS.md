@@ -763,6 +763,8 @@ it is due or how long it has been looking for open ground, the Influence charged
 (`drops`: aimed crates landed; round MIL2: `contractsdone`, `contractsfailed`, `contractsabandoned`) and the settings.
 Round MILv adds a `voice:` line: on or off, and whether GRANITE has made first contact with the community. Round MIL2
 adds the contract board, as `sc mil contract list` shows it.
+Round MIL1p: a drop whose plane is in the air says so, with the plane's entity and about how many seconds until it is
+over the spot; the settings end with `plane=on` or `plane=off` (`MilitaryDropPlane`).
 
 ### `sc mil rep <n | +n | -n>` [CHEAT] [HOST]
 Sets the reputation (0 to the last `MilitaryLevels` number, 500 by default), or raises or lowers it, through the same
@@ -782,9 +784,9 @@ Makes the air drop and the supply drops ready again for your community (it clear
 
 ### `sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury]>` [CHEAT] [HOST]
 A forced aimed drop to you: free, no clock set, at any level (Military must be on). It is due at once and comes down 20
-to 50 m from you as soon as there is open ground there (a supply crate holds two Large bundles of the resource; `supplies`
-alone is food). If none is found in 5 real minutes it fails like a real call (nothing to give back). Needs you in the
-world: not from a dedicated server's own console.
+to 50 m from you as soon as there is open ground there, from GRANITE's plane while `MilitaryDropPlane` is on (a supply
+crate holds two Large bundles of the resource; `supplies` alone is food). If none is found in 5 real minutes it fails
+like a real call (nothing to give back). Needs you in the world: not from a dedicated server's own console.
 Example: `sc mil drop supplies ammo`
 
 ### `sc mil fail` [CHEAT] [HOST]

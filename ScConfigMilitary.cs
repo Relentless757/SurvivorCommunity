@@ -14,6 +14,7 @@ namespace SurvivorCommunity
     /// Round MIL2: levels replace MIL1's bands (MilitaryLevels: where each level after the first begins; MIL1's MilitaryBands is
     /// ignored with one warning), and GRANITE's daily contracts (ScMilContracts): the board's size, the pay, the losses, the
     /// kill targets by level and the special zombie's biomes and variants by game stage.
+    /// Round MIL1p: MilitaryDropPlane, vanilla's supply plane flies GRANITE's aimed drops in (ScMilDrops.Launch).
     /// </summary>
     public static partial class ScConfig
     {
@@ -62,6 +63,8 @@ namespace SurvivorCommunity
         public static int[] MilitarySpecialBiomeStages = { 0, 25, 40, 70, 120 };
         /// <summary>Round MIL2: where the hunted zombie's variants begin by the taker's game stage: base, feral, radiated, charged, infernal.</summary>
         public static readonly int[] MilitarySpecialTierGS = { 0, 60, 120, 200, 300 };
+        /// <summary>Round MIL1p: vanilla's supply plane flies an aimed drop in and the crate falls from it. false: the crate appears in the sky above the spot (as MIL1).</summary>
+        public static bool MilitaryDropPlane = true;
 
         private static void ResetMilitary()
         {
@@ -97,6 +100,7 @@ namespace SurvivorCommunity
             MilitarySpecialBiomeStages = new[] { 0, 25, 40, 70, 120 };
             int[] tiers = { 0, 60, 120, 200, 300 };
             for (int i = 0; i < tiers.Length; i++) MilitarySpecialTierGS[i] = tiers[i];
+            MilitaryDropPlane = true;                  // round MIL1p
         }
 
         private static void ParseMilitary(DynamicProperties p)
@@ -135,6 +139,7 @@ namespace SurvivorCommunity
             if (p.Values.TryGetValue("MilitaryKillTargets", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryKillTargets(v);
             if (p.Values.TryGetValue("MilitarySpecialBiomeGS", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryBiomes(v);
             if (p.Values.TryGetValue("MilitarySpecialTierGS", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryTiers(v);
+            ParseBoolKey(p, "MilitaryDropPlane", ref MilitaryDropPlane);   // round MIL1p
         }
 
         /// <summary>
@@ -239,7 +244,8 @@ namespace SurvivorCommunity
                    + MilitaryHighPriorityMult.ToString("0.##", CultureInfo.InvariantCulture) + ") influence=+" + MilitaryContractInfluence + " fail=-"
                    + MilitaryContractFailRep + " abandon=-" + MilitaryContractAbandonRep + " kills=" + KillTargetsText() + " biomes=" + BiomesText()
                    + " tiers=" + MilitarySpecialTierGS[0] + "/" + MilitarySpecialTierGS[1] + "/" + MilitarySpecialTierGS[2] + "/" + MilitarySpecialTierGS[3]
-                   + "/" + MilitarySpecialTierGS[4];                                                     // round MIL2
+                   + "/" + MilitarySpecialTierGS[4]                                                      // round MIL2
+                   + " plane=" + (MilitaryDropPlane ? "on" : "off");                                   // round MIL1p
         }
 
         /// <summary>Round MIL2: the kill targets as the setting writes them.</summary>

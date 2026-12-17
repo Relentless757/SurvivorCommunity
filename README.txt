@@ -2450,10 +2450,16 @@ is the third one.
     through Food, Water, Medical, Ammo, Materials, Fuel and Luxury. Food, Water, Materials, Fuel and Luxury cost 250
     Influence, Medical and Ammo 300. One supply drop per community a day, whichever resource. It lands like the aimed
     air drop. Off while the sandbox's air drops are off.
+  - By plane. When an aimed air drop or a supply drop is due, the game's own supply plane flies over the spot from a
+    random direction, at the height the game's air drops fly, and the crate falls by parachute from under it as it
+    passes. GRANITE tells you it is down when it touches the ground. Saving or quitting while the plane is in the air is
+    safe: when you load, the drop comes again with a new plane. "MilitaryDropPlane" false (section 20): the crate
+    appears in the sky above the spot with no plane. An ally enclave's supply drop has no plane.
   - Weapons and Vehicle are not on GRANITE's list yet: a later update adds them.
   - When a crate can't come. If the player who called it dies or leaves the game, or no open ground is found near them
     in 5 minutes after it is due, GRANITE calls the drop off: the Influence goes back to that player and the wait is
-    undone, so it can be called again.
+    undone, so it can be called again. Once GRANITE's plane is on its way, the crate comes down at the spot even if the
+    player who called it leaves or dies.
   - With the sandbox's loot turned off (loot abundance 0) the radio refuses the air drop and supply drops. Before this
     version it took the Influence and started the wait, but no crate came.
 - Support: a recon flyover, Overwatch and a mortar show locked; they come in later updates.
@@ -2511,8 +2517,9 @@ is the third one.
     often you press Request.
   - "MilitaryVoice" false (section 20) keeps GRANITE to the text messages; so does "VoiceLines" false.
 - Multiplayer: the host keeps every community's reputation, clocks, drops and contract boards; an aimed crate lands by
-  the player who called it, and a contract's quest goes to the player who took it. The host picks GRANITE's lines, and
-  each player's own radio decides whether they hear them.
+  the player who called it, and every player near it sees GRANITE's plane fly over, as with the game's own air drop; a
+  contract's quest goes to the player who took it. The host picks GRANITE's lines, and each player's own radio decides
+  whether they hear them.
 
 The handheld radio
 ~~~~~~~~~~~~~~~~~~
@@ -4112,6 +4119,8 @@ The military (GRANITE)
   from the caller like an ally's supply drop ("EnclaveDropRangeMin" / "EnclaveDropRangeMax")
 - MilitaryDropsFollowSandboxOff = true: With the sandbox's air drop frequency off, supply drops are off too (the air
   drop is off then either way)
+- MilitaryDropPlane = true: An aimed air drop or a supply drop comes by the game's own supply plane: it flies over the
+  spot and the crate falls from under it. false: the crate appears in the sky above the spot with no plane
 - MilitaryVoice = true: GRANITE also speaks on the radio, in its own voice, beside its text messages (section 10). Its
   volume and filter are the radio's ("RunnerRadioVolume", "RunnerRadioEffect"); "VoiceLines" false silences it too.
   false: the text messages alone

@@ -12484,6 +12484,120 @@ fewer than `DueHours` (6) game hours to midnight, no buttons.
 - A level-up line replaces the done line, and a level lost replaces the failed line (MIL1's tells are exclusive the
   same way).
 
+## GRANITE's plane (round MIL1p)
+
+The user tested a supply drop and expected vanilla's supply plane to fly over, as it does for the plain Unknown-level
+drop (`ScRadio.RequestDrop`, vanilla's air drop director). MIL1's aimed crates appeared in the sky with no aircraft.
+MIL1p sends vanilla's plane for GRANITE's aimed standard drop and the seven supply drops. Ally enclave drops
+(`ScEncCalls.ArriveDrop`) are untouched. **Protocol: still 34**: the plane is vanilla's entity and nothing SC-specific
+goes over the network. No new Harmony or reflection target: the expected-targets list stays at 321. No new save key and
+no new Localization row.
+
+**Files.** `ScMilDrops.cs` (`Launch`, `PlanePath`, `FlightStep`, `Passed`, `Release`, `Down`, `Touchdown`, the session's
+`flights` and `falls`; `Land` takes the flight), `ScDropCrates.cs` (`Spawn`'s optional `startY`), `ScTicker.cs`
+(`ScMilDrops.FlightStep` every frame), `ScConfigMilitary.cs` (`MilitaryDropPlane`), `ScMilitary.cs` and
+`ScMembership.cs` (point 8), `Config/blocks.xml`.
+
+**1. The plane** (`Launch`, from `Tick` once a due call's ground is found by `ScDropCrates.Spot`). Made as
+`AIAirDrop.SpawnPlane` makes its own:
+`EntityFactory.CreateEntity(EntityClass.FromString("supplyPlane"), start, (0, AIAirDrop.Angle(dirXZ), 0))`,
+`SetDirectionToFly(dir, (int)(20 * (length / 120 + 10)))` (motion 6 a tick, 120 m/s; it unloads itself when its ticks
+run out, and plays its own loop), `SpawnEntityInWorld`. The path (`PlanePath`): of 12 random headings, the first whose
+start, 900 m before the spot, is inside the map (`World.ClampToValidWorldPos` leaves it where it is: the map less
+vanilla's 90 m edge, what `AIAirDrop.ClampToMapExtents` uses for its crates) and 600 m from every player (vanilla's
+`FindSafePoint`); else the first inside the map; else the first heading's start clamped into the map, or unclamped when
+that leaves under 150 m (vanilla's own starts can be off the map: the plane is never killed out of the world and passes
+through blocks). The plane flies 900 m on past the spot. Height (vanilla's): the caller's y + 180 (the ground's y when
+higher: a caller in a basement), at most 276. The crate's start: the plane's height - 10, at most 255 and at least the
+ground + 15, as vanilla's (its crate start goes through `AIAirDrop.ClampToMapExtents`, that is
+`World.ClampToValidWorldPos`, which clamps y to the world's extent, 255; the plane itself flies up to 276). That is
+above the 250 ceiling an ally's crate keeps. The plane is raised to stay 10 above the crate on a peak. `AIAirDrop`'s
+private `FindSafePoint` and `ClampToMapExtents` are not called: their rules are copied (the second is
+`World.ClampToValidWorldPos`, which is public).
+
+**2. The release** (`FlightStep`, every frame from `ScTicker.OnGameUpdate` ahead of its once-a-second gate, since a
+second is 120 m of flight; nothing at all with no plane in the air and no crate falling). A flight is released when the
+plane's position along its heading reaches the spot's distance (`Passed`). The plane moves by `motion * partialTicks`
+(`EntitySupplyPlane.OnUpdatePosition`), which is scaled real time (`Time.time`): a slow server keeps it at 120 m/s and
+on `ReleaseAt`'s clock, and a single-player pause (time scale 0) holds it and the clock alike; it unloads itself after
+its ticks, which at the game's 20 a second or fewer run out well past the spot. When the plane entity is gone early, the
+release goes by the clock (`ReleaseAt`); while it is still there, 120 s after it was due (`PlaneStuckSeconds`: a plane
+that stopped moving). The flight is removed first, so one plane drops one crate whatever follows. `Release` runs in the
+call's community's scope (`ScRegistry.Use(Cid)`; a community gone: no crate, logged): the call must still be in
+`Community.Mil.Calls` (else it was called off meanwhile: no crate), and the spot's chunk must still be loaded (else the
+call stays due and the next tick finds ground by its caller and sends another plane). Then `Land` with the flight:
+`ScDropCrates.Spawn(..., startY)`, and only once the crate exists the call is removed, `milstat=drops:`, the log, the
+save: the drop is done at the release and can be neither lost nor doubled after it. Once the plane is on its way the
+crate comes down at the spot even if the caller leaves or dies.
+
+**2b. The touchdown.** From about 170 m (vanilla's own fall; less on high ground, under the plane's 276 cap) the crate
+hangs under its parachute for about 70 s (its terminal speed is about 2.4 m/s), so `scMilDropLanded` ("... is down, N m
+from you. Follow the smoke.", the meters from the crate) and the `landed` voice wait for it to be down. `Land` adds a
+`Fall` (session only: the crate's entity, the caller's entity and platform id, the community, the `WhatKey`, the ground,
+and a deadline sized by the fall's height: `Max(90, 1.5 * height / 2.4 + 10)` s, half again for a slow server, where the
+crate falls by game ticks and so more slowly, unlike the plane). `FlightStep` checks each every frame (`Down`): the
+crate's `onGround` (set by the server's own physics; vanilla's `EntitySupplyCrate.OnUpdateEntity` answers its landing
+with the same flag - the impact effect and `SetSupplyCratePosition`), in water (where vanilla folds the parachute too),
+gone (opened, broken, or unloaded: a crate whose own chunk unloads leaves the world with it, `Chunk.OnUnload` to
+`World.UnloadEntities`), or the deadline (only an unloaded neighbor chunk holds it in the air, no longer updated). Then
+`Touchdown`, in the community's scope: the caller (by entity while it still has the platform id, else by id online;
+`CallerOf`, shared with `Caller`) is told once, and a log line; a community merged or disbanded meanwhile: nobody told,
+logged. Removed first, so one message a crate. Nothing saved: a reload mid-fall tells nobody. Without a plane
+(`MilitaryDropPlane` false, or none could be made) the message comes at the spawn, as in MIL1.
+
+**3. Save, quit and failure.** The flight is session only (`flights`, keyed by the call object like `callers`; cleared
+by `Reset`). The call stays in `Community.Mil.Calls` (and in `milcall=`) until the crate exists, and vanilla's plane is
+never saved (`IsSavedToFile` false), so a save or quit in flight repeats the arrival on load: the due call finds ground
+by its caller and a new plane flies. Never a lost or doubled crate. `Fail` and `RefundAll` drop the flight with the call
+(the plane flies on empty), so `sc mil fail`, Military switched off and a merge are unchanged. A crate that cannot be
+made at the release runs `Fail` (refunded) as before. No plane could be made (the class missing, the factory's entity
+not an `EntitySupplyPlane`, an exception): logged once (`mil-plane-class`, `mil-plane-make`, `mil-plane`) and `Land`
+drops the crate at once from `EnclaveDropHeight`, as MIL1 did.
+
+**4. Multiplayer.** Nothing SC-specific. `World.SpawnEntityInWorld` adds the plane to `NetEntityDistribution`, whose
+table has `EntitySupplyPlane` at 1200 m with motion updates on: a client in range gets `NetPackageEntitySpawn` (the
+position and the heading) and `NetPackageEntityVelocity` (the motion), and its copy moves itself in `OnUpdatePosition`;
+`SetDirectionToFly` turns the server's position updates off (`IsMovementReplicated`) exactly as for vanilla's own plane,
+and the server's unload removes the client's copy. The crate replicates as before.
+
+**5. Logs.** The launch: `military: GRANITE's plane (supplyPlane, entity N) for the <drop> starts at (x, y, z),` then
+`heading H deg[ (how)]: over <spot> in S s (D m), the crate released at Y (<caller>, <community>)`. The landing gains
+`under its plane (entity N)` (and `its caller gone` when they left, `(told at its touchdown)` otherwise). The touchdown:
+`military: GRANITE's crate (entity N) is down (<why>) at <block>, M m from <caller>, told`, the why `on the ground`,
+`in water`, `gone` or `still falling after S s`. `sc mil`'s calls show
+`due, its plane in the air (entity N, over <spot> in about S s)`.
+
+**6. Setting.** `MilitaryDropPlane` (true; `ScConfigMilitary`, blocks.xml after `MilitaryDropsFollowSandboxOff`, in
+`sc mil`'s settings line as `plane=`). false: MIL1's crate from the sky.
+
+**7. Left as is.**
+
+- A crate opened, broken or unloaded in midair (or still falling at its deadline) still says "is down": the message goes
+  with the first of the four.
+- The plane flies over whatever is on the path (vanilla's does too: it never collides).
+- A plane that started off the map (a spot within about 150 m of a tiny map's edge) is vanilla's behavior.
+
+**8. A fix outside the round (the review's).** `ScMembership.HoldsNothing` ignored `Community.Mil`, so
+`PruneEmptyPersonal` at load (PerPlayer, PerParty) could drop a personal record whose only content was GRANITE's: its
+reputation, or a drop already charged and on its way (its refund lost with it). `ScMilitary.HoldsAnything` now keeps it:
+reputation above 0, a call on its way, a freeze or a request clock still running (`milclock=`, and the standard drop's
+`radiodrop=`, `Community.RadioNextDrop`, which the radio's own air drop shares). Not the counters (`milstat=` is display
+only: reputation can fall back to 0, and a counter alone would keep the record for good), nor first contact alone
+(`milcontact=`: it plays again). No GRANITE build has been released, so no player save had the bug: no CHANGELOG line.
+
+- **Its now at load.** The registry loads from the `PersistentPlayerList.ReadXML` postfix, ahead of `createWorld`, so
+  `ScCommunity.World` is null there and `ScMilitary.Now()` reads 0 (every clock ever set would count). `HoldsAnything`
+  uses `LoadNow` instead: with no world, the start of the last day the world daily ran, `(LastDay - 1) * 24000` from
+  `ScWorldState.LastDay`, which `ScRegistry.Load` has parsed by then (`[world] lastday=`, or `AfterParse`'s copy of an
+  older file's community's). That is never later than the saved world's time (unless its clock was set back, or `sc day`
+  saved a day ahead of it), so a running clock is never read as run out; one that ran out on the save's last day still
+  counts (kept, the safe side). A new save has no day: 0.
+- **`HoldsNothing`'s other callers change with it.** `ScMembership.ZeroClaimable`: a community 0 holding GRANITE state
+  can no longer be claimed as a player's personal record. `ScMembership.SwitchMode`: such an unowned community 0 now
+  gets the "has no owner its players can be told by" line. `ScRegistry.AnyCommunityStarted` (from `AfterParse`): a save
+  with no `mode=` yet whose community 0 holds GRANITE state is locked to Shared at its next load, as one holding an
+  Influence balance already was.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

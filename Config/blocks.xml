@@ -2574,6 +2574,12 @@
 			<property name="MilitaryClockSupplies" value="1" />
 			<property name="MilitaryDropMinutes" value="20,40" />
 			<property name="MilitaryDropsFollowSandboxOff" value="true" />
+			<!-- GRANITE's plane (round MIL1p). MilitaryDropPlane: true (default) = an aimed air drop or a supply drop comes by
+			     the game's own supply plane: it flies over the spot from a random direction, about 900 m out, at the height the
+			     game's air drops fly, and the crate falls by parachute from under it as it passes. Saving or quitting while the
+			     plane is in the air is safe: on loading, the drop comes again with a new plane. false = the crate appears in
+			     the sky above the spot with no plane, as before. An ally enclave's supply drop never has a plane. -->
+			<property name="MilitaryDropPlane" value="true" />
 			<!-- GRANITE's voice (round MILv). MilitaryVoice: true (default) = GRANITE also speaks on the radio, in a voice of its
 			     own, when a drop is called, comes down or is called off, when it refuses a request, and when your community gains
 			     reputation, reaches or loses a level, or the channel is closed or opened again; and (round MIL2) when the day's
