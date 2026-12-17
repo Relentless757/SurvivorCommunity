@@ -203,9 +203,10 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 The aimed standard drop (Recognized and up) and the seven supply drops now come by vanilla's supply plane: when a call
 is due and open ground is found by its caller, the plane flies over the spot from a random heading, about 900 m out, at
 vanilla's height (the caller's y + 180, at most 276), and the crate is released under it as it passes (plane height -
-10, at least the ground + 15, at most 250). The call is done (the counter, the log, the save) once the crate exists;
-the landed message and GRANITE's `landed` line wait for its touchdown (on the ground, in water, gone, or 90 s). Ally
-enclave drops have no plane; the Unknown drop is vanilla's own air drop as before.
+10 as vanilla's, up to 266; at least the ground + 15). The call is done (the counter, the log, the save) once the crate
+exists; the landed message and GRANITE's `landed` line wait for its touchdown (on the ground, in water, gone, or its
+deadline: the fall's height at 2.4 m/s, half again, + 10 s, at least 90 s; about 116 s from 170 m). Ally enclave drops
+have no plane; the Unknown drop is vanilla's own air drop as before.
 New setting `MilitaryDropPlane` (true). **Protocol still 34.** No new save key or text. Not deployed yet; untested in
 game. The CHANGELOG entry's wording is AWAITING the user's approval.
 
@@ -215,22 +216,23 @@ release) and `military: GRANITE's crate (entity N) is down` (the touchdown).
 
 **A. Single player.**
 
-1. `sc mil rep 20`, `sc mil drop supplies ammo`, stand in the open. Within a second or two the log says `GRANITE's plane
-   (supplyPlane, entity N) for the Ammo supply drop starts at (...), heading H deg: over (...) in 7.5 s (900 m), the crate
-   released at Y`. The plane comes in from that heading with its engine sound, over the spot, and on; it disappears
-   about 15 s after passing.
+1. `sc mil rep 20`, `sc mil drop supplies ammo`, stand in the open. Within a second or two the log says
+   `GRANITE's plane (supplyPlane, entity N) for the Ammo supply drop starts at (...), heading H deg:` and
+   `over (...) in 7.5 s (900 m), the crate released at Y`. The plane comes in from that heading with its engine sound,
+   over the spot, and on; it disappears about 15 s after passing.
 2. The crate appears right under the plane as it passes over the spot (not behind it, not before it) and falls by
-   parachute; the smoke and the map marker as before. No message yet while it falls. The "is down, N m from you"
-   message and GRANITE's `landed` line come when it touches the ground (log: `is down (on the ground)`), once. Open it:
-   two Large Ammo bundles.
+   parachute (about 70 s from 170 m); the smoke and the map marker as before. No message yet while it falls. The "is
+   down, N m from you" message and GRANITE's `landed` line come when it touches the ground (log:
+   `is down (on the ground)`), once. Open it: two Large Ammo bundles.
 3. A real call: `sc mil clocks reset`, Request on Standard (Recognized): 20-40 game minutes later the plane comes the
-   same way; the crate holds the air drop's loot. `sc mil` while the plane is in the air shows `due, its plane in the air
-   (entity N, over (...) in about S s)`.
+   same way; the crate holds the air drop's loot. `sc mil` while the plane is in the air shows
+   `due, its plane in the air (entity N, over (...) in about S s)`.
 4. Pause the game (Esc) while the plane is on its way: the plane and the crate wait; on resume the crate still falls
    under the plane. Pause while the crate falls: no message until it is down after the resume.
    - Drop it onto water (stand by a lake): the message comes when the crate reaches the water (`is down (in water)`).
-   - Walk far away while it falls (its area unloads): the message comes 90 s after the release (`still falling after
-     90 s`).
+   - Walk far away while it falls: when the crate's own chunk unloads, the crate leaves the world with it and the
+     message comes then (`is down (gone)`); when only a chunk next to it unloads, it hangs in the air and the message
+     comes at its deadline (`still falling after S s`, S at least 90).
 5. Near a map edge: stand within 300 m of the edge and `sc mil drop standard` a few times. The plane always starts
    inside the map (its start in the log, no `(its start clamped ...)` unless the map is tiny) and comes in from the
    inland side.

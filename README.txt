@@ -2446,7 +2446,8 @@ is the third one.
   - Weapons and Vehicle are not on GRANITE's list yet: a later update adds them.
   - When a crate can't come. If the player who called it dies or leaves the game, or no open ground is found near them
     in 5 minutes after it is due, GRANITE calls the drop off: the Influence goes back to that player and the wait is
-    undone, so it can be called again.
+    undone, so it can be called again. Once GRANITE's plane is on its way, the crate comes down at the spot even if the
+    player who called it leaves or dies.
   - With the sandbox's loot turned off (loot abundance 0) the radio refuses the air drop and supply drops. Before this
     version it took the Influence and started the wait, but no crate came.
 - Support: a recon flyover, Overwatch and a mortar show locked; they come in later updates.

@@ -780,8 +780,8 @@ Makes the air drop and the supply drops ready again for your community (it clear
 ### `sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury]>` [CHEAT] [HOST]
 A forced aimed drop to you: free, no clock set, at any band (Military must be on). It is due at once and comes down 20
 to 50 m from you as soon as there is open ground there, from GRANITE's plane while `MilitaryDropPlane` is on (a supply
-crate holds two Large bundles of the resource; `supplies` alone is food). If none is found in 5 real minutes it fails like a real call (nothing to give back). Needs you in the
-world: not from a dedicated server's own console.
+crate holds two Large bundles of the resource; `supplies` alone is food). If none is found in 5 real minutes it fails
+like a real call (nothing to give back). Needs you in the world: not from a dedicated server's own console.
 Example: `sc mil drop supplies ammo`
 
 ### `sc mil fail` [CHEAT] [HOST]

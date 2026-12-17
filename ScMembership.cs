@@ -170,8 +170,10 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round MP7 (core review): m1, m5 - the record holds nothing worth keeping: no home, members, outposts, favors, requests,
         /// radio contacts, scouting marks, radios or watch posts, grudges, stock, and no saved relation row with any enclave,
-        /// infestation or band (what SC's markers and the held rewards are built from). Round IN1: and no Influence balance. Any mode;
-        /// reads no scope.
+        /// infestation or band (what SC's markers and the held rewards are built from). Round IN1: and no Influence balance. Round
+        /// MIL1p (review): and nothing of GRANITE's (ScMilitary.HoldsAnything: reputation, a paid drop on its way, a running freeze
+        /// or clock, a counter) - the prune at load used to drop a record whose only content was a charged call. Any mode; reads
+        /// no scope.
         /// </summary>
         internal static bool HoldsNothing(CommunityState cs)
         {
@@ -181,6 +183,7 @@ namespace SurvivorCommunity
                 || cs.Grudges.Count > 0 || c.Scouts.Count > 0 || c.Radios.Count > 0 || c.Relays.Count > 0 || c.WatchPosts.Count > 0 || c.Towers.Count > 0) return false;
             for (int i = 0; i < ScNames.ResourceCount; i++) if (c.Stock[i] > 0) return false;
             if (ScInfluence.Holds(cs)) return false;        // round IN1: a balance held (a personal record's is never pruned at load)
+            if (ScMilitary.HoldsAnything(c)) return false;  // round MIL1p (review): GRANITE's reputation, a paid call, a freeze, a clock
             foreach (Enclave e in ScRegistry.Enclaves) { EncRel r = e.Rels.Peek(cs.Id); if (r != null && r.HasSaved) return false; }
             foreach (Infestation inf in ScRegistry.Infestations) { InfRel r = inf.Rels.Peek(cs.Id); if (r != null && r.HasSaved) return false; }
             foreach (Band b in ScRegistry.Bands) { BandRel r = b.Rels.Peek(cs.Id); if (r != null && r.HasSaved) return false; }

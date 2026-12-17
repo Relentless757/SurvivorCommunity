@@ -517,6 +517,23 @@ namespace SurvivorCommunity
             return o;
         }
 
+        /// <summary>
+        /// Round MIL1p (review): the community holds something of GRANITE's worth keeping its record for - reputation above 0, a
+        /// drop on its way (charged and not landed: a refund still owed), a freeze or a request clock still running, a counter.
+        /// First contact alone (milcontact=) is not: it plays again. ScMembership.HoldsNothing asks, so a personal record holding
+        /// only this is not pruned at load. Reads no scope.
+        /// </summary>
+        internal static bool HoldsAnything(Community c)
+        {
+            if (c == null) return false;
+            ScMilState m = c.Mil;
+            if (m.Rep > 0 || m.Calls.Count > 0 || m.Stats.Count > 0) return true;
+            ulong now = Now();                     // no world yet: 0, so every freeze and clock counts (kept, the safe side)
+            if (m.FreezeUntil > now) return true;
+            foreach (KeyValuePair<string, ulong> kv in m.Clocks) if (kv.Value > now) return true;
+            return false;
+        }
+
         /// <summary>A clock's next time (0: ready).</summary>
         internal static ulong Clock(Community c, string kind)
         {

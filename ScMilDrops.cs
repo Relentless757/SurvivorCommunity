@@ -67,7 +67,7 @@ namespace SurvivorCommunity
         private const float PlaneApproach = 900f, PlaneBeyond = 900f;
         /// <summary>Vanilla's height (AIAirDrop.CreateFlightPaths): a player's height + 180, at most 276.</summary>
         private const float PlaneAbove = 180f, PlaneTop = 276f;
-        /// <summary>Vanilla's crate: 10 under the plane, at least 15 over the ground (and at most ScDropCrates.CrateCeiling here).</summary>
+        /// <summary>Vanilla's crate: 10 under the plane (up to 266, above an ally crate's 250 ceiling), at least 15 over the ground.</summary>
         private const float CrateUnderPlane = 10f, CrateOverGround = 15f;
         /// <summary>Vanilla's FindSafePoint keeps a path's start this far from every player.</summary>
         private const float PlaneClearOfPlayers = 600f;
@@ -77,12 +77,16 @@ namespace SurvivorCommunity
         private const float PlaneMinApproach = 150f;
         /// <summary>
         /// A plane still in the world and short of the spot this long after it was due over it has stopped moving: the crate is
-        /// released anyway. Only that: a slow server's plane is slow by the same game ticks it counts its flight in, so it still
-        /// passes first (unless it runs under about a sixteenth of its speed).
+        /// released anyway. Only that: the plane moves by motion x partial ticks, which is scaled real time (Time.time), so a
+        /// slow server keeps it at 120 m/s and on the clock's time; a pause (time scale 0) holds the plane and the clock alike.
         /// </summary>
         private const float PlaneStuckSeconds = 120f;
-        /// <summary>A released crate's caller is told it is down at its touchdown, or after this many seconds whatever (Fall).</summary>
-        private const float TouchdownSeconds = 90f;
+        /// <summary>
+        /// A released crate's caller is told it is down at its touchdown, or at its deadline whatever (Fall): the time its fall
+        /// takes at the parachute's speed (about 2.4 m/s), half again for a slow server (the crate falls by game ticks, unlike
+        /// the plane) and TouchdownExtraSeconds more - never under TouchdownMinSeconds.
+        /// </summary>
+        private const float ParachuteSpeed = 2.4f, TouchdownMargin = 1.5f, TouchdownExtraSeconds = 10f, TouchdownMinSeconds = 90f;
 
         /// <summary>Round MIL1p, session only: a call's plane in the air - the crate falls when it passes over the spot (FlightStep).</summary>
         private sealed class Flight
@@ -116,8 +120,8 @@ namespace SurvivorCommunity
             public string Payer = "", WhatKey = "";
             /// <summary>The ground it was aimed at (the meters when the crate is gone).</summary>
             public Vector3 Ground;
-            /// <summary>Time.time the caller is told whatever (TouchdownSeconds after the release).</summary>
-            public float Deadline;
+            /// <summary>Time.time the caller is told whatever (Deadline: by the fall's height), and that span (for the log).</summary>
+            public float Deadline, Span;
         }
 
         private static readonly List<Fall> falls = new List<Fall>();
@@ -493,6 +497,7 @@ namespace SurvivorCommunity
             }
             if (f != null)                                                          // round MIL1p: told at its touchdown
             {
+                float span = Mathf.Max(TouchdownMinSeconds, TouchdownMargin * (at.y - ground.y) / ParachuteSpeed + TouchdownExtraSeconds);
                 falls.Add(new Fall
                 {
                     CrateId = crate.entityId,
@@ -501,7 +506,8 @@ namespace SurvivorCommunity
                     Cid = ScRegistry.CurrentId,
                     WhatKey = WhatKey(k),
                     Ground = ground,
-                    Deadline = Time.time + TouchdownSeconds
+                    Deadline = Time.time + span,
+                    Span = span
                 });
             }
             ScLog.Out("military: GRANITE's crate (" + used + ", entity " + crate.entityId + ") falls from " + Mathf.RoundToInt(at.y)
@@ -517,7 +523,8 @@ namespace SurvivorCommunity
         /// heading's angle, SetDirectionToFly at 120 m/s for the path and 10 s more - it unloads itself then - and
         /// SpawnEntityInWorld): PlaneApproach m before the spot (PlanePath), at vanilla's height (the caller's y + PlaneAbove, the
         /// ground's when that is higher; at most PlaneTop), on to PlaneBeyond m past it. The call is then in flight (flights): FlightStep releases the crate as the
-        /// plane passes, CrateUnderPlane under it, at least CrateOverGround over the ground, at most ScDropCrates.CrateCeiling.
+        /// plane passes, CrateUnderPlane under it (as vanilla's: up to 266, above an ally crate's 250), at least CrateOverGround
+        /// over the ground.
         /// False when no plane could be made (logged once): the caller lands the crate now, as in MIL1.
         /// </summary>
         private static bool Launch(World w, ScMilCall k, EntityPlayer caller, Vector3 ground)
@@ -534,7 +541,7 @@ namespace SurvivorCommunity
                 // vanilla's height from the caller's y, or the ground's when the caller is under it (a basement, a mine); the plane
                 // never under its crate (a peak near the top of the world)
                 float planeY = Mathf.Min(Mathf.Max(caller != null ? caller.position.y : ground.y, ground.y) + PlaneAbove, PlaneTop);
-                float releaseY = Mathf.Max(Mathf.Min(planeY - CrateUnderPlane, ScDropCrates.CrateCeiling), ground.y + CrateOverGround);
+                float releaseY = Mathf.Max(planeY - CrateUnderPlane, ground.y + CrateOverGround);
                 planeY = Mathf.Max(planeY, releaseY + CrateUnderPlane);
                 Vector3 start;
                 Vector2 dir;
@@ -685,7 +692,12 @@ namespace SurvivorCommunity
                     string how = Down(w, d, t);
                     if (how == null) continue;
                     falls.RemoveAt(i);                     // first: one message a crate, whatever follows
-                    if (ScCommunities.ById(d.Cid) == null) continue;
+                    if (ScCommunities.ById(d.Cid) == null)
+                    {
+                        ScLog.Out("military: GRANITE's crate (entity " + d.CrateId + ") is down (" + how + "), but community " + d.Cid
+                                  + " is gone (merged or disbanded) - nobody told");
+                        continue;
+                    }
                     using (ScRegistry.Use(d.Cid)) Touchdown(w, d, how);
                 }
             }
@@ -696,9 +708,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The plane is over (or past) the spot: its position along its heading reached the spot's distance (it moves by game
-        /// ticks, so a paused game or a slow server holds it and its crate alike; it unloads itself only after passing, its ticks
-        /// counted the same way). Gone (unloaded early): by the clock. Still there PlaneStuckSeconds after it was due: stopped.
+        /// The plane is over (or past) the spot: its position along its heading reached the spot's distance. It moves by motion x
+        /// partial ticks, scaled real time: a slow server keeps it at 120 m/s (on ReleaseAt's clock), a pause (time scale 0) holds
+        /// it; it unloads itself after its ticks, which at the game's 20 a second or fewer run out well past the spot. Gone
+        /// (unloaded early): by the clock. Still there PlaneStuckSeconds after it was due: stopped.
         /// </summary>
         private static bool Passed(World w, Flight f, float t)
         {
@@ -711,7 +724,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round MIL1p: a released crate is down - on the ground (its onGround, set by the server's own physics: what vanilla's
         /// EntitySupplyCrate.OnUpdateEntity answers its landing with), in water (where vanilla folds its parachute too), gone
-        /// (opened, broken or unloaded), or TouchdownSeconds after its release (an area unloaded under it holds it in the air).
+        /// (opened, broken, or unloaded: a crate whose own chunk unloads leaves the world with it, Chunk.OnUnload), or its
+        /// deadline (Fall.Deadline: by the fall's height; only an unloaded neighbor chunk holds it in the air, no longer updated).
         /// Why, for the log; null while it falls.
         /// </summary>
         private static string Down(World w, Fall d, float t)
@@ -720,7 +734,7 @@ namespace SurvivorCommunity
             if (crate == null || crate.IsMarkedForUnload() || crate.IsDead()) return "gone";
             if (crate.onGround) return "on the ground";
             if (crate.IsInWater()) return "in water";
-            if (t >= d.Deadline) return "still falling after " + Mathf.RoundToInt(TouchdownSeconds) + " s";
+            if (t >= d.Deadline) return "still falling after " + Mathf.RoundToInt(d.Span) + " s";
             return null;
         }
 
