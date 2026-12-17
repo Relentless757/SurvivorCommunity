@@ -71,6 +71,7 @@ namespace SurvivorCommunity
         public static void Reset()
         {
             opened.Clear();
+            nextWide.Clear();                    // round PT1
             owners.Reset();                      // round MP6 (part H): every community's owner
             shutFrame = -1;
         }
@@ -122,15 +123,27 @@ namespace SurvivorCommunity
         /// Locked against members: locked, and (unless allowed) not a lock the community owner may open. Round MP6 (part H): the owner
         /// of community cid (the opener's: OpenerCommunity).
         /// </summary>
-        private static bool LockedForMembers(TileEntityComposite te, int cid)
+        private static bool LockedForMembers(TileEntityComposite te, int cid, bool savedOwner = false)
         {
             TEFeatureLockable lk;
             if (!te.TryGetSelfOrFeature<TEFeatureLockable>(out lk) || lk == null || !lk.IsLocked()) return false;
             PlatformUserIdentifierAbs owner = owners.For(cid).Owner;
             // round MP6 (fix H-m4): a community that has not ticked this session (none of its players online, its members loaded by
-            // another community's player) has no anchor noted yet - its saved owner's locks then (never with one community)
-            if (owner == null && ScCommunities.Count > 1) owner = SavedOwner(cid);
+            // another community's player) has no anchor noted yet - its saved owner's locks then (never with one community).
+            // Round PT1: ScWalls asks for the saved owner with one community too (its first scan can come before the first Tick)
+            if (owner == null && (savedOwner || ScCommunities.Count > 1)) owner = SavedOwner(cid);
             return !(ScConfig.MembersOpenOwnerLockedDoors && owner != null && lk.IsUserAllowed(owner));
+        }
+
+        /// <summary>
+        /// Round PT1 (ScWalls): may community cid's members open this door (TryOpenAt's rules)? False for a hatch or a drawbridge with
+        /// MembersOpenHatches off, and for a lock whose rights the community owner does not hold (LockedForMembers). Main thread.
+        /// </summary>
+        internal static bool MembersCanOpen(World w, TileEntityComposite te, TEFeatureDoor door, Vector3i at, int cid)
+        {
+            if (w == null || te == null || door == null) return true;
+            if (!ScConfig.MembersOpenHatches && Defence(w, at, door)) return false;
+            return !LockedForMembers(te, cid, true);
         }
 
         /// <summary>Round MP6 (fix H-m4): community cid's saved owner (Community.OwnerId), or null.</summary>
@@ -149,7 +162,22 @@ namespace SurvivorCommunity
             return path != null && path.HasPoints() && !path.isFinished() ? path : null;
         }
 
-        /// <summary>The CheckForDoorAndOpen body for the NPCs UsesOurOpener picks: opens the closed doors on the path within LookAhead metres.</summary>
+        /// <summary>Round PT1 (fix 2): the path's legs are sampled this often (meters) for the cells they cross.</summary>
+        private const float SampleStep = 0.5f;
+        /// <summary>Round PT1 (fix 2): the four cells beside the path are looked at this far along it (XZ meters), while she is blocked.</summary>
+        private const float SideReach = 1.5f;
+        /// <summary>Round PT1 (fix 2): the wide look (the legs and the side cells) at most this often per body (seconds).</summary>
+        private const float WideSeconds = 0.25f;
+        private static readonly Dictionary<int, float> nextWide = new Dictionary<int, float>();
+        private static readonly List<Vector3i> pathCells = new List<Vector3i>(32);
+
+        /// <summary>
+        /// The CheckForDoorAndOpen body for the NPCs UsesOurOpener picks: opens the closed doors on the path within LookAhead meters.
+        /// Round PT1 (fix 2): the path's points are not always in the door's cell - the path finder smooths its inner points, and
+        /// PathPoint.GetBlockPos truncates (a negative coordinate lands one cell off) - so every quarter second also the cells
+        /// her path's legs cross from where she stands, out to LookAhead (PathCells), and, while the move helper says she is
+        /// blocked, the four cells beside them within SideReach: a door at the corner of a smoothed turn.
+        /// </summary>
         public static void TryOpen(EntityAlive npc)
         {
             PathEntity path = LivePath(npc);
@@ -160,16 +188,64 @@ namespace SurvivorCommunity
                 PathPoint pt = path.getPathPointFromIndex(i);
                 if (pt == null) break;
                 if (i > from && ScRunners.XZ(pt.projectedLocation, npc.position) > LookAhead) break;
-                TryOpenAt(npc, pt);
+                TryOpenAt(npc, pt.GetBlockPos());
+            }
+            float now = Time.time, due;
+            if (nextWide.TryGetValue(npc.entityId, out due) && now < due) return;
+            nextWide[npc.entityId] = now + WideSeconds;
+            if (nextWide.Count > 256) nextWide.Clear();                  // bodies come and go: never a long list
+            EntityMoveHelper mh = npc.moveHelper;
+            bool blocked = mh != null && (mh.BlockedFlags != 0 || mh.BlockedTime > 0f);
+            PathCells(npc, path, LookAhead, blocked ? SideReach : 0f, pathCells);
+            for (int i = 0; i < pathCells.Count; i++) TryOpenAt(npc, pathCells[i]);
+            pathCells.Clear();
+        }
+
+        /// <summary>
+        /// Round PT1 (fix 2): the cells her path's legs cross - from where she stands through its points from the current one on,
+        /// sampled every SampleStep, out to maxMeters (XZ) - each once; with sideReach above 0, also the four cells beside each
+        /// sample within that many meters. A leg's sample takes the height of its nearer end (never one between two floors).
+        /// </summary>
+        internal static void PathCells(EntityAlive npc, PathEntity path, float maxMeters, float sideReach, List<Vector3i> into)
+        {
+            into.Clear();
+            if (npc == null || path == null) return;
+            Vector3 a = npc.position;
+            float walked = 0f;
+            int from = path.getCurrentPathIndex(), len = path.getCurrentPathLength();
+            for (int i = from; i < len && walked <= maxMeters; i++)
+            {
+                PathPoint pt = path.getPathPointFromIndex(i);
+                if (pt == null) break;
+                Vector3 b = pt.projectedLocation;
+                float seg = ScRunners.XZ(a, b);
+                int steps = Mathf.Max(1, Mathf.CeilToInt(seg / SampleStep));
+                for (int s = 1; s <= steps; s++)
+                {
+                    float t = (float)s / steps;
+                    if (walked + seg * t > maxMeters) break;
+                    Vector3 q = Vector3.Lerp(a, b, t);
+                    q.y = t < 0.5f ? a.y : b.y;
+                    Vector3i c = new Vector3i(Mathf.FloorToInt(q.x), Mathf.FloorToInt(q.y + 0.1f), Mathf.FloorToInt(q.z));
+                    if (!into.Contains(c)) into.Add(c);
+                    if (walked + seg * t > sideReach) continue;
+                    for (int d = 0; d < 4; d++)
+                    {
+                        Vector3i n = new Vector3i(c.x + (d == 0 ? 1 : d == 1 ? -1 : 0), c.y, c.z + (d == 2 ? 1 : d == 3 ? -1 : 0));
+                        if (!into.Contains(n)) into.Add(n);
+                    }
+                }
+                walked += seg;
+                a = b;
             }
         }
 
-        private static void TryOpenAt(EntityAlive npc, PathPoint pt)
+        private static void TryOpenAt(EntityAlive npc, Vector3i cell)
         {
             TileEntityComposite te;
             TEFeatureDoor door;
             Vector3i at;
-            if (!FindDoor(npc.world, pt.GetBlockPos(), out te, out door, out at) || door.IsOpen()) return;
+            if (!FindDoor(npc.world, cell, out te, out door, out at) || door.IsOpen()) return;
             if ((!ScConfig.MembersOpenHatches && Defence(npc.world, at, door)) || LockedForMembers(te, OpenerCommunity(npc))) return;   // round MP6 (part H): her community's owner
             door.SetOpen(true, true);        // what vanilla does: animation, sound, SetBlockRPC sync
             opened[at] = new Opened { By = npc.entityId, Since = Time.time };
@@ -181,18 +257,25 @@ namespace SurvivorCommunity
             PathEntity path = LivePath(npc);
             if (path == null) return false;
             int from = path.getCurrentPathIndex(), len = path.getCurrentPathLength();
+            TileEntityComposite te;
+            TEFeatureDoor d;
+            Vector3i at;
             for (int i = from; i < len && i < from + 4; i++)
             {
                 PathPoint pt = path.getPathPointFromIndex(i);
                 if (pt == null) break;
                 if (i > from && ScRunners.XZ(pt.projectedLocation, npc.position) > LookAhead) break;
-                TileEntityComposite te;
-                TEFeatureDoor d;
-                Vector3i at;
                 if (FindDoor(npc.world, pt.GetBlockPos(), out te, out d, out at) && at == door) return true;
             }
+            // round PT1 (fix 2): the cells her path's legs cross too (TryOpen opens by them)
+            PathCells(npc, path, LookAhead, 0f, headingCells);
+            for (int i = 0; i < headingCells.Count; i++)
+                if (FindDoor(npc.world, headingCells[i], out te, out d, out at) && at == door) { headingCells.Clear(); return true; }
+            headingCells.Clear();
             return false;
         }
+
+        private static readonly List<Vector3i> headingCells = new List<Vector3i>(32);
 
         /// <summary>Anyone alive (player, NPC, zombie) in the door's cells - every leaf of a multi-block door - or within margin of them.</summary>
         private static bool Occupied(World w, Vector3i at, float margin, bool drawBridge = false)

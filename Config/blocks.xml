@@ -913,6 +913,14 @@
 			     The step down off a model also looks across the model's top now, and its "finds none" line is written once
 			     per stuck spell with a summary when the spell ends. 0: off. -->
 			<property name="StuckOnModelSeconds" value="20" />
+			<!-- NavWalls (round PT1): true = inside a community's home zone, its members' routes go around the store-window
+			     frames (the windowStore shapes, broken glass or not; not the bare panes or the empty frames) and the shut
+			     doors they may not open (locked, or not theirs), as around a wall - a route no longer squeezes through a
+			     broken store window beside an open door. The frames and doors are looked up a little at a time, again
+			     when a block there changes, and every two minutes. A route that cannot reach where it is going that way
+			     plans without them for two minutes of game time (logged once). "sc stuck walls" lists them. false = routes
+			     as before. -->
+			<property name="NavWalls" value="true" />
 			<!-- defend the base: a stationed survivor goes after any awake enemy inside the home zone within this many metres
 			     of its post - also one it cannot see from there - fights it and walks back (SCResident's ScDefendBase in
 			     Config/utilityai.xml). Sleepers stay asleep, Cowardly members stay put, followers, runners and outpost
@@ -1176,6 +1184,13 @@
 			     for the vanilla sets. Default 1/0.5/0.25,0.6/1/0.6,0.3/0.7/1: at T3 about one outfit in six is light. -->
 			<property name="WeaponQualityByTier" value="1-2,2-4,3-5" />
 			<property name="OutfitTierWeights" value="1/0.5/0.25,0.6/1/0.6,0.3/0.7/1" />
+			<!-- Round PT1. OutfitClassMinTier: the lowest tier (1, 2 or 3) that wears each armor class - a hard rule for
+			     every outfit SC rolls: the vanilla sets (their GearSetTiers class, also a piece swapped in from another
+			     set), the mod outfits below and the automatic ones. Default light:1,medium:1,heavy:2 = no heavy armor at
+			     T1. OutfitTierWeights are odds as well now: a mod outfit picked for a new NPC is kept with its weight over
+			     the heaviest weight in that tier's row (default: at T1 every light outfit, half the medium ones), else the
+			     NPC wears the vanilla sets. -->
+			<property name="OutfitClassMinTier" value="light:1,medium:1,heavy:2" />
 			<!-- Mod outfits (LittleRedSonja's armor packs; any other pack can be added the same way): with
 			     SurvivorOutfitShare (RaiderOutfitShare for raiders) an NPC wears one of these instead of vanilla armor,
 			     when one fits. Only outfits whose chest item exists are used, so a pack that is not installed is no
@@ -1987,6 +2002,11 @@
 			<property name="ScGreetWalkUpRange" value="3" />
 			<property name="ScGreetWalkUpSeconds" value="120" />
 			<property name="ScGreetGapSeconds" value="6" />
+			<!-- GreetJoinQuietSeconds (round PT1): for this many real seconds after a survivor joins the community, they greet
+			     nobody - neither SC's greetings nor Voice Control's walk-up greeting - so a new member does not say hello
+			     right after "Join us". The join also counts as today's meeting with every player in the game. 0 = no quiet
+			     time. -->
+			<property name="GreetJoinQuietSeconds" value="600" />
 			<!-- V2, chatter. ScChatter: every ScChatterSeconds or so (real seconds, a quarter either way), with
 			     ScChatterChance, one resident at home within ScChatterRange metres of you says something to nobody in
 			     particular - only lines with a recording, one speaker at a time, never in a fight or a talk.

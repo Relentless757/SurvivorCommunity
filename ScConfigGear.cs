@@ -13,6 +13,11 @@ namespace SurvivorCommunity
     ///  - DaySpawnsByGamestage and the four *DayT2/T3Gamestage keys: the gamestages from which a Town or Wild Day spawn comes
     ///    in at T2 or T3 (ScLoadout.DayFloor).
     /// No NPC SC spawns ever gets a quality 6 item: that cap (ScGearQuality.MaxSpawnQuality) is fixed, not a setting.
+    /// Round PT1 (the play-test: Tier 1 survivors in heavy armor):
+    ///  - OutfitClassMinTier: the lowest tier (1-3) that wears each armor class, a hard rule for every outfit SC rolls - the
+    ///    vanilla sets (GearSetTiers' class), the Outfits entries and the automatic ones (ScLooks.Fits, ScConfig.GearSetWeight).
+    ///  - OutfitTierWeights became real odds as well as weights: an outfit picked for a new NPC is kept with its weight over the
+    ///    heaviest weight of her tier's row (ScLooks.RollOutfit), else she wears the vanilla sets.
     /// </summary>
     public static partial class ScConfig
     {
@@ -26,6 +31,11 @@ namespace SurvivorCommunity
         public static int TownDayT2Gamestage = 50, TownDayT3Gamestage = 100;
         /// <summary>The gamestage from which a Wild Day spawn comes in at T2, and at T3.</summary>
         public static int WildDayT2Gamestage = 60, WildDayT3Gamestage = 120;
+        /// <summary>
+        /// Round PT1: OutfitClassMinTier[class] - the lowest tier (1-3, T1-T3) that wears armor of that class (0 light, 1 medium,
+        /// 2 heavy); "light:1,medium:1,heavy:2": no heavy armor at T1.
+        /// </summary>
+        public static int[] OutfitClassMinTier = DefaultOutfitClassMinTier();
 
         private static int[][] DefaultWeaponQuality()
         {
@@ -38,10 +48,16 @@ namespace SurvivorCommunity
             return new[] { new[] { 1f, 0.5f, 0.25f }, new[] { 0.6f, 1f, 0.6f }, new[] { 0.3f, 0.7f, 1f } };
         }
 
+        private static int[] DefaultOutfitClassMinTier()
+        {
+            return new[] { 1, 1, 2 };
+        }
+
         private static void ResetGear()
         {
             WeaponQualityByTier = DefaultWeaponQuality();
             OutfitTierWeights = DefaultOutfitTierWeights();
+            OutfitClassMinTier = DefaultOutfitClassMinTier();      // round PT1
             DaySpawnsByGamestage = true;
             TownDayT2Gamestage = 50;
             TownDayT3Gamestage = 100;
@@ -63,6 +79,12 @@ namespace SurvivorCommunity
                 float[][] w = ParseTierRows(s);
                 if (w != null) OutfitTierWeights = w;
                 else ScLog.Warn("config OutfitTierWeights: cannot parse '" + s + "' (want three a/b/c groups) - using the defaults");
+            }
+            if (p.Values.TryGetValue("OutfitClassMinTier", out s) && !string.IsNullOrEmpty(s))      // round PT1
+            {
+                int[] m = ParseClassMinTier(s);
+                if (m != null) OutfitClassMinTier = m;
+                else ScLog.Warn("config OutfitClassMinTier: cannot parse '" + s + "' (want class:tier pairs - light, medium, heavy, tier 1-3) - using the defaults");
             }
             bool day = DaySpawnsByGamestage;
             if (p.Values.ContainsKey("DaySpawnsByGamestage")) p.ParseBool("DaySpawnsByGamestage", ref day);
@@ -105,6 +127,53 @@ namespace SurvivorCommunity
             return w;
         }
 
+        /// <summary>
+        /// Round PT1: "light:1,medium:1,heavy:2" - class:tier pairs (light, medium, heavy, or 0-2; tier 1-3, a "T" before it
+        /// allowed); a class it leaves out keeps its default. null when a pair does not read.
+        /// </summary>
+        internal static int[] ParseClassMinTier(string s)
+        {
+            int[] m = DefaultOutfitClassMinTier();
+            foreach (string raw in (s ?? "").Split(','))
+            {
+                string pair = raw.Trim();
+                if (pair.Length == 0) continue;
+                string[] kv = pair.Split(':');
+                if (kv.Length != 2) return null;
+                string k = kv[0].Trim().ToLowerInvariant(), v = kv[1].Trim();
+                if (v.StartsWith("t", StringComparison.OrdinalIgnoreCase)) v = v.Substring(1);
+                int cls = k == "light" || k == "0" ? 0 : k == "medium" || k == "1" ? 1 : k == "heavy" || k == "2" ? 2 : -1;
+                int tier;
+                if (cls < 0 || !int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out tier) || tier < 1 || tier > 3) return null;
+                m[cls] = tier;
+            }
+            return m;
+        }
+
+        /// <summary>
+        /// Round PT1: may an NPC of this band (0-2, T1-T3) wear armor of this class (0 light, 1 medium, 2 heavy)?
+        /// OutfitClassMinTier; yes when either is unknown (below 0).
+        /// </summary>
+        public static bool ClassAllowed(int band, int armorClass)
+        {
+            if (band < 0 || armorClass < 0 || armorClass >= OutfitClassMinTier.Length) return true;
+            return band + 1 >= OutfitClassMinTier[armorClass];
+        }
+
+        /// <summary>
+        /// Round PT1: the share of an outfit of this class that is kept once picked - its OutfitTierWeights weight over the
+        /// heaviest of the band's row (1 when either is unknown, or the row weighs nothing).
+        /// </summary>
+        public static float OutfitKeepOdds(int band, int armorClass)
+        {
+            if (band < 0 || armorClass < 0) return 1f;
+            float[] row = OutfitTierWeights[Math.Min(band, OutfitTierWeights.Length - 1)];
+            float max = 0f;
+            foreach (float x in row) if (x > max) max = x;
+            if (max <= 0f) return 1f;
+            return Math.Max(0f, Math.Min(1f, OutfitTierWeight(band, armorClass) / max));
+        }
+
         /// <summary>The weapon quality range for a tier (0..2; anything else reads as the nearest).</summary>
         public static void WeaponQuality(int band, out int min, out int max)
         {
@@ -127,6 +196,7 @@ namespace SurvivorCommunity
                    + " (Q6 capped at " + ScGearQuality.MaxSpawnQuality + ")"
                    + " outfitTierWeights=" + string.Join(",", Array.ConvertAll(OutfitTierWeights,
                          r => string.Join("/", Array.ConvertAll(r, x => x.ToString("0.##", CultureInfo.InvariantCulture)))))
+                   + " outfitClassMinTier=light:" + OutfitClassMinTier[0] + ",medium:" + OutfitClassMinTier[1] + ",heavy:" + OutfitClassMinTier[2]   // round PT1
                    + " daySpawns=" + (DaySpawnsByGamestage ? "town T2@" + TownDayT2Gamestage + " T3@" + TownDayT3Gamestage
                                                              + ", wild T2@" + WildDayT2Gamestage + " T3@" + WildDayT3Gamestage : "off");
         }

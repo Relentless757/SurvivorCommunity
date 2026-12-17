@@ -53,6 +53,14 @@ namespace SurvivorCommunity
     /// else is still on it does not matter (a responder dropped for a shift, say, neither counts nor blocks it). A single
     /// give-up leaves it to the next free resident. InvestigateGiveUpSeconds 0: k4's rule (no end); InvestigateRetrySeconds 0:
     /// no cooldown, so nothing is ever left to the defense (she may be sent again at once).
+    ///
+    /// Round PT1 (navigation fix 4): the far walk (UAITaskInvestigateWalkSC) plans again only when the intruder has moved 2 m
+    /// from where she aimed or her plan has ended (it was every second), aims at a spot a body can stand on by the intruder
+    /// (StandAim), and when her fresh route to it comes back partial on the loaded path grid and ends farther than FarWalkDone
+    /// from it (the PT1 review, M1: nearer, she walks it as before and the defense takes over there; a route her home zone's
+    /// walls cut short plans without them first) she gives up at once (RoutePartial, read by the next Assign: sk1's give-up
+    /// and cooldown, its own log words) instead of walking the partial route for InvestigateGiveUpSeconds. A responder dropped
+    /// or released loses her record (the review's L3).
     /// </summary>
     public static class ScInvestigate
     {
@@ -250,6 +258,11 @@ namespace SurvivorCommunity
         private static Dictionary<long, Cool> cool { get { return homes.Current.Cool; } }
         private static Dictionary<int, float> leftTo { get { return homes.Current.Left; } }
         private static int seen, assigned, unanswered, replaced, released, gaveUp, leftAlone;
+        /// <summary>
+        /// Round PT1 (fix 4): a responder whose far walk's route to her intruder came back partial - her body id -> that intruder's
+        /// id and the route's words - until the next Assign gives up for her (GivesUp). Every community's (body ids are unique).
+        /// </summary>
+        private static readonly Dictionary<int, KeyValuePair<int, string>> partialRoutes = new Dictionary<int, KeyValuePair<int, string>>();
 
         public static void Reset()
         {
@@ -259,11 +272,24 @@ namespace SurvivorCommunity
             scratchKeys.Clear();
             seen = assigned = unanswered = replaced = released = 0;
             gaveUp = leftAlone = 0;               // round sk1
+            partialRoutes.Clear();                // round PT1
+        }
+
+        /// <summary>
+        /// Round PT1 (fix 4): UAITaskInvestigateWalkSC - her route to intruder t comes back partial (why: where it ends). The next
+        /// Assign gives up for her (GivesUp). Main thread.
+        /// </summary>
+        internal static void RoutePartial(EntityAlive self, EntityAlive t, string why)
+        {
+            if (self == null || t == null) return;
+            partialRoutes[self.entityId] = new KeyValuePair<int, string>(t.entityId, why ?? "its route comes back partial");
+            Patches_Xnpc.Count("investigate-route-partial");
         }
 
         /// <summary>A despawned body: as a responder and as an intruder (entity ids are recycled). Round MP6 (part H): in every community's.</summary>
         public static void Forget(int entityId)
         {
+            partialRoutes.Remove(entityId);       // round PT1
             if (ScCommunities.Count < 2) { ForgetIn(homes.For(ScPlayers.SharedCommunity), entityId); return; }
             homes.ForEach((cid, s) => ForgetIn(s, entityId));
         }
@@ -481,14 +507,16 @@ namespace SurvivorCommunity
                                : NotFree(c.M, c.Npc, t, false);
                     // round sk1: free, but no meter gained toward it and no hit on it for InvestigateGiveUpSeconds - she gives up
                     GainClock clock = null;
-                    if (why == null && GivesUp(it, c, t, now, out clock)) why = "gave up";
+                    string early = null;
+                    if (why == null && GivesUp(it, c, t, now, out clock, out early)) why = "gave up";
                     if (why == null) { responderOf[rid] = id; continue; }
                     it.Responders.RemoveAt(i);
                     it.Clocks.Remove(rid);
+                    partialRoutes.Remove(rid);                                         // round PT1 review (L3): no stale record
                     if (responderOf.TryGetValue(rid, out other) && other == id) responderOf.Remove(rid);
                     // logged there, whatever the record's age; the sk1 review (5): when it left the intruder to the defense (released
                     // it), the rest of its responders are no longer kept - none goes back into responderOf
-                    if (clock != null) { if (GiveUp(it, c, t, clock, now)) break; continue; }
+                    if (clock != null) { if (GiveUp(it, c, t, clock, now, early)) break; continue; }
                     if (!it.Logged) continue;                                          // a memory from an earlier round: quietly
                     replaced++;
                     Patches_Xnpc.Count("investigate-responder-dropped");
@@ -549,11 +577,25 @@ namespace SurvivorCommunity
         /// Round sk1: one look at a free responder's progress (each scan): true when she has gained no meter toward t and t has lost
         /// no health for InvestigateGiveUpSeconds (clock: hers). 0 turns it off (k4: she answers as long as she stays free).
         /// </summary>
-        private static bool GivesUp(Intruder it, Candidate c, EntityAlive t, float now, out GainClock clock)
+        private static bool GivesUp(Intruder it, Candidate c, EntityAlive t, float now, out GainClock clock, out string early)
         {
             clock = null;
+            early = null;
             if (c == null || c.Npc == null || t == null) return false;
             GainClock k;
+            // round PT1 (fix 4): her far walk's route to it came back partial - she gives up now (the clock as it is)
+            KeyValuePair<int, string> pr;
+            if (partialRoutes.TryGetValue(c.Npc.entityId, out pr))
+            {
+                partialRoutes.Remove(c.Npc.entityId);
+                if (pr.Key == it.Id)
+                {
+                    if (!it.Clocks.TryGetValue(c.Npc.entityId, out k)) { StartClock(it, c.Npc, t, now); k = it.Clocks[c.Npc.entityId]; }
+                    clock = k;
+                    early = pr.Value;
+                    return true;
+                }
+            }
             if (!it.Clocks.TryGetValue(c.Npc.entityId, out k)) { StartClock(it, c.Npc, t, now); return false; }
             k.Look(t.entityId, Vector3.Distance(c.Npc.position, t.position), t.Health, now);
             if (!k.Expired(now, ScConfig.InvestigateGiveUpSeconds)) return false;
@@ -567,10 +609,10 @@ namespace SurvivorCommunity
         /// (LeaveToDefense), the intruder is left to the base defense for as long - released (its other responders back to their
         /// routine), and not taken up again. True: it was released.
         /// </summary>
-        private static bool GiveUp(Intruder it, Candidate c, EntityAlive t, GainClock k, float now)
+        private static bool GiveUp(Intruder it, Candidate c, EntityAlive t, GainClock k, float now, string early = null)
         {
             gaveUp++;
-            Patches_Xnpc.Count("investigate-gave-up");
+            Patches_Xnpc.Count(early != null ? "investigate-gave-up-partial-route" : "investigate-gave-up");
             float retry = ScConfig.InvestigateRetrySeconds;
             EntityAlive npc = c.Npc;
             AddCool(cool, npc.entityId, it.Id, now, retry);
@@ -578,13 +620,15 @@ namespace SurvivorCommunity
             bool leave = LeaveToDefense(coolingOn, ScConfig.InvestigateResponders, retry);
             string on;
             bool perched = ScBackOff.OnObstacle(npc.world, npc.position, out on);
-            ScLog.Out("investigate: " + c.M.Name + " gives up on " + it.Name + " (" + it.Id + "): no meter gained toward it and no hit on it for "
-                      + F0(now - k.GainAt) + " s (" + F0(Vector3.Distance(npc.position, t.position)) + " m off" + (perched ? ", " + ScRetreat.She(npc) + " stands " + on : "")
+            // round PT1 (fix 4): early - her far walk's route to it came back partial (its words), not the no-gain clock
+            ScLog.Out("investigate: " + c.M.Name + " gives up on " + it.Name + " (" + it.Id + "): "
+                      + (early != null ? "no way to it - " + early : "no meter gained toward it and no hit on it for " + F0(now - k.GainAt) + " s")
+                      + " (" + F0(Vector3.Distance(npc.position, t.position)) + " m off" + (perched ? ", " + ScRetreat.She(npc) + " stands " + on : "")
                       + "; sent " + F0(now - k.Since) + " s ago) - back to " + ScRetreat.Her(npc) + " routine"
                       + (retry > 0f ? ", not sent to it again for " + F0(retry) + " s" : "")
                       + (leave ? "; " + coolingOn + (coolingOn == 1 ? " resident has" : " residents have") + " given up on it: it is left to the base defense for " + F0(retry) + " s"
                                : retry > 0f ? " (" + coolingOn + " of " + Math.Max(1, ScConfig.InvestigateResponders) + " give-ups leave it to the base defense)" : "")
-                      + " (round sk1)");
+                      + (early != null ? " (rounds sk1 and PT1)" : " (round sk1)"));
             if (!leave) return false;
             leftTo[it.Id] = now + retry;
             leftAlone++;
@@ -680,6 +724,7 @@ namespace SurvivorCommunity
             {
                 int other;
                 if (responderOf.TryGetValue(rid, out other) && other == it.Id) responderOf.Remove(rid);
+                partialRoutes.Remove(rid);                                             // round PT1 review (L3): no stale record
             }
             released++;
             Patches_Xnpc.Count("investigate-released-" + key);
@@ -868,14 +913,34 @@ namespace UAI
 
     /// <summary>
     /// Round k4, ScInvestigateWalk's task: runs a responder toward her intruder (FindPath at ScRetreat.RunSpeed, as the retreat's
-    /// walks - never an SCore move task), re-planned every RepathSeconds as it moves, until it is within
-    /// ScInvestigate.FarWalkDone (then ScDefendBase and the pack's attacks have it) or she no longer answers it. Shared singleton,
-    /// per-entity state.
+    /// walks - never an SCore move task) until it is within ScInvestigate.FarWalkDone (then ScDefendBase and the pack's attacks
+    /// have it) or she no longer answers it. Shared singleton, per-entity state.
+    /// Round PT1 (navigation fix 4): it planned again every second, so a body pushing at a gap got a fresh path into it each
+    /// second. Now she plans again only when the intruder has moved RepathMoved meters from where she aimed, or her plan ended
+    /// (at most every RepathSeconds); she aims at a spot a body can stand on by it (StandAim), not its exact position (a ledge,
+    /// mid-jump); and her fresh route, looked at once, when it comes back partial on the loaded path grid (ScBaseAreas
+    /// .PartialRoute and OnGrid): first the walls' fallback (ScStuck.WallsFallBack: cut short by her home zone's walls, she
+    /// plans without them); else, ending farther than FarWalkDone from the intruder, it ends the walk at once: she stands, and
+    /// the next scan gives up for her (ScInvestigate.RoutePartial: sk1's give-up and cooldown). Ending nearer, she walks it as
+    /// before and ScDefendBase takes over there (the PT1 review, M1).
     /// </summary>
     public class UAITaskInvestigateWalkSC : UAITaskBase
     {
-        private const float RepathSeconds = 1f;
-        private readonly Dictionary<int, float> nextPath = new Dictionary<int, float>();
+        private const float RepathSeconds = 1f, RepathMoved = 2f;
+        /// <summary>Round PT1: how long she stands after a partial route, waiting for the give-up (seconds); then she tries again.</summary>
+        private const float HeldSeconds = 5f;
+
+        private sealed class Walk
+        {
+            public int Target = -1;
+            public Vector3 Aim, Was;
+            public float Next;
+            public GamePath.PathEntity Seen;
+            /// <summary>Her route came back partial: she stands until the give-up (no more plans for this intruder).</summary>
+            public bool Held;
+        }
+
+        private readonly Dictionary<int, Walk> walks = new Dictionary<int, Walk>();
 
         public override void Start(Context _context)
         {
@@ -885,8 +950,9 @@ namespace UAI
                 EntityAlive self = _context.Self;
                 EntityAlive t = ScInvestigate.IntruderOf(self);
                 if (t == null) { Stop(_context); return; }
-                self.FindPath(t.position, ScRetreat.RunSpeed(self), false, null);
-                nextPath[self.entityId] = Time.time + RepathSeconds;
+                Walk wk = new Walk();
+                walks[self.entityId] = wk;
+                Plan(self, t, wk);
                 Patches_Xnpc.Count("investigate-far-walk");
             }
             catch (System.Exception e)
@@ -903,18 +969,85 @@ namespace UAI
                 EntityAlive self = _context.Self;
                 EntityAlive t = ScInvestigate.IntruderOf(self);
                 if (t == null || (t.position - self.position).sqrMagnitude <= ScInvestigate.FarWalkDone * ScInvestigate.FarWalkDone) { Stop(_context); return; }
-                float due;
-                if (!nextPath.TryGetValue(self.entityId, out due) || Time.time >= due)
+                Walk wk;
+                if (!walks.TryGetValue(self.entityId, out wk)) walks[self.entityId] = wk = new Walk();
+                if (wk.Target != t.entityId) { wk.Held = false; Plan(self, t, wk); return; }
+                if (wk.Held)
                 {
-                    nextPath[self.entityId] = Time.time + RepathSeconds;
-                    self.FindPath(t.position, ScRetreat.RunSpeed(self), false, null);
+                    if (Time.time < wk.Next) return;
+                    wk.Held = false;                                             // no give-up came (she was kept): she tries again
                 }
+                GamePath.PathNavigate nav = self.getNavigator();
+                GamePath.PathEntity path = nav != null ? nav.getPath() : null;
+                bool pending = ScCommunity.PathPending(self);
+                // round PT1: her fresh route, once - partial on the loaded path grid. The review's M1: first the walls' fallback
+                // (a route her home zone's walls cut short plans again without them - she plans at once); then she gives up only
+                // when it ends farther than FarWalkDone from the intruder (no way near it from here). A route that ends nearer -
+                // say inside the base's wall, a few meters from a zombie bashing it - she walks as before, and ScDefendBase takes
+                // over there (shooting over the wall). With InvestigateGiveUpSeconds 0 nobody gives up: she walks it as before
+                if (path != null && !path.isFinished() && !pending && !ReferenceEquals(path, wk.Seen))
+                {
+                    wk.Seen = path;
+                    if (ScBaseAreas.PartialRoute(wk.Aim, path.toPos, path.rawEndPos) && ScBaseAreas.OnGrid(self.position, wk.Aim, path.rawEndPos))
+                    {
+                        if (ScStuck.WallsFallBack(self)) { wk.Next = Time.time; return; }      // the path dropped: a plan without the walls
+                        float shortBy = Vector3.Distance(path.rawEndPos, t.position);
+                        if (ScConfig.InvestigateGiveUpSeconds > 0f && shortBy > ScInvestigate.FarWalkDone)
+                        {
+                            wk.Held = true;
+                            wk.Next = Time.time + HeldSeconds;
+                            nav.clearPath();
+                            ScInvestigate.RoutePartial(self, t, ScRetreat.Her(self) + " route ends at " + ScRetreat.Cell(path.rawEndPos) + ", "
+                                                       + shortBy.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " m from it");
+                            return;
+                        }
+                    }
+                }
+                bool moved = (t.position - wk.Was).sqrMagnitude >= RepathMoved * RepathMoved;
+                bool ended = !pending && (path == null || path.isFinished());
+                if ((moved || ended) && Time.time >= wk.Next) Plan(self, t, wk);
             }
             catch (System.Exception e)
             {
                 ScLog.Once("investigate-walk-update", e);
                 Stop(_context);
             }
+        }
+
+        /// <summary>Round PT1: a plan toward t - aimed at a spot a body can stand on by it (StandAim).</summary>
+        private static void Plan(EntityAlive self, EntityAlive t, Walk wk)
+        {
+            wk.Target = t.entityId;
+            wk.Was = t.position;
+            wk.Aim = StandAim(self.world, t.position);
+            wk.Next = Time.time + RepathSeconds;
+            self.FindPath(wk.Aim, ScRetreat.RunSpeed(self), false, null);
+        }
+
+        /// <summary>
+        /// Round PT1 (fix 4): a spot a body can stand on by p (the intruder's feet; ScCommunity.Standable: two cells of air over a
+        /// floor) - p's own cell, then one up, one down; then the eight around it at those heights. None: p itself.
+        /// </summary>
+        internal static Vector3 StandAim(World w, Vector3 p)
+        {
+            if (w == null) return p;
+            Vector3i c = World.worldToBlockPos(p);
+            for (int ring = 0; ring <= 1; ring++)
+            {
+                for (int dy = 0; dy <= 2; dy++)
+                {
+                    int y = c.y + (dy == 0 ? 0 : dy == 1 ? 1 : -1);
+                    for (int dx = -ring; dx <= ring; dx++)
+                    {
+                        for (int dz = -ring; dz <= ring; dz++)
+                        {
+                            if (ring > 0 && dx == 0 && dz == 0) continue;
+                            if (ScCommunity.Standable(w, c.x + dx, y, c.z + dz)) return new Vector3(c.x + dx + 0.5f, y, c.z + dz + 0.5f);
+                        }
+                    }
+                }
+            }
+            return p;
         }
 
         public override void Stop(Context _context)
@@ -924,7 +1057,7 @@ namespace UAI
                 EntityAlive self = _context.Self;
                 if (self != null)
                 {
-                    nextPath.Remove(self.entityId);
+                    walks.Remove(self.entityId);
                     if (self.getNavigator() != null) self.getNavigator().clearPath();
                 }
             }

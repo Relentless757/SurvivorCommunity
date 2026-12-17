@@ -160,7 +160,8 @@ will need: morale 50 or more, morale 80 or more (a skilled survivor), or nothing
 
 1. **Show them your place.** Pick **"Come with me. I'll show you."** Outside your land claim they come with you, on foot or
    in your vehicle, for free (they count toward the party size of 8, not toward your followers). Inside your claim they
-   look around right away. **"Not right now."** leaves it for later.
+   come with you too, so the tour (step 2) starts right away; if your party is full, they look around where they stand.
+   **"Not right now."** leaves it for later.
    - **"Wait here. I'll handle it myself."** has them wait where they stand, and **"Change of plans - come with me."**
      picks them up again. They also stop and wait if they lose you (more than 150 m away for a minute), if you leave
      the game, or when the game is saved and closed.
@@ -1322,6 +1323,10 @@ Facilities tab, right below Defense.
   always on a real floor, and never in or right beside a wreck. A resident who ends up on top of furniture in a fight (a
   dew collector, a workbench) hops down off it; one who can't, and can't get at the zombie either, counts as stuck after
   **20 seconds** and is moved back the same way (`StuckOnModelSeconds`).
+- **Windows and locked doors:** inside the home zone, your members' routes treat store-window frames (broken or not) and
+  shut doors they may not open as walls, so they take the door beside a broken store window
+  instead of pushing at the gap. If they can't get somewhere that way, they try without those walls for two minutes
+  (`NavWalls`). A spot where they got stuck on a walk to an enemy is remembered and avoided too.
 
 ### Sleeping at night
 
@@ -3126,7 +3131,8 @@ You change their gear by dropping items on the slots (in multiplayer, any player
 
 - Clothes come from vanilla's armor sets by tier (light sets likelier early, heavy ones later), or now and then a whole
   outfit from a supported armor pack, if installed. Outfits follow the tier the same way: light ones likelier early and
-  rarer late (`OutfitTierWeights`, section 20).
+  rarer late (`OutfitTierWeights`, section 20). Tier 1 survivors never wear heavy armor, whether a vanilla set, a piece
+  of one or an outfit (`OutfitClassMinTier`).
 - **Other armor packs too.** An armor pack that 0-XNPCCore dresses its
   own NPCs in (a Visible Clothing style pack) now dresses SC's survivors and raiders as well, even when SC has no entry
   for it: each of its sets becomes one more outfit, rolled the same way, for the sex its meshes fit. A pack counts once
@@ -3221,7 +3227,8 @@ When you talk to a survivor, **their line shows in a panel above your responses*
 
 - **Greetings:** survivors greet you in a line that fits who they are to you (a stranger, a recruit, a member at home, a
   follower, one of an enclave's people) and, for members, their mood (below), the first time each day you see them
-  within 12 m, and when you walk up to them.
+  within 12 m, and when you walk up to them. A survivor who just joined your community doesn't greet anyone for
+  10 minutes, so you don't get a "hello" right after "Join us" (`GreetJoinQuietSeconds`).
   Strangers in a group greet you once: when one of them greets you, the others around them do not greet you one after
   another (walking up to one and looking at them still gets you their greeting).
 - **Small talk:** residents and enclave people talk with each other where you can overhear them (section 4), in their
@@ -3900,6 +3907,7 @@ These are the ones you are most likely to change. The file has many more.
 | `GuardTowerGhost` | glow | How the tower preview looks: glow, solid, plain or off |
 | `StuckSeenWaitSeconds` | 60 | A stuck resident waits this long while you look before being moved (0: at once) |
 | `StuckOnModelSeconds` | 20 | A resident on top of furniture in a fight, with no way down and no progress on the zombie, counts as stuck after this many seconds (0: off) |
+| `NavWalls` | true | Inside the home zone, members' routes go around store-window frames and shut doors they may not open, as around a wall; a route that cannot reach its end that way plans without them for two minutes. `sc stuck walls` lists them (false: routes as before) |
 
 ### NPCs and voices
 
@@ -3910,7 +3918,8 @@ These are the ones you are most likely to change. The file has many more.
 | `SurvivorWeaponModChance` / `RaiderWeaponModChance` | 0.5 / 0.5 | The chance of a rolled weapon's first attachment; each further one is half as likely, up to the slots its quality gives (0: none) |
 | `WeaponModTags` | sideAttachment, scope, ... | Which kinds of attachment can roll (keep `sideAttachment` for gun lights) |
 | `WeaponQualityByTier` | 1-2,2-4,3-5 | NPC weapons' and attachments' quality range for T1, T2 and T3; never above 5 |
-| `OutfitTierWeights` | 1/0.5/0.25,0.6/1/0.6,0.3/0.7/1 | How likely a light / medium / heavy mod outfit is, for T1, T2 and T3 |
+| `OutfitTierWeights` | 1/0.5/0.25,0.6/1/0.6,0.3/0.7/1 | How likely a light / medium / heavy mod outfit is, for T1, T2 and T3; an outfit picked is kept with its weight over the heaviest in its tier's row, else the NPC wears vanilla armor |
+| `OutfitClassMinTier` | light:1,medium:1,heavy:2 | The lowest tier that wears each armor class, for every outfit and vanilla set SC rolls (the default: no heavy armor at T1) |
 | `AutoOutfits` | true | Also dress survivors and raiders in the armor packs 0-XNPCCore uses that SC has no outfit entry for (section 15); false: only SC's own outfit list |
 | `AutoOutfitPackWeight` / `AutoOutfitPackWeights` | 2 / (empty) | One such pack's weight among the outfits, shared by all its sets (SC's listed packs weigh 0.5 to 3 for each side counting every tier, most of them 2 to 3; fewer fit at T1); the second gives a pack its own, `pack:weight,...` (0: never) |
 | `AutoOutfitExclude` | (empty) | Packs, sets (their ArmorGroup) or items never worn, comma-separated; a trailing `*` matches the start of a name |
@@ -3982,6 +3991,7 @@ These are the ones you are most likely to change. The file has many more.
 | `DialogPager` | true | Split long talk pages |
 | `VoiceLines` | true | Play recorded voice lines |
 | `ScGreetings` / `ScChatter` | true / true | Greetings and residents' chatter |
+| `GreetJoinQuietSeconds` | 600 | A survivor who just joined greets nobody for this many real seconds, Voice Control's greeting included; the join counts as today's meeting (0: off) |
 | `MoraleVoiceLines` | true | Members speak when morale is low (section 16): grumbling in their chatter, a low-morale line opening a talk, a line when morale drops, the threat to leave said aloud, and no greeting at Breaking; the `Morale...` settings beside it in blocks.xml set the shares, the chances and the waits |
 | `GreetMoodLines` | true | Greetings and talk openers follow the mood (section 16): members' greetings by mood, the "you came back" rule, the survivors' own talk openers, visitors', enclaves' and trusted bands' greetings; false: the greetings and openers of the previous version |
 | `GreetBandByCommunity` | true | The worse of a member's own mood and community morale picks her greetings and openers (community morale alone never silences her); false: her own mood alone |

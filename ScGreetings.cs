@@ -79,6 +79,17 @@ namespace SurvivorCommunity
         private static readonly System.Random rnd = new System.Random();
         private static readonly List<EntityAlive> pool = new List<EntityAlive>();
         private static int greetings, chatters;
+        /// <summary>
+        /// Round PT1: the synced cvar a new member carries for her join's quiet window - the world time (ticks) it ends at; a
+        /// client's OwnsGreeting reads it against its own world clock (JoinQuiet), so it ends there even without the clear.
+        /// </summary>
+        internal const string JoinQuietCvar = "sc_joinquiet";
+        /// <summary>
+        /// Round PT1 (host): the bodies in a join's quiet window -> when it ends (real time, shifted for a pause); the host's own
+        /// word, its cvar cleared once it ran out. A cvar saved before a load is taken up again or cleared (SweepJoinQuiet).
+        /// </summary>
+        private static readonly Dictionary<int, float> quietUntil = new Dictionary<int, float>();
+        private static float nextQuietTick, nextQuietSweep;
 
         public static void Reset()
         {
@@ -93,6 +104,8 @@ namespace SurvivorCommunity
             strangerGreets.Clear();                                    // round U3
 #endif
             homes.Clear();                                             // round vo11: the homecoming tracker
+            quietUntil.Clear();                                        // round PT1
+            nextQuietTick = nextQuietSweep = 0f;
             greetings = 0;
             chatters = 0;
 #if SC_V34
@@ -116,6 +129,7 @@ namespace SurvivorCommunity
                 if (nextChatter > 0f) nextChatter += seconds;
                 if (greetedPlayer.Count > 0) foreach (int k in new List<int>(greetedPlayer.Keys)) greetedPlayer[k] += seconds;
                 if (greetedAt.Count > 0) foreach (string k in new List<string>(greetedAt.Keys)) greetedAt[k] += seconds;
+                if (quietUntil.Count > 0) foreach (int k in new List<int>(quietUntil.Keys)) quietUntil[k] += seconds;   // round PT1
                 foreach (HomeTrack t in homes.Values)
                 {
                     if (t.OutSince >= 0f) t.OutSince += seconds;
@@ -132,6 +146,8 @@ namespace SurvivorCommunity
 
         public static void Tick()
         {
+            SweepJoinQuiet();                                          // round PT1 (review L5): cvars from before a load
+            if (quietUntil.Count > 0) TickJoinQuiet();                 // round PT1: the join quiet windows that ran out
             if (!ScConfig.ScGreetings && !ScConfig.ScChatter) return;
             float now = Time.unscaledTime;
             if (now < nextTick) return;
@@ -161,6 +177,138 @@ namespace SurvivorCommunity
             catch (Exception e)
             {
                 ScLog.Once("voice-greetings", e);
+            }
+        }
+
+        /// <summary>
+        /// Round PT1 (the play-test: a recruit said "How's it going?" the moment she joined). The greeting memory is keyed by who
+        /// she is to each player (PersonKey), and a member's key ("m:&lt;Name&gt;") is new at the join, so she counted as not met
+        /// today; Voice Control's walk-up greeting fired as well. ScVisit.OnJoined (host): every player in the game has met her
+        /// today and been greeted by her now under her new key, and for GreetJoinQuietSeconds (real seconds, turned into world
+        /// time by the day's length) she greets nobody - SC's greetings skip her and OwnsGreeting answers owned-silent, so Voice
+        /// Control's greeting is skipped too - on every machine (JoinQuietCvar). 0: no quiet window (the memory still moves).
+        /// </summary>
+        internal static void OnJoined(EntityAlive npc)
+        {
+            if (npc == null) return;
+            try
+            {
+                string person = PersonKey(npc);
+                int day = ScCommunity.Today;
+                float now = Time.unscaledTime;
+                List<EntityPlayer> all = ScPlayers.All;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    EntityPlayer p = all[i];
+                    if (p == null) continue;
+                    string k = PlayerKey(p) + person;
+                    metDay[k] = day;
+                    greetedAt[k] = now;
+                }
+                World w = ScCommunity.World;
+                float quiet = ScConfig.GreetJoinQuietSeconds;
+                if (quiet <= 0f || w == null) return;
+                float ticks = Mathf.Max(1f, quiet * 24000f / (DayMinutes() * 60f));
+                ScCommunity.SetSynced(npc, JoinQuietCvar, (float)w.worldTime + ticks);
+                quietUntil[npc.entityId] = now + quiet;
+                ScLog.Verbose("greetings: " + ScCommunity.DisplayName(npc) + " joined - met and greeted under her member key for every player, and quiet for "
+                              + quiet.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " s (Voice Control's greeting too; round PT1)");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("greet-joined", e);
+            }
+        }
+
+        /// <summary>
+        /// Round PT1: her join's quiet window is open. The host: its own record (quietUntil, real time). A client: her synced
+        /// JoinQuietCvar against its own world clock (the host clears it when the window ends).
+        /// </summary>
+        internal static bool JoinQuiet(EntityAlive npc)
+        {
+            if (npc == null) return false;
+            if (!ScNet.IsClient)
+            {
+                float end;
+                return quietUntil.TryGetValue(npc.entityId, out end) && Time.unscaledTime < end;
+            }
+            if (npc.Buffs == null || !npc.Buffs.HasCustomVar(JoinQuietCvar)) return false;
+            float until = npc.Buffs.GetCustomVar(JoinQuietCvar);
+            World w = npc.world;
+            return until > 0f && w != null && (float)w.worldTime < until;
+        }
+
+        /// <summary>Round PT1 (host, every 5 s while any is open): a window that ran out - its cvar cleared (clients get the 0).</summary>
+        private static void TickJoinQuiet()
+        {
+            float now = Time.unscaledTime;
+            if (now < nextQuietTick) return;
+            nextQuietTick = now + 5f;
+            try
+            {
+                if (!ScCommunity.IsHost) { quietUntil.Clear(); return; }
+                World w = ScCommunity.World;
+                if (w == null) return;
+                List<int> done = null;
+                foreach (var kv in quietUntil)
+                {
+                    if (now < kv.Value) continue;
+                    EntityAlive npc = w.GetEntity(kv.Key) as EntityAlive;
+                    if (npc != null) ScCommunity.ClearSynced(npc, JoinQuietCvar);
+                    (done ?? (done = new List<int>())).Add(kv.Key);
+                }
+                if (done != null) foreach (int id in done) quietUntil.Remove(id);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("greet-join-quiet", e);
+            }
+        }
+
+        /// <summary>
+        /// Round PT1 (the review's L5; host, every 10 s): a body carrying JoinQuietCvar the host has no record of - saved with
+        /// it before a load. Its end passed (or GreetJoinQuietSeconds is 0): the cvar cleared. Still open: the host takes the
+        /// window up again for what is left of it, at most GreetJoinQuietSeconds (a time set back cannot stretch it).
+        /// </summary>
+        private static void SweepJoinQuiet()
+        {
+            float now = Time.unscaledTime;
+            if (now < nextQuietSweep) return;
+            nextQuietSweep = now + 10f;
+            try
+            {
+                if (!ScCommunity.IsHost) return;
+                World w = ScCommunity.World;
+                if (w == null) return;
+                float wt = (float)w.worldTime;
+                float quiet = ScConfig.GreetJoinQuietSeconds;
+                List<Entity> list = w.Entities.list;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    EntityAlive npc = list[i] as EntityAlive;
+                    if (npc == null || npc.Buffs == null || quietUntil.ContainsKey(npc.entityId) || !npc.Buffs.HasCustomVar(JoinQuietCvar)) continue;
+                    float until = npc.Buffs.GetCustomVar(JoinQuietCvar);
+                    if (quiet <= 0f || until <= wt) { ScCommunity.ClearSynced(npc, JoinQuietCvar); continue; }
+                    quietUntil[npc.entityId] = now + Mathf.Min(quiet, (until - wt) * DayMinutes() * 60f / 24000f);
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("greet-join-quiet-sweep", e);
+            }
+        }
+
+        /// <summary>The game's day length in real minutes (GameStats; 60 when it cannot be read).</summary>
+        private static int DayMinutes()
+        {
+            try
+            {
+                int d = GameStats.GetInt(EnumGameStats.DayNightLength);
+                return d > 0 ? d : 60;
+            }
+            catch (Exception)
+            {
+                return 60;
             }
         }
 
@@ -357,7 +505,11 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool OwnsGreeting(EntityAlive npc, EntityPlayer player)
         {
-            if (!ScConfig.ScGreetings || npc == null || !ScXnpc.IsSurvivorBody(npc)) return false;
+            if (npc == null || !ScXnpc.IsSurvivorBody(npc)) return false;
+            // round PT1: a member who joined lately greets nobody - Voice Control neither (with ScGreetings off too: the misplaced
+            // hello right after "Join us" is the same)
+            if (JoinQuiet(npc)) return true;
+            if (!ScConfig.ScGreetings) return false;
             // round MP4: on a client SC greets only through the server - a server without SC (or another protocol) never does,
             // so Voice Control greets as before; with it, the server greets this player by the facts Relation reads here
             if (ScNet.IsClient && (!ScNet.ServerMatches || !ScRegistry.Ready)) return false;
@@ -875,6 +1027,7 @@ namespace SurvivorCommunity
                 if (npc == null) continue;
                 float sq = (npc.position - lp.position).sqrMagnitude;
                 if (sq > meet2 || npc.IsDead() || !ScXnpc.IsSurvivorBody(npc)) continue;
+                if (JoinQuiet(npc)) continue;                         // round PT1: she joined lately - quiet for GreetJoinQuietSeconds
 #if SC_V34
                 if (ScDowned.IsDown(npc)) continue;     // round U2: no greeting from a downed member
 #endif
