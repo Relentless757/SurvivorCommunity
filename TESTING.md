@@ -212,8 +212,9 @@ included) as red enemy dots, to the fight's community's players only. **Walls:**
 when a refused wall lies nearer its target than where it ends, or on the third walled route in a row that stops short of
 the same spot. **Protocol 37.** No new Harmony target (321), no save key, no Localization row. The review (DEPLOYABLE)
 and its fixes (L1-L3, NIT-3/4/7/8) and the user's decisions (rescue zombies and raiders marked, the chat's soft color)
-are in; the CHANGELOG entry was approved by the user on 2026-12-17; the README lines and the `MessagesInChat` and
-`NavWalls` comments' changed wording awaits approval. **Not deployed yet.**
+are in; all the wording (CHANGELOG, README, the `MessagesInChat` and `NavWalls` comments) was approved by the user on
+2026-12-17, the raider icon too. The delta review's NIT 1 is fixed (no tooltip copy while the chat input is open,
+99254ca5). **Deployed to 3.5 on 2026-12-17 at 18:13** (99254ca5, DLL f9544215, protocol 37); untested in game (task t219).
 
 Useful: `sc status` (its `fight markers:` line), `sc mil intro [start [here] | skip | reset]`, `sc stuck`, `sc stuck
 walls`, `sc xnpc <name>`, `sc outpost`, the game's `settime`, `teleport`, `killall`, `spawnentity`. `DebugLogging` true
