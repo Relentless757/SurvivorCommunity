@@ -913,12 +913,13 @@
 			     The step down off a model also looks across the model's top now, and its "finds none" line is written once
 			     per stuck spell with a summary when the spell ends. 0: off. -->
 			<property name="StuckOnModelSeconds" value="20" />
-			<!-- NavWalls (round PT1): true = inside a community's home zone, its members' routes go around the window frames a
-			     body cannot pass (a store window's frame, broken glass or not) and the shut doors they may not open (locked,
-			     or not theirs), as around a wall - a route no longer squeezes through a window gap beside an open door. The
-			     frames and doors are looked up a little at a time, again when a block there changes, and every two minutes.
-			     A route that cannot reach where it is going that way plans without them for two minutes (logged once).
-			     "sc stuck walls" lists them. false = routes as before. -->
+			<!-- NavWalls (round PT1): true = inside a community's home zone, its members' routes go around the store-window
+			     frames (the windowStore shapes, broken glass or not; not the bare panes or the empty frames) and the shut
+			     doors they may not open (locked, or not theirs), as around a wall - a route no longer squeezes through a
+			     broken store window beside an open door. The frames and doors are looked up a little at a time, again
+			     when a block there changes, and every two minutes. A route that cannot reach where it is going that way
+			     plans without them for two minutes of game time (logged once). "sc stuck walls" lists them. false = routes
+			     as before. -->
 			<property name="NavWalls" value="true" />
 			<!-- defend the base: a stationed survivor goes after any awake enemy inside the home zone within this many metres
 			     of its post - also one it cannot see from there - fights it and walks back (SCResident's ScDefendBase in

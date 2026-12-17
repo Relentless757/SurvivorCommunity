@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING the user's approval (round PT1): this section's wording -->
 ## Play-test fixes (sections 3, 4, 15, 16 and 20)
 
 - **Members take the door, not the broken store window beside it.** A storefront's window frame (a store window, broken

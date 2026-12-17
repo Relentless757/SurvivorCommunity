@@ -1323,8 +1323,8 @@ Facilities tab, right below Defense.
   always on a real floor, and never in or right beside a wreck. A resident who ends up on top of furniture in a fight (a
   dew collector, a workbench) hops down off it; one who can't, and can't get at the zombie either, counts as stuck after
   **20 seconds** and is moved back the same way (`StuckOnModelSeconds`).
-- **Windows and locked doors:** inside the home zone, your members' routes treat window frames a body can't pass (a store
-  window, broken or not) and shut doors they may not open as walls, so they take the door beside a broken store window
+- **Windows and locked doors:** inside the home zone, your members' routes treat store-window frames (broken or not) and
+  shut doors they may not open as walls, so they take the door beside a broken store window
   instead of pushing at the gap. If they can't get somewhere that way, they try without those walls for two minutes
   (`NavWalls`). A spot where they got stuck on a walk to an enemy is remembered and avoided too.
 
@@ -3867,7 +3867,7 @@ These are the ones you are most likely to change. The file has many more.
 | `GuardTowerGhost` | glow | How the tower preview looks: glow, solid, plain or off |
 | `StuckSeenWaitSeconds` | 60 | A stuck resident waits this long while you look before being moved (0: at once) |
 | `StuckOnModelSeconds` | 20 | A resident on top of furniture in a fight, with no way down and no progress on the zombie, counts as stuck after this many seconds (0: off) |
-| `NavWalls` | true | Inside the home zone, members' routes go around window frames a body cannot pass and shut doors they may not open, as around a wall; a route that cannot reach its end that way plans without them for two minutes. `sc stuck walls` lists them (false: routes as before) |
+| `NavWalls` | true | Inside the home zone, members' routes go around store-window frames and shut doors they may not open, as around a wall; a route that cannot reach its end that way plans without them for two minutes. `sc stuck walls` lists them (false: routes as before) |
 
 ### NPCs and voices
 

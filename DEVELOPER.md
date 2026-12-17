@@ -12610,20 +12610,28 @@ new save key and no new Localization row. New settings: `NavWalls`, `GreetJoinQu
 
 **Files.** `ScWalls.cs` (new), `ScStuck.cs`, `ScDoors.cs`, `ScCommunity.cs` (`Stuck`), `ScInvestigate.cs` (the far walk's
 task and the early give-up), `ScVisit.cs` (`Start`, `OnJoined`), `ScGreetings.cs`, `ScLooks.cs`, `ScConfig.cs`,
-`ScConfigGear.cs`, `ScConfigStuck.cs`, `ScConfigVoices.cs`, `ConsoleCmdSc.cs` (`sc stuck walls`), `Config/blocks.xml`,
-`SurvivorCommunity.csproj` (`ScWalls.cs`).
+`ScConfigGear.cs`, `ScConfigStuck.cs`, `ScConfigVoices.cs`, `ConsoleCmdSc.cs` (`sc stuck walls`), `ModApi.cs` (the
+walls' reset at world shutdown), `Config/blocks.xml`, `SurvivorCommunity.csproj` (`ScWalls.cs`).
 
 **1. Window frames and doors as walls (`ScWalls`).** The report: members walked into the broken windows of a
 store_hardware_01-style storefront and stuck there, and the user confirmed the glass door beside them stood **open**.
 Vanilla's A* gives every Door-tagged block a +2000 link cost open or shut, and the `windowStore*` shapes have their
 `Path solid` commented out (PathType 0) while they still `Collide movement`, so the grid finds room for a node in a
 broken frame and links it: the frame was cheaper than the open door.
-- *What is walled.* In each community's home zone (`ScZone.ClaimRects` of its home), every cell of a window frame that
-  stops a body - a block whose shape category is Windows or whose block or shape name says "window", that collides with
-  movement, is not Path solid (the grid keeps those out already), not a door, not terrain and not a trim - plus the cell
-  under it (a frame at head height stops a body too); and every cell of a **shut** door the community's members may not
-  open (`ScDoors.MembersCanOpen`: `LockedForMembers` with the saved owner, or a hatch or drawbridge while
+- *What is walled.* In each community's home zone (`ScZone.ClaimRects` of its home), every cell of a **store-window
+  frame** (`IsWindowFrame`): a shape helper block whose shape (`GetAutoShapeShapeName`) starts `windowStore`, Full or
+  Broken, bulletproof or not, corner and wedge pieces included, never a bare pane (`windowStorePane*`) or an empty frame
+  (`*Empty*`), in the Windows shape category, colliding with movement, not Path solid, not a door. The cell under one is
+  walled only where a body could stand there with its head in the frame (air over a floor), never under a frame on a
+  sill or on another frame. And every cell of a **shut** door the community's members may not open
+  (`ScDoors.MembersCanOpen`: `LockedForMembers` with the saved owner, or a hatch or drawbridge while
   `MembersOpenHatches` is off). The block kinds come from one table over `Block.list`, built once per world.
+  The review's replay of the rule over vanilla's 3.5 config (shape helpers expanded): the first rule (Windows category,
+  or "window" in the block or shape name) matched **2437** block types, among them edge-mounted plates and panes,
+  `arch2mBaseboard`, `commercialBlind*`, `rampWindow`, `windowWedge60*` and `arch3mWindow*Clock`; this one matches
+  **570** (67 `windowStore*` shapes over 8 materials, 34 bulletproof). store_hardware_01's `windowStoreFourSided`,
+  `ThreeSided`, `TwoSided` and `Corner` frames, Full and Broken, all match; its `windowIndustrial01*`, `window04Broken01`
+  and `windowPlateRoundedSquare4SidedHalfWidthFull` do not (the industrial windows sit high, the plate is a thin pane).
 - *The scan.* Main thread, chunk by chunk with a budget of 2 ms a second (at least one chunk): every column in the
   rectangles from y 1 to the column's height + 1, skipping empty 4-block layers. `ChunkCluster.OnBlockChangedDelegates`
   (the event vanilla's `AstarManager` uses) queues a changed window or door (an opened or shut door is a change) and its
@@ -12636,12 +12644,15 @@ broken frame and links it: the frame was cheaper than the open door.
   counting refused steps per body (`Interlocked`).
 - *The fallback.* Each one-second sample (`NoteBody`) calls `ScWalls.CheckRoute`: a fresh, finished plan that had a step
   refused and comes back partial on the loaded path grid (`ScBaseAreas.PartialRoute` and `OnGrid`) turns that body's walls
-  off for 120 s, logs once per body a session (then verbose), and drops the path so the next plan is unwalled. So a base
-  reachable only through a window frame works as before.
+  off for 120 s of game time (`Time.time`, so the clock stops in a pause), logs once per body a session (then verbose),
+  and drops the path so the next plan is unwalled. So a base reachable only through a window frame works as before. The
+  investigation's far walk asks first (`ScStuck.WallsFallBack`, `CheckRoute`'s answer) before it gives up on a partial
+  route, since it may clear the path before the sample sees it.
 - *Who.* Members only. Strangers, prospects, visitors and enclave people inside the claim are not walled: the fallback
   needs the members' one-second sample, and nobody else has one; a walled stranger with no fallback could be shut out.
-- `sc stuck walls [meters]` lists each zone (cells, windows, doors, scans, bodies with walls off) and the cells near you;
-  `sc stuck` shows the totals. `NavWalls` false clears everything at the next tick.
+- `sc stuck walls [meters]` lists each zone (cells, windows, doors, the chunks scanned of all, those not loaded, bodies
+  with walls off) and the cells near you; `sc stuck` shows the totals. `NavWalls` false clears everything at the next
+  tick. World shutdown resets it all and drops the block-change hook (`ModApi`, `ScWalls.Reset`).
 
 **2. Doors beside the path (`ScDoors.TryOpen`).** It looked only at the path points' own cells. Now, every 0.25 s per body,
 it samples the path's legs every 0.5 m (`PathCells`) up to its look-ahead, and while the move helper reports her blocked
@@ -12660,10 +12671,16 @@ the watchdog could not give before because the held body has no path. A resumed 
 **4. The investigation's far walk (`UAITaskInvestigateWalkSC`).** It called `FindPath` every second toward the
 intruder's exact position. Now per body: it plans again when the intruder has moved 2 m from where it aimed, the target
 changed, or the plan ended (none, or finished and not pending), at most once a second; it aims at a standable cell by
-the intruder (`StandAim`: `ScCommunity.Standable` at the cell, one up, one down, then the eight around); and a fresh path
-that comes back partial on the loaded grid ends the walk at once - she stands, and `ScInvestigate.RoutePartial` makes the
-next `Assign` give up for her (`GivesUp`'s `early`, sk1's cooldown, the log says "no way to it - her route ends at ...").
-She tries again after 5 s if no give-up came (`InvestigateGiveUpSeconds` 0: no early give-up, she walks it as before).
+the intruder (`StandAim`: `ScCommunity.Standable` at the cell, one up, one down, then the eight around). A fresh path that
+comes back partial on the loaded grid goes first to the walls' fallback (`ScStuck.WallsFallBack`: cut short by the walls,
+she plans again at once without them). Otherwise, when it ends more than `FarWalkDone` (18 m) from the intruder, the walk
+ends at once - she stands, and `ScInvestigate.RoutePartial` makes the next `Assign` give up for her (`GivesUp`'s `early`,
+sk1's cooldown, the log says "no way to it - her route ends at ..., N m from it"). Ending nearer, she walks it as before
+and `ScDefendBase` takes over there: a zombie bashing a walled base's outer wall is shot at over the wall, as before PT1
+(the review's M1: the first build gave up on every partial route, so after `InvestigateResponders` give-ups the intruder
+was released and far members stopped coming). She tries again after 5 s if no give-up came (`InvestigateGiveUpSeconds`
+0: no early give-up, she walks it as before). A responder dropped from an intruder or released with it loses her record
+(the review's L3).
 
 **5. "Come with me. I'll show you." inside the claim (`ScVisit.Start`).** The inside-the-claim branch only logged, so
 the prospect kept her Guard order and only the look clock ran - no escort, so `TickLook` never started the tour. Now,
@@ -12677,8 +12694,10 @@ Voice Control's walk-up greeting fired too. Now the join marks her met today and
 `quietUntil` (real time, shifted for a pause), and the NPC carries the synced cvar `sc_joinquiet`, the world time the
 window ends at (the seconds turned into ticks by the day length). `JoinQuiet(npc)` reads the host's record on the host
 and the cvar against the world clock on a client, so a client's window ends even if the clear never reaches it; the
-host clears the cvar when the window ends (checked every 5 s). A reload ends the window on the host (the record is per
-session). While it runs, `TickGreetings` skips her and `OwnsGreeting` answers owned (and silent) before its
+host clears the cvar when the window ends (checked every 5 s). After a load, the host's sweep (`SweepJoinQuiet`, every
+10 s over the world's entities) finds a body still carrying the cvar it has no record of: an ended window's cvar is
+cleared, an open one is taken up again for what is left of it, at most `GreetJoinQuietSeconds` (a time set back cannot
+stretch it). While it runs, `TickGreetings` skips her and `OwnsGreeting` answers owned (and silent) before its
 `ScGreetings` check, so Voice Control's greeting is skipped as well.
 
 **7. Armor by tier (`ScLooks`, `ScConfig`, `ScConfigGear`).** A Tier 1 survivor wore heavy armor: the tier weights
@@ -12691,6 +12710,15 @@ only scaled, nothing ruled a class out. Now:
   the heaviest in the band's row), else returns false and the vanilla sets dress her. `OutfitOdds` (`sc gear auto`)
   multiplies the same factor in.
 - Per-pack overrides were left out on purpose.
+- A config that rules out every set in the list for a tier logs one warning per tier (`ScLog.Once`), and those NPCs get
+  no vanilla armor.
+
+**The review (2026-12-17, DEPLOYABLE) and its fixes.** M1: the far walk's early give-up only past `FarWalkDone`, and the
+walls' fallback first (point 4). L1: the store-window rule and the cell under a frame only over a standable cell (point
+1). L2: `ScWalls.Reset` at world shutdown. L3: a dropped or released responder's partial-route record goes. L4: the
+warning above. L5: the join-quiet sweep after a load (point 6). N1: the CHANGELOG wording approved by the user. N2: `sc
+stuck walls` counted a chunk not loaded twice (it is queued again); now the scanned count is the chunks scanned and
+loaded. N3: the fallback's clock is game time.
 
 ## How it hangs together (for modders)
 

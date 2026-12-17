@@ -26,7 +26,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static float StuckOnModelSeconds = 20f;
         /// <summary>
-        /// Round PT1: in the home zone, members' routes go round window frames that stop a body and shut doors they may not open
+        /// Round PT1: in the home zone, members' routes go round store-window frames and shut doors they may not open
         /// (ScWalls); a route that cannot reach its end that way plans without them for a while. false: as before.
         /// </summary>
         public static bool NavWalls = true;

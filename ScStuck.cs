@@ -31,7 +31,7 @@ namespace SurvivorCommunity
     ///  - Round nv1: the gaps a body cannot walk through. A walk that ends with no progress remembers the cell ahead of her on
     ///    her path and where she stood, per base (RememberSpot); the path planner refuses those cells for that base's bodies
     ///    (Patch_PlannerGrid, Patch_PlannerLink), and a path that still runs through one is dropped or set aside.
-    ///  - Round PT1: the same postfixes also refuse the walls of a member's home zone (ScWalls: window frames that stop a body,
+    ///  - Round PT1: the same postfixes also refuse the walls of a member's home zone (ScWalls: store-window frames,
     ///    and shut doors her community may not open); a walled route that comes back partial plans without them a while. The
     ///    watchdog learns a gap in an investigation's or a defense's walk too, and at the end of a move back held in sight.
     /// Shared by both games (MultiBlockManager.TryGetOversizedBlock is the same in 3.2 and 3.4); main thread (round nv1's two
@@ -1136,6 +1136,17 @@ namespace SurvivorCommunity
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Round PT1 (the review's M1): a member's fresh route that the walls of her home zone cut short plans without them
+        /// (ScWalls.CheckRoute, the path dropped) - true when it did. The investigation's far walk asks before it gives up on a
+        /// partial route, since it may clear the path before the one-second sample (NoteBody) would see it. Main thread.
+        /// </summary>
+        internal static bool WallsFallBack(EntityAlive npc)
+        {
+            int key;
+            return npc != null && BaseOf(npc, out key) && key >= 0 && ScWalls.CheckRoute(npc, key);
         }
 
         /// <summary>Round PT1 (ScWalls): the planner's list is built again at the next GapTick.</summary>

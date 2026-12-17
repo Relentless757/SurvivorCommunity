@@ -85,11 +85,11 @@ namespace SurvivorCommunity
         /// </summary>
         internal const string JoinQuietCvar = "sc_joinquiet";
         /// <summary>
-        /// Round PT1 (host): the bodies in a join's quiet window this session -> when it ends (real time, shifted for a pause);
-        /// the host's own word (a cvar from before a reload or a time set back counts for nothing here), cleared once it ran out.
+        /// Round PT1 (host): the bodies in a join's quiet window -> when it ends (real time, shifted for a pause); the host's own
+        /// word, its cvar cleared once it ran out. A cvar saved before a load is taken up again or cleared (SweepJoinQuiet).
         /// </summary>
         private static readonly Dictionary<int, float> quietUntil = new Dictionary<int, float>();
-        private static float nextQuietTick;
+        private static float nextQuietTick, nextQuietSweep;
 
         public static void Reset()
         {
@@ -105,7 +105,7 @@ namespace SurvivorCommunity
 #endif
             homes.Clear();                                             // round vo11: the homecoming tracker
             quietUntil.Clear();                                        // round PT1
-            nextQuietTick = 0f;
+            nextQuietTick = nextQuietSweep = 0f;
             greetings = 0;
             chatters = 0;
 #if SC_V34
@@ -146,6 +146,7 @@ namespace SurvivorCommunity
 
         public static void Tick()
         {
+            SweepJoinQuiet();                                          // round PT1 (review L5): cvars from before a load
             if (quietUntil.Count > 0) TickJoinQuiet();                 // round PT1: the join quiet windows that ran out
             if (!ScConfig.ScGreetings && !ScConfig.ScChatter) return;
             float now = Time.unscaledTime;
@@ -261,6 +262,39 @@ namespace SurvivorCommunity
             catch (Exception e)
             {
                 ScLog.Once("greet-join-quiet", e);
+            }
+        }
+
+        /// <summary>
+        /// Round PT1 (the review's L5; host, every 10 s): a body carrying JoinQuietCvar the host has no record of - saved with
+        /// it before a load. Its end passed (or GreetJoinQuietSeconds is 0): the cvar cleared. Still open: the host takes the
+        /// window up again for what is left of it, at most GreetJoinQuietSeconds (a time set back cannot stretch it).
+        /// </summary>
+        private static void SweepJoinQuiet()
+        {
+            float now = Time.unscaledTime;
+            if (now < nextQuietSweep) return;
+            nextQuietSweep = now + 10f;
+            try
+            {
+                if (!ScCommunity.IsHost) return;
+                World w = ScCommunity.World;
+                if (w == null) return;
+                float wt = (float)w.worldTime;
+                float quiet = ScConfig.GreetJoinQuietSeconds;
+                List<Entity> list = w.Entities.list;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    EntityAlive npc = list[i] as EntityAlive;
+                    if (npc == null || npc.Buffs == null || quietUntil.ContainsKey(npc.entityId) || !npc.Buffs.HasCustomVar(JoinQuietCvar)) continue;
+                    float until = npc.Buffs.GetCustomVar(JoinQuietCvar);
+                    if (quiet <= 0f || until <= wt) { ScCommunity.ClearSynced(npc, JoinQuietCvar); continue; }
+                    quietUntil[npc.entityId] = now + Mathf.Min(quiet, (until - wt) * DayMinutes() * 60f / 24000f);
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("greet-join-quiet-sweep", e);
             }
         }
 

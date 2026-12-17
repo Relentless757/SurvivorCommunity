@@ -15,11 +15,14 @@ namespace SurvivorCommunity
     /// Vanilla's A* grid gives every Door-tagged block a +2000 link cost whether it is open or shut (AstarVoxelGrid), and a
     /// store window's shape has no "Path solid" (vanilla's shapes.xml comments it out on the windowStore shapes), so the grid
     /// scans the broken frame's colliders, finds room for a node and links it: the planner took the frame.
-    ///  - Walls: in each community's home zone (its claim's rectangles, ScZone.ClaimRects), every cell of a window frame that
-    ///    stops a body (Windows shape category, or "window" in its block or shape name, never a trim; collides with movement;
-    ///    not Path solid, which the grid keeps out already) and the cell under it (a frame at head height stops a body too),
-    ///    and every cell of a closed door the community's members may not open (ScDoors.MembersCanOpen: a lock its owner has
-    ///    no right to, or a hatch or drawbridge with MembersOpenHatches off). ScStuck's planner postfixes refuse them on the
+    ///  - Walls: in each community's home zone (its claim's rectangles, ScZone.ClaimRects), every cell of a store-window frame
+    ///    (IsWindowFrame: a shape of the windowStore family, Full or Broken, bulletproof or not, in the Windows category, that
+    ///    collides with movement and is not Path solid - never a bare pane, an empty frame or any other window shape; the
+    ///    review of PT1 (L1) replayed the first, wider rule over vanilla's config: 2437 block types, among them edge-mounted
+    ///    plates, baseboards, blinds and arch clocks; this one: 570, all store windows), and the cell under one only where a
+    ///    body could stand there with its head in the frame (air over a floor); and every cell of a closed door the
+    ///    community's members may not open (ScDoors.MembersCanOpen: a lock its owner has no right to, or a hatch or
+    ///    drawbridge with MembersOpenHatches off). ScStuck's planner postfixes refuse them on the
     ///    paths of that community's members (ScStuck.Refuses), through the same snapshot as round nv1's gaps, swapped whole.
     ///    Strangers, prospects, visitors and enclave people are not walled: the fallback below runs from the members' own
     ///    one-second sample, and nobody else has one.
@@ -30,7 +33,9 @@ namespace SurvivorCommunity
     ///    whole zone is scanned again every RescanSeconds (a lock's rights change with no block change).
     ///  - The fallback: a member's fresh path that some wall refused a step of and that comes back partial (ScBaseAreas
     ///    .PartialRoute, on the loaded path grid: OnGrid) plans without the walls for OffSeconds - a base reachable only through
-    ///    a window frame still works as before. Logged once per body a session, then verbose.
+    ///    a window frame still works as before. Logged once per body a session, then verbose. Game time (Time.time): the
+    ///    clock stops while the game is paused (the PT1 review, N3). The investigation's far walk asks it first, before it
+    ///    gives up on a partial route (CheckRoute's answer; the review's M1).
     /// Host only (the planner runs there). ScConfig.NavWalls false: none.
     /// </summary>
     public static class ScWalls
@@ -151,8 +156,7 @@ namespace SurvivorCommunity
             BaseWalls b;
             if (cid < 0 || !bases.TryGetValue(cid, out b) || b.Cells.Count == 0) return null;
             Body s = BodyOf(id);
-            float real = Time.unscaledTime;
-            s.OffApplied = real < s.OffUntil;
+            s.OffApplied = Time.time < s.OffUntil;              // game time: paused with the game (the PT1 review, N3)
             if (s.OffApplied) return null;
             return new Use { Cells = b.Cells, Body = s };
         }
@@ -190,7 +194,7 @@ namespace SurvivorCommunity
         {
             Body s;
             if (!bodies.TryGetValue(id, out s)) bodies[id] = s = new Body();
-            s.LastLook = Time.unscaledTime;
+            s.LastLook = Time.time;
             return s;
         }
 
@@ -199,25 +203,26 @@ namespace SurvivorCommunity
         /// <summary>
         /// A member body of community cid, once a second (ScStuck.NoteBody): her fresh path, once - when a wall refused a step
         /// while it was planned and it comes back partial on the loaded path grid, she plans without the walls for OffSeconds
-        /// (the path dropped, the planner's list built again at once). Main thread.
+        /// (the path dropped, the planner's list built again at once). True when it did (the PT1 review, M1: the investigation's
+        /// far walk asks first, ScStuck.WallsFallBack, before it gives up on a partial route). Main thread.
         /// </summary>
-        internal static void CheckRoute(EntityAlive npc, int cid)
+        internal static bool CheckRoute(EntityAlive npc, int cid)
         {
             try
             {
-                if (npc == null || cid < 0 || !Has(cid)) return;
+                if (npc == null || cid < 0 || !Has(cid)) return false;
                 Body s = BodyOf(npc.entityId);
                 GamePath.PathNavigate nav = npc.getNavigator();
                 GamePath.PathEntity path = nav != null ? nav.getPath() : null;
-                if (path == null || path.isFinished() || ReferenceEquals(path, s.Seen) || ScCommunity.PathPending(npc)) return;
+                if (path == null || path.isFinished() || ReferenceEquals(path, s.Seen) || ScCommunity.PathPending(npc)) return false;
                 int refused = Volatile.Read(ref s.Refused);
                 bool walled = refused != s.RefusedAtSeen;
                 s.Seen = path;
                 s.RefusedAtSeen = refused;
-                float now = Time.unscaledTime;
-                if (!walled || s.OffApplied || now < s.OffUntil || !ScStuck.Refusable(nav, path)) return;
-                if (!ScBaseAreas.PartialRoute(path.toPos, path.toPos, path.rawEndPos)) return;
-                if (!ScBaseAreas.OnGrid(npc.position, path.toPos, path.rawEndPos)) return;
+                float now = Time.time;                                   // game time (the PT1 review, N3)
+                if (!walled || s.OffApplied || now < s.OffUntil || !ScStuck.Refusable(nav, path)) return false;
+                if (!ScBaseAreas.PartialRoute(path.toPos, path.toPos, path.rawEndPos)) return false;
+                if (!ScBaseAreas.OnGrid(npc.position, path.toPos, path.rawEndPos)) return false;
                 s.OffUntil = now + OffSeconds;
                 fallbacks++;
                 ScStuck.Count("walls: a walled route came back partial");
@@ -228,10 +233,12 @@ namespace SurvivorCommunity
                 else ScLog.Verbose(line);
                 ScStuck.PlannerNow();
                 ScCommunity.DropPath(npc);
+                return true;
             }
             catch (Exception e)
             {
                 ScLog.Once("walls-route", e);
+                return false;
             }
         }
 
@@ -248,7 +255,7 @@ namespace SurvivorCommunity
             try
             {
                 if (w == null) return;
-                float now = Time.unscaledTime;
+                float now = Time.time;                                   // game time: the clocks stop with a pause (the PT1 review, N3)
                 if (!ScConfig.NavWalls)
                 {
                     if (bases.Count > 0) { bases.Clear(); ScStuck.PlannerDirty(); }
@@ -470,7 +477,9 @@ namespace SurvivorCommunity
                         if (kind == KindWindow)
                         {
                             found.Add(Key(wx, y, wz));
-                            found.Add(Key(wx, y - 1, wz));       // a frame at head height stops a body as well
+                            // the cell under it only where a body could stand there with its head in the frame: air over a
+                            // floor (the PT1 review, L1 - under a frame on a wall or a sill, or under another frame, nothing)
+                            if (y >= 2 && c.GetBlockId(lx, y - 1, lz) == 0 && c.GetBlockId(lx, y - 2, lz) != 0) found.Add(Key(wx, y - 1, wz));
                         }
                         else if (DoorWalled(w, b.Cid, new Vector3i(wx, y, wz))) found.Add(Key(wx, y, wz) | DoorBit);
                     }
@@ -568,20 +577,14 @@ namespace SurvivorCommunity
         {
             if (b == null || b.PathType == 1 || !b.IsCollideMovement || b.HasTag(BlockTags.Door)) return false;
             if (b.shape != null && b.shape.IsTerrain()) return false;
-            string name = b.GetBlockName() ?? "";
+            // the PT1 review (L1): the store-window frames only - a shape helper's windowStore* shape (Full or Broken, bulletproof
+            // or not, corner and wedge pieces), never a bare pane (windowStorePane*) or an empty frame (windowStore*Empty*)
             string shape = b.GetAutoShapeShapeName() ?? "";
-            if (Contains(name, "trim") || Contains(shape, "trim")) return false;
-            bool windows = false;
-            if (b.ShapeCategories != null)
-            {
-                foreach (ShapesFromXml.ShapeCategory c in b.ShapeCategories)
-                {
-                    if (c == null) continue;
-                    if (string.Equals(c.Name, "Trim", StringComparison.OrdinalIgnoreCase)) return false;
-                    if (string.Equals(c.Name, "Windows", StringComparison.OrdinalIgnoreCase)) windows = true;
-                }
-            }
-            return windows || Contains(shape, "window") || Contains(name, "window");
+            if (!shape.StartsWith("windowStore", StringComparison.OrdinalIgnoreCase) || Contains(shape, "Pane") || Contains(shape, "Empty")) return false;
+            if (b.ShapeCategories == null) return false;
+            foreach (ShapesFromXml.ShapeCategory c in b.ShapeCategories)
+                if (c != null && string.Equals(c.Name, "Windows", StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
         }
 
         private static bool Contains(string s, string part)
@@ -634,12 +637,15 @@ namespace SurvivorCommunity
             foreach (var kv in bases)
             {
                 BaseWalls b = kv.Value;
+                // the PT1 review (N2): a chunk not loaded is queued again, so Todo and Missing overlap - count the scanned ones
+                int done = 0;
+                foreach (long ck in b.Chunks) if (b.Found.ContainsKey(ck) && !b.Missing.Contains(ck)) done++;
                 sb.Append(sb.Length > 0 ? "; " : "").Append("community ").Append(kv.Key).Append(": ").Append(b.Cells.Count).Append(" cell(s) (")
-                  .Append(b.WindowCells).Append(" window frame, ").Append(b.DoorCells).Append(" door), ").Append(b.Chunks.Count - b.Todo.Count - b.Missing.Count)
+                  .Append(b.WindowCells).Append(" window frame, ").Append(b.DoorCells).Append(" door), ").Append(done)
                   .Append(" of ").Append(b.Chunks.Count).Append(" chunk(s) scanned").Append(b.Missing.Count > 0 ? ", " + b.Missing.Count + " not loaded" : "");
             }
             int off = 0;
-            float now = Time.unscaledTime;
+            float now = Time.time;
             foreach (var kv in bodies) if (now < kv.Value.OffUntil) off++;
             return (sb.Length == 0 ? "no community zone scanned yet" : sb.ToString()) + "; steps refused " + Volatile.Read(ref refusedTotal)
                    + ", walled routes that fell back " + fallbacks + (off > 0 ? " (" + off + " body/bodies planning without them now)" : "")

@@ -3,8 +3,6 @@ Unreleased
 
 Changes since pre-release 6.
 
-<!-- AWAITING the user's approval (round PT1): this section's wording -->
-
 
 Play-test fixes (sections 3, 4, 15, 16 and 20)
 ----------------------------------------------

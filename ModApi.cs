@@ -244,6 +244,8 @@ namespace SurvivorCommunity
                     // round SP1: the survivors' held areas go back while the world is still there, and sc spawnprobe goes off (own try)
                     try { ScNpcHold.Reset(); } catch (Exception e) { ScLog.Once("npchold-shutdown", e); }
                     try { ScSpawnProbe.WorldShuttingDown(); } catch (Exception e) { ScLog.Once("spawnprobe-shutdown", e); }
+                    // round PT1 (review L2): the home zones' walls and the block-change hook go with the world (its own try)
+                    try { ScWalls.Reset(); } catch (Exception e) { ScLog.Once("walls-shutdown", e); }
                     ScPortraits.Reset(); ScHomeLink.Reset(); ScHomeHold.Reset(); ScWeaponWarm.Reset(); ScRegistry.FlushAndReset();
                 });
                 ModEvents.GameShutdown.RegisterHandler((ref ModEvents.SGameShutdownData _d) => { ScPortraits.Reset(); ScRegistry.FlushAndReset(); });

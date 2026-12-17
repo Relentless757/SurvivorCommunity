@@ -766,7 +766,12 @@ namespace SurvivorCommunity
             var sets = ScConfig.GearSetsFor(raider);
             if (sets.Count == 0) return;
             string main = PickSet(sets, band, rnd);
-            if (main == null) return;                     // round PT1: no set this band may wear (OutfitClassMinTier)
+            if (main == null)                             // round PT1: no set this band may wear (OutfitClassMinTier)
+            {
+                ScLog.Once("gear-no-set-for-tier-" + band, "config OutfitClassMinTier rules out every armor set in " + (raider && ScConfig.RaiderGearSets.Count > 0 ? "RaiderGearSets" : "SurvivorGearSets")
+                           + " for T" + (band + 1) + " (each set's class from GearSetTiers) - those NPCs get no armor; lower the tier for a class the list has (round PT1)");
+                return;
+            }
             for (int slot = 0; slot < 4; slot++)
             {
                 bool must = slot == ChestSlot && ScConfig.SurvivorGearAlwaysChest;

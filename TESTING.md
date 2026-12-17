@@ -200,16 +200,19 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round PT1 (2026-12-17): play-test fixes
 
-Four fixes from the 2026-12-16 play-test. **Navigation:** inside a community's home zone, members' routes treat window
-frames a body cannot pass and shut doors they may not open as walls (`NavWalls`); a route that cannot reach its end that
-way plans without them for 2 minutes (logged once). A blocked member also opens doors beside her route (within 1.5 m).
+Four fixes from the 2026-12-16 play-test. **Navigation:** inside a community's home zone, members' routes treat
+store-window frames (the `windowStore*` shapes, Full or Broken; not bare panes or empty frames) and shut doors they may
+not open as walls (`NavWalls`); a route that cannot reach its end that way plans without them for 2 minutes of game time
+(logged once). A blocked member also opens doors beside her route (within 1.5 m).
 The watchdog learns gaps on the investigation's and the defense's walks and at the end of a held wait; the
 investigation's far walk plans again only when the intruder moved 2 m or its plan ended, aims at a standable spot and
-gives up at once on a partial route. **Visits:** "Come with me. I'll show you." inside the claim hires the prospect as the
+gives up at once on a partial route that ends more than 18 m from the intruder (nearer, she walks it and the defense
+takes over). **Visits:** "Come with me. I'll show you." inside the claim hires the prospect as the
 escort, so the tour starts. **Greetings:** a new member is met and greeted under her member key for every player, then
 quiet for `GreetJoinQuietSeconds` (600), Voice Control included. **Armor:** `OutfitClassMinTier` (light:1, medium:1,
 heavy:2) for every outfit and vanilla set, and `OutfitTierWeights` as keep odds. **Protocol: still 35.** No new Harmony
-target (321), save key or Localization row. Not deployed yet; untested in game.
+target (321), save key or Localization row. The review's fixes (M1, L1-L5, N1-N3, DEVELOPER's PT1 section) are in.
+Not deployed yet; untested in game.
 
 Useful: `sc stuck`, `sc stuck walls [meters]`, `sc stuck clear`, `sc xnpc <name>`, the log's `investigate:` lines,
 `sc gear sim [n] [T1|T2|T3]`, `sc gear auto`, `sc spawn T1`, `sc voice who`, `sc met`, `sc tour`, the game's `settime`,
@@ -229,11 +232,18 @@ beside broken store windows; two or three members stationed or roaming inside).
    members may not open", and their routes go around it.
 4. Break one more store window with a weapon: `sc stuck walls` shows the change within a few seconds (a block change
    rescans its chunk first).
-5. **The fallback:** wall a member in so the only way out is through a window frame (block the door). Order her out:
-   the log says once that her walled route came back partial and she plans without the walls for 2 minutes; she uses
-   the window gap as before. `sc stuck` shows "walled routes that fell back 1".
-6. `NavWalls` false (restart): `sc stuck walls` says off; members route as before.
-7. Strangers and prospects inside the claim are not walled (only members): a prospect on a tour may still use a gap.
+5. **Only store windows:** stand by a bare store pane, an empty store frame, a plate window, an industrial window, a
+   baseboard or a blind: `sc stuck walls 3` lists none of them. A store window on a sill or on another store window:
+   the cell under it is not listed; one with open air over a floor under it (a frame at head height): the cell under it
+   is listed as "under a window frame".
+6. **The fallback:** wall a member in so the only way out is through a window frame (block the door). Order her out:
+   the log says once that her walled route came back partial and she plans without the walls for 120 s; she uses
+   the window gap as before. `sc stuck` shows "walled routes that fell back 1". Pause the game (single player) during
+   those 2 minutes: they do not run while paused.
+7. `NavWalls` false (restart): `sc stuck walls` says off; members route as before.
+8. Strangers and prospects inside the claim are not walled (only members): a prospect on a tour may still use a gap.
+9. `sc stuck walls` far from the base right after loading: "N of M chunk(s) scanned" never goes below 0 and counts up
+   to M as the chunks load; quitting to the menu and loading another save starts with no zone.
 
 **B. Doors beside the route.**
 
@@ -255,9 +265,16 @@ beside broken store windows; two or three members stationed or roaming inside).
 
 1. An idle zombie inside the zone, 25 m or more from a free member: the responder runs toward it. Watch the log: the
    walk plans again only when the zombie moved about 2 m or her route ran out, not every second.
-2. The zombie on a spot she cannot reach (on a roof with no way up): within a few seconds she stands, and the next scan
-   logs "investigate: <name> gives up on <zombie> (<id>): no way to it - her route ends at <x y z>, N m short of it"
-   with the usual cooldown. `InvestigateGiveUpSeconds` 0: no early give-up, she walks the partial route as before.
+2. The zombie on a spot she cannot reach, more than 18 m from where her route can end (on a high roof with no way up):
+   within a few seconds she stands, and the next scan logs "investigate: <name> gives up on <zombie> (<id>): no way to
+   it - her route ends at <x y z>, N m from it" with the usual cooldown. `InvestigateGiveUpSeconds` 0: no early give-up,
+   she walks the partial route as before.
+3. **A walled base:** an idle zombie just outside the base's wall but inside the home zone, the responder 25 m or more
+   away inside: she walks to the inside of the wall (her route ends there, a few meters from it), and the defense takes
+   over - she shoots or waits for it over the wall. No "no way to it" line; the zombie is not left to the defense after
+   two give-ups.
+4. A responder sent to a second intruder after a give-up on the first: the second is not given up at once (no stale
+   record).
 
 **E. "Come with me. I'll show you." inside the claim.**
 
@@ -275,6 +292,8 @@ beside broken store windows; two or three members stationed or roaming inside).
 3. After 10 minutes (real time): walking up and looking at her gets a member's walk-up greeting again; the next day's
    first meeting greets you as usual.
 4. `GreetJoinQuietSeconds` 0 (restart): she may greet on walk-up as before, but not with a "meet" greeting the same day.
+5. Save and quit within the 10 minutes, load: she stays quiet for what was left of them (the host takes the window up
+   again within 10 s). Load a save made after the window ended: she greets as usual.
 
 **G. Armor by tier.**
 
@@ -284,6 +303,9 @@ beside broken store windows; two or three members stationed or roaming inside).
 3. `OutfitClassMinTier` `light:1,medium:2,heavy:3` (restart): `sc gear sim 200 T1` shows only light sets and outfits;
    `T2` no heavy. A broken value (`heavy:5`) logs a warning and keeps the defaults. `sc gear auto`'s odds are lower for
    medium and heavy outfits at T1.
+4. `OutfitClassMinTier` `light:2,medium:2,heavy:2` (restart): `sc gear sim 50 T1` shows no vanilla set that
+   `GearSetTiers` gives a class. When every set in `SurvivorGearSets` has one (the default lists), the chests are bare
+   or classless mod outfits, and the log warns once that every armor set is ruled out for T1.
 
 ## Round MIL2 (2026-12-16): GRANITE's daily contracts and reputation levels
 

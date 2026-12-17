@@ -56,9 +56,11 @@ namespace SurvivorCommunity
     ///
     /// Round PT1 (navigation fix 4): the far walk (UAITaskInvestigateWalkSC) plans again only when the intruder has moved 2 m
     /// from where she aimed or her plan has ended (it was every second), aims at a spot a body can stand on by the intruder
-    /// (StandAim), and when her fresh route to it comes back partial on the loaded path grid she gives up at once (RoutePartial,
-    /// read by the next Assign: sk1's give-up and cooldown, its own log words) instead of walking the partial route for
-    /// InvestigateGiveUpSeconds.
+    /// (StandAim), and when her fresh route to it comes back partial on the loaded path grid and ends farther than FarWalkDone
+    /// from it (the PT1 review, M1: nearer, she walks it as before and the defense takes over there; a route her home zone's
+    /// walls cut short plans without them first) she gives up at once (RoutePartial, read by the next Assign: sk1's give-up
+    /// and cooldown, its own log words) instead of walking the partial route for InvestigateGiveUpSeconds. A responder dropped
+    /// or released loses her record (the review's L3).
     /// </summary>
     public static class ScInvestigate
     {
@@ -510,6 +512,7 @@ namespace SurvivorCommunity
                     if (why == null) { responderOf[rid] = id; continue; }
                     it.Responders.RemoveAt(i);
                     it.Clocks.Remove(rid);
+                    partialRoutes.Remove(rid);                                         // round PT1 review (L3): no stale record
                     if (responderOf.TryGetValue(rid, out other) && other == id) responderOf.Remove(rid);
                     // logged there, whatever the record's age; the sk1 review (5): when it left the intruder to the defense (released
                     // it), the rest of its responders are no longer kept - none goes back into responderOf
@@ -721,6 +724,7 @@ namespace SurvivorCommunity
             {
                 int other;
                 if (responderOf.TryGetValue(rid, out other) && other == it.Id) responderOf.Remove(rid);
+                partialRoutes.Remove(rid);                                             // round PT1 review (L3): no stale record
             }
             released++;
             Patches_Xnpc.Count("investigate-released-" + key);
@@ -915,8 +919,10 @@ namespace UAI
     /// second. Now she plans again only when the intruder has moved RepathMoved meters from where she aimed, or her plan ended
     /// (at most every RepathSeconds); she aims at a spot a body can stand on by it (StandAim), not its exact position (a ledge,
     /// mid-jump); and her fresh route, looked at once, when it comes back partial on the loaded path grid (ScBaseAreas
-    /// .PartialRoute and OnGrid) ends the walk at once: she stands, and the next scan gives up for her (ScInvestigate
-    /// .RoutePartial: sk1's give-up and cooldown).
+    /// .PartialRoute and OnGrid): first the walls' fallback (ScStuck.WallsFallBack: cut short by her home zone's walls, she
+    /// plans without them); else, ending farther than FarWalkDone from the intruder, it ends the walk at once: she stands, and
+    /// the next scan gives up for her (ScInvestigate.RoutePartial: sk1's give-up and cooldown). Ending nearer, she walks it as
+    /// before and ScDefendBase takes over there (the PT1 review, M1).
     /// </summary>
     public class UAITaskInvestigateWalkSC : UAITaskBase
     {
@@ -974,21 +980,27 @@ namespace UAI
                 GamePath.PathNavigate nav = self.getNavigator();
                 GamePath.PathEntity path = nav != null ? nav.getPath() : null;
                 bool pending = ScCommunity.PathPending(self);
-                // round PT1: her fresh route, once - partial on the loaded path grid: there is no way to it from here (with
-                // InvestigateGiveUpSeconds 0 nobody gives up: she walks it as before)
+                // round PT1: her fresh route, once - partial on the loaded path grid. The review's M1: first the walls' fallback
+                // (a route her home zone's walls cut short plans again without them - she plans at once); then she gives up only
+                // when it ends farther than FarWalkDone from the intruder (no way near it from here). A route that ends nearer -
+                // say inside the base's wall, a few meters from a zombie bashing it - she walks as before, and ScDefendBase takes
+                // over there (shooting over the wall). With InvestigateGiveUpSeconds 0 nobody gives up: she walks it as before
                 if (path != null && !path.isFinished() && !pending && !ReferenceEquals(path, wk.Seen))
                 {
                     wk.Seen = path;
-                    if (ScConfig.InvestigateGiveUpSeconds > 0f && ScBaseAreas.PartialRoute(wk.Aim, path.toPos, path.rawEndPos)
-                        && ScBaseAreas.OnGrid(self.position, wk.Aim, path.rawEndPos))
+                    if (ScBaseAreas.PartialRoute(wk.Aim, path.toPos, path.rawEndPos) && ScBaseAreas.OnGrid(self.position, wk.Aim, path.rawEndPos))
                     {
-                        wk.Held = true;
-                        wk.Next = Time.time + HeldSeconds;
-                        nav.clearPath();
-                        ScInvestigate.RoutePartial(self, t, ScRetreat.Her(self) + " route ends at " + ScRetreat.Cell(path.rawEndPos) + ", "
-                                                   + Vector3.Distance(path.rawEndPos, wk.Aim).ToString("0", System.Globalization.CultureInfo.InvariantCulture)
-                                                   + " m short of it");
-                        return;
+                        if (ScStuck.WallsFallBack(self)) { wk.Next = Time.time; return; }      // the path dropped: a plan without the walls
+                        float shortBy = Vector3.Distance(path.rawEndPos, t.position);
+                        if (ScConfig.InvestigateGiveUpSeconds > 0f && shortBy > ScInvestigate.FarWalkDone)
+                        {
+                            wk.Held = true;
+                            wk.Next = Time.time + HeldSeconds;
+                            nav.clearPath();
+                            ScInvestigate.RoutePartial(self, t, ScRetreat.Her(self) + " route ends at " + ScRetreat.Cell(path.rawEndPos) + ", "
+                                                       + shortBy.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " m from it");
+                            return;
+                        }
                     }
                 }
                 bool moved = (t.position - wk.Was).sqrMagnitude >= RepathMoved * RepathMoved;
