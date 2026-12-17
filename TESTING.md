@@ -212,7 +212,9 @@ escort, so the tour starts. **Greetings:** a new member is met and greeted under
 quiet for `GreetJoinQuietSeconds` (600), Voice Control included. **Armor:** `OutfitClassMinTier` (light:1, medium:1,
 heavy:2) for every outfit and vanilla set, and `OutfitTierWeights` as keep odds. **Protocol: still 35.** No new Harmony
 target (321), save key or Localization row. The review's fixes (M1, L1-L5, N1-N3, DEVELOPER's PT1 section) are in.
-Not deployed yet; untested in game.
+The CHANGELOG wording was approved by the user on 2026-12-17. **Deployed to 3.5 on 2026-12-17 at 13:51** (42d78cb9, DLL
+2c8a6049); untested in game (task t217). Known follow-up (the delta review's MEDIUM): during a fight, a partial route to an
+unreachable zombie can switch a member's walls off for 2 minutes (the log: "plans without those walls").
 
 Useful: `sc stuck`, `sc stuck walls [meters]`, `sc stuck clear`, `sc xnpc <name>`, the log's `investigate:` lines,
 `sc gear sim [n] [T1|T2|T3]`, `sc gear auto`, `sc spawn T1`, `sc voice who`, `sc met`, `sc tour`, the game's `settime`,
