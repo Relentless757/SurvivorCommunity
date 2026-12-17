@@ -208,7 +208,7 @@ crate exists; the landed message and GRANITE's `landed` line wait for its touchd
 deadline: the fall's height at 2.4 m/s, half again, + 10 s, at least 90 s; about 116 s from 170 m). Ally enclave drops
 have no plane; the Unknown drop is vanilla's own air drop as before.
 New setting `MilitaryDropPlane` (true). **Protocol still 34.** No new save key or text. Not deployed yet; untested in
-game. The CHANGELOG entry's wording is AWAITING the user's approval.
+game. The CHANGELOG entry's wording was approved by the user on 2026-12-16.
 
 Useful: `sc mil`, `sc mil rep 20`, `sc mil clocks reset`, `sc mil drop <standard | supplies [res]>`, `sc mil fail`. The
 log lines start with `military: GRANITE's plane` (the launch), `military: GRANITE's crate (...) falls from` (the

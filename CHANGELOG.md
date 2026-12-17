@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING the user's approval (round MIL1p): this section's wording -->
 ## GRANITE's plane (sections 10 and 20)
 
 - **GRANITE's drops come by plane.** An aimed air drop or a supply drop no longer appears out of an empty sky: when it
