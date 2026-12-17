@@ -115,9 +115,9 @@ namespace SurvivorCommunity
             { Closed, new[] { "scMilFrozen" } },
             { Reopened, new[] { "scMilUnfrozen" } },
             // round MIL2: the contracts
-            { OfferInfestation, new[] { "scMilBoardRolled" } },
-            { OfferKills, new[] { "scMilBoardRolled" } },
-            { OfferSpecial, new[] { "scMilBoardRolled" } },
+            { OfferInfestation, new[] { "scMilBoardRolled", "scMilBoardRolledOne" } },
+            { OfferKills, new[] { "scMilBoardRolled", "scMilBoardRolledOne" } },
+            { OfferSpecial, new[] { "scMilBoardRolled", "scMilBoardRolledOne" } },
             { Accepted, new[] { "scMilTakenKills", "scMilTakenInfest", "scMilTakenHunt" } },
             { TargetSighted, new[] { "scMilContractSighted" } },
             { Done, new[] { "scMilDoneKills", "scMilDoneInfest", "scMilDoneHunt" } },

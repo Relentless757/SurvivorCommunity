@@ -108,7 +108,8 @@ namespace SurvivorCommunity
         // 35: round MIL2 (2026-12-16, GRANITE's daily contracts; reputation levels replace the bands) - NetPackageScQuestOp
         // kinds 8 (a contract's quest started: its community, slot, target, place and names) and 9 (closed), and
         // NetPackageScJournalReport's entry kind 4 (a contract's quest in the journal); the op radio.mil.contract through
-        // NetPackageScAction (mode, x, y, z, slot, action, contract id); radio.view's new hints ko, kr, kw, km, and mb now carries
+        // NetPackageScAction (mode, x, y, z, slot, action, contract id, and from the journal the contract's community: ids are
+        // per community, so kind 9 names it in 'to' and kind 8 in its first int); radio.view's new hints ko, kr, kw, km, and mb now carries
         // the level (1-4) where MIL1 sent the band (0-3); the [community] key milboard= (the day's board, to clients without
         // the takers' ids). A 34 client would read mb as a band one step off, never show the board, ignore kinds 8 and 9 (a
         // taken contract with no quest) and send no kind 4; a 34 server would not know the op.

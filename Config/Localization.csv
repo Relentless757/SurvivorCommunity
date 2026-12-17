@@ -2853,6 +2853,7 @@ scMilQgName,UI,Menu,,,,GRANITE
 scMilQgRole,UI,Menu,,,,Military radio
 scMilQgBio,UI,Menu,,,,The military's airlift on the radio. Their contracts pay in reputation and Influence.
 scMilBoardRolled,UI,Tooltip,,,,GRANITE: {0} new contracts on the radio's Military tab. One is high priority.
+scMilBoardRolledOne,UI,Tooltip,,,,GRANITE: a new high-priority contract on the radio's Military tab.
 scMilTakenKills,UI,Tooltip,,,,GRANITE: {0} took a contract - kill {1} zombies. Every zombie your community kills counts.
 scMilTakenInfest,UI,Tooltip,,,,GRANITE: {0} took a contract - clear the infestation at {1}. It's on the map.
 scMilTakenHunt,UI,Tooltip,,,,GRANITE: {0} took a contract - hunt the {1} in the {2}.

@@ -274,9 +274,12 @@ namespace SurvivorCommunity
                         if (!TryStart(lp, kind, id, ints, strs)) pendingStarts.Add(new PendingStart { Kind = kind, Id = id, Ints = ints, Strs = strs });
                         return;
                     case NetPackageScQuestOp.KindMilClose:                         // round MIL2: a contract ended (done, failed, abandoned, withdrawn)
-                        DropPending(NetPackageScQuestOp.KindMilStart, id);
-                        if (ScMilContracts.FindQuest(lp, id) == null) return;
-                        ScMilContracts.CloseQuest(lp, id, completed);
+                        // the review's LOW-2: contract ids are per community - 'to' carries the contract's community (a start's ints[0])
+                        for (int i = pendingStarts.Count - 1; i >= 0; i--)
+                            if (pendingStarts[i].Kind == NetPackageScQuestOp.KindMilStart && pendingStarts[i].Id == id && At(pendingStarts[i].Ints, 0) == to)
+                                pendingStarts.RemoveAt(i);
+                        if (ScMilContracts.FindQuest(lp, to, id) == null) return;
+                        ScMilContracts.CloseQuest(lp, to, id, completed);
                         ScLog.Out("GRANITE contract quest " + id + " closed (" + (completed ? "completed" : "removed") + ") - the server ended that contract");
                         return;
                     case NetPackageScQuestOp.KindRescueClose:
@@ -333,7 +336,7 @@ namespace SurvivorCommunity
             }
             if (kind == NetPackageScQuestOp.KindMilStart)                   // round MIL2: a GRANITE contract the player took
             {
-                if (ScMilContracts.FindQuest(lp, id) != null) return true;
+                if (ScMilContracts.FindQuest(lp, At(ints, 0), id) != null) return true;     // the review's LOW-2: its community too
                 Quest mq = ScMilContracts.StartQuestData(lp, ScMilContracts.QuestData.From(id, ints, strs), out error);
                 if (mq != null)
                 {

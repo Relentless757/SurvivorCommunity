@@ -328,7 +328,15 @@ namespace SurvivorCommunity
                 float real = Time.unscaledTime, next;
                 if (nextTick.TryGetValue(cs.Id, out next) && real < next) return;
                 nextTick[cs.Id] = real + TickSeconds;
-                if (!On) return;
+                if (!On)
+                {
+                    // the review's LOW-3: GRANITE or its contracts switched off (a restart with the setting changed) - the open
+                    // contracts end at no cost now (quests closed, hunts' zombies gone), never hanging to fail when it is back on
+                    if (RetireAll(cs, "contracts switched off (Military " + ScConfig.Military + ", MilitaryContracts " + ScConfig.MilitaryContracts + ")") > 0)
+                        ScRegistry.SaveAtomic();
+                    SyncHostJournal();                          // a quest the retire could not reach yet (the journal not in) closes too
+                    return;
+                }
                 ScMilState m = c.Mil;
                 int day = c.LastDay;
                 if (day < 0) return;                            // the ticker's first look sets the community's day
@@ -438,7 +446,8 @@ namespace SurvivorCommunity
             }
             ScRegistry.SaveAtomic();
             MilContract top = m.Board.Find(x => x.Hp);
-            ScPlayers.TellCommunityKey("scMilBoardRolled", "", m.Board.Count);
+            if (m.Board.Count == 1) ScPlayers.TellCommunityKey("scMilBoardRolledOne", "");   // the review's NIT-2: MilitaryContractsPerDay 1
+            else ScPlayers.TellCommunityKey("scMilBoardRolled", "", m.Board.Count);
             ScMilVoice.ToCommunity(OfferStem(top));
             var sb = new StringBuilder();
             foreach (MilContract k in m.Board) sb.Append(sb.Length > 0 ? "; " : "").Append(k.Slot).Append(' ').Append(Describe(k)).Append(k.Hp ? " (high priority)" : "").Append(" +").Append(k.Rep);
@@ -573,6 +582,12 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("mil-map-biomes", e);
             }
+            // the review's LOW-4: an empty scan (the biome map not ready yet) is not kept - the next roll scans again
+            if (s.Count == 0)
+            {
+                ScLog.OnceOut("mil-map-biomes-empty", "military: the biome map gave no biomes yet - GRANITE's hunts wait for the next roll's scan");
+                return s;
+            }
             mapBiomes = s;
             ScLog.Out("military: this map's biomes for GRANITE's hunts: " + string.Join(", ", new List<string>(s).ToArray()));
             return s;
@@ -584,12 +599,21 @@ namespace SurvivorCommunity
         /// radio.mil.contract (ScActionsMilitary): Accept a slot's offer, or Abandon the sender's taken contract (at the radio, or
         /// from the journal). The contract id names the row the client saw: another one there now answers scMilContractGone.
         /// </summary>
-        public static void Act(EntityPlayer sender, int slot, int action, int id, ScActionReply reply)
+        public static void Act(EntityPlayer sender, int slot, int action, int id, int cid, ScActionReply reply)
         {
             try
             {
                 if (!ScCommunity.IsHost || !ScRegistry.Loaded) { reply.Fail("scActionNotReady"); return; }
                 if (slot < 1 || slot > MaxSlots || (action != ActAccept && action != ActAbandon && action != ActJournal)) { reply.Fail("scActionChanged"); return; }
+                // the review's LOW-2: a journal's quest names its contract's community - one the sender is no longer of has nothing
+                // of theirs to abandon here (that board fails it at midnight, or it was withdrawn); a quiet answer, no cost
+                if (action == ActJournal && cid != ScRegistry.CurrentId)
+                {
+                    ScLog.Out("military: " + (sender != null ? sender.PlayerDisplayName : "?") + "'s journal dropped contract #" + id + " of community " + cid
+                              + ", not of " + ScRegistry.Current.Label + " - nothing abandoned");
+                    reply.Done();
+                    return;
+                }
                 string why = WhyNotHere();
                 if (why != null && action == ActAccept) { reply.Fail(why); return; }
                 MilContract k = AtSlot(slot);
@@ -782,18 +806,19 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// A community about to retire (ScMembership: a disband into community 0, a record joining another; beside ScMilDrops.RefundAll):
-        /// its open contracts end with no cost and no tell - the taken ones' quests closed for takers online (a quest of an offline
-        /// taker closes at their next journal report: its contract is gone), a hunt's zombie removed even with a player near it.
+        /// A community about to retire (ScMembership: a disband into community 0, a record joining another; beside ScMilDrops.RefundAll),
+        /// or (the review's LOW-3, from Tick) one whose contracts are switched off: its open contracts end with no cost and no tell -
+        /// the taken ones' quests closed for takers online (a quest of an offline taker closes at their next journal report: its
+        /// contract is gone), a hunt's zombie removed even with a player near it. Returns how many ended; the caller saves.
         /// </summary>
-        internal static void RetireAll(CommunityState cs, string why)
+        internal static int RetireAll(CommunityState cs, string why)
         {
-            if (cs == null || cs.Community == null || cs.Community.Mil.Board.Count == 0) return;
+            int n = 0;
+            if (cs == null || cs.Community == null || cs.Community.Mil.Board.Count == 0) return 0;
             try
             {
                 using (ScRegistry.Use(cs.Id))
                 {
-                    int n = 0;
                     foreach (MilContract k in cs.Community.Mil.Board)
                     {
                         if (!k.Open) continue;
@@ -812,6 +837,7 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("mil-contract-retire", e);
             }
+            return n;
         }
 
         /// <summary>
@@ -908,7 +934,7 @@ namespace SurvivorCommunity
         {
             try
             {
-                if (!ScCommunity.IsHost || !ScRegistry.Loaded || inf == null) return;
+                if (!ScCommunity.IsHost || !ScRegistry.Loaded || inf == null || !On) return;     // the review's LOW-3: off pays nothing (Tick retires them)
                 foreach (CommunityState cs in ScCommunities.All)
                 {
                     foreach (MilContract k in cs.Community.Mil.Board)
@@ -1088,7 +1114,10 @@ namespace SurvivorCommunity
             if (e == null || e.IsDead()) return;
             if (!force && ScPlayers.AnyWithin(e.position, HuntRemoveRange, true))
             {
-                ScLog.Out("military: contract #" + k.Id + "'s " + k.ZombieClass + " (entity " + id + ") stays: a player is near it");
+                // the review's LOW-1: it stays as an ordinary zombie - one that can despawn as the game's own do
+                EntityEnemy en = e as EntityEnemy;
+                if (en != null) en.IsHordeZombie = false;
+                ScLog.Out("military: contract #" + k.Id + "'s " + k.ZombieClass + " (entity " + id + ") stays as an ordinary zombie: a player is near it");
                 return;
             }
             w.RemoveEntity(id, EnumRemoveEntityReason.Despawned);
@@ -1140,15 +1169,14 @@ namespace SurvivorCommunity
         }
 
         /// <summary>The contract's quest in a player's journal (in progress), or null.</summary>
-        public static Quest FindQuest(EntityPlayer player, int id)
+        public static Quest FindQuest(EntityPlayer player, int cid, int id)
         {
             QuestJournal j = player != null ? player.QuestJournal : null;
             if (j == null || j.quests == null) return null;
-            string want = id.ToString(CultureInfo.InvariantCulture);
             foreach (Quest q in j.quests)
             {
-                string v;
-                if (IsQuest(q) && q.CurrentState == Quest.QuestState.InProgress && q.DataVariables != null && q.DataVariables.TryGetValue(IdVar, out v) && v == want) return q;
+                // the review's LOW-2: ids are per community - a player who changed community may hold another one's #id
+                if (IsQuest(q) && q.CurrentState == Quest.QuestState.InProgress && IntVar(q, IdVar) == id && IntVar(q, CidVar) == cid) return q;
             }
             return null;
         }
@@ -1164,7 +1192,7 @@ namespace SurvivorCommunity
             try
             {
                 if (player == null || d == null) { error = "no player or contract"; return null; }
-                if (FindQuest(player, d.Id) != null) return null;          // in the journal already
+                if (FindQuest(player, d.Cid, d.Id) != null) return null;   // in the journal already
                 string id = QuestPrefix + Mathf.Clamp(d.Slot, 1, MaxSlots).ToString(CultureInfo.InvariantCulture);
                 if (QuestClass.s_Quests == null || !QuestClass.s_Quests.ContainsKey(id))
                 {
@@ -1222,9 +1250,9 @@ namespace SurvivorCommunity
         /// A contract's quest closed in a player's journal - completed, or removed. Its POI data goes first: the close never unlocks
         /// a building (Patches_Quest's prefix too), and a hunt's spot has none. The removal is the code's (OnQuestRemoved ignores it).
         /// </summary>
-        public static void CloseQuest(EntityPlayer player, int id, bool completed)
+        public static void CloseQuest(EntityPlayer player, int cid, int id, bool completed)
         {
-            Quest q = FindQuest(player, id);
+            Quest q = FindQuest(player, cid, id);
             QuestJournal j = player != null ? player.QuestJournal : null;
             if (q == null || j == null) return;
             bool was = closingByCode;
@@ -1267,7 +1295,7 @@ namespace SurvivorCommunity
         {
             EntityPlayer taker = TakerOnline(k);
             if (taker == null) return;
-            if (taker is EntityPlayerLocal) CloseQuest(taker, k.Id, completed);
+            if (taker is EntityPlayerLocal) CloseQuest(taker, ScRegistry.CurrentId, k.Id, completed);
             else ScQuestNet.SendMilClose(taker, ScRegistry.CurrentId, k.Id, completed);
         }
 
@@ -1301,14 +1329,14 @@ namespace SurvivorCommunity
                 int id = IntVar(q, IdVar), qc = IntVar(q, CidVar);
                 MilContract k = qc == cid ? Find(qc, id) : null;
                 if (k != null && TakenBy(k, lp)) continue;
-                CloseQuest(lp, id, k != null && k.State == MilContract.Done);
+                CloseQuest(lp, qc, id, k != null && k.State == MilContract.Done);
                 closed++;
             }
             CommunityState cs = ScCommunities.ById(cid);
             if (cs != null && !cs.Personal)
                 foreach (MilContract k in cs.Community.Mil.Board)
                 {
-                    if (!TakenBy(k, lp) || FindQuest(lp, k.Id) != null) continue;
+                    if (!TakenBy(k, lp) || FindQuest(lp, cid, k.Id) != null) continue;
                     string error;
                     if (StartQuestData(lp, QuestData.Of(cid, k), out error) != null) started++;
                     else if (error == JournalNotReady) { hostJournalSynced = false; return; }
@@ -1406,13 +1434,15 @@ namespace SurvivorCommunity
             try
             {
                 if (closingByCode || !IsQuest(q)) return;       // (vanilla's RemoveQuest closes it Cancelled before the event, and fires only for an active one)
-                int id = IntVar(q, IdVar);
+                int id = IntVar(q, IdVar), cid = IntVar(q, CidVar);
                 if (id <= 0) return;
                 int slot = 0;
                 string qid = q.ID ?? "";
                 int.TryParse(qid.Substring(Math.Min(qid.Length, QuestPrefix.Length)), NumberStyles.Integer, CultureInfo.InvariantCulture, out slot);
-                ScLog.Out("military: contract #" + id + "'s quest removed in the journal - abandoning it");
-                ScActions.Request(ScActionsMilitary.OpContract, new[] { 0, 0, 0, 0, slot, ActJournal, id }, null, r => { if (r != null && !r.Ok) ScLog.Out("military: abandoning contract #" + id + ": " + r.Text); });
+                ScLog.Out("military: contract #" + id + " (community " + cid + ")'s quest removed in the journal - abandoning it");
+                // the review's LOW-2: the contract's community rides along (int 7) - ids are per community
+                ScActions.Request(ScActionsMilitary.OpContract, new[] { 0, 0, 0, 0, slot, ActJournal, id, cid }, null,
+                                  r => { if (r != null && !r.Ok) ScLog.Out("military: abandoning contract #" + id + ": " + r.Text); });
             }
             catch (Exception e)
             {

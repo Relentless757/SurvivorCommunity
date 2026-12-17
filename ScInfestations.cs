@@ -571,9 +571,10 @@ namespace SurvivorCommunity
         /// the home zone or anything claimed. The roll and spread add: away from traders, not quest-locked, not in use (a
         /// radio contact, an open POI favour, a supply run, a scouting mark, a quest in progress), no player within
         /// InfestPlayerMargin, no room live - nobody watches it turn; and (E6) not within EnclaveWatchRange of an ally keeping
-        /// a Neighborhood Watch (the daily roll, a spread, and E5's start near an enclave alike).
+        /// a Neighborhood Watch (the daily roll, a spread, and E5's start near an enclave alike). Round MIL2: ignorePlayers
+        /// leaves out the player-margin rule alone (a contract's taker may stand by the building they accepted).
         /// </summary>
-        private static string Refuse(PoiEntry e, Rules r, bool forced)
+        private static string Refuse(PoiEntry e, Rules r, bool forced, bool ignorePlayers = false)
         {
             if (e == null || e.Pi == null) return "no POI";
             if (e.Sleepers <= 0 || !Fightable(e.Pi)) return "no sleeper area that counts for clearing";
@@ -588,7 +589,8 @@ namespace SurvivorCommunity
             foreach (int[] t in r.Traders) if (ToBox(e.X, e.Z, t) < ScConfig.InfestTraderDistance) return "near a trader";
             if (e.Pi.lockInstance != null && !e.Pi.lockInstance.CheckQuestLock()) return "quest-locked";
             if (r.Taken.Contains(e.Key)) return "in use (a radio contact, a recruit's favour, a supply run, a scouting mark or one of your quests)";
-            foreach (Vector3 p in r.Players) if (ToFootprint(p.x, p.z, e.Key, e.Size) < ScConfig.InfestPlayerMargin) return "a player within " + ScConfig.InfestPlayerMargin + " m";
+            if (!ignorePlayers)
+                foreach (Vector3 p in r.Players) if (ToFootprint(p.x, p.z, e.Key, e.Size) < ScConfig.InfestPlayerMargin) return "a player within " + ScConfig.InfestPlayerMargin + " m";
             if (Live(e.Pi)) return "a room is live";
             return null;
         }
@@ -968,7 +970,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round MIL2: a POI near the scope's community's home that a GRANITE contract can name, not infested yet - it is infested
         /// only when the contract is taken (InfestForContract), so an offer nobody takes leaves no infestation behind. The daily
-        /// roll's rules (Refuse, not forced; the tier window of the day; the cap), its centre within InfestHomeRange of home, none
+        /// roll's rules (Refuse, not forced; the tier window of the day; the cap), its center within InfestHomeRange of home, none
         /// in skip; at random. Null and why.
         /// </summary>
         public static PoiEntry ContractCandidate(GameRandom rnd, HashSet<Vector3i> skip, out string why)
@@ -1000,10 +1002,11 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round MIL2: a contract taken - its POI (the key and prefab ContractCandidate named) infested now (how "contract"), past
-        /// the roll's in-use and player rules (Refuse forced, as the console's start: sleepers that count, not an enclave's
-        /// building, not the home zone, nothing claimed), within the cap. An infestation there already is returned as it is.
-        /// Null and why.
+        /// Round MIL2: a contract taken - its POI (the key and prefab ContractCandidate named) infested now (how "contract"), within
+        /// the cap, by the roll's own rules again (Refuse, not forced: the accept can come hours after the roll, and a vanilla
+        /// quest may have locked the building since, or a favor, a supply run or a scouting mark taken it, or a room gone live -
+        /// infesting it then would re-arm rooms under someone's clear quest) less the player-margin rule (the taker may stand by
+        /// it). An infestation there already is returned as it is. Null and why (the contract is withdrawn at no cost).
         /// </summary>
         public static Infestation InfestForContract(Vector3i key, string prefab, EntityPlayer player, out string why)
         {
@@ -1019,7 +1022,7 @@ namespace SurvivorCommunity
             if (All.Count >= cap) { why = "the infestations are at their cap (" + All.Count + " of " + cap + ")"; return null; }
             PoiEntry pe = ScPoiIndex.Find(key.x, key.z, prefab);
             if (pe == null) { why = "the POI " + prefab + " at " + key + " is not on the POI list"; return null; }
-            string no = Refuse(pe, RulesFor(w), true);
+            string no = Refuse(pe, RulesFor(w), false, true);
             if (no != null) { why = no; return null; }
             string rooms;
             return Infest(pe, w, ScCommunity.Today, null, "contract", player, out rooms);

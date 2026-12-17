@@ -181,8 +181,16 @@ namespace SurvivorCommunity
             return ScRegistry.Ready ? ScMilitary.Rep() : 0;
         }
 
-        /// <summary>Round MIL2: the level shown (1 while GRANITE is off).</summary>
-        private int MilLevelNow() { return MilOn() ? ScMilitary.LevelOf(MilRep()) : ScMilitary.LevelUnknown; }
+        /// <summary>
+        /// Round MIL2: the level shown (1 while GRANITE is off). A client shows the server's level (the view's mb, by the server's
+        /// MilitaryLevels - the review's NIT-1), and works it out from the reputation by its own settings only while mb has not come.
+        /// </summary>
+        private int MilLevelNow()
+        {
+            if (!MilOn()) return ScMilitary.LevelUnknown;
+            if (Client && view.Has && view.MilLevel > 0) return view.MilLevel;
+            return ScMilitary.LevelOf(MilRep());
+        }
 
         private int MilFrozen()
         {

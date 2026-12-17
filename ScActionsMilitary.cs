@@ -27,13 +27,17 @@ namespace SurvivorCommunity
             ScMilDrops.Request(sender, args.Int(4, -1), args.Int(5, 0), reply);
         }
 
-        /// <summary>Round MIL2: radio.mil.contract - take a slot's contract, or give up the sender's own (at the radio, or from the journal).</summary>
+        /// <summary>
+        /// Round MIL2: radio.mil.contract - take a slot's contract, or give up the sender's own (at the radio, or from the journal).
+        /// Ints 4 the slot, 5 the action (1 accept, 2 abandon, 3 the journal's abandon), 6 the contract id, 7 (the journal's) the
+        /// contract's community: ids are per community (the review's LOW-2); the radio's acts are on the board the tab shows.
+        /// </summary>
         [ScAction(OpContract)]
         private static void Contract(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
         {
             int action = args.Int(5, 0);
             if (action != ScMilContracts.ActJournal && !ScActionsRadio.Radio(sender, args, false, reply)) return;
-            ScMilContracts.Act(sender, args.Int(4, 0), action, args.Int(6, 0), reply);
+            ScMilContracts.Act(sender, args.Int(4, 0), action, args.Int(6, 0), args.Int(7, -1), reply);
         }
 
         /// <summary>
