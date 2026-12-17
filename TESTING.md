@@ -211,7 +211,7 @@ quiet for `GreetJoinQuietSeconds` (600), Voice Control included. **Armor:** `Out
 heavy:2) for every outfit and vanilla set, and `OutfitTierWeights` as keep odds. **Protocol: still 35.** No new Harmony
 target (321), save key or Localization row. Not deployed yet; untested in game.
 
-Useful: `sc stuck`, `sc stuck walls [meters]`, `sc stuck clear`, `sc xnpc <name>`, `sc investigate` lines in the log,
+Useful: `sc stuck`, `sc stuck walls [meters]`, `sc stuck clear`, `sc xnpc <name>`, the log's `investigate:` lines,
 `sc gear sim [n] [T1|T2|T3]`, `sc gear auto`, `sc spawn T1`, `sc voice who`, `sc met`, `sc tour`, the game's `settime`,
 `teleport`, `spawnentity`.
 
