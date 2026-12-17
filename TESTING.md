@@ -207,7 +207,8 @@ only). One is **High Priority** (+23 instead of +15). Done: +15 reputation to th
 At midnight untaken offers go and taken unfinished ones fail (-2); abandoning costs 1. Each taken contract is a journal
 quest. GRANITE's MIL2 voice lines play (offer, accepted, target sighted, done, failed, abandoned). **Protocol 35.** New
 save key `milboard=`. The user approved the wording on 2026-12-16 (`research/mil/MIL2_WORDING.md`). Merged with round
-MIL1p (GRANITE's plane): an aimed drop needs level 2 (`sc mil rep 100`). **Built, not deployed; untested in game.**
+MIL1p (GRANITE's plane): an aimed drop needs level 2 (`sc mil rep 100`). **Deployed to 3.5 on 2026-12-16 at 21:59**
+(0afa7876, DLL bd3ea92e); untested in game (task t216).
 
 Useful: `sc mil`, `sc mil rep <n|+n|-n>`, `sc mil contract [list|roll|done <slot>|fail <slot>|spawn <slot> [here]]`,
 `sc day` (and the game's `settime`), `sc mil voice`, `sc mil voice say <moment> force`, `sc infest list`, `sc influence
