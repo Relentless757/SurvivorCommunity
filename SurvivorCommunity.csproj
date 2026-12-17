@@ -302,6 +302,7 @@
     <Compile Include="ScDialogPager.cs" />
     <!-- round 29b (M29): wreck-aware spots and the residents' stuck rescue (both games) -->
     <Compile Include="ScStuck.cs" />
+    <Compile Include="ScWalls.cs" />         <!-- round PT1: members' routes go round window frames and doors they may not open (the planner postfixes' walls) -->
     <Compile Include="ScConfigStuck.cs" />
     <!-- round IN1: Influence's config keys (Influence, InfluenceStart, InfluenceShared, InfluenceHistory) -->
     <Compile Include="ScConfigInfluence.cs" />

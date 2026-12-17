@@ -35,6 +35,8 @@ namespace SurvivorCommunity
         public static float ScGreetWalkUpSeconds = 120f;
         /// <summary>At most one SC greeting this often (real seconds), so a crowd greets one by one.</summary>
         public static float ScGreetGapSeconds = 6f;
+        /// <summary>Round PT1: a new member greets nobody this long after joining (real seconds; Voice Control's greeting is skipped too; 0: off).</summary>
+        public static float GreetJoinQuietSeconds = 600f;
 
         /// <summary>Members at home say a line now and then when you are near (ScGreetings), only lines with a recording.</summary>
         public static bool ScChatter = true;
@@ -194,6 +196,7 @@ namespace SurvivorCommunity
             ScGreetWalkUpRange = 3f;
             ScGreetWalkUpSeconds = 120f;
             ScGreetGapSeconds = 6f;
+            GreetJoinQuietSeconds = 600f;                          // round PT1
             ScChatter = true;
             ScChatterSeconds = 90f;
             ScChatterChance = 0.5f;
@@ -268,6 +271,7 @@ namespace SurvivorCommunity
             ParseFloat(p, "ScGreetWalkUpRange", ref ScGreetWalkUpRange, 1f, 8f);
             ParseFloat(p, "ScGreetWalkUpSeconds", ref ScGreetWalkUpSeconds, 10f, 3600f);
             ParseFloat(p, "ScGreetGapSeconds", ref ScGreetGapSeconds, 0f, 60f);
+            ParseFloat(p, "GreetJoinQuietSeconds", ref GreetJoinQuietSeconds, 0f, 7200f);     // round PT1
             ParseBoolKey(p, "ScChatter", ref ScChatter);
             ParseFloat(p, "ScChatterSeconds", ref ScChatterSeconds, 15f, 3600f);
             ParseFloat(p, "ScChatterChance", ref ScChatterChance, 0f, 1f);
@@ -349,6 +353,7 @@ namespace SurvivorCommunity
             return "voiceByRace=" + VoiceByRace + " voices=" + Voices.Count
                    + " greetings=" + (ScGreetings ? "meet " + f(ScGreetMeetRange) + "m, walk-up " + f(ScGreetWalkUpRange) + "m every " + f(ScGreetWalkUpSeconds)
                                                     + "s, gap " + f(ScGreetGapSeconds) + "s" : "off")
+                   + " joinQuiet=" + (GreetJoinQuietSeconds > 0f ? f(GreetJoinQuietSeconds) + "s" : "off")   // round PT1
                    + " chatter=" + (ScChatter ? "every " + f(ScChatterSeconds) + "s at " + f(ScChatterChance) + " within " + f(ScChatterRange) + "m" : "off")
                    // round vo10: the low-morale lines
                    + " morale=" + (MoraleVoiceLines ? "chatter " + f(MoraleChatterUneasy) + "/" + f(MoraleChatterBreaking) + " gap " + f(MoraleChatterGapSeconds)

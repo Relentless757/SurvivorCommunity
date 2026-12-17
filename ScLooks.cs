@@ -754,6 +754,8 @@ namespace SurvivorCommunity
         /// that slot ignores the chance (SurvivorGearAlwaysChest). A raider's sets are RaiderGearSets (M10-D7;
         /// SurvivorGearSets when that is empty), with the same chances. Quality from GearQualityByTier for the band, never above
         /// 5 (round GE1, ScGearQuality.Cap: a range up to 6 in the config gives a 5 instead).
+        /// Round PT1: one thing is ruled out - a set (and a swapped-in piece) of a class below its OutfitClassMinTier tier, so no
+        /// heavy set at T1 by default.
         /// </summary>
         public static void RollGear(Look look, GameRandom rnd, bool raider = false, int band = -1)
         {
@@ -764,28 +766,38 @@ namespace SurvivorCommunity
             var sets = ScConfig.GearSetsFor(raider);
             if (sets.Count == 0) return;
             string main = PickSet(sets, band, rnd);
+            if (main == null) return;                     // round PT1: no set this band may wear (OutfitClassMinTier)
             for (int slot = 0; slot < 4; slot++)
             {
                 bool must = slot == ChestSlot && ScConfig.SurvivorGearAlwaysChest;
                 if (!must && Chance(rnd) >= ScConfig.SurvivorGearPieceChance) continue;
                 string set = main;
-                if (sets.Count > 1 && Chance(rnd) < ScConfig.SurvivorGearMixChance) set = PickSet(sets, band, rnd);
+                if (sets.Count > 1 && Chance(rnd) < ScConfig.SurvivorGearMixChance) set = PickSet(sets, band, rnd) ?? main;
                 string item = SetItem(set, slot);
                 if (item.Length == 0) item = SetItem(main, slot);
-                // a required piece takes whichever set has one rather than leaving the slot bare
-                for (int i = 0; must && item.Length == 0 && i < sets.Count; i++) item = SetItem(sets[i], slot);
+                // a required piece takes whichever set has one rather than leaving the slot bare (round PT1: a set this band
+                // may wear - OutfitClassMinTier - so a T1's swapped-in piece is never a heavy set's)
+                for (int i = 0; must && item.Length == 0 && i < sets.Count; i++)
+                    if (ScConfig.GearSetAllowed(sets[i], band)) item = SetItem(sets[i], slot);
                 if (item.Length == 0) continue;
                 look.Gear[slot] = item;
                 look.Quality[slot] = ScGearQuality.Cap(rnd != null ? rnd.RandomRange(qMin, qMax + 1) : qMin, "armor piece");   // round GE1: never 6
             }
         }
 
-        /// <summary>One vanilla armor set by weight for this band (all alike when the band is unknown or nothing weighs anything).</summary>
+        /// <summary>
+        /// One vanilla armor set by weight for this band (all alike when the band is unknown or nothing weighs anything).
+        /// Round PT1: only a set the band may wear (OutfitClassMinTier); null when there is none.
+        /// </summary>
         private static string PickSet(List<string> sets, int band, GameRandom rnd)
         {
             float total = 0f;
             foreach (string s in sets) total += ScConfig.GearSetWeight(s, band);
-            if (total <= 0f) return sets[rnd != null ? rnd.RandomRange(0, sets.Count) : 0];
+            if (total <= 0f)
+            {
+                List<string> ok = sets.FindAll(s => ScConfig.GearSetAllowed(s, band));
+                return ok.Count == 0 ? null : ok[rnd != null ? rnd.RandomRange(0, ok.Count) : 0];
+            }
             float r = Chance(rnd) * total;
             string last = null;
             foreach (string s in sets)
@@ -812,12 +824,15 @@ namespace SurvivorCommunity
             return sex == 0 || (sex == 1) == male;
         }
 
-        /// <summary>Installed (its body armor exists), weighted, and right for this sex, side and band (-1: any band).</summary>
+        /// <summary>
+        /// Installed (its body armor exists), weighted, and right for this sex, side and band (-1: any band). Round PT1: and its
+        /// armor class allowed at this band (OutfitClassMinTier: no heavy outfit at T1 by default).
+        /// </summary>
         private static bool Fits(OutfitDef o, bool male, bool raider, int band)
         {
             if (o == null || o.Weight <= 0f || !SexFits(o.Sex, male) || !Has(o.Items[ChestSlot])) return false;
             if (raider ? !o.Raiders : !o.Survivors) return false;
-            return band < 0 || o.Tier <= band;
+            return band < 0 || (o.Tier <= band && ScConfig.ClassAllowed(band, OutfitClass(o)));
         }
 
         private static readonly FastTags<TagGroup.Global> LightTag = FastTags<TagGroup.Global>.Parse("lightArmor"),
@@ -868,6 +883,9 @@ namespace SurvivorCommunity
         /// mix group that fits too. False (nothing changed) when none fits or the share does not come up.
         /// Round GE1: picked by OutfitWeight (light outfits rarer at T3, as light vanilla sets are); each piece's quality is
         /// the band's armor range (GearQualityByTier), never above 5.
+        /// Round PT1: the weights are odds too - the outfit picked is kept with ScConfig.OutfitKeepOdds (its class's weight over
+        /// the heaviest of the band's row), else false: she wears the vanilla sets, so a T1 rarely wears a medium outfit and
+        /// never a heavy one (OutfitClassMinTier, Fits).
         /// </summary>
         private static bool RollOutfit(Look look, GameRandom rnd, bool raider, int band, int qMin, int qMax)
         {
@@ -880,6 +898,7 @@ namespace SurvivorCommunity
             if (fit.Count == 0 || Chance(rnd) >= share) return false;
             OutfitDef main = PickOutfit(fit, rnd, band);
             if (main == null) return false;
+            if (Chance(rnd) >= ScConfig.OutfitKeepOdds(band, OutfitClass(main))) return false;     // round PT1: weights as odds
             List<OutfitDef> mates = main.Mix.Length == 0 ? null
                 : fit.FindAll(o => o != main && string.Equals(o.Mix, main.Mix, StringComparison.OrdinalIgnoreCase));
             for (int slot = 0; slot < 4; slot++)
@@ -960,7 +979,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round AO1: the chance that a new NPC of this side, band (0-2) and sex wears an outfit `which` picks - the outfit
         /// share times those outfits' part of the OutfitWeight of every outfit that fits (Outfits and automatic), as
-        /// RollOutfit draws it (sc gear auto).
+        /// RollOutfit draws it (sc gear auto). Round PT1: times each one's keep odds (ScConfig.OutfitKeepOdds).
         /// </summary>
         internal static float OutfitOdds(Predicate<OutfitDef> which, bool raider, int band, bool male)
         {
@@ -973,7 +992,7 @@ namespace SurvivorCommunity
                     float w = OutfitWeight(o, band);
                     if (w <= 0f) continue;
                     total += w;
-                    if (which(o)) part += w;
+                    if (which(o)) part += w * ScConfig.OutfitKeepOdds(band, OutfitClass(o));     // round PT1
                 }
             return total > 0f ? share * part / total : 0f;
         }

@@ -686,8 +686,11 @@ namespace SurvivorCommunity
         private static void Stuck(Member m, EntityAlive npc, string why, bool fighting, float now, bool onShift = false, bool walking = false, bool moveBack = false)
         {
             // round nv1: a walking verdict out of a fight - the cell ahead of her on her path, before a move back drops the path
-            // (not again while a held move back waits: its path is gone)
-            if (walking && !fighting && !ScStuck.Held(m)) ScStuck.RememberSpot(npc, "the watchdog: " + why);
+            // (not again while a held move back waits: its path is gone). Round PT1 (fix 3): in a fight too while she walks for
+            // the investigation or the defense (ScStuck.LearnsInFight; never a melee chase), and the end of a held wait counts
+            // (MayTeleport's learn)
+            bool learn = walking && (!fighting || ScStuck.LearnsInFight(npc));
+            if (learn && !ScStuck.Held(m)) ScStuck.RememberSpot(npc, "the watchdog: " + why);
             // round 29b: a move back already held while the player watches only waits for them to look away (no second
             // Repost, no back-off each second meanwhile)
             if (ScStuck.Held(m))
@@ -724,7 +727,7 @@ namespace SurvivorCommunity
                     return;
             }
             // round 29b: the teleport only out of the player's sight, or after StuckSeenWaitSeconds
-            if (!ScStuck.MayTeleport(m, npc, PostCenter(m), why)) return;
+            if (!ScStuck.MayTeleport(m, npc, PostCenter(m), why, learn)) return;
             m.UnstickTimes.Add(now);
             Unstick(m, npc, why, fighting, diag, onShift);
         }

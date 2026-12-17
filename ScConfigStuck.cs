@@ -25,6 +25,11 @@ namespace SurvivorCommunity
         /// her target and no way down this long counts as stuck for the watchdog, even with no path to follow (0: off).
         /// </summary>
         public static float StuckOnModelSeconds = 20f;
+        /// <summary>
+        /// Round PT1: in the home zone, members' routes go round window frames that stop a body and shut doors they may not open
+        /// (ScWalls); a route that cannot reach its end that way plans without them for a while. false: as before.
+        /// </summary>
+        public static bool NavWalls = true;
 
         private static void ResetStuck()
         {
@@ -33,6 +38,7 @@ namespace SurvivorCommunity
             StuckNoGain = true;
             StuckSeenWaitSeconds = 60f;
             StuckOnModelSeconds = 20f;
+            NavWalls = true;                            // round PT1
             // the per-world state of the feature: a new world starts with none of it
             ScStuck.Reset();
         }
@@ -44,6 +50,7 @@ namespace SurvivorCommunity
             ParseBoolKey(p, "StuckNoGain", ref StuckNoGain);
             ParseFloat(p, "StuckSeenWaitSeconds", ref StuckSeenWaitSeconds, 0f, 600f);
             ParseFloat(p, "StuckOnModelSeconds", ref StuckOnModelSeconds, 0f, 300f);       // round sk1
+            ParseBoolKey(p, "NavWalls", ref NavWalls);                                     // round PT1
         }
 
         /// <summary>The config line's stuck rescue part.</summary>
@@ -53,7 +60,8 @@ namespace SurvivorCommunity
             return "roamNoProgress=" + (RoamNoProgressSeconds > 0f ? f(RoamNoProgressSeconds) + " s, unreachable " + f(RoamUnreachableMinutes) + " min" : "off")
                    + " noGain=" + (StuckNoGain ? (2 * StuckSeconds) + " s" : "off")
                    + " seenWait=" + (StuckSeenWaitSeconds > 0f ? f(StuckSeenWaitSeconds) + " s" : "off (in sight at once)")
-                   + " onModel=" + (StuckOnModelSeconds > 0f ? f(StuckOnModelSeconds) + " s" : "off");
+                   + " onModel=" + (StuckOnModelSeconds > 0f ? f(StuckOnModelSeconds) + " s" : "off")
+                   + " navWalls=" + (NavWalls ? "on" : "off");
         }
     }
 }

@@ -625,7 +625,7 @@ Example: `sc distress Dana`
 
 ## 5. Jobs, work and crafting
 
-There is no `jobs` or `work` subcommand. Crafting and work shifts are under `craft`; stuck-NPC counters are in `sc xnpc`; the cure for a stuck resident is `sc repost`. `sc stuck [list | clear]` (round nv1, host only) lists the low gaps residents are kept out of (and the spots noted once), or drops them all so a passage closed by mistake opens at once; `sc route` (section 1) shows a resident's routes to her training spot.
+There is no `jobs` or `work` subcommand. Crafting and work shifts are under `craft`; stuck-NPC counters are in `sc xnpc`; the cure for a stuck resident is `sc repost`. `sc stuck [list | clear]` (round nv1, host only) lists the low gaps residents are kept out of (and the spots noted once), or drops them all so a passage closed by mistake opens at once; `sc stuck walls [meters]` (round PT1, host only) shows the walls in each community's home zone - the window frames and the shut doors its members may not open, which their routes go round - and lists the wall cells within that many meters of you (8 by default), nearest first; `sc route` (section 1) shows a resident's routes to her training spot.
 
 ### `sc craft` [READ]
 Crafting on/off, work shifts on/off, hook counters, XP saves, work and book summaries.

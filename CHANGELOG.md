@@ -2,6 +2,34 @@
 
 Changes since pre-release 6.
 
+<!-- AWAITING the user's approval (round PT1): this section's wording -->
+## Play-test fixes (sections 3, 4, 15, 16 and 20)
+
+- **Members take the door, not the broken store window beside it.** A storefront's window frame (a store window, broken
+  or not) looked passable to the game's route planner, and a door, even an open one, looked costly, so members inside
+  the base kept pushing at the window gap next to an open glass door. Inside the home zone their routes now treat window
+  frames a body can't pass, and shut doors they may not open, as walls. If a route can't reach its end that way, they
+  try without those walls for two minutes (logged once) (`NavWalls`). New console command: `sc stuck walls [meters]`.
+- **Doors along the way open more reliably.** A member who is blocked now also checks the doors right beside her route
+  (within about 1.5 m), not only the ones on it.
+- **Spots where members got stuck on the way to an enemy are learned.** A walk to investigate an intruder or to defend
+  the base now teaches the stuck rescue where it got stuck, as other walks did, and so does a move back that waited
+  while you looked (melee chases still don't count). The walk to investigate an intruder plans again only when the
+  enemy has moved 2 m or the route has run out, aims at a spot the member can stand on, and gives up at once when its
+  route can't reach the enemy.
+- **"Come with me. I'll show you." inside your claim starts the tour.** A survivor you asked inside the land claim
+  used to stay where she stood and only look around. Now she comes with you, as from outside, so the tour starts
+  right away. With your party full she still looks around where she stands.
+- **No "hello" right after joining.** A survivor who just joined your community greeted you as if you had just met.
+  The join now counts as today's meeting with every player, and for 10 minutes the new member greets nobody, Voice
+  Control's greeting included (`GreetJoinQuietSeconds`).
+- **No heavy armor on Tier 1 survivors.** Each armor class now has a lowest tier (`OutfitClassMinTier`, default
+  `light:1,medium:1,heavy:2`), for the vanilla sets, a piece swapped in from another set, the listed armor packs and
+  the other packs alike. `OutfitTierWeights` are real odds now too: an outfit picked for a new survivor is kept with
+  its weight over the heaviest weight in that tier's row, else she wears vanilla armor, so a Tier 1 survivor wears a
+  medium outfit about half as often. New survivors and raiders only: people who already exist keep their clothes.
+- New settings (section 20): `NavWalls`, `GreetJoinQuietSeconds` and `OutfitClassMinTier`.
+
 ## GRANITE's contracts and reputation levels (sections 5, 10 and 20)
 
 - **Reputation has levels now,** in place of the four bands below: **Level 1 Unknown** (0-99), **Level 2 Recognized**

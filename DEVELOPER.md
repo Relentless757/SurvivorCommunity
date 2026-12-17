@@ -12600,6 +12600,98 @@ only: reputation can fall back to 0, and a counter alone would keep the record f
   with no `mode=` yet whose community 0 holds GRANITE state is locked to Shared at its next load, as one holding an
   Influence balance already was.
 
+## Play-test fixes (round PT1)
+
+Four reports from one play-test on 3.5 (2026-12-16), diagnosed read-only first, then built here. **Protocol: still 35**: the one
+new thing that crosses the network is a cvar on the NPC (`sc_joinquiet`) through the existing `ScCommunity.SetSynced`; a
+client without PT1 simply lets Voice Control greet. **No new Harmony or reflection target**: the expected-targets list
+stays at 321 (the walls ride round nv1's planner postfixes, and the block-change hook is a plain event subscription). No
+new save key and no new Localization row. New settings: `NavWalls`, `GreetJoinQuietSeconds`, `OutfitClassMinTier`.
+
+**Files.** `ScWalls.cs` (new), `ScStuck.cs`, `ScDoors.cs`, `ScCommunity.cs` (`Stuck`), `ScInvestigate.cs` (the far walk's
+task and the early give-up), `ScVisit.cs` (`Start`, `OnJoined`), `ScGreetings.cs`, `ScLooks.cs`, `ScConfig.cs`,
+`ScConfigGear.cs`, `ScConfigStuck.cs`, `ScConfigVoices.cs`, `ConsoleCmdSc.cs` (`sc stuck walls`), `Config/blocks.xml`,
+`SurvivorCommunity.csproj` (`ScWalls.cs`).
+
+**1. Window frames and doors as walls (`ScWalls`).** The report: members walked into the broken windows of a
+store_hardware_01-style storefront and stuck there, and the user confirmed the glass door beside them stood **open**.
+Vanilla's A* gives every Door-tagged block a +2000 link cost open or shut, and the `windowStore*` shapes have their
+`Path solid` commented out (PathType 0) while they still `Collide movement`, so the grid finds room for a node in a
+broken frame and links it: the frame was cheaper than the open door.
+- *What is walled.* In each community's home zone (`ScZone.ClaimRects` of its home), every cell of a window frame that
+  stops a body - a block whose shape category is Windows or whose block or shape name says "window", that collides with
+  movement, is not Path solid (the grid keeps those out already), not a door, not terrain and not a trim - plus the cell
+  under it (a frame at head height stops a body too); and every cell of a **shut** door the community's members may not
+  open (`ScDoors.MembersCanOpen`: `LockedForMembers` with the saved owner, or a hatch or drawbridge while
+  `MembersOpenHatches` is off). The block kinds come from one table over `Block.list`, built once per world.
+- *The scan.* Main thread, chunk by chunk with a budget of 2 ms a second (at least one chunk): every column in the
+  rectangles from y 1 to the column's height + 1, skipping empty 4-block layers. `ChunkCluster.OnBlockChangedDelegates`
+  (the event vanilla's `AstarManager` uses) queues a changed window or door (an opened or shut door is a change) and its
+  chunk and the chunks within 2 blocks are scanned before the round robin. Every zone is scanned again every 120 s (a
+  lock's rights change with no block change); a home moved or a claim resized rebuilds that zone. Each zone's cells are
+  published as one immutable `HashSet<long>`, and `ScStuck.PlannerDirty` rebuilds nv1's snapshot, swapped whole.
+- *Refusing.* `ScStuck.RebuildPlanner` now always builds the snapshot when there are walls, with `ScWalls.UseFor(body,
+  community)` per member body (`gapBodies`, fed by `NoteBody` from the ticker), and `Refuses` (the postfixes
+  `Patch_PlannerGrid` and `Patch_PlannerLink`, on the path finder's threads) also checks the step's cell against it,
+  counting refused steps per body (`Interlocked`).
+- *The fallback.* Each one-second sample (`NoteBody`) calls `ScWalls.CheckRoute`: a fresh, finished plan that had a step
+  refused and comes back partial on the loaded path grid (`ScBaseAreas.PartialRoute` and `OnGrid`) turns that body's walls
+  off for 120 s, logs once per body a session (then verbose), and drops the path so the next plan is unwalled. So a base
+  reachable only through a window frame works as before.
+- *Who.* Members only. Strangers, prospects, visitors and enclave people inside the claim are not walled: the fallback
+  needs the members' one-second sample, and nobody else has one; a walled stranger with no fallback could be shut out.
+- `sc stuck walls [meters]` lists each zone (cells, windows, doors, scans, bodies with walls off) and the cells near you;
+  `sc stuck` shows the totals. `NavWalls` false clears everything at the next tick.
+
+**2. Doors beside the path (`ScDoors.TryOpen`).** It looked only at the path points' own cells. Now, every 0.25 s per body,
+it samples the path's legs every 0.5 m (`PathCells`) up to its look-ahead, and while the move helper reports her blocked
+(`BlockedFlags` or `BlockedTime`) also the four side cells within 1.5 m. Side cells only while blocked, so a member does
+not open every door she walks past. `HeadingFor` uses the same cells.
+
+**3. Learning in fights and at a held wait (`ScStuck`, `ScCommunity.Stuck`).** The watchdog remembered a gap only for a
+walking verdict out of a fight. Now `learn = walking && (!fighting || ScStuck.LearnsInFight(npc))`, where `LearnsInFight`
+is true for the UAI actions `ScInvestigateWalk` and `ScDefendBase` (melee chases, 0-XNPCCore's approach, stay out). And
+`MayTeleport(..., learn)` keeps the cell ahead of her when a hold starts (before the path is dropped; `HoldAhead`), and
+when the wait ends with her still stuck - moved back out of sight, or after the wait in sight - counts one more end there
+(`LearnHeld` -> `RememberAt`, `RememberSpot`'s memory split out). That is the second end that makes a non-low gap, which
+the watchdog could not give before because the held body has no path. A resumed hold keeps the first capture;
+`ResetGain` clears it.
+
+**4. The investigation's far walk (`UAITaskInvestigateWalkSC`).** It called `FindPath` every second toward the
+intruder's exact position. Now per body: it plans again when the intruder has moved 2 m from where it aimed, the target
+changed, or the plan ended (none, or finished and not pending), at most once a second; it aims at a standable cell by
+the intruder (`StandAim`: `ScCommunity.Standable` at the cell, one up, one down, then the eight around); and a fresh path
+that comes back partial on the loaded grid ends the walk at once - she stands, and `ScInvestigate.RoutePartial` makes the
+next `Assign` give up for her (`GivesUp`'s `early`, sk1's cooldown, the log says "no way to it - her route ends at ...").
+She tries again after 5 s if no give-up came (`InvestigateGiveUpSeconds` 0: no early give-up, she walks it as before).
+
+**5. "Come with me. I'll show you." inside the claim (`ScVisit.Start`).** The inside-the-claim branch only logged, so
+the prospect kept her Guard order and only the look clock ran - no escort, so `TickLook` never started the tour. Now,
+when she is not the player's hired companion and `PartyRoom` is true, it calls `Hire` as the outside branch does (her
+wait order lifted, the escort recorded), so the tour starts once both are inside; else the look clock as before.
+
+**6. Greetings after joining (`ScGreetings.OnJoined`, from `ScVisit.OnJoined`).** The greeting memory is keyed by
+`PlayerKey + PersonKey`, and a member's person key (`m:<Name>`) is new at the join, so she counted as not met today;
+Voice Control's walk-up greeting fired too. Now the join marks her met today and greeted now for every player
+(`ScPlayers.All`), and opens a quiet window of `GreetJoinQuietSeconds` real seconds: the host keeps its end in
+`quietUntil` (real time, shifted for a pause), and the NPC carries the synced cvar `sc_joinquiet`, the world time the
+window ends at (the seconds turned into ticks by the day length). `JoinQuiet(npc)` reads the host's record on the host
+and the cvar against the world clock on a client, so a client's window ends even if the clear never reaches it; the
+host clears the cvar when the window ends (checked every 5 s). A reload ends the window on the host (the record is per
+session). While it runs, `TickGreetings` skips her and `OwnsGreeting` answers owned (and silent) before its
+`ScGreetings` check, so Voice Control's greeting is skipped as well.
+
+**7. Armor by tier (`ScLooks`, `ScConfig`, `ScConfigGear`).** A Tier 1 survivor wore heavy armor: the tier weights
+only scaled, nothing ruled a class out. Now:
+- `OutfitClassMinTier` (default `light:1,medium:1,heavy:2`, 1-based tiers; `ClassAllowed(band, class)` is
+  `band + 1 >= min`) is a hard rule in `Fits` (Outfits entries and the automatic ones), in `GearSetWeight` (0 for a vanilla
+  set whose `GearSetTiers` class is not allowed), in `PickSet`'s all-zero fallback (only allowed sets; null if none) and
+  in `RollGear`'s must-have chest loop (`GearSetAllowed`), so a piece swapped in from another set follows it too.
+- `OutfitTierWeights` are odds as well: `RollOutfit` keeps the outfit it picked with `OutfitKeepOdds` (its weight over
+  the heaviest in the band's row), else returns false and the vanilla sets dress her. `OutfitOdds` (`sc gear auto`)
+  multiplies the same factor in.
+- Per-pack overrides were left out on purpose.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

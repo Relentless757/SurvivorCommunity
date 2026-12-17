@@ -31,6 +31,9 @@ namespace SurvivorCommunity
     ///  - Round nv1: the gaps a body cannot walk through. A walk that ends with no progress remembers the cell ahead of her on
     ///    her path and where she stood, per base (RememberSpot); the path planner refuses those cells for that base's bodies
     ///    (Patch_PlannerGrid, Patch_PlannerLink), and a path that still runs through one is dropped or set aside.
+    ///  - Round PT1: the same postfixes also refuse the walls of a member's home zone (ScWalls: window frames that stop a body,
+    ///    and shut doors her community may not open); a walled route that comes back partial plans without them a while. The
+    ///    watchdog learns a gap in an investigation's or a defense's walk too, and at the end of a move back held in sight.
     /// Shared by both games (MultiBlockManager.TryGetOversizedBlock is the same in 3.2 and 3.4); main thread (round nv1's two
     /// planner postfixes run on the path finder's threads and read only Planner). Round nv1 (review): n1 - SC is 3.4-only (the
     /// 3.2 build is retired, SurvivorCommunity.csproj refuses it); the planner targets were checked on 3.4's A* library only.
@@ -187,6 +190,12 @@ namespace SurvivorCommunity
             /// <summary>Round nv1: the last path CheckPath looked at, and when it last dropped one that ran through a gap (real time).</summary>
             public GamePath.PathEntity GapChecked;
             public float GapDroppedAt = -1f;
+            /// <summary>Round PT1 (fix 3): the cell ahead of her when a walking verdict's move back was first held (its path is
+            /// dropped then), learned when the wait ends with her still stuck (HeldHas: one is kept).</summary>
+            public bool HeldHas, HeldLow;
+            public Vector3i HeldAhead;
+            public float HeldFloor;
+            public string HeldWalk;
         }
 
         /// <summary>A hold dropped this recently (real seconds) is resumed by the next verdict: a body stuck in a block with no path
@@ -259,6 +268,7 @@ namespace SurvivorCommunity
             g.P.Clear();
             g.HeldSince = -1f;
             g.PrevHeld = -1f;
+            g.HeldHas = false;                          // round PT1
         }
 
         /// <summary>For the console's post line and the stuck line: the no-gain count and a held move back.</summary>
@@ -299,8 +309,12 @@ namespace SurvivorCommunity
         /// May the watchdog teleport this body to "to" now? Yes when the player is not looking toward the body or the spot
         /// (Unseen), when StuckSeenWaitSeconds is 0 (the old rule: at once), or once the move back has been held that long.
         /// The first time it is held, the path is dropped (the AI plans again from where it stands) and a line logged.
+        /// Round PT1 (fix 3): learn - a walking verdict round nv1 learns from (ScCommunity.Stuck): the cell ahead of her is kept
+        /// as the hold starts (before the path goes), and when the wait ends with her still stuck - moved back out of sight or
+        /// after the wait in sight - it counts as another no-progress end there (RememberAt): the second end that makes it a gap,
+        /// which the watchdog's own verdicts cannot give while the hold has no path.
         /// </summary>
-        internal static bool MayTeleport(Member m, EntityAlive npc, Vector3 to, string why)
+        internal static bool MayTeleport(Member m, EntityAlive npc, Vector3 to, string why, bool learn = false)
         {
             if (m == null || npc == null) return true;
             Gain g = Of(m);
@@ -312,12 +326,14 @@ namespace SurvivorCommunity
                 {
                     Count("move back held, then done out of sight");
                     ScLog.Verbose(m.Name + ": the held move back goes ahead - you looked away after " + (now - g.HeldSince).ToString("0", Inv) + " s");
+                    LearnHeld(npc, g, "the end of a move back held in your sight");          // round PT1
                 }
                 g.HeldSince = -1f;
                 return true;
             }
             if (g.HeldSince < 0f)
             {
+                if (g.PrevHeld < 0f || now - g.ClearedAt >= ResumeSeconds) HoldAhead(npc, g, learn, why);   // round PT1: a new hold's cell ahead
                 ScCommunity.DropPath(npc);
                 if (g.PrevHeld >= 0f && now - g.ClearedAt < ResumeSeconds)
                 {
@@ -337,8 +353,56 @@ namespace SurvivorCommunity
             if (now - g.HeldSince < wait) return false;
             Count("move back in sight after the wait");
             ScLog.Out(m.Name + " is still stuck after " + wait.ToString("0", Inv) + " s in your sight - moved back anyway");
+            LearnHeld(npc, g, "still stuck after a move back held in your sight");          // round PT1
             g.HeldSince = -1f;
             return true;
+        }
+
+        /// <summary>Round PT1 (fix 3): a new hold - the cell ahead of her kept for LearnHeld (none: nothing kept). Main thread.</summary>
+        private static void HoldAhead(EntityAlive npc, Gain g, bool learn, string why)
+        {
+            g.HeldHas = false;
+            if (!learn || npc == null || npc.world == null) return;
+            if (npc.moveHelper != null && npc.moveHelper.BlockedEntity != null) return;     // a body in the way, not the blocks
+            Vector3i ahead;
+            float floorY;
+            bool low;
+            if (!AheadCell(npc, out ahead, out floorY, out low)) return;
+            g.HeldHas = true;
+            g.HeldAhead = ahead;
+            g.HeldFloor = floorY;
+            g.HeldLow = low;
+            g.HeldWalk = why;
+        }
+
+        /// <summary>Round PT1 (fix 3): the wait of a hold ended with her still stuck - its kept cell counts one more end (RememberAt).</summary>
+        private static void LearnHeld(EntityAlive npc, Gain g, string how)
+        {
+            if (!g.HeldHas) return;
+            g.HeldHas = false;
+            int key;
+            if (npc == null || npc.world == null || !BaseOf(npc, out key)) return;
+            Count("gap: an end at a held move back");
+            RememberAt(npc, key, g.HeldAhead, g.HeldFloor, g.HeldLow, how + " (the watchdog: " + g.HeldWalk + ")");
+        }
+
+        /// <summary>
+        /// Round PT1 (fix 3): a fight's walk the watchdog learns a gap from too - the investigation's far walk (ScInvestigateWalk)
+        /// and the base defense's walk to an intruder it cannot engage from where it stands (ScDefendBase). Never a melee chase
+        /// (0-XNPCCore's own approach) or another fight task: the cell ahead of her there is mostly the foe's.
+        /// </summary>
+        internal static bool LearnsInFight(EntityAlive npc)
+        {
+            try
+            {
+                UAI.Context ctx = npc != null ? npc.utilityAIContext : null;
+                string name = ctx != null && ctx.ActionData.Action != null ? ctx.ActionData.Action.Name : null;
+                return name == "ScInvestigateWalk" || name == "ScDefendBase";
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>
@@ -584,9 +648,14 @@ namespace SurvivorCommunity
         {
             public Dictionary<int, int[]> Map;
             public int MinX, MinY, MinZ, MaxX, MaxY, MaxZ;
+            /// <summary>Round PT1: member body id -> her community's walls (ScWalls); null with none. WMin/WMax bound them (graph
+            /// space, mm, x and z), O is the origin the snapshot was built at (a node's cell: its position / 1000 + O).</summary>
+            public Dictionary<int, ScWalls.Use> Walls;
+            public int WMinX, WMinZ, WMaxX, WMaxZ;
+            public double Ox, Oy, Oz;
         }
 
-        /// <summary>Round nv1: the planner's snapshot; null when no base has a gap with a body seen lately. Swapped whole.</summary>
+        /// <summary>Round nv1: the planner's snapshot; null when no base has a gap with a body seen lately (round PT1: nor walls). Swapped whole.</summary>
         internal static volatile PlannerSnap Planner;
 
         /// <summary>Round nv1: whose base a body's gaps belong to - a member's community (0 and up), an enclave person's enclave (-1 - its id).</summary>
@@ -829,8 +898,24 @@ namespace SurvivorCommunity
                 float floorY;
                 bool low;
                 if (!AheadCell(npc, out ahead, out floorY, out low)) return;
+                RememberAt(npc, key, ahead, floorY, low, walk);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("stuck-gap-remember", e);
+            }
+        }
+
+        /// <summary>
+        /// Round PT1 (fix 3): RememberSpot's memory for a cell already found - ahead (its floor floorY, low: too low for a body) in
+        /// base key's list, one more no-progress end there (RememberSpot's rules). Also LearnHeld's, at the end of a held wait.
+        /// </summary>
+        private static void RememberAt(EntityAlive npc, int key, Vector3i ahead, float floorY, bool low, string walk)
+        {
+            try
+            {
                 World w = npc.world;
-                if (IsDoor(w, ahead)) return;
+                if (w == null || IsDoor(w, ahead)) return;
                 float now = Time.time;
                 List<GapSpot> list;
                 if (!gaps.TryGetValue(key, out list)) { list = new List<GapSpot>(); gaps[key] = list; }
@@ -901,9 +986,10 @@ namespace SurvivorCommunity
                 if (npc == null || !BaseOf(npc, out key)) return;
                 float now = Time.time;
                 BodyNote b;
-                if ((!gapBodies.TryGetValue(npc.entityId, out b) || b.Base != key) && HasActive(key)) gapsDirty = true;
+                if ((!gapBodies.TryGetValue(npc.entityId, out b) || b.Base != key) && (HasActive(key) || ScWalls.Has(key))) gapsDirty = true;
                 gapBodies[npc.entityId] = new BodyNote { Base = key, Seen = now };
                 if (now >= nextGapTick) GapTick(now);
+                if (key >= 0) ScWalls.CheckRoute(npc, key);                  // round PT1: a walled route that came back partial
             }
             catch (Exception e)
             {
@@ -998,11 +1084,12 @@ namespace SurvivorCommunity
             for (int i = 0; i < gapScratch.Count; i++)
             {
                 BodyNote b = gapBodies[gapScratch[i]];
-                if (HasActive(b.Base)) gapsDirty = true;
+                if (HasActive(b.Base) || ScWalls.Has(b.Base)) gapsDirty = true;
                 gapBodies.Remove(gapScratch[i]);
             }
             gapScratch.Clear();
             if (w != null) PassersRelease(w);                                    // round nv1 (final check)
+            if (w != null) ScWalls.Tick(w);                                      // round PT1: the home zones' walls
             if (Origin.position != plannerOrigin) gapsDirty = true;
             if (gapsDirty) RebuildPlanner(now);
         }
@@ -1051,7 +1138,16 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Round nv1: Planner from the active gaps and the bodies seen lately (null with none). Main thread.</summary>
+        /// <summary>Round PT1 (ScWalls): the planner's list is built again at the next GapTick.</summary>
+        internal static void PlannerDirty() { gapsDirty = true; }
+
+        /// <summary>Round PT1 (ScWalls' fallback): the planner's list is built again now, before her next plan. Main thread.</summary>
+        internal static void PlannerNow() { RebuildPlanner(Time.time); }
+
+        /// <summary>
+        /// Round nv1: Planner from the active gaps and the bodies seen lately (null with none). Round PT1: and each member body's
+        /// community walls (ScWalls.UseFor). Main thread.
+        /// </summary>
         private static void RebuildPlanner(float now)
         {
             gapsDirty = false;
@@ -1084,14 +1180,30 @@ namespace SurvivorCommunity
                 if (perBase == null) perBase = new Dictionary<int, int[]>();
                 perBase[kv.Key] = boxes.ToArray();
             }
-            if (perBase == null) { Planner = null; return; }
             var map = new Dictionary<int, int[]>();
+            Dictionary<int, ScWalls.Use> walls = null;
+            bool anyWalls = ScWalls.Any;
             foreach (KeyValuePair<int, BodyNote> b in gapBodies)
             {
+                if (now - b.Value.Seen > BodySeenSeconds) continue;
                 int[] arr;
-                if (now - b.Value.Seen <= BodySeenSeconds && perBase.TryGetValue(b.Value.Base, out arr)) map[b.Key] = arr;
+                if (perBase != null && perBase.TryGetValue(b.Value.Base, out arr)) map[b.Key] = arr;
+                // round PT1: a member's community walls (not an enclave's people: Base below 0)
+                ScWalls.Use u = anyWalls && b.Value.Base >= 0 ? ScWalls.UseFor(b.Key, b.Value.Base, now) : null;
+                if (u != null) (walls ?? (walls = new Dictionary<int, ScWalls.Use>()))[b.Key] = u;
             }
-            Planner = map.Count == 0 ? null : new PlannerSnap { Map = map, MinX = minX, MinY = minY, MinZ = minZ, MaxX = maxX, MaxY = maxY, MaxZ = maxZ };
+            if (map.Count == 0 && walls == null) { Planner = null; return; }
+            var snap = new PlannerSnap { Map = map, MinX = minX, MinY = minY, MinZ = minZ, MaxX = maxX, MaxY = maxY, MaxZ = maxZ };
+            if (map.Count == 0) { snap.MinX = snap.MinY = snap.MinZ = int.MaxValue; snap.MaxX = snap.MaxY = snap.MaxZ = int.MinValue; }
+            if (walls != null)
+            {
+                snap.Walls = walls;
+                snap.Ox = o.x;
+                snap.Oy = o.y;
+                snap.Oz = o.z;
+                ScWalls.GraphBounds(o, out snap.WMinX, out snap.WMaxX, out snap.WMinZ, out snap.WMaxZ);
+            }
+            Planner = snap;
         }
 
         /// <summary>
@@ -1188,7 +1300,7 @@ namespace SurvivorCommunity
         /// ending-condition paths carry none; they are not dropped either, since the next plan would be the same path. SC's own
         /// walks all ask single-target paths; the others are 0-SCore's and 0-XNPCCore's short flee and wander requests.
         /// </summary>
-        private static bool Refusable(GamePath.PathNavigate nav, GamePath.PathEntity path)
+        internal static bool Refusable(GamePath.PathNavigate nav, GamePath.PathEntity path)
         {
             GamePath.PathInfo pi = nav.pathInfo;
             if (pi == null || !ReferenceEquals(pi.path, path)) return false;
@@ -1258,15 +1370,29 @@ namespace SurvivorCommunity
                 PlannerSnap s = Planner;
                 if (s == null || (object)path == null || (object)node == null) return false;
                 Pathfinding.Int3 q = node.position;
-                if (q.x < s.MinX || q.x >= s.MaxX || q.z < s.MinZ || q.z >= s.MaxZ || q.y < s.MinY || q.y >= s.MaxY) return false;
+                bool inGaps = !(q.x < s.MinX || q.x >= s.MaxX || q.z < s.MinZ || q.z >= s.MaxZ || q.y < s.MinY || q.y >= s.MaxY);
+                bool inWalls = s.Walls != null && !(q.x < s.WMinX || q.x >= s.WMaxX || q.z < s.WMinZ || q.z >= s.WMaxZ);   // round PT1
+                if (!inGaps && !inWalls) return false;
                 if (path.callback == null) return false;
                 GamePath.ASPPathFinder f = path.callback.Target as GamePath.ASPPathFinder;
                 object body = f != null ? f.entity : null;
+                if (body == null) return false;
+                int id = ((EntityAlive)body).entityId;
                 int[] b;
-                if (body == null || !s.Map.TryGetValue(((EntityAlive)body).entityId, out b)) return false;
-                for (int i = 0; i + 5 < b.Length; i += 6)
+                if (inGaps && s.Map.TryGetValue(id, out b))
                 {
-                    if (q.x < b[i] || q.x >= b[i + 3] || q.z < b[i + 2] || q.z >= b[i + 5] || q.y < b[i + 1] || q.y >= b[i + 4]) continue;
+                    for (int i = 0; i + 5 < b.Length; i += 6)
+                    {
+                        if (q.x < b[i] || q.x >= b[i + 3] || q.z < b[i + 2] || q.z >= b[i + 5] || q.y < b[i + 1] || q.y >= b[i + 4]) continue;
+                        Interlocked.Increment(ref plannerRefused);
+                        return true;
+                    }
+                }
+                // round PT1: her community's walls - the node's cell as BodyCell puts it (its floor + 0.5, floored)
+                ScWalls.Use u;
+                if (inWalls && s.Walls.TryGetValue(id, out u)
+                    && ScWalls.Refuses(u, (int)Math.Floor(q.x * 0.001 + s.Ox), (int)Math.Floor(q.y * 0.001 + s.Oy + 0.5), (int)Math.Floor(q.z * 0.001 + s.Oz)))
+                {
                     Interlocked.Increment(ref plannerRefused);
                     return true;
                 }
@@ -1363,7 +1489,8 @@ namespace SurvivorCommunity
             }
             PlannerSnap s = Planner;
             return (n == 0 ? "none remembered" : n + " remembered: " + sb) + "; planner postfix " + (PlannerHooked() ? "on" : "MISSING")
-                   + ", bodies it guards " + (s != null ? s.Map.Count : 0) + ", steps refused " + Volatile.Read(ref plannerRefused);
+                   + ", bodies it guards " + (s != null ? s.Map.Count : 0) + (s != null && s.Walls != null ? " (" + s.Walls.Count + " with walls)" : "")
+                   + ", steps refused " + Volatile.Read(ref plannerRefused) + "; walls (round PT1): " + ScWalls.Report();
         }
 
         private static string BaseLabel(int key) { return key >= 0 ? "community " + key : "enclave " + (-1 - key); }
@@ -1398,8 +1525,7 @@ namespace SurvivorCommunity
                 foreach (GapSpot g in kv.Value)
                     if (g.Active) n++;
             gaps.Clear();
-            gapsDirty = false;
-            Planner = null;
+            RebuildPlanner(Time.time);                                          // round PT1: the walls stay
             Count("gaps cleared by sc stuck clear");
             return n;
         }
@@ -1439,6 +1565,7 @@ namespace SurvivorCommunity
             gapsDirty = false;
             nextGapTick = 0f;
             plannerRefused = 0;
+            ScWalls.Reset();                            // round PT1: the home zones' walls, the block event
         }
     }
 }

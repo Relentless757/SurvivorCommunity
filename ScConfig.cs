@@ -2110,8 +2110,20 @@ namespace SurvivorCommunity
             int c;
             if (band >= 0 && !string.IsNullOrEmpty(set) && GearSetLastTier.TryGetValue(set, out c) && band > c) return 0f;
             if (band < 0 || string.IsNullOrEmpty(set) || !GearSetTiers.TryGetValue(set, out c)) return 1f;
+            if (!ClassAllowed(band, c)) return 0f;                     // round PT1: OutfitClassMinTier (no heavy set at T1)
             float[] row = GearTierWeights[Math.Min(band, GearTierWeights.Length - 1)];
             return row[Math.Max(0, Math.Min(row.Length - 1, c))];
+        }
+
+        /// <summary>
+        /// Round PT1: may an NPC of this band (-1: unknown, yes) wear this vanilla set - its GearSetTiers class against
+        /// OutfitClassMinTier (a set with no class: yes). The hard rule, apart from GearSetWeight's weights.
+        /// </summary>
+        public static bool GearSetAllowed(string set, int band)
+        {
+            int c;
+            if (band < 0 || string.IsNullOrEmpty(set) || !GearSetTiers.TryGetValue(set, out c)) return true;
+            return ClassAllowed(band, c);
         }
 
         /// <summary>The armor quality range for this effective band; SurvivorGearQualityMin..Max when it is unknown (-1).</summary>

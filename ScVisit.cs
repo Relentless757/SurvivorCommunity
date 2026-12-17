@@ -465,9 +465,10 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the verbs (server; ScActionsVisit's ops) ----
 
         /// <summary>
-        /// "Come with me. I'll show you." (visit.start): Met becomes Visiting - inside the claim already, she looks around at once;
-        /// else she comes with the player (the escort), or, with 0-XNPCCore's party full, waits where she stands (D20). null when
-        /// it went ahead (partyFull says which), else the refusal's key ("" silent).
+        /// "Come with me. I'll show you." (visit.start): Met becomes Visiting - she comes with the player (the escort; round PT1:
+        /// inside the claim already too, so the tour starts), or, with 0-XNPCCore's party full, waits where she stands (D20; inside
+        /// the claim she looks around where she stands, the look clock). null when it went ahead (partyFull says which), else the
+        /// refusal's key ("" silent).
         /// </summary>
         internal static string Start(Prospect p, EntityAlive npc, EntityPlayer player, out bool partyFull)
         {
@@ -480,7 +481,19 @@ namespace SurvivorCommunity
             started++;
             if (ScZone.Contains(npc.position))
             {
-                ScLog.Out(p.Name + " is shown " + ScRegistry.Current.Label + "'s home by " + player.PlayerDisplayName + " - inside the claim already, she looks around (round FV2)");
+                // round PT1 (play-test): inside the claim she stood where she was told to wait (the Guard order) and only the look
+                // clock ran - no tour. With room in 0-XNPCCore's party she comes along with the player as from outside (the escort:
+                // her wait order lifted), so the tour starts once both are in the claim (TickLook); without room, or as his hired
+                // companion already, the look clock as before
+                if (ScCommunity.HiredBy(npc) <= 0 && PartyRoom(npc, player))
+                {
+                    Hire(p, npc, player);
+                    ScLog.Out(p.Name + " is shown " + ScRegistry.Current.Label + "'s home by " + player.PlayerDisplayName + " - inside the claim already, she comes along with "
+                              + player.PlayerDisplayName + " for the tour (rounds FV2 and PT1: tier " + p.Tier + (p.Desperate ? ", desperate" : "") + (p.Held ? ", held favor" : "") + ")");
+                }
+                else
+                    ScLog.Out(p.Name + " is shown " + ScRegistry.Current.Label + "'s home by " + player.PlayerDisplayName + " - inside the claim already, she looks around"
+                              + (ScCommunity.HiredBy(npc) > 0 ? " (the player's hired companion already)" : " (0-XNPCCore's party is full: no escort)") + " (rounds FV2 and PT1)");
             }
             else if (ScCommunity.HiredBy(npc) > 0)
             {
@@ -1182,6 +1195,7 @@ namespace SurvivorCommunity
             lookSince.Remove(npc.entityId);
             ScCommunity.ClearSynced(npc, EscortCvar);
             ScCommunity.ClearSynced(npc, GuestCvar);
+            ScGreetings.OnJoined(npc);              // round PT1: met and greeted under her member key, and her join's quiet window
         }
 
         /// <summary>
