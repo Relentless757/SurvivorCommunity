@@ -2978,7 +2978,7 @@ scMiliTakeCare,Dialog,Response,,,,Take care of yourself.
 scMiliDeparts,UI,Tooltip,,,,The soldier heads home.
 scMiliGranite,UI,Tooltip,,,,GRANITE is on the radio: one of its scouts put in a good word for your community. The Military tab is open.
 scMiliNoContact,UI,Menu,,,,No contact. Nobody answers on the military channel yet.
-# round MILi - the soldier's name label and the radio caption's name (AWAITING the user's approval)
+# round MILi - the soldier's name label and the radio caption's name (approved 2026-12-17)
 scMiliSoldier,UI,Tooltip,,,,Soldier
 # round MILi - the stranded soldier's spoken lines (Tools/voice_lines.py SCOUT; his voice, Resources/MilitaryVoices/male_Soldier_Scout) and GRANITE's intro call
 scMiliDistress_1Said,UI,Tooltip,,,,"Any station, I'm in a bit of a situation. Raiders hit my team on the road. I'm the only one left. I'm holed up in a building and the dead are all around me. I'm almost out of ammo. If anyone can hear this, please. I can't hold them off much longer."

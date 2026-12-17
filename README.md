@@ -2353,12 +2353,14 @@ tab is the third one.
     message names the building and how far it is, and the building is marked on your map and compass as **"Distress
     call"**. Never during a blood moon (it waits until after), and only while a radio station of yours has power. The
     building is one nobody has cleared, not a trader's and not locked by a trader's quest. If nobody comes, he calls again
-    every morning (from 7:00).
+    every morning (from 7:00). Should he find no place to stand in it, he calls from another building, with a new marker.
   - **The fight.** He is inside when one of your community gets near. When you come within 20 m of him (or into the
     building with him), he follows you and **15 zombies** of your game stage come at the building, at most 8 at a time.
     He has a rifle with few rounds and a melee weapon, and wears a set of armor. **He can't die**: when he
-    goes down, revive him with a first aid bandage or kit, as often as it takes; he never bleeds out. He never joins your
-    community, never counts as a member, and costs nothing.
+    goes down, revive him with a first aid bandage or kit, as often as it takes; he never bleeds out. (Killed outright all
+    the same - an explosion that tears him apart, say - he drops nothing and is back near the building.) He never joins
+    your community, never counts as a member, never eats or drinks, and costs nothing; he follows you even with your party
+    full. With enemy spawning switched off in the world's options, no zombies come and the fight counts as won.
   - **The thanks.** When the last zombie is dead, talk to him. He thanks you; either answer ends the talk with his
     goodbye, and he heads home on foot (he leaves out of sight). If nobody talks to him within 4 game hours, he leaves
     all the same.
@@ -2370,8 +2372,10 @@ tab is the third one.
     is safe at every step: a fight you load again brings back the zombies still to kill and the soldier near the building.
   - Multiplayer: the host runs it for each community; the soldier follows the first player of that community to reach
     him, and another of them if that player leaves. His lines play on the radio (the calls) or from him in person, each in
-    a voice only he uses, with captions; until their recordings are in, you see the captions alone.
-  - `MilitaryIntro` false (section 20) skips it: GRANITE answers from the start, as before this version. The console's
+    a voice only he uses, with captions.
+  - `MilitaryIntro` false (section 20) skips it: GRANITE answers from the start, as before this version. Switching it off
+    is one-way: a community whose intro it ended keeps GRANITE's contact when you switch it on again, and `sc mil intro
+    reset` brings the intro back. The console's
     `sc mil intro` shows where your community is, and starts, skips or resets it ([CONSOLE_COMMANDS.md](CONSOLE_COMMANDS.md)).
 
 - **Reputation and levels.** Each community has its own reputation with GRANITE, starting at 0 (a game saved before
@@ -3843,7 +3847,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MilitaryKillTargets` | 20-30,30-40,40-50,50-60 | How many zombies a kill contract asks, a "low-high" range per level in order (a level past the list uses the last) |
 | `MilitarySpecialBiomeGS` | pine_forest:0,burnt_forest:25,desert:40,snow:70,wasteland:120 | Which biomes a hunt can be in: a biome (its name in biomes.xml) opens at this highest game stage of the community's players online. A biome the map does not have is never offered |
 | `MilitarySpecialTierGS` | 0,60,120,200,300 | The game stage of the player who takes a hunt at which its zombie's variant starts: base, feral, radiated, charged, infernal |
-| `MilitaryIntro` | true | GRANITE's first contact comes through the stranded soldier (section 10): until he is home, GRANITE does not answer. false: GRANITE answers from the start |
+| `MilitaryIntro` | true | GRANITE's first contact comes through the stranded soldier (section 10): until he is home, GRANITE does not answer. false: GRANITE answers from the start. One-way: a community whose intro false ended keeps GRANITE's contact when it is true again; `sc mil intro reset` brings the intro back |
 | `MilitaryIntroZombies` / `MilitaryIntroZombiesAlive` | 15 / 8 | The zombies of the soldier's fight in all (1-100), and at most this many at once (1-30) |
 | `MilitaryIntroMin` / `MilitaryIntroMax` | 300 / 1200 | The soldier's building lies this many meters from home (50-5000) |
 | `MilitaryIntroDelayHours` | 1,3 | The distress call comes this many game hours after your radio station first has power ("low,high", 0-48) |

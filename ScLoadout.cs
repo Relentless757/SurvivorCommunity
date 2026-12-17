@@ -400,7 +400,7 @@ namespace SurvivorCommunity
             {
                 extraByHash = new Dictionary<float, string>();
                 foreach (ItemClass ic in ItemClass.list)
-                    if (ic != null && WieldableFamily(ic) != null) extraByHash[Hash(ic.GetItemName())] = ic.GetItemName();
+                    if (ic != null && WieldableFamily(ic, true) != null) extraByHash[Hash(ic.GetItemName())] = ic.GetItemName();
             }
             string name;
             return extraByHash.TryGetValue(hash, out name) ? Extra(name) : null;
@@ -421,7 +421,7 @@ namespace SurvivorCommunity
             Weapon w;
             if (extras.TryGetValue(token, out w)) return w;
             ItemClass ic = ItemClass.GetItemClass(token, true);
-            string family = WieldableFamily(ic);
+            string family = WieldableFamily(ic, true);      // round MILi: a record or body naming the intro's gun resolves (the soldier's)
             if (family == null) return null;
             string name = ic.GetItemName();
             w = new Weapon { Token = name, Family = family, Ranged = family != "melee", Tier = Math.Max(0, NameTier(name)), Hash = Hash(name) };
@@ -442,14 +442,22 @@ namespace SurvivorCommunity
         /// ranged with finite ammo and at least one ammo type, or a melee swing. A gun or bow must also carry the "ranged"
         /// tag: 0-XNPCCore's own gun handling (its re-arm, its last-held step, SdcsWeaponKind.HasRangedTag) keys on it, so
         /// a gun without it (IZY's Broken AR-15) would be held but never treated as a gun. Two more refusals of SC's own:
-        /// launchers and anything of the Demolitions perk (rockets and grenades fired next to the base and the player; round
-        /// MILi: except the military intro's own gun, MilitaryIntroGun, whose launcher is a second action a body never fires), and
+        /// launchers and anything of the Demolitions perk (rockets and grenades fired next to the base and the player), and
         /// the dual pistols' hold type (no aim or reload pose on a body - the IZY research behind the roll list). And no
         /// tool: a melee item tagged "tool" (pickaxe, shovel, wrench...) is a job's, not a pair's. Items a mod marks as not
         /// ready are refused where a weapon is TAKEN (TakesHanded), not here: this also resolves saved records, and a member
         /// who already carries one must keep it rather than have her pair re-rolled on the next load.
         /// </summary>
-        internal static string WieldableFamily(ItemClass ic)
+        internal static string WieldableFamily(ItemClass ic) { return WieldableFamily(ic, false); }
+
+        /// <summary>
+        /// Round MILi (the review's M2): introGun lets the military intro's own gun (MilitaryIntroGun: EFTX's M4A1 carries an
+        /// underbarrel launcher, so the launcher and Demolitions tags) through the launcher refusal - only where a weapon is
+        /// RESOLVED (Extra, FromHash: the stranded soldier's loadout, made by ScMilIntro.Make, and his body's cvars after a load).
+        /// Every way a weapon is GIVEN to someone else refuses it (IntroOnly: TakesHanded, WieldRefusal, Set), and no roll list
+        /// carries it, so he is the only body that ever holds it.
+        /// </summary>
+        private static string WieldableFamily(ItemClass ic, bool introGun)
         {
             if (ic == null || ic.Actions == null || ic.Actions.Length == 0 || ic.Actions[0] == null || ic.HoldType == null) return null;
             int hold = ic.HoldType.Value;
@@ -458,14 +466,28 @@ namespace SurvivorCommunity
             if (r != null)
             {
                 if (r.InfiniteAmmo || r.MagazineItemNames == null || r.MagazineItemNames.Length == 0) return null;
-                // round MILi: the military intro's gun (MilitaryIntroGun) may carry a launcher - EFTX's M4A1 has an underbarrel
-                // one; a body fires its first action only, the rifle
-                if (!ic.HasAnyTags(RangedTag) || (ic.HasAnyTags(ExplosiveTags) && !ScMilIntro.IsIntroGun(ic))) return null;
+                // round MILi: the military intro's gun (MilitaryIntroGun) may carry a launcher where introGun - EFTX's M4A1 has an
+                // underbarrel one; the soldier's body fires its first action only, the rifle
+                if (!ic.HasAnyTags(RangedTag) || (ic.HasAnyTags(ExplosiveTags) && !(introGun && ScMilIntro.IsIntroGun(ic)))) return null;
                 return ic.HasAnyTags(BowTags) ? "bow" : "firearm";
             }
             // a tool (pickaxe, shovel, wrench, claw hammer, stone axe: every vanilla melee item tagged "tool") is for jobs:
             // handed over it stays in her window, as before. The roll list's own tools (the fire axe) are on Catalogue.
             return ic.Actions[0] is ItemActionDynamicMelee && !ic.HasAnyTags(ToolTag) ? "melee" : null;
+        }
+
+        /// <summary>
+        /// Round MILi (the review's M2): the item resolves as a weapon only through the military intro's exception (its gun carries
+        /// a launcher) - no member, companion, raider or console loadout may take it; only the stranded soldier's own loadout.
+        /// </summary>
+        internal static bool IntroOnly(ItemClass ic)
+        {
+            return ic != null && ScMilIntro.IsIntroGun(ic) && WieldableFamily(ic, false) == null && WieldableFamily(ic, true) != null;
+        }
+
+        private static bool IntroOnlyToken(string token)
+        {
+            return !string.IsNullOrEmpty(token) && !Loadout.IsNoRanged(token) && IntroOnly(ItemClass.GetItemClass(token, true));
         }
 
         /// <summary>Does the catalogue carry the weapon (so it can be one of a pair)?</summary>
@@ -481,6 +503,7 @@ namespace SurvivorCommunity
         {
             if (!Knows(token)) return false;
             ItemClass ic = ItemClass.GetItemClass(token, true);
+            if (IntroOnly(ic)) return false;                // round MILi: the intro's launcher gun is the soldier's alone
             return ic == null || (ic.CreativeMode != EnumCreativeMode.Dev && ic.CreativeMode != EnumCreativeMode.Test);
         }
 
@@ -496,6 +519,7 @@ namespace SurvivorCommunity
             if (ic == null) return "scInvRefuseNotWeapon";
             string token = ic.GetItemName();
             if (TakesHanded(token)) return null;
+            if (IntroOnly(ic)) return "scInvRefuseLauncher";       // round MILi: the intro's gun, a launcher for anyone but the soldier
             if (Knows(token)) return "scInvRefuseDev";
             if (ic.Actions == null || ic.Actions.Length == 0 || ic.Actions[0] == null || ic.HoldType == null) return "scInvRefuseNotWeapon";
             int hold = ic.HoldType.Value;
@@ -1576,6 +1600,12 @@ namespace SurvivorCommunity
             if (!IsBodyClass(cls)) { why = "not one of the community's 0-XNPCCore survivors or SC's raiders"; return false; }
             if (ScMedic.IsUsing(e.entityId)) { why = "busy using a medical item"; return false; }
             if (!ScNpc.IsV4(e)) { why = cls + " is not an EntityAliveSDXV4"; return false; }
+            // round MILi (the review's M2): the intro's launcher gun goes to the stranded soldier alone
+            if (!ScMilIntro.IsSoldierBody(e) && (IntroOnlyToken(change.Ranged) || IntroOnlyToken(change.Melee)))
+            {
+                why = (IntroOnlyToken(change.Ranged) ? change.Ranged : change.Melee) + " carries a launcher: only the military intro's soldier carries it";
+                return false;
+            }
 #if SC_V34
             // round R1: a bandit raider carries one weapon from its class's list, no pair and no lead
             if (ScXnpc.IsBanditRaiderClass(e.entityClass))

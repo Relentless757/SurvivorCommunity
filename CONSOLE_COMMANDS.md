@@ -855,7 +855,8 @@ MILi" for a saved game that had GRANITE's state already), whether the contact is
 building (its name, position and distance from home), when the call comes, the day the call repeats, the fight (zombies
 dead of the total, alive now), the soldier (his entity, class, position, DOWN, who he follows, his talk phase, his gun and
 rounds), when GRANITE calls, whether he left unthanked; this session's counts (soldiers made, found again, zombies
-spawned) and the intro's settings. A personal record has no intro.
+spawned, buildings picked again because he could not be made in one, real deaths) and the intro's settings. A personal
+record has no intro.
 
 ### `sc mil intro start [here]` [CHEAT] [HOST]
 Ends an intro under way (its soldier removed, its zombies left to the world) and sends the distress call now: a building

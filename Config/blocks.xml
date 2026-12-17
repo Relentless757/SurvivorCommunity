@@ -2657,6 +2657,8 @@
 			     contracts) and reputation does not grow; the air drop by plane works as before. A save that already has
 			     GRANITE's reputation, contact or anything else of GRANITE's counts as contacted.
 			     MilitaryIntro: true (default) = the intro; false = GRANITE answers from the start (as before this version).
+			     Switching it to false is one-way: a community whose intro it ended keeps GRANITE's contact when it is true
+			     again; the console's "sc mil intro reset" brings the intro back for the community you act for.
 			     MilitaryIntroZombies: 1-100. MilitaryIntroZombiesAlive: 1-30. MilitaryIntroMin, MilitaryIntroMax: 50-5000 m (the
 			     building's center from home's). MilitaryIntroDelayHours: "low,high" game hours, 0-48. MilitaryIntroMorningHour:
 			     0-23. MilitaryIntroGun: the soldier's gun (an item name; the game's Tactical Assault Rifle when it is missing;

@@ -204,10 +204,10 @@ GRANITE is locked until a community helps one of its scouts home. The first time
 power, a **distress call** comes 1-3 game hours later (never during a blood moon): a soldier trapped in a building
 300-1200 m from home, marked "Distress call". He calls again each morning. Reach him: he follows you, 15 zombies come at
 the building, he goes down instead of dying, and after the last one he thanks you and heads home. The next morning
-GRANITE calls: first contact, the Military tab opens. **Protocol 36.** New save key `milintro=`. The spoken lines and the
-text table were approved on 2026-12-17 (`research/mil/MILi_WORDING.md`); the label "Soldier" (his name and the radio
-caption's) and the CHANGELOG wording are not approved yet. No clips are recorded yet: his lines and GRANITE's new call
-show as captions alone until the user places the .ogg files. **Not deployed yet.**
+GRANITE calls: first contact, the Military tab opens. **Protocol 36.** New save key `milintro=`. All the wording was
+approved on 2026-12-17: the spoken lines and the text table (`research/mil/MILi_WORDING.md`), the label "Soldier" (his
+name and the radio caption's) and the CHANGELOG entry. The clips are recorded (the soldier's 8 lines, GRANITE's intro
+call: 7b83b58c). The review's fixes (M1, M2, L1-L8, N1) are in step I. **Not deployed yet.**
 
 Useful: `sc mil intro [start [here] | skip | reset | granite]`, `sc mil`, `sc mil voice say firstcontact.intro force`,
 `sc voice rescan` (after placing clips), the game's `settime`, `teleport`, `gamestage`, `killall`. A fresh game is the
@@ -240,8 +240,9 @@ cleanest start; on an older test save use `sc mil intro reset`.
 
 **C. The soldier and the fight.**
 
-1. Walk to the building. Within about 150 m the log says "the soldier (entity N, <class>) waits in <building>". He is a man named "Soldier", in one armor set (Commando, Nomad, or the installed military outfit pack's),
-   with the Tactical Assault Rifle (EFTX's M4A1 with EFTX and its NPC fix) and a melee weapon; `sc mil intro` lists his
+1. Walk to the building. Within about 150 m the log says "the soldier (entity N, <class>) waits in <building>". He is a
+   man named "Soldier", in one armor set (Commando, Nomad, or a set named in `MilitaryIntroArmor` whose items are
+   installed), with the Tactical Assault Rifle (EFTX's M4A1 with EFTX and its NPC fix) and a melee weapon; `sc mil intro` lists his
    gun and rounds (20 or fewer; with L&L's magazines, what he spawned with). He does not appear in your view.
 2. Come within 20 m of him (or into the building with him): "The soldier is with you. Hold the building until the dead
    stop coming." and his arrive line from him (with a recording; else the caption). He follows you. `sc mil intro` says
@@ -280,7 +281,8 @@ cleanest start; on an older test save use `sc mil intro reset`.
    tab works, no distress call ever (`sc mil intro`: `done (contacted before MILi)`). A community with nothing of
    GRANITE's: the intro runs.
 2. `Military` false mid-intro: the soldier is removed; back on, it starts over when the radio has power.
-3. `MilitaryIntro` false mid-intro: the soldier is removed, the tab opens.
+3. `MilitaryIntro` false mid-intro: the soldier is removed, the tab opens. Back to true (restart): the tab stays open, no
+   intro (one-way); `sc mil intro reset` brings it back.
 
 **G. Console.** `sc mil intro start` (a new call now, the old one ended), `start here` (your building), `skip` (done;
 the tab opens; GRANITE's plain first contact comes later), `reset` (locked again, scheduled when the radio has power),
@@ -294,6 +296,30 @@ the tab opens; GRANITE's plain first contact comes later), `reset` (locked again
 3. A client can thank him: the talk on the client shows his phases, and the thanks works. The other community's player
    can open the talk but the thanks does nothing for them.
 4. A protocol 35 client (the MIL2 build) gets no SC data from this server (the protocol check).
+
+**I. The review's fixes** (M1, M2, L1-L6, N1).
+
+1. **Downs before you arrive (L3).** `sc mil intro start here`, stay 30-100 m away and let the building's dead (or a
+   `spawnentity` zombie) put him down: "The soldier is down. Revive him with a first aid bandage or kit." and his down line
+   reach you. Walk up while he is down: the fight starts ("The soldier is with you. ..." and the down message again), he
+   follows you once revived.
+2. **No needs (M1).** He never shows hunger or thirst, never takes food or water from your base chests, and Voice
+   Control never warns that he is neglected or has him quit.
+3. **The intro's gun is his alone (M2, with EFTX and its NPC fix).** `giveself gunm4a1`, then hand it to a member: the
+   member panel refuses it ("Survivors won't carry ...: no launchers or explosives."), and through her inventory window
+   it stays in the window (the log: "not a weapon a survivor can carry in a pair (a launcher, ..."). `sc loadout <member>
+   gunm4a1` finds no such weapon (it is in no roll list). The soldier still carries his own, also after a save and load.
+4. **A real death (L1).** Kill him outright: a pipe bomb or a grenade at his feet (torn apart), or with 0-XNPCCore's
+   downs switched off. No backpack and no loot where he fell; the log warns "the soldier (entity N) died a real death ...
+   nothing dropped"; a few seconds later he is made again near the building (`sc mil intro`: `1 real death(s)`).
+5. **Enemy spawning off (L2).** The world's options with enemy spawning off, then reach him: the log warns "enemy
+   spawning is off - 15 zombie(s) ... counted as dead", and the fight is won at once (his cleared line).
+6. **Another building (L4).** Hard to stage: a building where he finds no place to stand logs "the soldier is not made
+   yet in <building> - <why>" once per reason; after 5 such tries (or 10 minutes of failing with you near), "he calls from
+   <another building> now" and the distress message again, with the marker moved. `sc mil intro` counts it.
+7. **The party cap (L5).** With your party full (0-XNPCCore's PartyMaxMembers), reach him: he follows anyway.
+8. **Trust (L6).** Hit him by accident (a melee swing, a stray shot): no trust message, he never turns hostile.
+9. **The thanks from beside him (N1).** As before (D.1); in multiplayer a client's thanks counts only within 10 m of him.
 
 ## Round PT1 (2026-12-17): play-test fixes
 

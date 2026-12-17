@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING the user's approval (round MILi) -->
 ## GRANITE's first contact: the stranded soldier (round MILi; sections 10 and 20)
 
 - **GRANITE doesn't answer a community it doesn't know.** Until first contact the Military tab says "No contact. Nobody
@@ -20,8 +19,7 @@ Changes since pre-release 6.
   and the Military tab opens at reputation 0. Once per community.
 - **A game saved before** whose community already has anything of GRANITE's (reputation, a contract, a drop, first
   contact) counts as contacted. Saving and quitting is safe at every step.
-- **His voice:** a voice only he uses, on the radio for his calls and in person for the rest, with captions. His lines
-  and GRANITE's new call show as captions until their recordings are in.
+- **His voice:** a voice only he uses, on the radio for his calls and in person for the rest, with captions.
 - New settings (section 20, "The military"): `MilitaryIntro` (true; false: GRANITE answers from the start, as before),
   `MilitaryIntroZombies`, `MilitaryIntroZombiesAlive`, `MilitaryIntroMin`, `MilitaryIntroMax`, `MilitaryIntroDelayHours`,
   `MilitaryIntroMorningHour`, `MilitaryIntroGun`, `MilitaryIntroArmor`, `MilitaryIntroAmmo`, `MilitaryIntroLeaveHours`

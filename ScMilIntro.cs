@@ -123,6 +123,14 @@ namespace SurvivorCommunity
         private const float WalkSeconds = 6f, GoneRange = 80f, WalkCapSeconds = 300f;
         /// <summary>His walk away: this far out from the nearest player, a new step this often.</summary>
         private const float AwayDistance = 150f, StepSeconds = 5f;
+        /// <summary>
+        /// Round MILi review (L4): he could not be made this many times for a reason that will not pass by itself (no spot, no
+        /// class, the spawn failed), or for any reason this long (real seconds) with a community player near: another building.
+        /// </summary>
+        private const int RepickTries = 5;
+        private const float RepickSeconds = 600f;
+        /// <summary>The review's N1: the thanks counts from a player this near him (meters).</summary>
+        private const float ThanksRange = 10f;
         /// <summary>The armor's quality.</summary>
         private const int ArmorQuality = 3;
         private const ulong TicksPerHour = 1000UL;
@@ -135,19 +143,25 @@ namespace SurvivorCommunity
                          DepartAt = -1f, NextStep, TalkClosedAt = -1f;
             public readonly List<int> Zombies = new List<int>();
             public bool WasDown, DownKnown;
+            /// <summary>L4: his make's failures in a row that will not pass by themselves, and since when it has failed at all.</summary>
+            public int MakeFails;
+            public float MakeFailSince = -1f;
             public Vector3 AwayTo;
             public NavObject Marker;
             public string MarkerName;
         }
 
         private static readonly Dictionary<int, Run> runs = new Dictionary<int, Run>();
-        private static int made, spawned, adopted;
+        private static int made, spawned, adopted, repicked, realDeaths;
+        /// <summary>L1: the soldier bodies whose real death was handled (SetDead runs again for every hit on a dead body).</summary>
+        private static readonly HashSet<int> diedHandled = new HashSet<int>();
 
         /// <summary>Per world (ModApi): the session state starts over (the host's own markers go with the world).</summary>
         public static void Reset()
         {
             runs.Clear();
-            made = spawned = adopted = 0;
+            made = spawned = adopted = repicked = realDeaths = 0;
+            diedHandled.Clear();
             scoutRows = null;
         }
 
@@ -204,8 +218,49 @@ namespace SurvivorCommunity
             try
             {
                 if (npc.Buffs.GetCustomVar("SdcsDownedRedown") > 0f) npc.Buffs.SetCustomVar("SdcsDownedRedown", 0f);
+                ClearLoot(npc);                                  // L1: nothing for 0-SCore's own death drop, should a kill get through
             }
             catch (Exception e) { ScLog.Once("mil-intro-redown", e); }
+            return true;
+        }
+
+        /// <summary>
+        /// The review's L1: 0-SCore's V4 loot container emptied (its SetDead drops it as a backpack when the leader is the local
+        /// player). SC never puts anything in his; a cheap check, from Essential and his body's tick.
+        /// </summary>
+        private static void ClearLoot(EntityAlive npc)
+        {
+            EntityAliveSDXV4 v4 = npc as EntityAliveSDXV4;
+            if (v4 != null && v4.lootContainer != null && !v4.lootContainer.IsEmpty()) v4.lootContainer.SetEmpty();
+        }
+
+        /// <summary>
+        /// The review's L1 (Patches_Npc.Patch_SetDead, before SC's own drop): a real death of the soldier - 0-XNPCCore's downed
+        /// catch lets some kills through (downs off, a marked kill, disintegrated or dismembered). Nothing drops and nothing can be
+        /// farmed: his bag, his window and the loot container are emptied, never dropped; no member death, no Influence. Logged
+        /// once per body as a warning; ScMilIntro's tick makes him again. True for his body (the caller skips the rest).
+        /// </summary>
+        internal static bool OnBodyDied(EntityAlive e)
+        {
+            if (!IsSoldierBody(e)) return false;
+            try
+            {
+                ClearLoot(e);
+                if (e.bag != null) e.bag.Clear();
+                if (HarvestManager.Has(e.entityId))
+                {
+                    SCoreLootContainer window = HarvestManager.GetOrCreate(e.entityId);
+                    if (window != null && !window.IsEmpty()) window.SetEmpty();
+                    HarvestManager.Remove(e.entityId);
+                }
+                if (diedHandled.Add(e.entityId))
+                {
+                    realDeaths++;
+                    ScLog.Warn("military intro: the soldier (entity " + e.entityId + ") died a real death (0-XNPCCore's downed state let the kill through) -"
+                               + " nothing dropped; he is made again near his building (round MILi)");
+                }
+            }
+            catch (Exception ex) { ScLog.Once("mil-intro-died", ex); }
             return true;
         }
 
@@ -451,8 +506,8 @@ namespace SurvivorCommunity
             }
             EntityAlive npc = Body(w, cs, s, run, real);
             if (npc == null) return;
-            DownWatch(npc, run, false);
-            if (ScDowned.IsDown(npc)) return;                  // he follows nobody while he is down
+            DownWatch(npc, run, true);                         // the review's L3: a down before anyone arrives is said too
+            // L3: arriving counts while he is down (the player arrives, then revives him)
             EntityPlayer p = Arriving(w, cs, s, npc);
             if (p != null) Arrive(w, cs, s, run, npc, p);
         }
@@ -480,8 +535,10 @@ namespace SurvivorCommunity
             run.Zombies.Clear();
             run.NextSpawn = Time.unscaledTime + 2f;
             ScRegistry.SaveAtomic();
-            Speak(npc, LineArrive);
+            bool down = ScDowned.IsDown(npc);
+            Speak(npc, down ? LineDown : LineArrive);          // L3: found lying down - his down line, and the revive hint
             TellNear(cs, npc.position, "scMiliArrive");
+            if (down) TellNear(cs, npc.position, "scMiliDown");
             ScLog.Out("military intro: the soldier (entity " + npc.entityId + ") is with " + p.PlayerDisplayName + " - the fight starts: " + (s.Total - s.Killed)
                       + " zombie(s) (round MILi)");
         }
@@ -501,6 +558,15 @@ namespace SurvivorCommunity
                     s.Killed++;
                     ScRegistry.SaveAtomic();
                 }
+            }
+            // the review's L2: with enemy spawning off (EntityFactory.EnemySpawnMode) none can come - the ones not in the world
+            // count as dead, so the fight ends once those still standing are dead
+            int unspawned = s.Total - s.Killed - run.Zombies.Count;
+            if (unspawned > 0 && !EntityFactory.EnemySpawnMode)
+            {
+                s.Killed += unspawned;
+                ScRegistry.SaveAtomic();
+                ScLog.Warn("military intro: enemy spawning is off - " + unspawned + " zombie(s) of " + cs.Label + "'s fight counted as dead (round MILi)");
             }
             if (s.Killed >= s.Total)
             {
@@ -732,7 +798,7 @@ namespace SurvivorCommunity
             EntityAlive npc = s.SoldierId >= 0 ? ScNpc.As(ScNpc.Loaded(w, s.SoldierId)) as EntityAlive : null;
             if (npc != null && npc.IsDead())
             {
-                ScLog.Warn("military intro: the soldier (entity " + npc.entityId + ") died - made again near " + s.Building + " (round MILi; SC's downed state should have caught it)");
+                ScLog.Out("military intro: the soldier (entity " + npc.entityId + ") is dead - made again near " + s.Building + " (round MILi; the death's warning is above)");
                 s.SoldierId = -1;
                 s.Ammo = false;
                 ScRegistry.SaveAtomic();
@@ -741,12 +807,22 @@ namespace SurvivorCommunity
             if (npc != null)
             {
                 run.LostSince = -1f;
+                run.MakeFails = 0;
+                run.MakeFailSince = -1f;
                 if (!s.Ammo) TrimAmmo(npc, s);
+                ClearLoot(npc);
                 return npc;
             }
             if (!make) return null;
             Vector3 center = Center(s);
-            if (!PlayerNear(cs, center, ScConfig.EnclaveSpawnRange)) { run.SettledSince = -1f; run.LostSince = -1f; return null; }
+            if (!PlayerNear(cs, center, ScConfig.EnclaveSpawnRange))
+            {
+                run.SettledSince = -1f;
+                run.LostSince = -1f;
+                run.MakeFails = 0;
+                run.MakeFailSince = -1f;
+                return null;
+            }
             if (s.SoldierId >= 0)
             {
                 // the save named him and he has not loaded: a while for his chunk, then a body with his mark, else a new one
@@ -769,7 +845,68 @@ namespace SurvivorCommunity
                 ScRegistry.SaveAtomic();
             }
             string why;
-            return TryMake(w, cs, s, run, real, false, out why);
+            EntityAlive body = TryMake(w, cs, s, run, real, false, out why);
+            if (body != null) { run.MakeFails = 0; run.MakeFailSince = -1f; return body; }
+            MakeFailed(w, cs, s, run, real, why);
+            return null;
+        }
+
+        /// <summary>
+        /// The review's L4: why he could not be made is logged (once per reason); after RepickTries failures that will not pass
+        /// by themselves, or RepickSeconds of failing with a community player near, he is called from another building (the
+        /// fight's dead still counted) - or, after the fight, he has gone home.
+        /// </summary>
+        private static void MakeFailed(World w, CommunityState cs, ScMilIntroState s, Run run, float real, string why)
+        {
+            if (why == null || why == "settling") return;          // the usual few seconds before he is made
+            ScLog.Once("mil-intro-make-" + s.Poi + "-" + why, "military intro: the soldier is not made yet in " + s.Building + " - " + why
+                       + " (round MILi; logged once per reason)");
+            if (run.MakeFailSince < 0f || real < run.MakeFailSince) run.MakeFailSince = real;
+            bool passes = why == "a player would see him appear" || why.EndsWith("not settled", StringComparison.Ordinal);
+            if (!passes) run.MakeFails++;
+            if (run.MakeFails < RepickTries && real - run.MakeFailSince < RepickSeconds) return;
+            string last = why;
+            run.MakeFails = 0;
+            run.MakeFailSince = -1f;
+            if (s.Stage >= StageCleared)
+            {
+                s.Unthanked = s.Stage == StageCleared;
+                Gone(w, cs, s, run, "he could not be made again (" + last + ")", false);
+                return;
+            }
+            Repick(w, cs, s, run, last);
+        }
+
+        /// <summary>The review's L4: the call from another building (a new marker, the distress message again); none fits: tried again later.</summary>
+        private static void Repick(World w, CommunityState cs, ScMilIntroState s, Run run, string why)
+        {
+            int min = ScConfig.MilitaryIntroMin, max = Math.Max(min, ScConfig.MilitaryIntroMax);
+            string pickWhy;
+            PoiEntry pe = ScInfestations.IntroCandidate(w.GetGameRandom(), min, max, out pickWhy);
+            if (pe == null)
+            {
+                ScLog.Out("military intro: the soldier cannot be made in " + s.Building + " (" + why + ") and no other building fits: " + pickWhy + " - tried again later");
+                return;
+            }
+            string was = s.Building;
+            Vector3i wasAt = s.Poi;
+            LetZombiesGo(w, run);
+            RemoveMarker(run);
+            if (s.SoldierId >= 0) RemoveBody(w, s.SoldierId);
+            s.Poi = pe.Key;
+            s.Size = pe.Size;
+            s.Building = ScQuests.SafeName(pe.Pi != null ? ScSecurity.DisplayName(pe.Pi) : pe.Display) ?? "";
+            s.SoldierId = -1;
+            s.Ammo = false;
+            if (s.Stage == StageFighting) s.Stage = StageCalling;    // the fight goes on when somebody reaches him there
+            s.RepeatDay = Day(w) + 1;
+            run.SettledSince = run.LostSince = -1f;
+            run.DownKnown = false;
+            repicked++;
+            ScRegistry.SaveAtomic();
+            Distress(cs, s, false);
+            ScLog.Out("military intro: the soldier could not be made in " + was + " at " + wasAt + " (" + why + ") - he calls from " + s.Building + " at " + s.Poi
+                      + " now, " + DistanceText(s) + " m from home (round MILi)");
         }
 
         /// <summary>A loaded body with this community's soldier mark (not skip), extras with it removed. Null: none.</summary>
@@ -901,7 +1038,10 @@ namespace SurvivorCommunity
             return ItemClass.GetItemClass(DefaultGun, true) != null ? DefaultGun : null;
         }
 
-        /// <summary>ScLoadout.WieldableFamily's one exception: the intro's gun may carry a launcher (EFTX's M4A1 has an underbarrel one).</summary>
+        /// <summary>
+        /// ScLoadout.WieldableFamily's one exception: the intro's gun may carry a launcher (EFTX's M4A1 has an underbarrel one) - where
+        /// a weapon is resolved only, never where one is given (ScLoadout.IntroOnly: the soldier's own loadout is the way through).
+        /// </summary>
         internal static bool IsIntroGun(ItemClass ic)
         {
             return ic != null && !string.IsNullOrEmpty(ScConfig.MilitaryIntroGun) && string.Equals(ic.GetItemName(), ScConfig.MilitaryIntroGun, StringComparison.OrdinalIgnoreCase);
@@ -1300,14 +1440,22 @@ namespace SurvivorCommunity
             CommunityState cs = ScRegistry.Current;
             ScMilIntroState s = cs != null && !cs.Personal ? cs.Community.Mil.Intro : null;
             if (s == null || id < 0 || s.SoldierId != id || s.Stage != StageCleared) { reply.Done(); return; }
+            // the review's N1: from a player beside him (the talk), never from afar
+            World w = ScCommunity.World;
+            EntityAlive npc = w != null ? ScNpc.As(ScNpc.Loaded(w, id)) as EntityAlive : null;
+            if (npc == null || sender == null || Vector3.Distance(sender.position, npc.position) > ThanksRange)
+            {
+                ScLog.Verbose("military intro: a thanks for the soldier (entity " + id + ") from " + (sender != null ? sender.PlayerDisplayName : "?")
+                              + " not counted - not within " + ThanksRange + " m of him");
+                reply.Done();
+                return;
+            }
             s.Stage = StageThanked;
             s.Unthanked = false;
             Run run = RunOf(cs.Id);
             run.ThankedAt = Time.unscaledTime;
             run.TalkClosedAt = -1f;
-            World w = ScCommunity.World;
-            EntityAlive npc = w != null ? ScNpc.As(ScNpc.Loaded(w, id)) as EntityAlive : null;
-            if (npc != null) ScCommunity.SetSynced(npc, StageCvar, 3f);
+            ScCommunity.SetSynced(npc, StageCvar, 3f);
             ScRegistry.SaveAtomic();
             ScLog.Out("military intro: " + (sender != null ? sender.PlayerDisplayName : "?") + " thanked the soldier (entity " + id + ") (round MILi)");
             reply.Done();
@@ -1428,7 +1576,8 @@ namespace SurvivorCommunity
                 }
             }
             if (s.Unthanked) o.Add("he left unthanked");
-            o.Add("session: " + made + " made, " + adopted + " found again, " + spawned + " zombie(s) spawned");
+            o.Add("session: " + made + " made, " + adopted + " found again, " + spawned + " zombie(s) spawned, " + repicked + " building(s) picked again, "
+                  + realDeaths + " real death(s)");
             o.Add("settings: " + ScConfig.MilitaryIntroLine());
             return o;
         }

@@ -12681,8 +12681,8 @@ without one (an edited file) goes back to Scheduled.
 gear slots are one set of `MilitaryIntroArmor` at quality 3 (`ScLooks.SetItem`: a set whose Outfit item is missing is
 left out, so an armor pack that is not installed is detected by its items alone; none: the rolled gear), the loadout
 `MilitaryIntroGun` (missing: `gunMGT2TacticalAR`; EFTX's `gunm4a1` by a conditional `<set>` in blocks.xml) and a rolled
-melee. `ScLoadout.WieldableFamily` lets the intro's gun through its launcher refusal (`IsIntroGun`: EFTX's M4A1 carries an
-underbarrel launcher and the `launcher`/`perkDemolitionsExpert` tags; a body fires its first action, the rifle). His
+melee. `MilitaryIntroArmor`'s default, "Commando,Nomad,Military", keeps "Military" by the user's decision (2026-12-17).
+`ScLoadout`'s launcher refusal lets the intro's gun through where a weapon is resolved only (point 10, M2). His
 rounds are cut to `MilitaryIntroAmmo` once per body (`amm:1`; `ScAmmo.TakeRounds` from his bag; not with L&L's
 magazines). Named `scMiliSoldier` through `ScNpc.SetName` (the key is saved with the body; `ScStreamerNames.Keep` so the
 streamer list never names him), `Persist`, StaticSpawner, `GuardAt` his spot. Synced cvars: `sc_soldier` (his community +
@@ -12706,7 +12706,8 @@ streamer list never names him), `Persist`, StaticSpawner, `GuardAt` his spot. Sy
 (`scMiliFightSt`, his arrive line, "Nevermind."), cleared (`scMiliThanksSt`, his thanks, with "Where will you go now?"
 and "Take care of yourself.", both running `DialogActionScMilSoldierThanked` - `ScActions.Request("mil.intro.thanks",
 entity id)` from the local player - and going to `scMiliGoodbyeSt`), thanked (`scMiliGoodbyeSt`, his goodbye, closed
-by the bands' "Stay safe."). The op checks the sender's community, the soldier's id and the stage. Each statement's text
+by the bands' "Stay safe."). The op checks the sender's community, the soldier's id, the stage and (the review's N1) that
+the sender is within 10 m of him. Each statement's text
 is his spoken line's row; `SCOUT_STATEMENTS` makes it play that line's clip (an alias in `ScVoiceLines.Aliases`).
 
 **6. His voice.** `Resources/MilitaryVoices/male_Soldier_Scout` - a military voice whose middle word is no race
@@ -12733,8 +12734,41 @@ A 35 client would show a level before contact, never pick his phases (the recrui
 - He leaves unthanked when nobody talks to him; GRANITE calls all the same the next morning.
 - `sc mil intro skip` does not make first contact: GRANITE's plain first-contact line comes the first time it speaks.
 - His walk away is a straight line of steps; a wall in the way is the pathfinder's.
-- A soldier whose building's chunks never settle is never made: the call goes on each morning.
 - During the fight the player can still give him Voice Control's orders; he may stay where told.
+- He follows past 0-XNPCCore's party cap (the review's L5): his hire is SC's own (`ScNpc.SetLeaderAndOwner`), never
+  `ScCommunity.Follow`, so neither `MaxFollowers` nor `ScPartyCap.Refuses` is asked and nothing refuses him. While he
+  follows he counts in 0-XNPCCore's party (`SdcsParty.Members`: the leader cvar and a member order), so a hire the player
+  asks for meanwhile may be refused as full.
+
+**10. The review (2026-12-17; one commit after the merge with PT1).**
+- **M1, no needs:** `ScNpcNeeds.Ours` includes `ScMilIntro.IsSoldierBody` - no hunger or thirst (SCore's
+  `ShouldHaveNeeds`), no restock from the leader's base chests (0-XNPCCore's restock), no Voice Control neglect warning or
+  quitting, as the FV2 escort.
+- **M2, the gun is his alone:** `ScLoadout.WieldableFamily(ic, introGun)`: the intro's gun passes the launcher refusal only
+  where a weapon is resolved (`Extra`, `FromHash`'s table: his loadout from `ScMilIntro.Make`, his body's cvars after a
+  load). `ScLoadout.IntroOnly` refuses it wherever a weapon is given: `TakesHanded` (the inventory window), `WieldRefusal`
+  (the member panel: `scInvRefuseLauncher`) and `Set` (the console, `ScArms`) unless the body is the soldier. No roll list
+  carries it (gen_arsenal leaves underbarrel-launcher guns out).
+- **L1, a real death:** 0-XNPCCore's downed catch lets some kills through (its downs off, a marked kill, disintegrated or
+  dismembered). `Patches_Npc.Patch_SetDead`'s postfix hands his body to `ScMilIntro.OnBodyDied` first: his bag, his
+  window (`HarvestManager`) and 0-SCore's V4 `lootContainer` are emptied, never dropped, and the rest of the postfix (the
+  drop, member death, taunts) is skipped; a warning once per body. The V4 `lootContainer` (dropped by its own `SetDead`
+  when the leader is the local player, before the postfix) is emptied beforehand too: in `Essential` (every hit) and in
+  his body's tick. The class has no loot bag (`npcSdcsBase` names no `LootDropEntityClass`). `Body` makes him again.
+- **L2, enemy spawning off:** `EntityFactory.EnemySpawnMode` false (the world's sandbox option): the zombies not in the
+  world count as dead at once (logged), so the fight ends when those standing are dead.
+- **L3, downs before arrival:** Calling watches his downs with their line and message too, and arrival counts while he is
+  down (the hire, then the down line and message instead of the arrive line).
+- **L4, he cannot be made:** `MakeFailed` logs `TryMake`'s reason once per reason and building (not "settling"). After 5
+  failures that do not pass by themselves (not a player's view, not unsettled chunks), or 10 real minutes of any failure
+  with a community player near (both start over when nobody is near), `Repick`: another building from `IntroCandidate` (the
+  current one is taken, so never it), the marker moved, the distress message and call again; a fight goes back to Calling
+  with its dead still counted. None fits: tried again later. After the fight (Cleared): he has gone home (`Gone`,
+  unthanked), GRANITE's call follows.
+- **L6, trust:** `ScTrust.Subject` excludes him at every stage (followed or not).
+- **N1:** the thanks op counts only from a sender within 10 m of his loaded body.
+- **L7, L8:** the docs say `MilitaryIntro` false is one-way (`sc mil intro reset` brings the intro back), and the clips are
+  recorded (7b83b58c).
 
 ## Play-test fixes (round PT1)
 

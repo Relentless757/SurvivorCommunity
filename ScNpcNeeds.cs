@@ -36,12 +36,13 @@ namespace SurvivorCommunity
         /// <summary>
         /// SC's people (Q1): a member or a stand-in (sc_member, sc_standin), an enclave's person (enlisted too), a band's, or a home
         /// visit's escort (round FV2's review, S1: the synced sc_escort, set before her leader - the free hire never eats from the
-        /// leader's base chests). A paid companion asked to visit keeps her contract's needs.
+        /// leader's base chests). A paid companion asked to visit keeps her contract's needs. Round MILi (the review's M1): the
+        /// stranded soldier (the synced sc_soldier) - no hunger or thirst, no restock from the leader's chests, no neglect.
         /// </summary>
         public static bool Ours(EntityAlive e)
         {
             return e != null && (Patches_VoiceControl.IsCommunityNpc(e) || ScEnclavePeople.IsEnclaveNpc(e) || ScBands.IsBandNpc(e)
-                                 || ScVisit.IsEscortBody(e));
+                                 || ScVisit.IsEscortBody(e) || ScMilIntro.IsSoldierBody(e));
         }
 
         // ------------------------------------------------------------------ targets ----
