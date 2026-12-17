@@ -1874,7 +1874,9 @@ namespace SurvivorCommunity
         {
             LocalPlayerUI ui = LocalPlayerUI.GetUIForPlayer(player);
             GUIWindowManager wm = ui != null ? ui.windowManager : null;
-            return wm != null && (wm.IsModalWindowOpen() || wm.IsCursorWindowOpen());
+            if (wm == null || !(wm.IsModalWindowOpen() || wm.IsCursorWindowOpen())) return false;
+            // the PT2 delta review's NIT 1: the chat input (T) opens modal, but then the player is reading the chat itself
+            return string.IsNullOrEmpty(XUiC_Chat.ID) || !wm.IsWindowOpen(XUiC_Chat.ID);
         }
 
         /// <summary>
