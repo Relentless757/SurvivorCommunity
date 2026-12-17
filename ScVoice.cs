@@ -98,6 +98,11 @@ namespace SurvivorCommunity
         public const string MilitaryFolder = "MilitaryVoices";
         /// <summary>Round MILv: GRANITE's one voice (its folder in MilitaryFolder) - every GRANITE line, and nothing else.</summary>
         public const string GraniteVoice = "male_White_Granite";
+        /// <summary>
+        /// Round MILi: the stranded soldier's voice (ScMilIntro), a folder in MilitaryFolder named &lt;male|female&gt;_&lt;Word&gt;_&lt;Name&gt;
+        /// (no race: a military voice is read without one) - his lines (mili.*), and nothing else; his body's only chain (Chain).
+        /// </summary>
+        public const string ScoutVoice = "male_Soldier_Scout";
         /// <summary>The same line from the same survivor is not spoken again within this many seconds.</summary>
         public const float RepeatSeconds = 30f;
         private const int RecentMax = 256;
@@ -479,7 +484,8 @@ namespace SurvivorCommunity
         /// third set, as the raiders' (RaiderVoices): neither the residents' scan nor the raiders' reads this folder and no chain is
         /// built from it (Chain deals from Voices or RaiderVoices only), so a resident or a raider never speaks in GRANITE's voice;
         /// GRANITE's lines take their clips from GraniteVoice's folder alone (MilitaryClip). Scanned once per world (and by sc voice
-        /// rescan).
+        /// rescan). Round MILi: the stranded soldier's voice (ScoutVoice) is one of this set too, named without a race
+        /// (ParseMilitaryName), and his body's chain is it alone (ScoutChain) - still never a resident's or a raider's.
         /// </summary>
         private static List<Voice> MilitaryVoices()
         {
@@ -494,10 +500,10 @@ namespace SurvivorCommunity
                     foreach (string dir in Directory.GetDirectories(root))
                     {
                         string name = Path.GetFileName(dir);
-                        Voice v = ParseName(name);
-                        if (v == null || v.Race == "")
+                        Voice v = ParseMilitaryName(name);
+                        if (v == null)
                         {
-                            ScLog.Once("voice-military-folder-" + name, "voice: Resources/" + MilitaryFolder + "/" + name + " is not named <male|female>_<Race>_<Name> - skipped");
+                            ScLog.Once("voice-military-folder-" + name, "voice: Resources/" + MilitaryFolder + "/" + name + " is not named <male|female>_<Word>_<Name> - skipped");
                             continue;
                         }
                         v.Listed = true;
@@ -521,11 +527,49 @@ namespace SurvivorCommunity
         /// <summary>Round MILv: this machine's clip of key in GRANITE's voice (GraniteVoice, Resources/MilitaryVoices); null with none.</summary>
         internal static string MilitaryClip(string key)
         {
+            return MilitaryClip(key, GraniteVoice);
+        }
+
+        /// <summary>Round MILi: this machine's clip of key in one of the military voices (GRANITE's, the stranded soldier's: ScoutVoice); null with none.</summary>
+        internal static string MilitaryClip(string key, string voice)
+        {
             if (string.IsNullOrEmpty(key)) return null;
             string path;
             foreach (Voice v in MilitaryVoices())
-                if (string.Equals(v.Name, GraniteVoice, StringComparison.OrdinalIgnoreCase)) return v.Lines.TryGetValue(key, out path) ? path : null;
+                if (string.Equals(v.Name, voice, StringComparison.OrdinalIgnoreCase)) return v.Lines.TryGetValue(key, out path) ? path : null;
             return null;
+        }
+
+        /// <summary>
+        /// Round MILi: a military voice's folder name - ParseName's &lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt; (GRANITE's), or
+        /// &lt;male|female&gt;_&lt;Word&gt;_&lt;Name&gt; with any word in the race's place (the soldier's male_Soldier_Scout): no chain is
+        /// dealt by race from this set, so the middle word is a label only. Null for anything else.
+        /// </summary>
+        private static Voice ParseMilitaryName(string name)
+        {
+            Voice v = ParseName(name);
+            if (v != null && v.Race != "") return v;
+            if (string.IsNullOrEmpty(name)) return null;
+            string[] f = name.Trim().Split('_');
+            if (f.Length < 3 || f[1].Length == 0 || f[2].Length == 0) return null;
+            bool male;
+            if (f[0].Equals("male", StringComparison.OrdinalIgnoreCase)) male = true;
+            else if (f[0].Equals("female", StringComparison.OrdinalIgnoreCase)) male = false;
+            else return null;
+            return new Voice { Name = name.Trim(), Male = male, Race = "" };
+        }
+
+        /// <summary>Round MILi: the stranded soldier's chain - his voice alone (an empty one while its folder is missing), cached per scan.</summary>
+        private static List<Voice> scoutChain;
+
+        private static List<Voice> ScoutChain()
+        {
+            if (scoutChain != null) return scoutChain;
+            Voice found = null;
+            foreach (Voice v in MilitaryVoices())
+                if (string.Equals(v.Name, ScoutVoice, StringComparison.OrdinalIgnoreCase)) { found = v; break; }
+            scoutChain = new List<Voice> { found ?? new Voice { Name = ScoutVoice, Male = true, Military = true } };
+            return scoutChain;
         }
 
         /// <summary>A voice from its folder name: &lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt;, or the old &lt;male|female&gt;_&lt;Name&gt; (raceless); null when it is neither.</summary>
@@ -744,6 +788,7 @@ namespace SurvivorCommunity
         private static List<Voice> Chain(EntityAlive npc, bool residentVoices)
         {
             if (npc == null) return null;
+            if (ScMilIntro.IsSoldierBody(npc)) return ScoutChain();      // round MILi: the stranded soldier speaks in his voice alone
             bool raider = ScXnpc.IsRaider(npc);
             if (!raider && !ScXnpc.IsSurvivorBody(npc)) return null;
             bool raiderSet = raider && !residentVoices;
@@ -1289,6 +1334,7 @@ namespace SurvivorCommunity
             voices = null;
             raiderVoices = null;             // round RV1
             militaryVoices = null;           // round MILv
+            scoutChain = null;               // round MILi
             chains.Clear();
             unmappedSkins.Clear();   // round 31: the new world's config may map them
             barkUntil.Clear();
@@ -3053,6 +3099,7 @@ namespace SurvivorCommunity
             voices = null;
             raiderVoices = null;             // round RV1
             militaryVoices = null;           // round MILv
+            scoutChain = null;               // round MILi
             chains.Clear();
             fileSeconds.Clear();             // round RV1 follow-up: a replaced file's length is read again
             int cleared = ScClipCache.Clear();

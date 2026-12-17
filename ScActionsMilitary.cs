@@ -44,7 +44,8 @@ namespace SurvivorCommunity
         /// radio.view's military hints for the category and pick in ints 10 and 11 (the client's tab; none sent: the standard drop):
         /// mo (GRANITE on), mr (reputation), mb (round MIL2: the level, 1-based; MIL1: the band), mz (freeze hours), mq/mp (what was
         /// answered), mpr/mpw/mpc (the pick ready, why not, cost), mk (the clocks line), mn (the drops on their way); round MIL2: ko
-        /// (contracts on), kr/kw (a contract can be taken now, why not), km (a mask of the slots the sender holds: bit slot-1).
+        /// (contracts on), kr/kw (a contract can be taken now, why not), km (a mask of the slots the sender holds: bit slot-1);
+        /// round MILi: mc (GRANITE's contact made: 0 while the military intro is not done - the tab says nobody answers yet).
         /// powered: the station the sender acts through has power (the drop grays with scRadioNoPower otherwise, as radio.drop's).
         /// </summary>
         internal static void View(EntityPlayer sender, ScActionArgs args, ScActionReply reply, bool powered)
@@ -53,6 +54,7 @@ namespace SurvivorCommunity
             if (cat < 0 || cat >= ScMilDrops.CatCount) cat = ScMilDrops.CatStandard;
             int rep = ScMilitary.Rep();
             reply.SetHint("mo", ScConfig.Military ? 1 : 0);
+            reply.SetHint("mc", ScMilIntro.Contacted() ? 1 : 0);              // round MILi
             reply.SetHint("mr", rep);
             reply.SetHint("mb", ScMilitary.LevelOf(rep));
             reply.SetHint("mz", ScMilitary.FrozenHours());

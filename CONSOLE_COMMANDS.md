@@ -105,6 +105,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc mil drop <standard\|supplies [res]>` / `sc mil clocks reset` | A free aimed GRANITE drop by you now, at any level; make the air drop and supply drops ready again. [HOST] [CHEAT] |
 | `sc mil voice` / `sc mil voice say <moment> [force]` | GRANITE's voice: the switches, its clips, first contact; hear a moment's line now. [HOST] [READ; say: CHEAT] |
 | `sc mil contract [list\|roll\|done <slot>\|fail <slot>\|spawn <slot> [here]]` | GRANITE's contract board: list it, post a new one now, finish or fail a taken contract, make a hunt's zombie now. [HOST] [READ; the rest: CHEAT] |
+| `sc mil intro [start [here]\|skip\|reset\|granite]` | GRANITE's first contact, the stranded soldier: where your community is; send the distress call now (`here`: the building you are in); skip it; start it over; GRANITE's call now. [HOST] [READ; the rest: CHEAT] |
 | `sc outpost list` / `yield` | Outposts and tonight's yield, staff and who is on the way. [READ] |
 | `sc outpost post <id> <member>` / `recall <member>` | Post someone (they walk there); recall or turn them back. |
 | `sc outpost skip <member>` | End the current leg of a walk to or from an outpost now. [CHEAT] |
@@ -765,6 +766,8 @@ Round MILv adds a `voice:` line: on or off, and whether GRANITE has made first c
 adds the contract board, as `sc mil contract list` shows it.
 Round MIL1p: a drop whose plane is in the air says so, with the plane's entity and about how many seconds until it is
 over the spot; the settings end with `plane=on` or `plane=off` (`MilitaryDropPlane`).
+Round MILi adds an `intro` line: the military intro's stage for the community and whether GRANITE's contact is made (`sc
+mil intro` for more); the settings end with `intro=on` or `intro=OFF` (`MilitaryIntro`).
 
 ### `sc mil rep <n | +n | -n>` [CHEAT] [HOST]
 Sets the reputation (0 to the last `MilitaryLevels` number, 500 by default), or raises or lowers it, through the same
@@ -811,6 +814,8 @@ the moments keep MIL1's names: `refuseband` is a refusal for the level, `bandup.
 `bandup.trusted` level 3, `bandup.honored` level 4, `banddown` a level lost.) Without `force` it follows the radio's rule (a
 handheld, or a powered station within 30 m) and needs GRANITE's voice on; `force` plays it anyway. `say firstcontact`
 plays one without spending first contact. Not said when it has no recording or a line of the same moment still waits.
+Round MILi: `firstcontact.intro` is GRANITE's intro call (the military intro's first contact); without `force`, GRANITE
+says nothing to a community before its first contact (`sc mil intro`).
 
 Example: `sc mil voice say landed force`
 
@@ -842,6 +847,34 @@ Makes a taken hunt's zombie now at its spot, if that spot's chunk is loaded. `he
 and makes it there (needs you in the world). Its zombie is in the world already, a slot that is no hunt, or a spot not
 loaded each say so.
 Example: `sc mil contract spawn 3 here`
+
+### `sc mil intro` (also `sc mil intro status`) [READ] [HOST] (round MILi)
+The military intro for the community you act for (GRANITE's first contact through the stranded soldier): its stage
+(`none`, `scheduled`, `calling`, `fighting`, `cleared`, `thanked`, `departing`, `granite due`, `done`; "contacted before
+MILi" for a saved game that had GRANITE's state already), whether the contact is made, then what fits the stage: the
+building (its name, position and distance from home), when the call comes, the day the call repeats, the fight (zombies
+dead of the total, alive now), the soldier (his entity, class, position, DOWN, who he follows, his talk phase, his gun and
+rounds), when GRANITE calls, whether he left unthanked; this session's counts (soldiers made, found again, zombies
+spawned) and the intro's settings. A personal record has no intro.
+
+### `sc mil intro start [here]` [CHEAT] [HOST]
+Ends an intro under way (its soldier removed, its zombies left to the world) and sends the distress call now: a building
+picked as in play (300-1200 m from home, by `MilitaryIntroMin` / `MilitaryIntroMax`), or with `here` the building you
+stand in (or the nearest one within 40 m), whatever its state. The message, the marker and his radio line come at once;
+GRANITE is locked until its call. Needs a home (without `here`) and, with `here`, you in the world.
+Example: `sc mil intro start here`
+
+### `sc mil intro skip` [CHEAT] [HOST]
+Ends the intro now as done: the soldier is removed and the Military tab opens. GRANITE's first contact is not made by it:
+the first time GRANITE speaks to the community it introduces itself as before round MILi (unless it already had).
+
+### `sc mil intro reset` [CHEAT] [HOST]
+Starts the intro over (the soldier removed): the distress call is scheduled again the next time a radio station of the
+community has power, and GRANITE is locked until its call. GRANITE's reputation and first contact are not touched.
+
+### `sc mil intro granite` [CHEAT] [HOST]
+GRANITE's intro call now (its message, and its line by the radio rule): first contact made, the intro done, the Military
+tab open. A soldier still out is removed.
 
 (`sc scout`, `sc barter` and `sc distress` are radio features too; see sections 2 and 4.)
 

@@ -182,11 +182,12 @@ namespace SurvivorCommunity
         /// <summary>
         /// The billing guards' test: never a contract, a bill or a payment for a member or a stand-in (IsCommunityNpc), an enclave
         /// person enlisted with the player (E3) or - round FV2 - a survivor coming with a player to see the home (ScVisit's escort,
-        /// a free, contract-less hire: D19). One cvar read each.
+        /// a free, contract-less hire: D19). One cvar read each. Round MILi: nor the stranded soldier (ScMilIntro: he follows a player
+        /// for the fight, never hired).
         /// </summary>
         internal static bool NeverBilled(EntityAlive e)
         {
-            return IsCommunityNpc(e) || ScEnclaveDeals.IsEnlistedBody(e) || ScVisit.IsEscortBody(e);
+            return IsCommunityNpc(e) || ScEnclaveDeals.IsEnlistedBody(e) || ScVisit.IsEscortBody(e) || ScMilIntro.IsSoldierBody(e);
         }
 
         /// <summary>

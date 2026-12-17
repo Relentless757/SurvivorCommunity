@@ -796,4 +796,10 @@
     <Compile Include="ScMilContracts.cs" />
   </ItemGroup>
 
+  <!-- round MILi (2026-12-17): GRANITE's first contact through the stranded soldier - the distress call, his building and
+       fight, his thanks, GRANITE's intro call, the save key and the dialog's phase and action (ScMilIntro) -->
+  <ItemGroup>
+    <Compile Include="ScMilIntro.cs" />
+  </ItemGroup>
+
 </Project>

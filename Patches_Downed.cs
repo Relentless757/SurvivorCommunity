@@ -262,10 +262,13 @@ namespace SurvivorCommunity
         /// <summary>
         /// In place of SdcsDowned.HasPlayerLeader (the catch, the kill catch, the verdict, Enter): 0-XNPCCore's own answer, and
         /// when that is no, SC's - a resident at home or a guard on watch (ScDowned.HomeDownable, DownedAtHome). Runs on every hit
-        /// on one of 0-XNPCCore's survivors, before its lethal test: two cvar reads and a dictionary lookup.
+        /// on one of 0-XNPCCore's survivors, before its lethal test: two cvar reads and a dictionary lookup. Round MILi: the stranded
+        /// soldier always (ScMilIntro.Essential: with or without a leader), and 0-XNPCCore's fragile window after a revive cleared
+        /// first - every caller reads SdcsDownedRedown after this answer, so he is downed again and again, never killed.
         /// </summary>
         public static bool HasPlayerLeaderOrHome(EntityAlive npc)
         {
+            if (Active && ScMilIntro.Essential(npc)) return true;
             if (origHasPlayerLeader(npc)) return true;
             if (!Active) return false;
             try
@@ -280,10 +283,12 @@ namespace SurvivorCommunity
         /// In place of SdcsDowned.LeaderPresent (Tick: the bleed-out counts only while it is true): 0-XNPCCore's own answer, and
         /// when that is no, SC's - one of the community's people whose bleed-out must run anyway (ScDowned.BleedsWithoutLeader:
         /// at home there is no leader at all, and a link SC holds could still be lost; without this she would lie invulnerable for
-        /// good). Paused while you are dead, as 0-XNPCCore pauses for a dead leader.
+        /// good). Paused while you are dead, as 0-XNPCCore pauses for a dead leader. Round MILi: never for the stranded soldier - his
+        /// bleed-out stays paused, he lies down until somebody revives him.
         /// </summary>
         public static bool LeaderPresentOrHome(EntityAlive npc)
         {
+            if (Active && ScMilIntro.IsSoldierBody(npc)) return false;
             if (origLeaderPresent(npc)) return true;
             if (!Active) return false;
             try
@@ -298,7 +303,8 @@ namespace SurvivorCommunity
         /// In place of SdcsDowned.TellLeader (Enter: "is down"; Tick: the bleed-out warnings). One of the community's people: the
         /// "is down" line is SC's own (D6), kept back here and sent by ScDowned's tick within the second, after its medic pick,
         /// with who is coming folded in (the Fable review, F2: one tooltip, not three); a warning goes to the player when she has
-        /// no leader to tell (at home). Everyone else, and the follower's warnings: 0-XNPCCore's own call.
+        /// no leader to tell (at home). Everyone else, and the follower's warnings: 0-XNPCCore's own call. Round MILi: none for the
+        /// stranded soldier (no bleed-out to warn of; ScMilIntro says his down in its own words).
         /// </summary>
         public static void TellLeaderOrPlayer(EntityAlive npc, string key, int seconds)
         {
@@ -306,6 +312,7 @@ namespace SurvivorCommunity
             {
                 try
                 {
+                    if (ScMilIntro.IsSoldierBody(npc)) return;
                     Member m = ScDowned.MemberOfBody(npc);
                     if (m != null)
                     {

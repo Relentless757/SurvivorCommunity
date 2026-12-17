@@ -198,6 +198,103 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MILi (2026-12-17): GRANITE's first contact - the stranded soldier
+
+GRANITE is locked until a community helps one of its scouts home. The first time the community's radio station has
+power, a **distress call** comes 1-3 game hours later (never during a blood moon): a soldier trapped in a building
+300-1200 m from home, marked "Distress call". He calls again each morning. Reach him: he follows you, 15 zombies come at
+the building, he goes down instead of dying, and after the last one he thanks you and heads home. The next morning
+GRANITE calls: first contact, the Military tab opens. **Protocol 36.** New save key `milintro=`. The spoken lines and the
+text table were approved on 2026-12-17 (`research/mil/MILi_WORDING.md`); the label "Soldier" (his name and the radio
+caption's) and the CHANGELOG wording are not approved yet. No clips are recorded yet: his lines and GRANITE's new call
+show as captions alone until the user places the .ogg files. **Not deployed yet.**
+
+Useful: `sc mil intro [start [here] | skip | reset | granite]`, `sc mil`, `sc mil voice say firstcontact.intro force`,
+`sc voice rescan` (after placing clips), the game's `settime`, `teleport`, `gamestage`, `killall`. A fresh game is the
+cleanest start; on an older test save use `sc mil intro reset`.
+
+**A. The lock** (a new game with a community and a home, no radio station yet).
+
+1. The radio window's Military tab (a handheld radio): the level line reads "No contact. Nobody answers on the military
+   channel yet." (dim); no points, an empty bar, no line under it, no Contracts section. `sc mil` has an `intro` line:
+   `none`, contact `not yet`.
+2. Standard: **Request** calls the air drop by plane as before (the plane flies over, the crate falls); GRANITE says
+   nothing. Supplies: refused with "No contact. Nobody answers on the military channel yet.".
+3. Clear an infestation with a player near it: no GRANITE reputation (`sc mil` shows none). At midnight: no board.
+4. `MilitaryIntro` false (restart): the tab works as before this round (level 1 - Unknown, 0 / 100, contracts).
+
+**B. The call.**
+
+1. Build and power a radio station. The log says "military intro: ... the distress call in N game hour(s)". `sc mil
+   intro` says `scheduled` and when.
+2. When it is due (`settime` forward if you like): the message "A distress call on the radio: a soldier is trapped in
+   <building>, <N> m from home, with the dead closing in. It's marked on your map." The map and the compass show
+   "Distress call" on the building. With a recording in place and a handheld radio (or within 30 m of a powered
+   station) his call plays with the radio effect and the caption "Soldier on the radio: ..."; without a recording, only
+   the message. The building is 300-1200 m from home, not a trader's, not one you cleared.
+3. During a blood moon (from 10:00 on its day to the next dawn) the call waits; with the station unpowered it waits.
+4. Don't go. The next morning from 7:00: "The soldier is still calling for help from <building>." and his repeat line.
+   Every morning until someone comes.
+5. Save and quit while it is calling, load: `sc mil intro` still says `calling`, the marker is back, the repeat comes
+   the next morning.
+
+**C. The soldier and the fight.**
+
+1. Walk to the building. Within about 150 m the log says "the soldier (entity N, <class>) waits in <building>". He is a man named "Soldier", in one armor set (Commando, Nomad, or the installed military outfit pack's),
+   with the Tactical Assault Rifle (EFTX's M4A1 with EFTX and its NPC fix) and a melee weapon; `sc mil intro` lists his
+   gun and rounds (20 or fewer; with L&L's magazines, what he spawned with). He does not appear in your view.
+2. Come within 20 m of him (or into the building with him): "The soldier is with you. Hold the building until the dead
+   stop coming." and his arrive line from him (with a recording; else the caption). He follows you. `sc mil intro` says
+   `fighting`, 0 of 15.
+3. Zombies come from 25-45 m beyond the building, never in your view, at most 8 at once, and close in on him and you.
+   `sc mil intro` counts them as they die. With the zombie cap full they wait.
+4. Let him go down: "The soldier is down. Revive him with a first aid bandage or kit." and his down line. No bleed-out
+   warnings; he lies there. Revive him: his revived line. Let him go down again right away, several times: he never dies.
+5. Talk to him during the fight: his arrive line and "Nevermind." only - no recruit rows, no hire, no price.
+6. Lead him away from the building (over 60 m): the zombies come at him where he is.
+7. Save and quit mid-fight, load: the zombies still to kill come again (`sc mil intro`: the same dead count), and he is
+   there (or made again near the building after about 20 s, logged).
+8. When the last one is dead: his cleared line and "The dead are cleared. Talk to the soldier." The marker is gone.
+
+**D. The thanks.**
+
+1. Talk to him: his thanks line (spoken and shown), with "Where will you go now?" and "Take care of yourself.". Either
+   one: his goodbye line with "Stay safe.". Close the talk: "The soldier heads home." and he walks away from you; once you
+   can't see him (or you are 80 m away), he is gone. No stranger greeting, no follower goodbye.
+2. Don't talk to him (a new intro: `sc mil intro start here` in a building, fight it out): after 4 game hours he leaves
+   anyway.
+3. Save and quit while he walks away, load: he walks off again (or, not loaded yet, is removed when he loads); GRANITE's
+   call still comes the next morning.
+
+**E. GRANITE's call.**
+
+1. The next morning from 7:00, with a powered station: "GRANITE is on the radio: one of its scouts put in a good word for
+   your community. The Military tab is open." and GRANITE's intro line by the radio rule (with a recording). Never its
+   plain first-contact line.
+2. The Military tab: "LEVEL 1 - UNKNOWN", "0 / 100", contracts at the next midnight; reputation gains work. `sc mil`:
+   intro `done`, contact made.
+
+**F. Older saves and switches.**
+
+1. A save from before this round whose community has GRANITE reputation, contracts or contact: loads contacted - the
+   tab works, no distress call ever (`sc mil intro`: `done (contacted before MILi)`). A community with nothing of
+   GRANITE's: the intro runs.
+2. `Military` false mid-intro: the soldier is removed; back on, it starts over when the radio has power.
+3. `MilitaryIntro` false mid-intro: the soldier is removed, the tab opens.
+
+**G. Console.** `sc mil intro start` (a new call now, the old one ended), `start here` (your building), `skip` (done;
+the tab opens; GRANITE's plain first contact comes later), `reset` (locked again, scheduled when the radio has power),
+`granite` (the call now).
+
+**H. Multiplayer** (a dedicated server or a host, two players of one community; a third of another).
+
+1. The call and the repeat reach every player of the community (the message; the voice by each player's own radio). The
+   marker shows on each of their maps; the other community sees none.
+2. The first of them to reach him is followed. That player logs out: he follows the other one nearby.
+3. A client can thank him: the talk on the client shows his phases, and the thanks works. The other community's player
+   can open the talk but the thanks does nothing for them.
+4. A protocol 35 client (the MIL2 build) gets no SC data from this server (the protocol check).
+
 ## Round MIL2 (2026-12-16): GRANITE's daily contracts and reputation levels
 
 Reputation now has **levels**: 1 Unknown 0-99, 2 Recognized 100-299, 3 Trusted 300-499, 4 Honored 500 (the top). The tab

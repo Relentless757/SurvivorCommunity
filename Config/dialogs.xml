@@ -2214,4 +2214,43 @@
 			<requirement type="ScBand, SurvivorCommunity" requirementtype="Hide" value="trusted" />
 		</response>
 	</append>
+
+	<!-- Round MILi (GRANITE's first contact: the stranded soldier, ScMilIntro). The soldier talks through 0-XNPCCore's SdcsNPC as
+	     any survivor; these phases (last: no earlier one ever matches his body) pick his statement by the fight's stage, read
+	     from his synced sc_soldier_st on every machine (DialogRequirementScMilSoldier): "fighting" (he waits for you, or the
+	     dead are still coming) his line on meeting you; "cleared" his thanks, with two answers that both thank him (the
+	     mil.intro.thanks op) and lead to his goodbye; "thanked" (he is leaving) his goodbye again. Every statement's words are
+	     his spoken line's row, and its clip is that line's (Tools/voice_lines.py SCOUT_STATEMENTS). No recruit rows: he never
+	     joins (ScFavours.Ensure refuses him too). The closing rows reuse 0-XNPCCore's "done" and the bands' "Stay safe.". -->
+	<append xpath="/dialogs/dialog[@id='SdcsNPC']">
+		<phase id="scMiliFighting" startstatementid="scMiliFightSt">
+			<requirement type="ScMilSoldier, SurvivorCommunity" value="fighting" />
+		</phase>
+		<phase id="scMiliCleared" startstatementid="scMiliThanksSt">
+			<requirement type="ScMilSoldier, SurvivorCommunity" value="cleared" />
+		</phase>
+		<phase id="scMiliThanked" startstatementid="scMiliGoodbyeSt">
+			<requirement type="ScMilSoldier, SurvivorCommunity" value="thanked" />
+		</phase>
+
+		<statement id="scMiliFightSt" text="scMiliArrive_1Said">
+			<response_entry id="done" />
+		</statement>
+		<statement id="scMiliThanksSt" text="scMiliThanks_1Said">
+			<response_entry id="scMiliWhere" />
+			<response_entry id="scMiliTakeCare" />
+		</statement>
+		<statement id="scMiliGoodbyeSt" text="scMiliGoodbye_1Said">
+			<response_entry id="scMiliBye" />
+		</statement>
+
+		<response id="scMiliWhere" text="scMiliWhere" nextstatementid="scMiliGoodbyeSt">
+			<action type="ScMilSoldierThanked, SurvivorCommunity" />
+		</response>
+		<response id="scMiliTakeCare" text="scMiliTakeCare" nextstatementid="scMiliGoodbyeSt">
+			<action type="ScMilSoldierThanked, SurvivorCommunity" />
+		</response>
+		<!-- no next statement: the talk closes, and he heads home -->
+		<response id="scMiliBye" text="scBandBye" />
+	</append>
 </configs>

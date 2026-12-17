@@ -2966,6 +2966,30 @@ scMilMortarDone_1Said,UI,Tooltip,,,,Rounds complete.
 scMilMortarDone_2Said,UI,Tooltip,,,,Fire mission complete.
 scMilMortarRefuse_1Said,UI,Tooltip,,,,Can't put rounds there.
 scMilMortarRefuse_2Said,UI,Tooltip,,,,Negative on that target.
+# round MILi - GRANITE's first contact through the stranded soldier (ScMilIntro): the messages, the tab, the dialogue (all approved 2026-12-17)
+scMiliDistress,UI,Tooltip,,,,"A distress call on the radio: a soldier is trapped in {0}, {1} m from home, with the dead closing in. It's marked on your map."
+scMiliRepeat,UI,Tooltip,,,,The soldier is still calling for help from {0}.
+scMiliMarker,UI,Tooltip,,,,Distress call
+scMiliArrive,UI,Tooltip,,,,The soldier is with you. Hold the building until the dead stop coming.
+scMiliDown,UI,Tooltip,,,,The soldier is down. Revive him with a first aid bandage or kit.
+scMiliCleared,UI,Tooltip,,,,The dead are cleared. Talk to the soldier.
+scMiliWhere,Dialog,Response,,,,Where will you go now?
+scMiliTakeCare,Dialog,Response,,,,Take care of yourself.
+scMiliDeparts,UI,Tooltip,,,,The soldier heads home.
+scMiliGranite,UI,Tooltip,,,,GRANITE is on the radio: one of its scouts put in a good word for your community. The Military tab is open.
+scMiliNoContact,UI,Menu,,,,No contact. Nobody answers on the military channel yet.
+# round MILi - the soldier's name label and the radio caption's name (AWAITING the user's approval)
+scMiliSoldier,UI,Tooltip,,,,Soldier
+# round MILi - the stranded soldier's spoken lines (Tools/voice_lines.py SCOUT; his voice, Resources/MilitaryVoices/male_Soldier_Scout) and GRANITE's intro call
+scMiliDistress_1Said,UI,Tooltip,,,,"Any station, I'm in a bit of a situation. Raiders hit my team on the road. I'm the only one left. I'm holed up in a building and the dead are all around me. I'm almost out of ammo. If anyone can hear this, please. I can't hold them off much longer."
+scMiliDistressRepeat_1Said,UI,Tooltip,,,,"Any station, any station. Still holed up, still breathing. Not for much longer. Somebody, please answer."
+scMiliArrive_1Said,UI,Tooltip,,,,"Hey! Over here! They're coming, a lot of them. Stay close and watch the windows!"
+scMiliDown_1Said,UI,Tooltip,,,,I'm hit! I'm down! Get me up!
+scMiliRevived_1Said,UI,Tooltip,,,,"Thanks. I'm good, I'm good. Keep shooting!"
+scMiliCleared_1Said,UI,Tooltip,,,,That's the last of them. I think we're clear.
+scMiliThanks_1Said,UI,Tooltip,,,,"You didn't have to come for me. Most wouldn't have. My team is gone. I was the only one who made it out. I won't forget what you did today. When I get back, I'll put in a good word for you."
+scMiliGoodbye_1Said,UI,Tooltip,,,,Long walk home. I know the way. Stay safe out here. You'll hear from us soon.
+scMilFirstContactIntro_1Said,UI,Tooltip,,,,"Station, this is GRANITE. One of our scouts made it back. Says you went in after them when nobody else would. That earns you a channel. Here's how this works. We can drop supplies, and we'll have work for you. Weapons, vehicles, our people in the field: those stay off the table until you prove you're reliable. Do the work, and we'll talk again. GRANITE out."
 # round MP6 (part relations) - grudges between communities
 scRelGrudgeHitter,UI,Tooltip,,,,{0}'s people won't forget that - they're hostile to you now.
 scRelGrudgeHit,UI,Tooltip,,,,{0} attacked {1} - our people will fight them on sight.

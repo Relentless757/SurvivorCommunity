@@ -2621,6 +2621,43 @@
 			<property name="MilitaryKillTargets" value="20-30,30-40,40-50,50-60" />
 			<property name="MilitarySpecialBiomeGS" value="pine_forest:0,burnt_forest:25,desert:40,snow:70,wasteland:120" />
 			<property name="MilitarySpecialTierGS" value="0,60,120,200,300" />
+			<!-- GRANITE's first contact (round MILi): the stranded soldier. GRANITE does not answer until a community has helped
+			     one of its soldiers home. The first time a community's radio station has power, a distress call comes over the
+			     radio MilitaryIntroDelayHours later (never during a blood moon: it waits until after, and needs the radio on): a
+			     soldier is trapped in a building MilitaryIntroMin-MilitaryIntroMax meters from home, marked on the map and the
+			     compass as "Distress call". The call comes again each morning (from MilitaryIntroMorningHour) until someone of the
+			     community gets there. The soldier is in the building when you come near; when someone of the community comes
+			     within MilitaryIntroFollowRange meters of him (or into the building with him), he follows them, and
+			     MilitaryIntroZombies zombies of the game stage come at the building (at most MilitaryIntroZombiesAlive at once).
+			     He cannot die: he goes down (revive him with a first aid bandage or kit) as often as it takes, with no bleed-out.
+			     When the last zombie is dead, talk to him: he thanks you and heads home (if nobody talks to him within
+			     MilitaryIntroLeaveHours game hours, he leaves all the same). The next morning GRANITE calls: first contact, and
+			     the Military tab opens at the start reputation. He never joins the community and never counts as a member.
+			     Until then the Military tab says "No contact", every GRANITE request is refused (aimed and supply drops,
+			     contracts) and reputation does not grow; the air drop by plane works as before. A save that already has
+			     GRANITE's reputation, contact or anything else of GRANITE's counts as contacted.
+			     MilitaryIntro: true (default) = the intro; false = GRANITE answers from the start (as before this version).
+			     MilitaryIntroZombies: 1-100. MilitaryIntroZombiesAlive: 1-30. MilitaryIntroMin, MilitaryIntroMax: 50-5000 m (the
+			     building's center from home's). MilitaryIntroDelayHours: "low,high" game hours, 0-48. MilitaryIntroMorningHour:
+			     0-23. MilitaryIntroGun: the soldier's gun (an item name; the game's Tactical Assault Rifle when it is missing;
+			     EFTX's M4A1 with EFTX installed, below). MilitaryIntroArmor: the armor sets he wears one of, at random - a set
+			     is the game's armor name between "armor" and "Helmet/Outfit/Gloves/Boots" (Commando, Nomad); a set whose items
+			     are not installed is left out, and with none of them he wears what a survivor rolls. MilitaryIntroAmmo: his
+			     rounds for the gun, 0-1000 (with Locked and Loaded's magazines his rounds are its own). MilitaryIntroLeaveHours:
+			     1-48. MilitaryIntroFollowRange: 5-100 m. The console's "sc mil intro" shows where a community is and starts,
+			     skips or resets it. -->
+			<property name="MilitaryIntro" value="true" />
+			<property name="MilitaryIntroZombies" value="15" />
+			<property name="MilitaryIntroZombiesAlive" value="8" />
+			<property name="MilitaryIntroMin" value="300" />
+			<property name="MilitaryIntroMax" value="1200" />
+			<property name="MilitaryIntroDelayHours" value="1,3" />
+			<property name="MilitaryIntroMorningHour" value="7" />
+			<property name="MilitaryIntroGun" value="gunMGT2TacticalAR" />
+			<property name="MilitaryIntroArmor" value="Commando,Nomad,Military" />
+			<property name="MilitaryIntroAmmo" value="20" />
+			<property name="MilitaryIntroLeaveHours" value="4" />
+			<property name="MilitaryIntroFollowRange" value="20" />
 			<!-- Influence for killing special zombies (round IN5). Each kill pays the player who made it, into their balance
 			     with their community (a player with no community holds it until they start or join one), with the leadership
 			     bonus (InfluenceLeadership) and InfluenceDailyCap as for every earn.
@@ -4934,4 +4971,13 @@
 		</if>
 	</conditional>
 	<!-- END GENERATED: XnpcWeapons EFTX -->
+
+	<!-- Round MILi: the stranded soldier carries EFTX's M4A1 while EFTX is installed with its guns and Stallionsden's NPC fix
+	     (the same condition as EFTX's guns for survivors above). His body fires the rifle only; the underbarrel launcher is
+	     never used. -->
+	<conditional>
+		<if cond="mod_loaded('EFTX_Pack_Core') and mod_loaded('Stallionsdens_NpcCoreKfFixes') and (mod_loaded('Z0_EFTX_Pack_Standard') or mod_loaded('Z0_EFTX_Pack_Slow_Progress'))">
+			<set xpath="/blocks/block[@name='ConfigSurvivorCommunity']/property[@name='MilitaryIntroGun']/@value">gunm4a1</set>
+		</if>
+	</conditional>
 </configs>

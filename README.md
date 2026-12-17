@@ -2340,6 +2340,35 @@ alert strip; section 12).
 crates all along. They never turn hostile, never trade, and you reach them only on this tab. With enclaves off, this
 tab is the third one.
 
+- **First contact: the stranded soldier.** GRANITE doesn't answer a community it doesn't know. Until it does, the tab
+  says **"No contact. Nobody answers on the military channel yet."**: no level, no reputation, no contracts, and every
+  GRANITE request is refused. The air drop by plane works as before (it is the game's own), and reputation does not grow.
+  - **The call.** 1 to 3 game hours after your community's radio station first has power, a **distress call** comes
+    over the radio: a soldier is trapped in a building **300 to 1200 m from home**, with the dead closing in. The
+    message names the building and how far it is, and the building is marked on your map and compass as **"Distress
+    call"**. Never during a blood moon (it waits until after), and only while a radio station of yours has power. The
+    building is one nobody has cleared, not a trader's and not locked by a trader's quest. If nobody comes, he calls again
+    every morning (from 7:00).
+  - **The fight.** He is inside when one of your community gets near. When you come within 20 m of him (or into the
+    building with him), he follows you and **15 zombies** of your game stage come at the building, at most 8 at a time.
+    He has a rifle with few rounds and a melee weapon, and wears a set of armor. **He can't die**: when he
+    goes down, revive him with a first aid bandage or kit, as often as it takes; he never bleeds out. He never joins your
+    community, never counts as a member, and costs nothing.
+  - **The thanks.** When the last zombie is dead, talk to him. He thanks you; either answer ends the talk with his
+    goodbye, and he heads home on foot (he leaves out of sight). If nobody talks to him within 4 game hours, he leaves
+    all the same.
+  - **GRANITE calls.** The next morning (from 7:00, with a radio station that has power) GRANITE calls your community:
+    one of its scouts put in a good word for you. That is first contact: the Military tab opens at reputation 0
+    (level 1, Unknown), and from then on everything below works.
+  - It happens once per community. A game saved before this version whose community already has anything of GRANITE's
+    (reputation, a contract, a drop, GRANITE's first contact) counts as contacted and never sees it. Saving and quitting
+    is safe at every step: a fight you load again brings back the zombies still to kill and the soldier near the building.
+  - Multiplayer: the host runs it for each community; the soldier follows the first player of that community to reach
+    him, and another of them if that player leaves. His lines play on the radio (the calls) or from him in person, each in
+    a voice only he uses, with captions; until their recordings are in, you see the captions alone.
+  - `MilitaryIntro` false (section 20) skips it: GRANITE answers from the start, as before this version. The console's
+    `sc mil intro` shows where your community is, and starts, skips or resets it ([CONSOLE_COMMANDS.md](CONSOLE_COMMANDS.md)).
+
 - **Reputation and levels.** Each community has its own reputation with GRANITE, starting at 0 (a game saved before
   this version too), and its **level** from it:
 
@@ -2429,7 +2458,8 @@ tab is the third one.
   opened again. For the contracts: when the day's board is posted (a High Priority line), when one is taken, when a
   hunt's target is sighted, and when one is done, failed or abandoned. Most of these have two or three lines, and
   GRANITE says each of them once before it repeats one. The first time it speaks to a community it introduces itself
-  first, once per community (kept in the save).
+  first, once per community (kept in the save); with the stranded soldier (above), its call the morning after is that
+  introduction, and it says nothing to your community before it.
   - You hear it like every radio voice: with a handheld radio, or within 30 m of one of your radio stations with power,
     through the radio's filter (`RunnerRadioEffect`, `RunnerRadioVolume`), with its words as a caption ("GRANITE on the
     radio: ..."). Out of range you still get the text message.
@@ -3806,6 +3836,16 @@ These are the ones you are most likely to change. The file has many more.
 | `MilitaryKillTargets` | 20-30,30-40,40-50,50-60 | How many zombies a kill contract asks, a "low-high" range per level in order (a level past the list uses the last) |
 | `MilitarySpecialBiomeGS` | pine_forest:0,burnt_forest:25,desert:40,snow:70,wasteland:120 | Which biomes a hunt can be in: a biome (its name in biomes.xml) opens at this highest game stage of the community's players online. A biome the map does not have is never offered |
 | `MilitarySpecialTierGS` | 0,60,120,200,300 | The game stage of the player who takes a hunt at which its zombie's variant starts: base, feral, radiated, charged, infernal |
+| `MilitaryIntro` | true | GRANITE's first contact comes through the stranded soldier (section 10): until he is home, GRANITE does not answer. false: GRANITE answers from the start |
+| `MilitaryIntroZombies` / `MilitaryIntroZombiesAlive` | 15 / 8 | The zombies of the soldier's fight in all (1-100), and at most this many at once (1-30) |
+| `MilitaryIntroMin` / `MilitaryIntroMax` | 300 / 1200 | The soldier's building lies this many meters from home (50-5000) |
+| `MilitaryIntroDelayHours` | 1,3 | The distress call comes this many game hours after your radio station first has power ("low,high", 0-48) |
+| `MilitaryIntroMorningHour` | 7 | The hour the call repeats each morning, and GRANITE's call the morning after (0-23) |
+| `MilitaryIntroGun` | gunMGT2TacticalAR | The soldier's gun (an item name). With EFTX installed (and its NPC fix) it is EFTX's M4A1; a gun that does not exist falls back to the Tactical Assault Rifle |
+| `MilitaryIntroArmor` | Commando,Nomad,Military | The armor sets he wears one of, at random: the part of an armor item's name between "armor" and Helmet/Outfit/Gloves/Boots. A set whose items are not installed is left out |
+| `MilitaryIntroAmmo` | 20 | His rounds for the gun (0-1000). With Locked and Loaded's magazines installed he keeps what he spawns with |
+| `MilitaryIntroLeaveHours` | 4 | After the fight, if nobody talks to him within this many game hours, he leaves anyway (1-48) |
+| `MilitaryIntroFollowRange` | 20 | He follows a player of the community who comes this close, in meters (5-100), or who comes into the building with him |
 
 ### Mining runs
 

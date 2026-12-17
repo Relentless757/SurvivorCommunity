@@ -207,6 +207,8 @@ namespace SurvivorCommunity
             // rounds FV4 and FV5 together (the merge review's N3): a raider crew whose favor is gone keeps its building
             // while its bodies stand (it ends once nobody sees them: ScBands' orphan rule)
             foreach (Band b in ScRegistry.Bands) if (b.Holed && b.Arrived) into.Add(b.To);
+            // round MILi: the stranded soldier's building, from the distress call until he is thanked
+            ScMilIntro.AddTakenPois(into);
         }
 
         // ------------------------------------------------------------------ positions ----

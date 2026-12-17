@@ -12600,6 +12600,142 @@ only: reputation can fall back to 0, and a counter alone would keep the record f
   with no `mode=` yet whose community 0 holds GRANITE state is locked to Shared at its next load, as one holding an
   Influence balance already was.
 
+## GRANITE's first contact: the stranded soldier (round MILi)
+
+The military design's section 9 (`research/mil/MIL_DESIGN.md`, wording in `research/mil/MILi_WORDING.md`): GRANITE is
+locked until a community has helped one of its scouts home. **Protocol 36** (the op `mil.intro.thanks`, `radio.view`'s
+hint `mc`, the marker kind `mili`, the soldier's synced cvars). One new save key (`milintro=`, server only). No new
+Harmony or reflection target: the expected-targets list stays at 321 (every hook is a line inside an existing patch body
+or a plain call).
+
+**Files.** `ScMilIntro.cs` (new: `ScMilIntroState`, `ScMilIntro`, and the global dialog classes
+`DialogRequirementScMilSoldier` and `DialogActionScMilSoldierThanked`), `ScMilitary.cs` (`ScMilState.Intro`, the key,
+`Passive`'s gate, `sc mil intro`, the status line), `ScRegistry.cs` (the key's case), `ScMilDrops.cs` (`ByPlane`,
+`WhyNot`), `ScMilContracts.cs` (`Tick`, `WhyNotHere`), `ScMilVoice.cs` (`FirstContactIntro`, `Say`'s gate, `Beside`),
+`ScVoice.cs` (`ScoutVoice`, `ParseMilitaryName`, `MilitaryClip(key, voice)`, `ScoutChain`, `Chain`),
+`ScActionsMilitary.cs` and `ScActionsRadio.cs` (`mc`), `XUiC_ScRadioMilitary.cs` (`MilContacted`), `Patches_Downed.cs`,
+`Patches_VoiceControl.cs` (`NeverBilled`), `DialogOps.cs` (`ScFavours.Ensure`), `ScGreetings.cs` (`Relation`),
+`ScGoodbyes.cs` (`Decide`), `ScInfestations.cs` (`IntroCandidate`), `ScGates.cs` (`AddTakenPois`), `ScMarkers.cs`
+(`KindMilIntro`), `ScLoadout.cs` (`WieldableFamily`), `ScTicker.cs`, `ModApi.cs` (`Reset`), `ScNet.cs`,
+`ScConfigMilitary.cs`, `Tools/voice_lines.py` (`SCOUT`, `SCOUT_STATEMENTS`, `mil.firstcontact.intro.1`) and its
+`ScVoiceLines.cs`, `Config/blocks.xml`, `Config/dialogs.xml`, `Config/Localization.csv`,
+`Resources/MilitaryVoices/male_Soldier_Scout/` (sidecars; the user records the clips).
+
+**1. Contact (the gates).** `ScMilIntro.Contacted()` (the scope's community; true on a client, with `MilitaryIntro`
+off and for a personal record): a community whose state is `Known` is contacted at `StageDone`; one not looked at yet
+counts its older GRANITE state (`HasLegacy`: reputation set, `milcontact=`, calls, counters, a board or its day, a
+freeze, clocks, a passive day). Gated by it: `ScMilDrops.WhyNot` (after the plane's own path, which stays open:
+`ByPlane` is true before contact), `ScMilContracts.Tick` (no board rolled) and `WhyNotHere`, `ScMilitary.Passive` (no
+gains), `ScMilVoice.Say` (GRANITE says nothing, `force` aside: the plane drop goes unvoiced) and the tab
+(`XUiC_ScRadioMilitary.MilContacted`: "No contact. Nobody answers on the military channel yet." in the level line, no
+points, no bar, no contracts; a client reads the view's `mc`, contacted until the view comes; an older server sends no
+`mc`: contacted). `HoldsAnything` is unchanged (the intro alone keeps no personal record: a personal record has none).
+
+**2. The save.** `[community] milintro=st:<stage>;leg:1;due:<world time>;rep:<day>;poi:x,y,z;size:x,y,z;bld:<name>;tot:<n>;
+kil:<n>;sol:<entity id>;amm:1;unth:1;gd:<day>` (only what is set; the name through `ScInfluence.Esc`). Written once
+`Known`, so an older save is decided once, at the community's first tick (`Legacy`, logged), and never again: a later
+gain can't turn a running intro into "contacted". Never sent to a client (`forClients`). A stage that needs the building
+without one (an edited file) goes back to Scheduled.
+
+**3. The stages** (`Tick`, from the ticker per community in scope, once a second, host):
+- **None to Scheduled:** `ScOutposts.RadioOnlineAnywhere()` (the community's station has power) schedules the call
+  `MilitaryIntroDelayHours` later (minutes rolled).
+- **Scheduled to Calling:** due, no `ScBaseAttack.BloodMoonWindow`, the radio on: `ScInfestations.IntroCandidate` (the
+  infestations' own `Refuse`, not forced: sleeper rooms that count, not infested, no enclave, home zone or claim, not
+  watched by an ally, not near a trader, not quest-locked, not in use, no player near, no live room; and `Cleared` false;
+  tier 3 and below first; 300-1200 m from home's block by
+  the POI's center); none: an hour later. The message `scMiliDistress` ({0} the building, `ScQuests.SafeName`; {1} the
+  meters rounded to ten) to the whole community and the scout's `mili.distress.1` on the radio; the repeat day is
+  tomorrow.
+- **Calling:** each day at `MilitaryIntroMorningHour` (no blood moon, the radio on) `scMiliRepeat` and
+  `mili.distress.repeat.1`. A community player within `EnclaveSpawnRange` (150) of the building: the soldier is made
+  (`TryMake`: the chunks settled 3 s, a spot from `ScFavorKeepsake.FindBoxSpot` or the ground at the middle, out of every
+  player's view with a 5 s backoff, as a favor's partner). A community player within `MilitaryIntroFollowRange` of him, or
+  in the building with him (footprint, 6 m up or down): `Arrive` - he follows them, `mili.arrive.1` from him, `scMiliArrive`
+  to the community players within 150 m, Fighting.
+- **Fighting:** each tracked zombie dead counts (`kil`), one gone (unloaded) is spawned again. While a community player is
+  within 150 m of the anchor (the building's center while he is within 60 m of it plus half its size, else his own
+  position), one zombie every 1.5 s up to `MilitaryIntroZombiesAlive` alive: `ScBaseAttack.LooseSpot` on a ring 25-45 m
+  beyond the building's edge (out of view: `ScEnclavePeople.PopsInView`), the class from `ScBaseAttack.GroupFor` by his
+  leader's game stage, `SpawnHordeZombie` (Dynamic, never saved), aimed (`SetAttackTarget` and
+  `SetInvestigatePosition`, 1200 ticks): even entity ids at him, odd ones at the nearest community player; one with no
+  target is aimed again every 10 s. `AIDirector.CanSpawn()` and `EnemySpawnMode` hold spawning while the game's cap is
+  full. His downs and revives (`ScDowned.IsDown` changes): `mili.down.1` and `scMiliDown`; `mili.revived.1`. A leader
+  gone, dead or out of the community: the nearest community player within the follow range follows on (`KeepLeader`).
+  All dead: `mili.cleared.1`, `scMiliCleared`, Cleared (`sc_soldier_st` 2; the leave time `MilitaryIntroLeaveHours`
+  game hours on).
+- **Cleared:** the thanks op moves it to Thanked; past the leave time with nobody in a talk with him and him up: he
+  leaves unthanked (`unth:1`; GRANITE still calls: decision).
+- **Thanked:** once the talk has been closed 1.5 s and at least 8 s after the thanks: `Depart` (no longer a follower,
+  `sc_soldier_st` 3, `scMiliDeparts` to the players near, a walk 150 m away from the nearest player by
+  `ScEnclaveDeals.StepToward` and `ScEnclavePeople.GuardAt` every 5 s), Departing.
+- **Departing:** after 6 s, removed when no player sees him (`ScEnclavePeople.SeenByAny`), when every player is 80 m
+  away, or after 300 s; GraniteDue for tomorrow.
+- **GraniteDue:** that day from the morning hour (no blood moon, the radio on): `GraniteCall` - Done and
+  `Mil.Contact` set and saved first, then `scMiliGranite` to the community and `ScMilVoice.ToCommunity(FirstContactIntro)`
+  (contact is made, so the plain first-contact line never comes; reputation stays at the start, level 1).
+- `Military` off mid-intro: it ends (body removed) and starts over at None; `MilitaryIntro` off: Done, for good (`sc mil
+  intro reset` brings it back).
+
+**4. The soldier.** `ScXnpc.ClassFor(true, 2)` (the top male survivor tier), a rolled face (`ScLooks.Roll`) whose four
+gear slots are one set of `MilitaryIntroArmor` at quality 3 (`ScLooks.SetItem`: a set whose Outfit item is missing is
+left out, so an armor pack that is not installed is detected by its items alone; none: the rolled gear), the loadout
+`MilitaryIntroGun` (missing: `gunMGT2TacticalAR`; EFTX's `gunm4a1` by a conditional `<set>` in blocks.xml) and a rolled
+melee. `ScLoadout.WieldableFamily` lets the intro's gun through its launcher refusal (`IsIntroGun`: EFTX's M4A1 carries an
+underbarrel launcher and the `launcher`/`perkDemolitionsExpert` tags; a body fires its first action, the rifle). His
+rounds are cut to `MilitaryIntroAmmo` once per body (`amm:1`; `ScAmmo.TakeRounds` from his bag; not with L&L's
+magazines). Named `scMiliSoldier` through `ScNpc.SetName` (the key is saved with the body; `ScStreamerNames.Keep` so the
+streamer list never names him), `Persist`, StaticSpawner, `GuardAt` his spot. Synced cvars: `sc_soldier` (his community +
+1) and `sc_soldier_st` (1 waiting or fighting, 2 cleared, 3 thanked or leaving).
+- **Following:** SC's hire shape (`ScCommunity.DropPath`, `ScNpc.SetLeaderAndOwner`, the force-sent Leader and Owner,
+  `ScOrders.DefaultStanceOnce`), no contract and never billed (`Patches_VoiceControl.NeverBilled`), never a member
+  (`ScFavours.Ensure` refuses him, so no recruit rows). Unhired by `ScCommunity.Detach`.
+- **Essential:** `Patches_Downed.HasPlayerLeaderOrHome` answers yes for him first (`ScMilIntro.Essential`), and clears
+  0-XNPCCore's `SdcsDownedRedown` (the fragile window after a revive) before every caller reads it: always downed, never
+  killed. `LeaderPresentOrHome` answers no for him (the bleed-out stays paused), and `TellLeaderOrPlayer` says nothing for
+  him (ScMilIntro says his down in its own words). A real death all the same: logged as a warning and he is made again.
+- **The body across a save.** He is saved (Persist); his id is in `sol:`. Not loaded 20 s after a community player came
+  near the building: a loaded body with his `sc_soldier` (and not doomed) is taken (`FindMarked`; extras removed), else
+  the old id goes to `ScRegistry.Doomed` and he is made again. The zombies are never saved: a fight loaded again spawns the
+  ones still to kill (`tot - kil`). A body removed while not loaded goes to `Doomed`.
+- **Not his:** `ScGreetings.Relation` and `ScGoodbyes.Decide` answer none for him (no stranger greeting or opener of
+  SC's, no follower goodbye: his own lines stand in for them).
+
+**5. His dialog** (`Config/dialogs.xml`, appended last to `SdcsNPC`): three phases on `DialogRequirementScMilSoldier`
+(the synced `sc_soldier_st` of `talkingTo`, else the player's `CurrentNPC`), so every machine picks the same: fighting
+(`scMiliFightSt`, his arrive line, "Nevermind."), cleared (`scMiliThanksSt`, his thanks, with "Where will you go now?"
+and "Take care of yourself.", both running `DialogActionScMilSoldierThanked` - `ScActions.Request("mil.intro.thanks",
+entity id)` from the local player - and going to `scMiliGoodbyeSt`), thanked (`scMiliGoodbyeSt`, his goodbye, closed
+by the bands' "Stay safe."). The op checks the sender's community, the soldier's id and the stage. Each statement's text
+is his spoken line's row; `SCOUT_STATEMENTS` makes it play that line's clip (an alias in `ScVoiceLines.Aliases`).
+
+**6. His voice.** `Resources/MilitaryVoices/male_Soldier_Scout` - a military voice whose middle word is no race
+(`ScVoice.ParseMilitaryName`; `voice_lines.py`'s `name_ok` accepts it there only). `ScVoice.Chain` gives his body that
+voice alone (`ScoutChain`), so his statements play his clips and nothing else of SC's. His in-person lines (`Speak`):
+`PlayBark` here with the caption when this machine plays sound, and `NetPackageScVoice` kind bark (voice
+`male_Soldier_Scout`, the Localization caption) to every player in earshot; with no clip, the caption alone. His calls
+(`Radio`): `VoiceLines` and `MilitaryVoice` on and the clip on the server, then each community player's radio (a
+client: kind radio with tag `mil`, played by `ScRadioTalk.OnRemote`; the host: `ScRadioSpeaker.Hears` then
+`ScRadioTalk.QueueMilitary`), captioned "Soldier on the radio: ..." and folded into the message by `ScMilVoice.Beside`
+(`mili.distress` with `scMiliDistress`, `mili.distress.repeat` with `scMiliRepeat`); no clip: the message alone.
+GRANITE's `mil.firstcontact.intro.1` is a MILi moment of `MILITARY` (its own stem, apart from first contact's bag).
+
+**7. The marker.** `ScMarkers.KindMilIntro` ("mili"), vanilla's `quest` class at the building's center (+0.25 m up),
+"Distress call", while Calling or Fighting: `CollectMarkers` for remote players, and the host's own nav object as
+`ScRunnerCall` places one (`HostMarker`, removed after). The building is "in use" for the infestations, favors and
+contracts meanwhile (`ScGates.AddTakenPois`, Calling to Thanked).
+
+**8. Multiplayer.** The host runs every community's intro; the follower is the first community player in his area,
+another when that one leaves. A client's thanks is the op; its tab reads `mc`; its markers come by `NetPackageScMarkers`.
+A 35 client would show a level before contact, never pick his phases (the recruit rows at his start) and send no thanks.
+
+**9. Left as is.**
+- He leaves unthanked when nobody talks to him; GRANITE calls all the same the next morning.
+- `sc mil intro skip` does not make first contact: GRANITE's plain first-contact line comes the first time it speaks.
+- His walk away is a straight line of steps; a wall in the way is the pathfinder's.
+- A soldier whose building's chunks never settle is never made: the call goes on each morning.
+- During the fight the player can still give him Voice Control's orders; he may stay where told.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

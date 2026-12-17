@@ -1001,6 +1001,48 @@ namespace SurvivorCommunity
             return ok[rnd != null ? rnd.RandomRange(0, ok.Count) : 0];
         }
 
+        // ------------------------------------------------------------------ round MILi: the stranded soldier's building ----
+
+        /// <summary>
+        /// Round MILi: a building for the stranded soldier (ScMilIntro) - a POI whose center is min..max m from the scope's
+        /// community's home, by the infestations' own rules whatever the Infestations setting (Refuse, not forced: sleepers that
+        /// count, not infested, no enclave, home or claim, away from traders, not quest-locked, not in use, no player near it, no
+        /// room live) and not cleared (Cleared: a building never visited counts as uncleared). Tier 3 and below when there is one;
+        /// at random. Null and why.
+        /// </summary>
+        public static PoiEntry IntroCandidate(GameRandom rnd, int min, int max, out string why)
+        {
+            why = null;
+            World w = ScCommunity.World;
+            if (w == null || !ScCommunity.IsHost) { why = "no world"; return null; }
+            if (ScConfig.Infestations && !ready) { why = "the infestations are not loaded yet"; return null; }
+            if (!ScZone.HasHome) { why = "no home"; return null; }
+            if (!ScPoiIndex.EnsureBuilt()) { why = "no POI list on this world"; return null; }
+            Vector3i h = ScZone.Home;
+            var near = new List<PoiEntry>();
+            ScPoiIndex.Near(h.x, h.z, max, near);
+            Rules r = RulesFor(w);
+            var low = new List<PoiEntry>();
+            var high = new List<PoiEntry>();
+            int refused = 0, cleared = 0;
+            foreach (PoiEntry pe in near)
+            {
+                float d = Dist(pe.X, pe.Z, h.x, h.z);
+                if (d < min || d > max) continue;
+                if (Refuse(pe, r, false) != null) { refused++; continue; }
+                string cw;
+                if (Cleared(w, pe.Pi, out cw)) { cleared++; continue; }
+                (pe.Tier <= 3 ? low : high).Add(pe);
+            }
+            List<PoiEntry> ok = low.Count > 0 ? low : high;
+            if (ok.Count == 0)
+            {
+                why = "no building " + min + "-" + max + " m from home fits (" + refused + " refused by the rules, " + cleared + " cleared)";
+                return null;
+            }
+            return ok[rnd != null ? rnd.RandomRange(0, ok.Count) : 0];
+        }
+
         /// <summary>
         /// Round MIL2: a contract taken - its POI (the key and prefab ContractCandidate named) infested now (how "contract"), within
         /// the cap, by the roll's own rules again (Refuse, not forced: the accept can come hours after the roll, and a vanilla

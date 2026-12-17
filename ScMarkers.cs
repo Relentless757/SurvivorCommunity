@@ -39,7 +39,7 @@ namespace SurvivorCommunity
         // the kinds (the first half of a marker's id; the second is the subsystem's own key)
         public const string KindEnclave = "enclave", KindContact = "contact", KindInfestation = "infest", KindBand = "band",
                             KindOutpost = "outpost", KindOutpostAttack = "opattack", KindScout = "scout", KindRunnerCall = "runner",
-                            KindWatch = "watch";
+                            KindWatch = "watch", KindMilIntro = "mili";        // round MILi: the stranded soldier's distress call
 
         /// <summary>Vanilla's quest map object class (a runner's call for help, ScRunnerCall.MarkerClass): its recycled fields are cleared.</summary>
         private const string QuestClass = "quest";
@@ -268,6 +268,7 @@ namespace SurvivorCommunity
             Each(into, set, KindScout, ScScouting.CollectMarkers);
             Each(into, set, KindRunnerCall, ScRunnerCall.CollectMarkers);
             Each(into, set, KindWatch, ScWatch.CollectMarkers);
+            Each(into, set, KindMilIntro, ScMilIntro.CollectMarkers);       // round MILi
         }
 
         private static void Each(List<Entry> into, MarkerSet set, string kind, Action<List<Entry>> collect)

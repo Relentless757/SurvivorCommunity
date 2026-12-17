@@ -442,7 +442,8 @@ namespace SurvivorCommunity
         /// ranged with finite ammo and at least one ammo type, or a melee swing. A gun or bow must also carry the "ranged"
         /// tag: 0-XNPCCore's own gun handling (its re-arm, its last-held step, SdcsWeaponKind.HasRangedTag) keys on it, so
         /// a gun without it (IZY's Broken AR-15) would be held but never treated as a gun. Two more refusals of SC's own:
-        /// launchers and anything of the Demolitions perk (rockets and grenades fired next to the base and the player), and
+        /// launchers and anything of the Demolitions perk (rockets and grenades fired next to the base and the player; round
+        /// MILi: except the military intro's own gun, MilitaryIntroGun, whose launcher is a second action a body never fires), and
         /// the dual pistols' hold type (no aim or reload pose on a body - the IZY research behind the roll list). And no
         /// tool: a melee item tagged "tool" (pickaxe, shovel, wrench...) is a job's, not a pair's. Items a mod marks as not
         /// ready are refused where a weapon is TAKEN (TakesHanded), not here: this also resolves saved records, and a member
@@ -457,7 +458,9 @@ namespace SurvivorCommunity
             if (r != null)
             {
                 if (r.InfiniteAmmo || r.MagazineItemNames == null || r.MagazineItemNames.Length == 0) return null;
-                if (!ic.HasAnyTags(RangedTag) || ic.HasAnyTags(ExplosiveTags)) return null;
+                // round MILi: the military intro's gun (MilitaryIntroGun) may carry a launcher - EFTX's M4A1 has an underbarrel
+                // one; a body fires its first action only, the rifle
+                if (!ic.HasAnyTags(RangedTag) || (ic.HasAnyTags(ExplosiveTags) && !ScMilIntro.IsIntroGun(ic))) return null;
                 return ic.HasAnyTags(BowTags) ? "bow" : "firearm";
             }
             // a tool (pickaxe, shovel, wrench, claw hammer, stone axe: every vanilla melee item tagged "tool") is for jobs:

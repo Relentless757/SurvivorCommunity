@@ -43,6 +43,8 @@ namespace SurvivorCommunity
         public bool ContractsOn, ContractReady;
         public int ContractMine;
         public string ContractWhy = "";
+        /// <summary>Round MILi: GRANITE's contact made (mc; an older server sends none: true) - false while the military intro is not done.</summary>
+        public bool MilContact = true;
 
         public void Clear()
         {
@@ -58,6 +60,7 @@ namespace SurvivorCommunity
             ContractsOn = ContractReady = false;            // round MIL2
             ContractMine = 0;
             ContractWhy = "";
+            MilContact = true;                              // round MILi
         }
 
         /// <summary>The view an answer carries (hint v=1), into this; false when the answer has none (a refusal).</summary>
@@ -120,6 +123,7 @@ namespace SurvivorCommunity
                     case "mpc": MilCost = Num(v); break;
                     case "mk": MilClocks = v; break;
                     case "mn": MilPending = v; break;
+                    case "mc": MilContact = v == "1"; break;     // round MILi: GRANITE's contact
                     // round MIL2: the contracts
                     case "ko": ContractsOn = v == "1"; break;
                     case "kr": ContractReady = v == "1"; break;

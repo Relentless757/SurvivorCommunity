@@ -41,6 +41,11 @@ namespace SurvivorCommunity
         /// </summary>
         public int BoardDay = -1, NextContractId = 1;
         public readonly List<MilContract> Board = new List<MilContract>();
+        /// <summary>
+        /// Round MILi: the military intro (ScMilIntro) - GRANITE's first contact through the stranded soldier; GRANITE is locked
+        /// until it is done. Saved as milintro= (the server's only).
+        /// </summary>
+        public readonly ScMilIntroState Intro = new ScMilIntroState();
     }
 
     /// <summary>Round MIL1: one aimed drop on its way (ScMilDrops) - what, when, who called and paid, and the clock it set.</summary>
@@ -251,13 +256,14 @@ namespace SurvivorCommunity
         /// <summary>
         /// A passive gain for the scope's community (MIL1's only gains): at most MilitaryPassiveCap a day of the request clock
         /// (ScEncRequests.Now, milpass=), nothing while Military is off (a freeze refuses requests, not gains: the design's 3.2).
-        /// Returns the gain made.
+        /// Round MILi: nothing before GRANITE's contact (ScMilIntro.Contacted). Returns the gain made.
         /// </summary>
         public static int Passive(int amount, string reasonKey, string logWhy)
         {
             try
             {
                 if (!ScCommunity.IsHost || !ScRegistry.Loaded || !ScConfig.Military || amount <= 0) return 0;
+                if (!ScMilIntro.Contacted()) return 0;        // round MILi: GRANITE hears nothing of a community it has no contact with
                 Community c = ScRegistry.Community;
                 if (c == null) return 0;
                 int day = ScEncRequests.Now;
@@ -367,7 +373,7 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the save ----
 
-        /// <summary>The [community] keys: milrep=, milfreeze=, milclock=, milpass=, milstat= (clients too), milcall= and round MILv's milcontact= (never to a client); round MIL2's milboard= (ScMilContracts.Write).</summary>
+        /// <summary>The [community] keys: milrep=, milfreeze=, milclock=, milpass=, milstat= (clients too), milcall= and round MILv's milcontact= (never to a client); round MIL2's milboard= (ScMilContracts.Write); round MILi's milintro= (never to a client).</summary>
         internal static void WriteKeys(Community c, StringBuilder sb, bool forClients)
         {
             if (c == null || sb == null) return;
@@ -410,6 +416,7 @@ namespace SurvivorCommunity
                 sb.AppendLine("milcall=" + s);
             }
             if (!forClients && m.Contact) sb.AppendLine("milcontact=1");          // round MILv: GRANITE's first contact made
+            if (!forClients) ScMilIntro.Write(c, sb);                           // round MILi: milintro= (the intro's state)
         }
 
         /// <summary>One of the keys into the community. A value that does not read is skipped, logged.</summary>
@@ -466,6 +473,9 @@ namespace SurvivorCommunity
                     break;
                 case "milcontact":                                                  // round MILv
                     m.Contact = val.Trim() == "1";
+                    break;
+                case "milintro":                                                    // round MILi
+                    ScMilIntro.Parse(c, val);
                     break;
                 case "milcall":
                     m.Calls.Clear();
@@ -574,9 +584,13 @@ namespace SurvivorCommunity
                 case "contracts":
                     ScMilContracts.ConsoleCmd(p, output, me);
                     return;
+                case "intro":                                                       // round MILi
+                    ScMilIntro.ConsoleCmd(p, output, me);
+                    return;
                 default:
                     output("[SC] usage: sc mil [rep <n|+n|-n> | freeze [days|off] | clocks reset | drop <standard | supplies [resource]> | fail"
-                           + " | voice [say <moment> [force] | contact reset] | contract [list | roll | done <slot> | fail <slot> | spawn <slot>]]");
+                           + " | voice [say <moment> [force] | contact reset] | contract [list | roll | done <slot> | fail <slot> | spawn <slot>]"
+                           + " | intro [start [here] | skip | reset | granite]]");
                     return;
             }
         }
@@ -600,6 +614,7 @@ namespace SurvivorCommunity
             foreach (KeyValuePair<string, int> kv in c.Mil.Stats) st.Append(st.Length > 0 ? ", " : "").Append(kv.Key).Append(' ').Append(kv.Value);
             o.Add("counters: " + (st.Length > 0 ? st.ToString() : "none"));
             o.Add("voice: " + (ScMilVoice.On ? "on" : "off") + ", first contact " + (c.Mil.Contact ? "made" : "not yet") + " (sc mil voice for more)");   // round MILv
+            o.Add(ScMilIntro.StatusLine(ScRegistry.Current));                    // round MILi
             ScMilContracts.StatusLines(c, o);                                   // round MIL2: the day's board
             o.Add("settings: " + ScConfig.MilitaryLine());
             return o;

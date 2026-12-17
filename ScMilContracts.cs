@@ -337,6 +337,7 @@ namespace SurvivorCommunity
                     SyncHostJournal();                          // a quest the retire could not reach yet (the journal not in) closes too
                     return;
                 }
+                if (!ScMilIntro.Contacted(cs)) return;          // round MILi: no board before GRANITE's contact (the intro's call)
                 ScMilState m = c.Mil;
                 int day = c.LastDay;
                 if (day < 0) return;                            // the ticker's first look sets the community's day
@@ -635,6 +636,7 @@ namespace SurvivorCommunity
             if (!ScConfig.MilitaryContracts) return L("scMilContractsOff");
             CommunityState cs = ScRegistry.Current;
             if (cs == null || cs.Personal) return L("scMilContractsNoCommunity");
+            if (!ScMilIntro.Contacted(cs)) return L("scMiliNoContact");          // round MILi: nobody answers on the military channel yet
             int fh = ScMilitary.FrozenHours();
             if (fh > 0) return ScMilitary.FrozenText(fh);
             return null;

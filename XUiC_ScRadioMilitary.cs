@@ -123,7 +123,7 @@ namespace SurvivorCommunity
         /// <summary>The contracts section's heading line: when the board renews, what a contract pays the taker.</summary>
         private string ContractsHead()
         {
-            if (!MilOn()) return "";
+            if (!MilOn() || !MilContacted()) return "";                            // round MILi: no board before GRANITE's contact
             if (!ContractsOn()) return Localization.Get("scMilContractsOff");
             return string.Format(Localization.Get("scMilContractsHead"), ScMilContracts.HoursToMidnight(), Math.Max(0, ScConfig.MilitaryContractInfluence));
         }
@@ -133,7 +133,7 @@ namespace SurvivorCommunity
         {
             if (!name.StartsWith("milk", StringComparison.Ordinal)) return false;
             if (name == "milkhead") { value = ContractsHead(); return true; }
-            bool on = MilOn() && ContractsOn() && ScRegistry.Ready;
+            bool on = MilOn() && ContractsOn() && ScRegistry.Ready && MilContacted();    // round MILi: no board before contact
             if (name == "milknone")
             {
                 value = on && ScMilContracts.Board().Count == 0 ? Localization.Get("scMilContractsNone") : "";
@@ -175,6 +175,16 @@ namespace SurvivorCommunity
 
         private bool MilOn() { return Client && view.Has ? view.MilOn : ScConfig.Military; }
 
+        /// <summary>
+        /// Round MILi: GRANITE's contact made (the military intro done, or MilitaryIntro off) - false: the tab says nobody answers
+        /// yet, no level, no reputation, no contracts (vanilla's air drop stays). A client: the server's mc (contacted until the view comes).
+        /// </summary>
+        private bool MilContacted()
+        {
+            if (Client) return !view.Has || view.MilContact;
+            return !ScRegistry.Ready || ScMilIntro.Contacted();
+        }
+
         private int MilRep()
         {
             if (Client && view.Has) return view.MilRep;
@@ -187,7 +197,7 @@ namespace SurvivorCommunity
         /// </summary>
         private int MilLevelNow()
         {
-            if (!MilOn()) return ScMilitary.LevelUnknown;
+            if (!MilOn() || !MilContacted()) return ScMilitary.LevelUnknown;        // round MILi: no contact, no level
             if (Client && view.Has && view.MilLevel > 0) return view.MilLevel;
             return ScMilitary.LevelOf(MilRep());
         }
@@ -280,15 +290,20 @@ namespace SurvivorCommunity
             switch (name)
             {
                 // round MIL2: the level line ("Level 2 - Recognized"), the points to the next level ("140 / 300") and the bar
+                // round MILi: before GRANITE's contact (the military intro) "No contact. Nobody answers on the military channel yet." and no points
                 case "millevel":
-                    value = MilOn() ? ScMilitary.LevelLine(MilLevelNow()) : Localization.Get("scMilLevelOff");
+                    value = !MilOn() ? Localization.Get("scMilLevelOff") : !MilContacted() ? Localization.Get("scMiliNoContact") : ScMilitary.LevelLine(MilLevelNow());
                     return true;
                 case "millevelcolor":
-                    value = !MilOn() ? Off : MilFrozen() > 0 ? Danger : LevelColor(MilLevelNow());
+                    value = !MilOn() ? Off : !MilContacted() ? Dim : MilFrozen() > 0 ? Danger : LevelColor(MilLevelNow());
                     return true;
-                case "milrep": value = ScMilitary.PointsText(MilRep()); return true;
-                case "milrepfill": value = ScMilitary.PointsFill(MilRep()).ToString("0.###", CultureInfo.InvariantCulture); return true;
-                case "milnext": value = ScRegistry.Ready || (Client && view.Has) ? ScMilitary.NextText(MilRep(), MilFrozen()) : ""; return true;
+                case "milrep": value = MilOn() && !MilContacted() ? "" : ScMilitary.PointsText(MilRep()); return true;
+                case "milrepfill":
+                    value = MilOn() && !MilContacted() ? "0" : ScMilitary.PointsFill(MilRep()).ToString("0.###", CultureInfo.InvariantCulture);
+                    return true;
+                case "milnext":
+                    value = MilOn() && !MilContacted() ? "" : ScRegistry.Ready || (Client && view.Has) ? ScMilitary.NextText(MilRep(), MilFrozen()) : "";
+                    return true;
                 case "milcatstandard": value = (milCat == ScMilDrops.CatStandard).ToString(); return true;
                 case "milcatsupplies": value = (milCat == ScMilDrops.CatSupplies).ToString(); return true;
                 case "milcatweapons": value = (milCat == ScMilDrops.CatWeapons).ToString(); return true;

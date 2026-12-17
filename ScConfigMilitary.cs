@@ -15,6 +15,8 @@ namespace SurvivorCommunity
     /// ignored with one warning), and GRANITE's daily contracts (ScMilContracts): the board's size, the pay, the losses, the
     /// kill targets by level and the special zombie's biomes and variants by game stage.
     /// Round MIL1p: MilitaryDropPlane, vanilla's supply plane flies GRANITE's aimed drops in (ScMilDrops.Launch).
+    /// Round MILi: the military intro (ScMilIntro) - the switch, the zombies, the building's distance, the call's delay and
+    /// the mornings, the soldier's gun, armor and rounds, how long he waits for the thanks, his follow range.
     /// </summary>
     public static partial class ScConfig
     {
@@ -66,6 +68,28 @@ namespace SurvivorCommunity
         /// <summary>Round MIL1p: vanilla's supply plane flies an aimed drop in and the crate falls from it. false: the crate appears in the sky above the spot (as MIL1).</summary>
         public static bool MilitaryDropPlane = true;
 
+        // ---- round MILi: the military intro (ScMilIntro) ----
+        /// <summary>GRANITE's first contact comes through the stranded soldier (false: GRANITE answers from the start, as before MILi).</summary>
+        public static bool MilitaryIntro = true;
+        /// <summary>The zombies of the fight in all, and at most this many alive at once.</summary>
+        public static int MilitaryIntroZombies = 15, MilitaryIntroZombiesAlive = 8;
+        /// <summary>The soldier's building lies this far from home (meters, its center).</summary>
+        public static int MilitaryIntroMin = 300, MilitaryIntroMax = 1200;
+        /// <summary>The distress call comes this many game hours after the radio station first has power ("low,high").</summary>
+        public static int MilitaryIntroDelayHoursMin = 1, MilitaryIntroDelayHoursMax = 3;
+        /// <summary>The morning repeat of the call and GRANITE's call the day after come from this hour (0-23).</summary>
+        public static int MilitaryIntroMorningHour = 7;
+        /// <summary>The soldier's gun (an item name; missing: the Tactical Assault Rifle). Config/blocks.xml sets EFTX's M4A1 when EFTX is loaded.</summary>
+        public static string MilitaryIntroGun = "gunMGT2TacticalAR";
+        /// <summary>The armor sets he wears one of ("armor" + name + Helmet/Outfit/Gloves/Boots); a set whose items are not installed is skipped.</summary>
+        public static string MilitaryIntroArmor = "Commando,Nomad,Military";
+        /// <summary>His loose rounds for the gun ("few rounds"); not with Locked and Loaded's magazines.</summary>
+        public static int MilitaryIntroAmmo = 20;
+        /// <summary>After the fight, nobody talks to him this many game hours: he leaves unthanked.</summary>
+        public static int MilitaryIntroLeaveHours = 4;
+        /// <summary>A community player this close to him (meters) - or in the building with him - and he follows them: the fight starts.</summary>
+        public static int MilitaryIntroFollowRange = 20;
+
         private static void ResetMilitary()
         {
             Military = true;
@@ -101,6 +125,20 @@ namespace SurvivorCommunity
             int[] tiers = { 0, 60, 120, 200, 300 };
             for (int i = 0; i < tiers.Length; i++) MilitarySpecialTierGS[i] = tiers[i];
             MilitaryDropPlane = true;                  // round MIL1p
+            // round MILi
+            MilitaryIntro = true;
+            MilitaryIntroZombies = 15;
+            MilitaryIntroZombiesAlive = 8;
+            MilitaryIntroMin = 300;
+            MilitaryIntroMax = 1200;
+            MilitaryIntroDelayHoursMin = 1;
+            MilitaryIntroDelayHoursMax = 3;
+            MilitaryIntroMorningHour = 7;
+            MilitaryIntroGun = "gunMGT2TacticalAR";
+            MilitaryIntroArmor = "Commando,Nomad,Military";
+            MilitaryIntroAmmo = 20;
+            MilitaryIntroLeaveHours = 4;
+            MilitaryIntroFollowRange = 20;
         }
 
         private static void ParseMilitary(DynamicProperties p)
@@ -140,6 +178,25 @@ namespace SurvivorCommunity
             if (p.Values.TryGetValue("MilitarySpecialBiomeGS", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryBiomes(v);
             if (p.Values.TryGetValue("MilitarySpecialTierGS", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryTiers(v);
             ParseBoolKey(p, "MilitaryDropPlane", ref MilitaryDropPlane);   // round MIL1p
+            // round MILi: the military intro
+            ParseBoolKey(p, "MilitaryIntro", ref MilitaryIntro);
+            ParseInt(p, "MilitaryIntroZombies", ref MilitaryIntroZombies, 1, 100);
+            ParseInt(p, "MilitaryIntroZombiesAlive", ref MilitaryIntroZombiesAlive, 1, 30);
+            ParseInt(p, "MilitaryIntroMin", ref MilitaryIntroMin, 50, 5000);
+            ParseInt(p, "MilitaryIntroMax", ref MilitaryIntroMax, 50, 5000);
+            if (MilitaryIntroMax < MilitaryIntroMin)
+            {
+                ScLog.Warn("config MilitaryIntroMax=" + MilitaryIntroMax + " is below MilitaryIntroMin=" + MilitaryIntroMin + " - using " + MilitaryIntroMin + " for both");
+                MilitaryIntroMax = MilitaryIntroMin;
+            }
+            if (p.Values.TryGetValue("MilitaryIntroDelayHours", out v) && !string.IsNullOrEmpty(v))
+                ParseMilitaryPair("MilitaryIntroDelayHours", v, 0, 48, ref MilitaryIntroDelayHoursMin, ref MilitaryIntroDelayHoursMax);
+            ParseInt(p, "MilitaryIntroMorningHour", ref MilitaryIntroMorningHour, 0, 23);
+            if (p.Values.TryGetValue("MilitaryIntroGun", out v) && !string.IsNullOrEmpty(v)) MilitaryIntroGun = v.Trim();
+            if (p.Values.TryGetValue("MilitaryIntroArmor", out v)) MilitaryIntroArmor = (v ?? "").Trim();
+            ParseInt(p, "MilitaryIntroAmmo", ref MilitaryIntroAmmo, 0, 1000);
+            ParseInt(p, "MilitaryIntroLeaveHours", ref MilitaryIntroLeaveHours, 1, 48);
+            ParseInt(p, "MilitaryIntroFollowRange", ref MilitaryIntroFollowRange, 5, 100);
         }
 
         /// <summary>
@@ -245,7 +302,17 @@ namespace SurvivorCommunity
                    + MilitaryContractFailRep + " abandon=-" + MilitaryContractAbandonRep + " kills=" + KillTargetsText() + " biomes=" + BiomesText()
                    + " tiers=" + MilitarySpecialTierGS[0] + "/" + MilitarySpecialTierGS[1] + "/" + MilitarySpecialTierGS[2] + "/" + MilitarySpecialTierGS[3]
                    + "/" + MilitarySpecialTierGS[4]                                                      // round MIL2
-                   + " plane=" + (MilitaryDropPlane ? "on" : "off");                                   // round MIL1p
+                   + " plane=" + (MilitaryDropPlane ? "on" : "off")                                    // round MIL1p
+                   + " intro=" + (MilitaryIntro ? "on" : "OFF");                                       // round MILi (sc mil intro: the rest)
+        }
+
+        /// <summary>Round MILi: the intro's settings in one line (sc mil intro).</summary>
+        internal static string MilitaryIntroLine()
+        {
+            return (MilitaryIntro ? "on" : "OFF") + " zombies=" + MilitaryIntroZombies + " (" + MilitaryIntroZombiesAlive + " alive) range=" + MilitaryIntroMin
+                   + "-" + MilitaryIntroMax + "m delay=" + MilitaryIntroDelayHoursMin + "-" + MilitaryIntroDelayHoursMax + "h morning=" + MilitaryIntroMorningHour
+                   + ":00 gun=" + MilitaryIntroGun + " armor=" + (MilitaryIntroArmor.Length > 0 ? MilitaryIntroArmor : "(rolled)") + " ammo=" + MilitaryIntroAmmo
+                   + " leave=" + MilitaryIntroLeaveHours + "h follow=" + MilitaryIntroFollowRange + "m";
         }
 
         /// <summary>Round MIL2: the kill targets as the setting writes them.</summary>

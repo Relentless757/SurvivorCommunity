@@ -70,6 +70,9 @@ namespace SurvivorCommunity
         public const string Failed = "mil.failed";
         public const string Abandoned = "mil.abandoned";
 
+        // ---- round MILi's moment: GRANITE's intro call, the morning after the stranded soldier went home (ScMilIntro) - first contact ----
+        public const string FirstContactIntro = "mil.firstcontact.intro";
+
         /// <summary>A refusal to the same player is voiced at most once in this many real seconds (Request pressed again and again).</summary>
         public const float RefuseGapSeconds = 10f;
 
@@ -93,7 +96,8 @@ namespace SurvivorCommunity
         {
             FirstContact, DropPlane, DropAimed, DropSupplies, Landed, CalledOff, RefuseWait, RefuseBand, RefuseClosed, RefuseInfluence,
             RepGain, "mil.bandup.recognized", "mil.bandup.trusted", "mil.bandup.honored", BandDown, Closed, Reopened,
-            OfferInfestation, OfferKills, OfferSpecial, Accepted, TargetSighted, Done, Failed, Abandoned          // round MIL2
+            OfferInfestation, OfferKills, OfferSpecial, Accepted, TargetSighted, Done, Failed, Abandoned,         // round MIL2
+            FirstContactIntro                                                                                    // round MILi
         };
 
         /// <summary>
@@ -123,6 +127,10 @@ namespace SurvivorCommunity
             { Done, new[] { "scMilDoneKills", "scMilDoneInfest", "scMilDoneHunt" } },
             { Failed, new[] { "scMilContractFailed" } },
             { Abandoned, new[] { "scMilContractAbandoned" } },
+            // round MILi: GRANITE's intro call, and the stranded soldier's calls (ScMilIntro: his voice, on this queue as GRANITE's)
+            { FirstContactIntro, new[] { "scMiliGranite" } },
+            { "mili.distress", new[] { "scMiliDistress" } },
+            { "mili.distress.repeat", new[] { "scMiliRepeat" } },
         };
 
         /// <summary>ScVoiceLines.Military read once: each key's Localization row, round and English, and each moment's keys in order.</summary>
@@ -297,6 +305,13 @@ namespace SurvivorCommunity
         private static int Say(string stem, EntityPlayer[] to, bool force)
         {
             if (!ScRegistry.Loaded || to == null || to.Length == 0) return 0;
+            if (!force && !ScMilIntro.Contacted())
+            {
+                // round MILi: GRANITE does not answer before its contact (the intro's call) - vanilla's plane and its refusals go unvoiced
+                skipped++;
+                ScLog.Verbose("GRANITE's " + stem + " not said: no contact yet (round MILi)");
+                return 0;
+            }
             Community c = ScRegistry.Community;
             int cid = ScRegistry.CurrentId;
             List<string> keys = Recorded(stem);

@@ -168,9 +168,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// The standard drop goes by vanilla's air drop (as before MIL1: the director's plane, its own path and loot): Military off,
         /// or the community below level 2 (Recognized). (Round MIL1p: the aimed drops come by vanilla's plane too - Launch - but
-        /// stay GRANITE's calls.)
+        /// stay GRANITE's calls.) Round MILi: and before GRANITE's contact (ScMilIntro.Contacted) - vanilla's air drop is no GRANITE request.
         /// </summary>
-        public static bool ByPlane() { return !ScConfig.Military || ScMilitary.Level() < ScMilitary.LevelRecognized; }
+        public static bool ByPlane() { return !ScConfig.Military || !ScMilIntro.Contacted() || ScMilitary.Level() < ScMilitary.LevelRecognized; }
 
         /// <summary>
         /// The Influence a pick costs (0 = free; free with InfluenceRadio or Influence false, as every radio act): the standard drop what the radio's
@@ -240,6 +240,7 @@ namespace SurvivorCommunity
                 return ScRadio.DropWhy(key);
             }
             if (!ScConfig.Military) return L("scMilOff");
+            if (!ScMilIntro.Contacted()) return L("scMiliNoContact");          // round MILi: nobody answers on the military channel yet
             if (cat == CatWeapons || cat == CatVehicle) return L("scMilLater");
             if (cat != CatStandard && (cat != CatSupplies || !IsSupply(pick))) return L("scActionChanged");
             if (ScMilitary.Level() < ScMilitary.LevelRecognized)

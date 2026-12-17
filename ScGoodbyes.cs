@@ -223,6 +223,7 @@ namespace SurvivorCommunity
             clips = PlainNod;
             why = null;
             if (npc == null || player == null) { why = "nobody"; return null; }
+            if (ScMilIntro.IsSoldierBody(npc)) { why = "the stranded soldier (his own goodbye: round MILi)"; return null; }
             using (ScRegistry.Use(player))
             {
                 Member m = ScRegistry.GetMember(npc.entityId);

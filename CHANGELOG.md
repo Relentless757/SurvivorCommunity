@@ -2,6 +2,33 @@
 
 Changes since pre-release 6.
 
+<!-- AWAITING the user's approval (round MILi) -->
+## GRANITE's first contact: the stranded soldier (round MILi; sections 10 and 20)
+
+- **GRANITE doesn't answer a community it doesn't know.** Until first contact the Military tab says "No contact. Nobody
+  answers on the military channel yet.": no level, no reputation, no contracts, every GRANITE request refused. The air
+  drop by plane works as before.
+- **A distress call.** 1 to 3 game hours after your community's radio station first has power, a soldier calls for help
+  over the radio: he is trapped in a building 300 to 1200 m from home with the dead closing in. The message names the
+  building and the distance, and the map and compass mark it as "Distress call". Never during a blood moon, and he calls
+  again each morning until someone comes.
+- **Hold the building.** When one of your community reaches him, he follows that player and 15 zombies of your game
+  stage come at the building. He can't die: when he goes down, revive him with a first aid bandage or kit, as often as it
+  takes. He never joins your community.
+- **His thanks.** When the last zombie is dead, talk to him: he thanks you, says goodbye and heads home.
+- **GRANITE calls the next morning:** one of its scouts put in a good word for your community. That is first contact,
+  and the Military tab opens at reputation 0. Once per community.
+- **A game saved before** whose community already has anything of GRANITE's (reputation, a contract, a drop, first
+  contact) counts as contacted. Saving and quitting is safe at every step.
+- **His voice:** a voice only he uses, on the radio for his calls and in person for the rest, with captions. His lines
+  and GRANITE's new call show as captions until their recordings are in.
+- New settings (section 20, "The military"): `MilitaryIntro` (true; false: GRANITE answers from the start, as before),
+  `MilitaryIntroZombies`, `MilitaryIntroZombiesAlive`, `MilitaryIntroMin`, `MilitaryIntroMax`, `MilitaryIntroDelayHours`,
+  `MilitaryIntroMorningHour`, `MilitaryIntroGun`, `MilitaryIntroArmor`, `MilitaryIntroAmmo`, `MilitaryIntroLeaveHours`
+  and `MilitaryIntroFollowRange`. With EFTX installed he carries its M4A1.
+- New console command: `sc mil intro` (`start [here]`, `skip`, `reset`, `granite`).
+- **Multiplayer:** the host runs it for each community. Host and players need this version together (protocol 36).
+
 ## GRANITE's contracts and reputation levels (sections 5, 10 and 20)
 
 - **Reputation has levels now,** in place of the four bands below: **Level 1 Unknown** (0-99), **Level 2 Recognized**
