@@ -207,7 +207,8 @@ the building, he goes down instead of dying, and after the last one he thanks yo
 GRANITE calls: first contact, the Military tab opens. **Protocol 36.** New save key `milintro=`. All the wording was
 approved on 2026-12-17: the spoken lines and the text table (`research/mil/MILi_WORDING.md`), the label "Soldier" (his
 name and the radio caption's) and the CHANGELOG entry. The clips are recorded (the soldier's 8 lines, GRANITE's intro
-call: 7b83b58c). The review's fixes (M1, M2, L1-L8, N1) are in step I. **Not deployed yet.**
+call: 7b83b58c). The review's fixes (M1, M2, L1-L8, N1) are in step I. **Deployed to 3.5 on 2026-12-17 at 14:41** (cf3ecf29, DLL
+56207b61, protocol 36); untested in game (task t218). Host and players need this version together.
 
 Useful: `sc mil intro [start [here] | skip | reset | granite]`, `sc mil`, `sc mil voice say firstcontact.intro force`,
 `sc voice rescan` (after placing clips), the game's `settime`, `teleport`, `gamestage`, `killall`. A fresh game is the
