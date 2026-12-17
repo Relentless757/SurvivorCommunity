@@ -1886,6 +1886,7 @@ namespace SurvivorCommunity
                 // round MIL1: GRANITE - reputation, freeze, clocks, the passive gains' day, counters, drops on their way (keys an older build ignores);
                 // round MILv: milcontact= (GRANITE's first contact made)
                 case "milrep": case "milfreeze": case "milclock": case "milpass": case "milstat": case "milcall": case "milcontact": ScMilitary.ParseKey(c, key, val); break;
+                case "milboard": ScMilContracts.Parse(c, val); break;      // round MIL2: GRANITE's daily contracts (an older build ignores it)
                 // round m1f: the Facilities tab's sites, Lights out, the last attack, the Guard Towers (keys an older build ignores)
                 case "scansites": case "lightsout": case "lastattack": case "towers": ScFacilityTab.ParseKey(c, key, val); break;
                 // round FA1: the new facilities' pieces (server only), bought levels, pits and the latrines' clean clock (keys an older build ignores)

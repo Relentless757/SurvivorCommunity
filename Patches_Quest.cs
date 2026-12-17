@@ -50,7 +50,8 @@ namespace SurvivorCommunity
         /// (quest_scRescue has allow_remove), whose RemoveQuest threw the same way and left the quest in the journal, and
         /// QuestEventManager.HandlePlayerDisconnect, which unlocks every quest in progress as the player leaves and would throw
         /// on an open mining rescue, skipping the unlocks and treasure clean-up of every quest after it. Every other quest
-        /// unlocks as before.
+        /// unlocks as before. Round MIL2: GRANITE's contract quests too - they never lock a building either (an infestation
+        /// contract marks an infested POI a vanilla quest may hold; a hunt's spot is open ground with no prefab).
         /// </summary>
         [HarmonyPatch(typeof(Quest), nameof(Quest.HandleUnlockPOI))]
         public static class Patch_RescueNoUnlock
@@ -60,7 +61,7 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    return !ScQuests.IsRescueQuest(__instance);
+                    return !ScQuests.IsRescueQuest(__instance) && !ScMilContracts.IsQuest(__instance);
                 }
                 catch (Exception e)
                 {

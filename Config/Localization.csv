@@ -2742,16 +2742,19 @@ scRadioOnAirDay,UI,Menu,,,,"Day {0}, {1}"
 scMilRepHeader,UI,Menu,,,,Reputation
 scMilDropsHeader,UI,Menu,,,,Drops
 scMilSupportHeader,UI,Menu,,,,Support
-scMilBandUnknown,UI,Menu,,,,Unknown
-scMilBandRecognized,UI,Menu,,,,Recognized
-scMilBandTrusted,UI,Menu,,,,Trusted
-scMilBandHonored,UI,Menu,,,,Honored
-scMilBandOff,UI,Menu,,,,Off
+scMilLevel1,UI,Menu,,,,Unknown
+scMilLevel2,UI,Menu,,,,Recognized
+scMilLevel3,UI,Menu,,,,Trusted
+scMilLevel4,UI,Menu,,,,Honored
+scMilLevelOff,UI,Menu,,,,Off
+scMilLevelLine,UI,Menu,,,,Level {0} - {1}
+scMilLevelNoName,UI,Menu,,,,Level {0}
 scMilRepOf,UI,Menu,,,,{0} / {1}
-scMilNextRecognized,UI,Menu,,,,"{0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops."
-scMilNextTrusted,UI,Menu,,,,"{0} at {1}: weapons, vehicles, recon and Overwatch - GRANITE adds them in later updates."
-scMilNextHonored,UI,Menu,,,,"{0} at {1}: the air drop two days sooner, then top-tier weapons and the mortar in later updates."
-scMilNextTop,UI,Menu,,,,Honored: GRANITE flies everything they have for your community.
+scMilNextLevel2,UI,Menu,,,,"{0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops."
+scMilNextLevel3,UI,Menu,,,,"{0} at {1}: weapons, vehicles, recon and Overwatch - GRANITE adds them in later updates."
+scMilNextLevel4,UI,Menu,,,,"{0} at {1}: the air drop two days sooner, then top-tier weapons and the mortar in later updates."
+scMilNextLevel,UI,Menu,,,,{0} at {1}.
+scMilNextTop,UI,Menu,,,,{0}: GRANITE flies everything they have for your community.
 scMilOff,UI,Menu,,,,GRANITE is switched off in this game's settings.
 scMilCatStandard,UI,Menu,,,,Standard
 scMilCatSupplies,UI,Menu,,,,Supplies
@@ -2770,7 +2773,7 @@ scMilClockStandard,UI,Menu,,,,Air drop: {0}.
 scMilClockSupplies,UI,Menu,,,,Supply drops: {0}.
 scMilInHours,UI,Menu,,,,in {0} h
 scMilReady,UI,Menu,,,,ready
-scMilAtBand,UI,Menu,,,,at {0} ({1})
+scMilAtLevel,UI,Menu,,,,at {0} ({1})
 scMilPending,UI,Menu,,,,"On the way: {0} for {1}, about {2} min."
 scMilPendingDue,UI,Menu,,,,"On the way: {0} for {1}, coming down now."
 scMilCallerUnknown,UI,Menu,,,,a caller
@@ -2778,7 +2781,7 @@ scMilBadgeClosed,UI,Menu,,,,closed
 scMilSupportRecon,UI,Menu,,,,Recon flyover
 scMilSupportOverwatch,UI,Menu,,,,Overwatch
 scMilSupportMortar,UI,Menu,,,,Mortar
-scMilSupportHint,UI,Menu,,,,"Recon and Overwatch open at Trusted, the mortar at Honored - GRANITE adds them in later updates."
+scMilSupportHint,UI,Menu,,,,"Recon and Overwatch open at level 3 (Trusted), the mortar at level 4 (Honored) - GRANITE adds them in later updates."
 scMilWhatStandard,UI,Menu,,,,the air drop
 scMilWhatFood,UI,Menu,,,,a food supply drop
 scMilWhatWater,UI,Menu,,,,a water supply drop
@@ -2788,7 +2791,7 @@ scMilWhatMaterials,UI,Menu,,,,a building materials supply drop
 scMilWhatFuel,UI,Menu,,,,a fuel supply drop
 scMilWhatLuxury,UI,Menu,,,,a luxury supply drop
 scRadioDropNoLoot,UI,Tooltip,,,,No air drops: loot is turned off in this game's settings.
-scMilNeedBand,UI,Tooltip,,,,GRANITE flies this from {0} (reputation {1}).
+scMilNeedLevel,UI,Tooltip,,,,GRANITE flies this from {0} (reputation {1}).
 scMilClosedDays,UI,Tooltip,,,,GRANITE's channel is closed to your community: {0} days left.
 scMilClosedHours,UI,Tooltip,,,,GRANITE's channel is closed to your community: {0} h left.
 scMilSuppliesWait,UI,Tooltip,,,,Supply drops: GRANITE can fly again in {0} h.
@@ -2804,10 +2807,11 @@ scMilLedgerRefund,UI,Tooltip,,,,"GRANITE: {0} called off, {1} Influence refunded
 scMilLedgerRep,UI,Tooltip,,,,"GRANITE: reputation {0} ({1}, {2})"
 scMilRepUp,UI,Tooltip,,,,GRANITE: {0} reputation for {1}. Now {2}.
 scMilRepDown,UI,Tooltip,,,,GRANITE: {0} reputation ({1}). Now {2}.
-scMilBandUpRecognized,UI,Tooltip,,,,GRANITE recognizes your community (reputation {0}). Aimed air drops and supply drops are open on the radio's Military tab.
-scMilBandUpTrusted,UI,Tooltip,,,,GRANITE trusts your community now (reputation {0}). More of their help comes in later updates.
-scMilBandUpHonored,UI,Tooltip,,,,GRANITE honors your community (reputation {0}). Their air drop comes two days sooner.
-scMilBandDown,UI,Tooltip,,,,GRANITE: your community is {0} again (reputation {1}).
+scMilLevelUp2,UI,Tooltip,,,,GRANITE recognizes your community: level 2 (reputation {0}). Aimed air drops and supply drops are open on the radio's Military tab.
+scMilLevelUp3,UI,Tooltip,,,,GRANITE trusts your community now: level 3 (reputation {0}). More of their help comes in later updates.
+scMilLevelUp4,UI,Tooltip,,,,GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner.
+scMilLevelUp,UI,Tooltip,,,,"GRANITE: your community reached level {0}, {1} (reputation {2})."
+scMilLevelDown,UI,Tooltip,,,,"GRANITE: your community is back to level {0}, {1} (reputation {2})."
 scMilFrozen,UI,Tooltip,,,,GRANITE has closed the channel to your community for {0} days.
 scMilUnfrozen,UI,Tooltip,,,,GRANITE's channel is open to your community again.
 scMilWhyInfestation,UI,Tooltip,,,,an infestation cleared
@@ -2823,6 +2827,63 @@ scMilDropAmmo,entityclasses,Entity,,,,GRANITE Supply Crate
 scMilDropMaterials,entityclasses,Entity,,,,GRANITE Supply Crate
 scMilDropFuel,entityclasses,Entity,,,,GRANITE Supply Crate
 scMilDropLuxury,entityclasses,Entity,,,,GRANITE Supply Crate
+# round MIL2: GRANITE's daily contracts - the Military tab's section, the tells, the replies, the ledger, the journal quests
+scMilContractsHeader,UI,Menu,,,,Contracts
+scMilContractsHead,UI,Menu,,,,New board in {0} h. Each one done: +{1} Influence to its taker.
+scMilContractsNone,UI,Menu,,,,No contracts today. GRANITE posts a new board at midnight.
+scMilContractsOff,UI,Menu,,,,Contracts are switched off in this game's settings.
+scMilContractsNoCommunity,UI,Menu,,,,GRANITE offers contracts to communities only.
+scMilAskKills,UI,Menu,,,,Kill {0} zombies
+scMilAskInfest,UI,Menu,,,,Clear the infestation at {0}
+scMilAskHunt,UI,Menu,,,,Hunt a {0} in the {1}
+scMilReward,UI,Menu,,,,+{0}
+scMilStateOffered,UI,Menu,,,,Offered
+scMilStateTaken,UI,Menu,,,,Taken by {0}
+scMilStateProgress,UI,Menu,,,,"{0} of {1}, {2}"
+scMilStateDone,UI,Menu,,,,Done by {0}
+scMilStateFailed,UI,Menu,,,,Failed
+scMilStateAbandoned,UI,Menu,,,,Abandoned
+scMilStateWithdrawn,UI,Menu,,,,Withdrawn
+scMilContractAccept,UI,Menu,,,,Accept
+scMilContractAbandon,UI,Menu,,,,Abandon
+scMilBadgeDue,UI,Menu,,,,due
+scMilAlertDue,UI,Menu,,,,GRANITE contract due: {0} ({1}) - {2} h to midnight.
+scMilAlertDueMore,UI,Menu,,,,{0} (+{1} more)
+scMilQgName,UI,Menu,,,,GRANITE
+scMilQgRole,UI,Menu,,,,Military radio
+scMilQgBio,UI,Menu,,,,The military's airlift on the radio. Their contracts pay in reputation and Influence.
+scMilBoardRolled,UI,Tooltip,,,,GRANITE: {0} new contracts on the radio's Military tab. One is high priority.
+scMilTakenKills,UI,Tooltip,,,,GRANITE: {0} took a contract - kill {1} zombies. Every zombie your community kills counts.
+scMilTakenInfest,UI,Tooltip,,,,GRANITE: {0} took a contract - clear the infestation at {1}. It's on the map.
+scMilTakenHunt,UI,Tooltip,,,,GRANITE: {0} took a contract - hunt the {1} in the {2}.
+scMilContractSighted,UI,Tooltip,,,,"GRANITE: target sighted - the {0}, {1} m from you. It's marked on your map."
+scMilDoneKills,UI,Tooltip,,,,GRANITE: contract done - {1} zombies killed ({0}). +{2} reputation.
+scMilDoneInfest,UI,Tooltip,,,,GRANITE: contract done - the infestation at {1} is cleared ({0}). +{2} reputation.
+scMilDoneHunt,UI,Tooltip,,,,GRANITE: contract done - the {1} is dead ({0}). +{2} reputation.
+scMilContractInfluence,UI,Tooltip,,,,+{0} Influence for GRANITE's contract.
+scMilContractFailed,UI,Tooltip,,,,GRANITE: {0}'s contract failed. {1} reputation.
+scMilContractAbandoned,UI,Tooltip,,,,GRANITE: {0} abandoned a contract. {1} reputation.
+scMilContractWithdrawn,UI,Tooltip,,,,GRANITE: the contract {0} took is withdrawn - its target is gone. No cost.
+scMilContractAbandonedYou,UI,Tooltip,,,,Contract abandoned.
+scMilContractInJournal,UI,Tooltip,,,,Contract taken - it's in your journal.
+scMilContractGone,UI,Tooltip,,,,That contract is no longer on the board.
+scMilContractTakenAlready,UI,Tooltip,,,,{0} has already taken that contract.
+scMilContractNotYours,UI,Tooltip,,,,That contract is someone else's.
+scMilHuntNoSpot,UI,Tooltip,,,,GRANITE can't find open ground in the {0} for this hunt. Try another contract.
+scMilWhyContract,UI,Tooltip,,,,a contract done
+scMilWhyContractHp,UI,Tooltip,,,,a high-priority contract done
+scMilWhyContractFailed,UI,Tooltip,,,,a contract failed
+scMilWhyContractAbandoned,UI,Tooltip,,,,a contract abandoned
+scMilQuestTitle,UI,Quest,,,,GRANITE: {0}
+scMilQuestTitleHp,UI,Quest,,,,"GRANITE, high priority: {0}"
+scQuestMilName,UI,Quest,,,,GRANITE contract
+scQuestMilSubtitle,UI,Quest,,,,A contract from GRANITE
+scQuestMilDesc,UI,Quest,,,,"A contract from GRANITE, the military on the radio. Finish it before midnight, or it fails and costs your community reputation. Removing this quest abandons the contract."
+scQuestMilOffer,UI,Quest,,,,GRANITE has a contract for your community.
+scQuestMilCompletion,UI,Quest,,,,GRANITE's contract is done.
+scObjectiveMilKills,UI,Quest,,,,Zombies killed by your community
+scObjectiveMilInfest,UI,Quest,,,,Clear {0}
+scObjectiveMilHunt,UI,Quest,,,,Kill the {0} in the {1}
 # round MILv: GRANITE's voice - the captions of its spoken lines (spoken exactly; MIL1's play now, MIL2-MIL5's are for later rounds)
 scMilFirstContact_1Said,UI,Tooltip,,,,"Station on this channel, we read you. You're on our map now."
 scMilFirstContact_2Said,UI,Tooltip,,,,"Copy your signal, station. We've been watching your sector. Keep the channel clear."

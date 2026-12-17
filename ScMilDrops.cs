@@ -20,7 +20,7 @@ namespace SurvivorCommunity
     /// holding two Large bundles of it (put in at the spawn, Contents; Config/loot.xml the fallback) for MilitaryCostSupplies (Meds and Ammo: ...Valuable, Luxury:
     /// ...Luxury), one a community every MilitaryClockSupplies days (every kind shares the clock, milclock=res:).
     ///
-    /// A request (Request) checks, in order: the category, the band, the freeze, the clock, the sandbox's loot (LootContainer.NoLoot:
+    /// A request (Request) checks, in order: the category, the level (round MIL2; MIL1: the band), the freeze, the clock, the sandbox's loot (LootContainer.NoLoot:
     /// a crate would open empty - the radio's own air drop refuses it too since MIL1, ScRadio.CanDrop), the sandbox's air drops
     /// (MilitaryDropsFollowSandboxOff for supplies) - then the caller's Influence (IN3's order: the act's own refusals first). Made,
     /// it charges, sets the clock and records the call (Community.Mil.Calls, milcall=): the caller, what, the charge, the clock
@@ -31,7 +31,7 @@ namespace SurvivorCommunity
     /// clock back as it was (Fail). Military switched off with calls on their way: each fails the same way. A save keeps them.
     /// Host only; Influence with InfluenceRadio false costs nothing here either (as every radio act).
     /// Round MILv: GRANITE says each of these to the caller too (ScMilVoice.ToCaller) - the plane's air drop or an aimed drop
-    /// called, a crate down or called off, and a request refused for the wait, the band, the closed channel or the Influence
+    /// called, a crate down or called off, and a request refused for the wait, the level, the closed channel or the Influence
     /// (WhyNot's refusal) - beside the text, which is unchanged.
     /// </summary>
     public static class ScMilDrops
@@ -84,8 +84,8 @@ namespace SurvivorCommunity
             return false;
         }
 
-        /// <summary>The standard drop goes by vanilla's plane (as before MIL1): Military off, or the community Unknown to GRANITE.</summary>
-        public static bool ByPlane() { return !ScConfig.Military || ScMilitary.Band() == MilBand.Unknown; }
+        /// <summary>The standard drop goes by vanilla's plane (as before MIL1): Military off, or the community below level 2 (Recognized).</summary>
+        public static bool ByPlane() { return !ScConfig.Military || ScMilitary.Level() < ScMilitary.LevelRecognized; }
 
         /// <summary>
         /// The Influence a pick costs (0 = free; free with InfluenceRadio or Influence false, as every radio act): the standard drop what the radio's
@@ -116,8 +116,8 @@ namespace SurvivorCommunity
             return SupplyBundles * ScConfig.BundleUnitsBy[r][2];
         }
 
-        /// <summary>The aimed standard drop's days sooner than the sandbox's roll at a band.</summary>
-        public static int Sooner(MilBand b) { return b >= MilBand.Honored ? ScConfig.MilitarySoonerDaysHonored : ScConfig.MilitarySoonerDays; }
+        /// <summary>The aimed standard drop's days sooner than the sandbox's roll at a level (round MIL2: from level 4, Honored, the second number).</summary>
+        public static int Sooner(int level) { return level >= ScMilitary.LevelHonored ? ScConfig.MilitarySoonerDaysHonored : ScConfig.MilitarySoonerDays; }
 
         /// <summary>Game minutes as world ticks (1000 an hour).</summary>
         private static ulong Minutes(int minutes) { return (ulong)Math.Max(0, minutes) * 1000UL / 60UL; }
@@ -137,7 +137,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round MILv: WhyNot with GRANITE's refusal for the answer (ScMilVoice's moment: the wait, the band, the closed channel),
+        /// Round MILv: WhyNot with GRANITE's refusal for the answer (ScMilVoice's moment: the wait, the level, the closed channel),
         /// null when it is none of those (the text alone) or the pick can be requested.
         /// </summary>
         internal static string WhyNot(int cat, int pick, out string refusal)
@@ -157,10 +157,10 @@ namespace SurvivorCommunity
             if (!ScConfig.Military) return L("scMilOff");
             if (cat == CatWeapons || cat == CatVehicle) return L("scMilLater");
             if (cat != CatStandard && (cat != CatSupplies || !IsSupply(pick))) return L("scActionChanged");
-            if (ScMilitary.Band() < MilBand.Recognized)
+            if (ScMilitary.Level() < ScMilitary.LevelRecognized)
             {
                 refusal = ScMilVoice.RefuseBand;
-                return string.Format(L("scMilNeedBand"), L(ScMilitary.BandKey(MilBand.Recognized)), ScMilitary.BandStart(MilBand.Recognized));
+                return string.Format(L("scMilNeedLevel"), ScMilitary.LevelLine(ScMilitary.LevelRecognized), ScMilitary.LevelStart(ScMilitary.LevelRecognized));
             }
             if (fh > 0) { refusal = ScMilVoice.RefuseClosed; return ScMilitary.FrozenText(fh); }
             Community c = ScRegistry.Community;
@@ -214,7 +214,7 @@ namespace SurvivorCommunity
             if (no != null)
             {
                 reply.Fail(no);
-                if (refusal != null) ScMilVoice.ToCaller(sender, refusal);          // round MILv: the wait, the band, the closed channel
+                if (refusal != null) ScMilVoice.ToCaller(sender, refusal);          // round MILv: the wait, the level, the closed channel
                 return;
             }
             World w = ScCommunity.World;
@@ -249,7 +249,7 @@ namespace SurvivorCommunity
             if (k.Kind == KindStandard)
             {
                 int roll = Math.Max(1, rnd != null ? rnd.RandomRange(ScRadio.DropMinDays(), ScRadio.DropMaxDays() + 1) : ScRadio.DropMaxDays());
-                days = Math.Max(1, roll - Sooner(ScMilitary.Band()));
+                days = Math.Max(1, roll - Sooner(ScMilitary.Level()));
                 k.ClockBefore = c.RadioNextDrop;
                 c.RadioNextDrop = k.ClockSet = now + (ulong)days * TicksPerDay;
             }
@@ -269,13 +269,13 @@ namespace SurvivorCommunity
             string tell = charged > 0 ? "scMilDropCalled" : "scMilDropCalledFree";
             ScCommunity.TellKey(sender, tell, "", ScCommunity.LocArg(whatKey), minutes, charged);
             ScMilVoice.ToCaller(sender, cat == CatSupplies ? ScMilVoice.DropSupplies : ScMilVoice.DropAimed);   // round MILv
-            ScLog.Out("military: " + who + " called GRANITE's " + Log(cat, pick) + " (" + ScRegistry.Current.Label + ", " + ScMilitary.Band() + ") for " + charged
+            ScLog.Out("military: " + who + " called GRANITE's " + Log(cat, pick) + " (" + ScRegistry.Current.Label + ", level " + ScMilitary.Level() + ") for " + charged
                       + " Influence - due in " + minutes + " game min; the " + (k.Kind == KindStandard ? "standard drop" : "supplies") + " clock now " + days + " day(s)");
             ScRegistry.SaveAtomic();
             reply.Done(string.Format(L(tell), L(whatKey), minutes, charged));
         }
 
-        /// <summary>The console's forced drop (sc mil drop): to me, free, no clock, any band, due now. Its answer's words.</summary>
+        /// <summary>The console's forced drop (sc mil drop): to me, free, no clock, any level, due now. Its answer's words.</summary>
         public static string Forced(EntityPlayer me, int cat, int pick)
         {
             if (!ScConfig.Military) return "GRANITE is off (Military false): sc mil drop needs it on";
@@ -480,9 +480,9 @@ namespace SurvivorCommunity
             sb.Append(string.Format(L("scMilClockStandard"), When(c.RadioNextDrop)));
             if (ScConfig.Military)
             {
-                MilBand b = ScMilitary.Band();
-                string s = b < MilBand.Recognized ? string.Format(L("scMilAtBand"), L(ScMilitary.BandKey(MilBand.Recognized)), ScMilitary.BandStart(MilBand.Recognized))
-                                                  : When(ScMilitary.Clock(c, KindSupplies));
+                string s = ScMilitary.Level() < ScMilitary.LevelRecognized
+                           ? string.Format(L("scMilAtLevel"), ScMilitary.LevelLine(ScMilitary.LevelRecognized), ScMilitary.LevelStart(ScMilitary.LevelRecognized))
+                           : When(ScMilitary.Clock(c, KindSupplies));
                 sb.Append(' ').Append(string.Format(L("scMilClockSupplies"), s));
             }
             return sb.ToString();

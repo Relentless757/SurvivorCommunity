@@ -87,7 +87,8 @@ namespace SurvivorCommunity
         /// <summary>The tab this player used last, this session: the next opening starts there (a new world: Station, NewWorld).</summary>
         private static RadioTab lastTab = RadioTab.Station;
         private RadioTab tab = RadioTab.Station;
-        private enum AlertKind { SiegeCalled, Demand, SiegeLive, Distress }
+        /// <summary>Highest first. Round MIL2: ContractDue (a GRANITE contract taken and unfinished near midnight: no buttons) last.</summary>
+        private enum AlertKind { SiegeCalled, Demand, SiegeLive, Distress, ContractDue }
         /// <summary>One alert of the strip: its words, its id (the siege request's, the outpost's) and its buttons (A the answer, B the danger one).</summary>
         private sealed class Alert
         {
@@ -344,8 +345,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// The strip's alerts, highest first, from what the old bindings read (the registry on the host, a client's copy and the
         /// server's view on a client): the siege called (its words, the clock, where; On our way - "Told them" once answered - and
-        /// We can't come), the raiders' first demand (Pay, Refuse), the siege on (how many of the dead are left) and the runners in
-        /// distress (the most urgent one's line, "+N more" for the rest). Nothing while the registry is not loaded.
+        /// We can't come), the raiders' first demand (Pay, Refuse), the siege on (how many of the dead are left), the runners in
+        /// distress (the most urgent one's line, "+N more" for the rest) and (round MIL2) a GRANITE contract due before midnight
+        /// (the High Priority one first, "+N more"). Nothing while the registry is not loaded.
         /// </summary>
         private void BuildAlerts()
         {
@@ -392,6 +394,9 @@ namespace SurvivorCommunity
                     if (pinned > 1) line = string.Format(Localization.Get("scRadioAlertDistressMore"), line, pinned - 1);
                     alerts.Add(new Alert { Kind = AlertKind.Distress, Id = first.Id, Text = line });
                 }
+                // round MIL2: a GRANITE contract taken and unfinished with fewer than ScMilContracts.DueHours to midnight (it fails then)
+                string due = ContractDueText();
+                if (due != null) alerts.Add(new Alert { Kind = AlertKind.ContractDue, Id = 0, Text = due });
             }
             catch (Exception e)
             {

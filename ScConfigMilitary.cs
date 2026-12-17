@@ -11,15 +11,21 @@ namespace SurvivorCommunity
     /// (EnclaveDropRangeMin..Max m from the caller, from EnclaveDropHeight): no keys of its own for those.
     /// Round MILv: MilitaryVoice, GRANITE's voice on the radio (ScMilVoice); its volume and effect are the radio's own
     /// (RunnerRadioVolume, RunnerRadioEffect), and VoiceLines false silences it with every other voice.
+    /// Round MIL2: levels replace MIL1's bands (MilitaryLevels: where each level after the first begins; MIL1's MilitaryBands is
+    /// ignored with one warning), and GRANITE's daily contracts (ScMilContracts): the board's size, the pay, the losses, the
+    /// kill targets by level and the special zombie's biomes and variants by game stage.
     /// </summary>
     public static partial class ScConfig
     {
         /// <summary>GRANITE answers the radio: reputation, the aimed drops, the Military tab's sections. false: the radio's air drop as before MIL1.</summary>
         public static bool Military = true;
-        /// <summary>The reputation a community starts with (a new one, and one from a save before MIL1): 0-100.</summary>
+        /// <summary>The reputation a community starts with (a new one, and one from a save before MIL1): 0 to the top level's threshold.</summary>
         public static int MilitaryRepStart = 0;
-        /// <summary>Where Recognized, Trusted and Honored begin (ascending, 1-100); under the first is Unknown.</summary>
-        public static readonly int[] MilitaryBands = { 20, 50, 80 };
+        /// <summary>
+        /// Round MIL2: where each level after the first begins, rising (N numbers: N+1 levels - "100,300,500": Unknown 0-99, Recognized
+        /// 100-299, Trusted 300-499, Honored 500). Reputation stops at the last one. Never empty.
+        /// </summary>
+        public static int[] MilitaryLevels = { 100, 300, 500 };
         /// <summary>The most reputation the passive gains below add in one day (the request clock's day), per community. 0: none.</summary>
         public static int MilitaryPassiveCap = 6;
         /// <summary>Passive gains: an infestation cleared with a community player near, a raider band wiped out, an enclave's siege won, a base attack held.</summary>
@@ -38,14 +44,30 @@ namespace SurvivorCommunity
         public static bool MilitaryDropsFollowSandboxOff = true;
         /// <summary>Round MILv: GRANITE also speaks its moments on the radio, in its own voice, beside the text (ScMilVoice). false: the text alone.</summary>
         public static bool MilitaryVoice = true;
+        /// <summary>Round MIL2: GRANITE's daily contracts (ScMilContracts) - a board of offers each game day, on the Military tab.</summary>
+        public static bool MilitaryContracts = true;
+        /// <summary>Round MIL2: contracts on a community's board each day (1-4: the tab's rows).</summary>
+        public static int MilitaryContractsPerDay = 4;
+        /// <summary>Round MIL2: a contract done pays the community this much reputation; the High Priority one this times MilitaryHighPriorityMult, rounded.</summary>
+        public static int MilitaryContractRep = 15;
+        public static float MilitaryHighPriorityMult = 1.5f;
+        /// <summary>Round MIL2: a contract done pays the player who took it this much Influence (the High Priority one too).</summary>
+        public static int MilitaryContractInfluence = 20;
+        /// <summary>Round MIL2: the reputation lost for a taken contract unfinished at the day's start, and for one abandoned.</summary>
+        public static int MilitaryContractFailRep = 2, MilitaryContractAbandonRep = 1;
+        /// <summary>Round MIL2: a kill contract's target by the community's level when the board is rolled ("low-high" per level; past the list, the last).</summary>
+        public static int[] MilitaryKillLow = { 20, 30, 40, 50 }, MilitaryKillHigh = { 30, 40, 50, 60 };
+        /// <summary>Round MIL2: the biomes a special zombie hunt may name, each from a game stage (the community's highest when the board is rolled).</summary>
+        public static string[] MilitarySpecialBiomes = { "pine_forest", "burnt_forest", "desert", "snow", "wasteland" };
+        public static int[] MilitarySpecialBiomeStages = { 0, 25, 40, 70, 120 };
+        /// <summary>Round MIL2: where the hunted zombie's variants begin by the taker's game stage: base, feral, radiated, charged, infernal.</summary>
+        public static readonly int[] MilitarySpecialTierGS = { 0, 60, 120, 200, 300 };
 
         private static void ResetMilitary()
         {
             Military = true;
             MilitaryRepStart = 0;
-            MilitaryBands[0] = 20;
-            MilitaryBands[1] = 50;
-            MilitaryBands[2] = 80;
+            MilitaryLevels = new[] { 100, 300, 500 };          // round MIL2: levels replace MIL1's bands
             MilitaryPassiveCap = 6;
             MilitaryGainInfestation = 3;
             MilitaryGainRaiders = 3;
@@ -62,14 +84,30 @@ namespace SurvivorCommunity
             MilitaryDropMinutesMax = 40;
             MilitaryDropsFollowSandboxOff = true;
             MilitaryVoice = true;                      // round MILv
+            MilitaryContracts = true;                  // round MIL2: the daily contracts
+            MilitaryContractsPerDay = 4;
+            MilitaryContractRep = 15;
+            MilitaryHighPriorityMult = 1.5f;
+            MilitaryContractInfluence = 20;
+            MilitaryContractFailRep = 2;
+            MilitaryContractAbandonRep = 1;
+            MilitaryKillLow = new[] { 20, 30, 40, 50 };
+            MilitaryKillHigh = new[] { 30, 40, 50, 60 };
+            MilitarySpecialBiomes = new[] { "pine_forest", "burnt_forest", "desert", "snow", "wasteland" };
+            MilitarySpecialBiomeStages = new[] { 0, 25, 40, 70, 120 };
+            int[] tiers = { 0, 60, 120, 200, 300 };
+            for (int i = 0; i < tiers.Length; i++) MilitarySpecialTierGS[i] = tiers[i];
         }
 
         private static void ParseMilitary(DynamicProperties p)
         {
             ParseBoolKey(p, "Military", ref Military);
-            ParseInt(p, "MilitaryRepStart", ref MilitaryRepStart, 0, 100);
             string v;
-            if (p.Values.TryGetValue("MilitaryBands", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryBands(v);
+            // round MIL2: the levels first (the start value is checked against their top)
+            if (p.Values.TryGetValue("MilitaryLevels", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryLevels(v);
+            if (p.Values.ContainsKey("MilitaryBands"))
+                ScLog.Warn("config MilitaryBands is MIL1's and is ignored now: GRANITE has levels (MilitaryLevels \"" + LevelsText() + "\")");
+            ParseInt(p, "MilitaryRepStart", ref MilitaryRepStart, 0, MilitaryLevels[MilitaryLevels.Length - 1]);
             ParseInt(p, "MilitaryPassiveCap", ref MilitaryPassiveCap, 0, 100);
             ParseInt(p, "MilitaryGainInfestation", ref MilitaryGainInfestation, 0, 100);
             ParseInt(p, "MilitaryGainRaiders", ref MilitaryGainRaiders, 0, 100);
@@ -86,18 +124,91 @@ namespace SurvivorCommunity
                 ParseMilitaryPair("MilitaryDropMinutes", v, 1, 600, ref MilitaryDropMinutesMin, ref MilitaryDropMinutesMax);
             ParseBoolKey(p, "MilitaryDropsFollowSandboxOff", ref MilitaryDropsFollowSandboxOff);
             ParseBoolKey(p, "MilitaryVoice", ref MilitaryVoice);           // round MILv
+            // round MIL2: the daily contracts
+            ParseBoolKey(p, "MilitaryContracts", ref MilitaryContracts);
+            ParseInt(p, "MilitaryContractsPerDay", ref MilitaryContractsPerDay, 1, ScMilContracts.MaxSlots);
+            ParseInt(p, "MilitaryContractRep", ref MilitaryContractRep, 0, 1000);
+            ParseFloat(p, "MilitaryHighPriorityMult", ref MilitaryHighPriorityMult, 1f, 10f);
+            ParseInt(p, "MilitaryContractInfluence", ref MilitaryContractInfluence, 0, 100000);
+            ParseInt(p, "MilitaryContractFailRep", ref MilitaryContractFailRep, 0, 1000);
+            ParseInt(p, "MilitaryContractAbandonRep", ref MilitaryContractAbandonRep, 0, 1000);
+            if (p.Values.TryGetValue("MilitaryKillTargets", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryKillTargets(v);
+            if (p.Values.TryGetValue("MilitarySpecialBiomeGS", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryBiomes(v);
+            if (p.Values.TryGetValue("MilitarySpecialTierGS", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryTiers(v);
         }
 
-        /// <summary>"20,50,80": three ascending numbers within 1..100. Anything else keeps the bands as they were, with a warning.</summary>
-        private static void ParseMilitaryBands(string s)
+        /// <summary>
+        /// Round MIL2: "100,300,500" - rising whole numbers within 1..100000, 1 to 20 of them (each starts the next level). Anything
+        /// else keeps the levels as they were, with a warning.
+        /// </summary>
+        private static void ParseMilitaryLevels(string s)
         {
             string[] parts = s.Split(',');
-            var b = new int[3];
-            bool ok = parts.Length == 3;
-            for (int i = 0; ok && i < 3; i++)
-                ok = int.TryParse(parts[i].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out b[i]) && b[i] >= 1 && b[i] <= 100 && (i == 0 || b[i] > b[i - 1]);
-            if (!ok) { ScLog.Warn("config MilitaryBands '" + s + "' needs three ascending numbers within 1..100 (\"20,50,80\") - kept"); return; }
-            for (int i = 0; i < 3; i++) MilitaryBands[i] = b[i];
+            var b = new int[parts.Length];
+            bool ok = parts.Length >= 1 && parts.Length <= 20;
+            for (int i = 0; ok && i < parts.Length; i++)
+                ok = int.TryParse(parts[i].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out b[i]) && b[i] >= 1 && b[i] <= 100000 && (i == 0 || b[i] > b[i - 1]);
+            if (!ok) { ScLog.Warn("config MilitaryLevels '" + s + "' needs 1-20 rising whole numbers within 1..100000 (\"100,300,500\") - kept"); return; }
+            MilitaryLevels = b;
+        }
+
+        /// <summary>The levels as the setting writes them ("100,300,500").</summary>
+        internal static string LevelsText()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < MilitaryLevels.Length; i++) sb.Append(i > 0 ? "," : "").Append(MilitaryLevels[i].ToString(CultureInfo.InvariantCulture));
+            return sb.ToString();
+        }
+
+        /// <summary>Round MIL2: "20-30,30-40,40-50,50-60" - a "low-high" range (or one number) per level, within 1..1000. Anything else keeps them, with a warning.</summary>
+        private static void ParseMilitaryKillTargets(string s)
+        {
+            string[] parts = s.Split(',');
+            var lo = new int[parts.Length];
+            var hi = new int[parts.Length];
+            bool ok = parts.Length >= 1 && parts.Length <= 21;
+            for (int i = 0; ok && i < parts.Length; i++)
+            {
+                string[] r = parts[i].Split('-');
+                ok = r.Length >= 1 && r.Length <= 2 && int.TryParse(r[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out lo[i])
+                     && int.TryParse(r[r.Length - 1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out hi[i]) && lo[i] >= 1 && hi[i] <= 1000 && lo[i] <= hi[i];
+            }
+            if (!ok) { ScLog.Warn("config MilitaryKillTargets '" + s + "' needs a \"low-high\" range per level within 1..1000 (\"20-30,30-40,40-50,50-60\") - kept"); return; }
+            MilitaryKillLow = lo;
+            MilitaryKillHigh = hi;
+        }
+
+        /// <summary>
+        /// Round MIL2: "pine_forest:0,burnt_forest:25,desert:40,snow:70,wasteland:120" - a biome's name (biomes.xml) and the game stage
+        /// it is offered from, 1 to 20 pairs. Anything else keeps them, with a warning.
+        /// </summary>
+        private static void ParseMilitaryBiomes(string s)
+        {
+            string[] parts = s.Split(',');
+            var names = new string[parts.Length];
+            var gs = new int[parts.Length];
+            bool ok = parts.Length >= 1 && parts.Length <= 20;
+            for (int i = 0; ok && i < parts.Length; i++)
+            {
+                string[] f = parts[i].Split(':');
+                ok = f.Length == 2 && f[0].Trim().Length > 0 && int.TryParse(f[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out gs[i]) && gs[i] >= 0 && gs[i] <= 10000;
+                if (ok) names[i] = f[0].Trim();
+            }
+            if (!ok) { ScLog.Warn("config MilitarySpecialBiomeGS '" + s + "' needs biome:gamestage pairs (\"pine_forest:0,desert:40\") - kept"); return; }
+            MilitarySpecialBiomes = names;
+            MilitarySpecialBiomeStages = gs;
+        }
+
+        /// <summary>Round MIL2: "0,60,120,200,300" - five rising game stages (base, feral, radiated, charged, infernal). Anything else keeps them, with a warning.</summary>
+        private static void ParseMilitaryTiers(string s)
+        {
+            string[] parts = s.Split(',');
+            var t = new int[5];
+            bool ok = parts.Length == 5;
+            for (int i = 0; ok && i < 5; i++)
+                ok = int.TryParse(parts[i].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out t[i]) && t[i] >= 0 && t[i] <= 10000 && (i == 0 || t[i] >= t[i - 1]);
+            if (!ok) { ScLog.Warn("config MilitarySpecialTierGS '" + s + "' needs five rising game stages (\"0,60,120,200,300\") - kept"); return; }
+            for (int i = 0; i < 5; i++) MilitarySpecialTierGS[i] = t[i];
         }
 
         /// <summary>"low,high" (a single number is both) within min..max, low at most high. Anything else keeps both, with a warning.</summary>
@@ -117,13 +228,35 @@ namespace SurvivorCommunity
 
         internal static string MilitaryLine()
         {
-            return (Military ? "on" : "OFF") + " repStart=" + MilitaryRepStart + " bands=" + MilitaryBands[0] + "/" + MilitaryBands[1] + "/" + MilitaryBands[2]
+            return (Military ? "on" : "OFF") + " repStart=" + MilitaryRepStart + " levels=" + LevelsText()
                    + " passive=+" + MilitaryGainInfestation + " infestation, +" + MilitaryGainRaiders + " raiders, +" + MilitaryGainSiege + " siege, +"
                    + MilitaryGainBaseHeld + " base held (at most +" + MilitaryPassiveCap + " a day) freeze=" + MilitaryFreezeDays + "d"
                    + " standard=" + MilitarySoonerDays + "/" + MilitarySoonerDaysHonored + "d sooner supplies=" + MilitaryCostSupplies + "/"
                    + MilitaryCostSuppliesValuable + "/" + MilitaryCostSuppliesLuxury + " every " + MilitaryClockSupplies + "d lands="
                    + MilitaryDropMinutesMin + "-" + MilitaryDropMinutesMax + "min followSandboxOff=" + MilitaryDropsFollowSandboxOff
-                   + " voice=" + (MilitaryVoice ? "on" : "off");                                       // round MILv
+                   + " voice=" + (MilitaryVoice ? "on" : "off")                                        // round MILv
+                   + " contracts=" + (MilitaryContracts ? MilitaryContractsPerDay + "/day" : "OFF") + " rep=+" + MilitaryContractRep + " (high priority x"
+                   + MilitaryHighPriorityMult.ToString("0.##", CultureInfo.InvariantCulture) + ") influence=+" + MilitaryContractInfluence + " fail=-"
+                   + MilitaryContractFailRep + " abandon=-" + MilitaryContractAbandonRep + " kills=" + KillTargetsText() + " biomes=" + BiomesText()
+                   + " tiers=" + MilitarySpecialTierGS[0] + "/" + MilitarySpecialTierGS[1] + "/" + MilitarySpecialTierGS[2] + "/" + MilitarySpecialTierGS[3]
+                   + "/" + MilitarySpecialTierGS[4];                                                     // round MIL2
+        }
+
+        /// <summary>Round MIL2: the kill targets as the setting writes them.</summary>
+        internal static string KillTargetsText()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < MilitaryKillLow.Length; i++)
+                sb.Append(i > 0 ? "," : "").Append(MilitaryKillLow[i]).Append(MilitaryKillLow[i] == MilitaryKillHigh[i] ? "" : "-" + MilitaryKillHigh[i]);
+            return sb.ToString();
+        }
+
+        /// <summary>Round MIL2: the hunt's biomes as the setting writes them.</summary>
+        internal static string BiomesText()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < MilitarySpecialBiomes.Length; i++) sb.Append(i > 0 ? "," : "").Append(MilitarySpecialBiomes[i]).Append(':').Append(MilitarySpecialBiomeStages[i]);
+            return sb.ToString();
         }
     }
 }

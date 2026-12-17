@@ -95,6 +95,18 @@ Unknown to GRANITE). New icons: none outside vanilla's atlas (ui_game_symbol_air
 _brick, _gas, _beer, _rifle, _4x4, _sight, _hard_target, _explosion; the pick's icon is bound). The room under SUPPORT
 (708-876) is MIL2's contract section's.
 
+MIL2 (2026-12-16, the military design's section 8): reputation levels replace the bands, and GRANITE's daily contracts:
+  - REPUTATION: the header band carries the level line ({millevel}: "Level 2 - Recognized", colored {millevelcolor}; wider
+    than MIL1's band word, so the bar is shorter), the points to the next level ({milrep}: "140 / 300") and the bar
+    ({milrepfill}: to the next level); {milnext} under it as before (the next level and what it opens);
+  - CONTRACTS (716-876, the room MIL1 left): the heading band carries {milkhead} (when the board renews, what a contract
+    pays the taker); four rows, one per board slot, each shown by {milk<n>visible}: the High Priority star ({milk<n>hp}),
+    what it asks ({milk<n>what}), the reputation it pays ({milk<n>reward}, gold), its state ({milk<n>state} in
+    {milk<n>statecolor}: offered, taken by whom, the kill count, done, failed, abandoned, withdrawn) and its button
+    (btnMilContract<n>, shown by {milk<n>btn}, grayed by {milk<n>btnready}, labeled {milk<n>btnlabel}: Accept on an offer,
+    Abandon on the player's own); {milknone} in the first row's place while the board is empty (or why there is none).
+New icons: none outside vanilla's atlas (ui_game_symbol_star for High Priority, ui_game_symbol_quest for the heading).
+
 RULES THAT MATTER (the community window's, unchanged):
 - Buttons are <button> views: XUiC_ScRadio hooks each control's own OnPress (GetChildById), which a
   simplebutton's clickable child never raises. Each is a scui_btn plate with a label (and icon) over it.
@@ -107,7 +119,8 @@ RULES THAT MATTER (the community window's, unchanged):
   btnScout<Resource>, btnBarterGive, btnBarterGet, btnBarterTrade; E7's btnAllyPick, btnAllyGive, btnAllyGet,
   btnAllyTrade; E9's btnAllyFighter, btnAllyDrop; R2's btnRunPick, btnRunRecall; MIL0's btnAlert1A, btnAlert1B,
   btnAlert2A, btnAlert2B and btnTabStation, btnTabPeople, btnTabEnclaves, btnTabAllies, btnTabMilitary, btnTabMilitaryAlt;
-  MIL1's btnMilCatStandard, btnMilCatSupplies, btnMilCatWeapons, btnMilCatVehicle, btnMilPick and btnMilRequest.
+  MIL1's btnMilCatStandard, btnMilCatSupplies, btnMilCatWeapons, btnMilCatVehicle, btnMilPick and btnMilRequest;
+  MIL2's btnMilContract1, btnMilContract2, btnMilContract3 and btnMilContract4.
 - E6's rows are bound by index: enc<1..ENC_ROWS><name|standing|standingcolor|benefit|benefitcolor|where|visible>
   and req<1..REQ_ROWS><enc|what|due|duecolor|visible> - XUiC_ScRadio's EncRows / ReqRows must equal ENC_ROWS /
   REQ_ROWS. Bound colours are numeric "r,g,b,a" strings.
@@ -122,9 +135,11 @@ RULES THAT MATTER (the community window's, unchanged):
   alert<n>visible, alert<n>text, alert<n>buttons, alert<n>wide (shown, no buttons: the text takes the whole slot),
   alert<n>alabel, alert<n>aready, alert<n>blabel, alert<n>bready (n = 1, 2), alertnone and alertmore; Station binds
   airlog.
-- MIL1's Military tab binds milband, milbandcolor, milrep, milrepfill, milnext, milcatstandard, milcatsupplies,
-  milcatweapons, milcatvehicle, milpick, milpickicon, milpickready, milcost, milreqready, milreqlabel, milwhen, milwhencolor
-  and milclocks.
+- MIL1's Military tab binds milrep, milrepfill, milnext, milcatstandard, milcatsupplies, milcatweapons, milcatvehicle,
+  milpick, milpickicon, milpickready, milcost, milreqready, milreqlabel, milwhen, milwhencolor and milclocks; MIL2 binds
+  millevel and millevelcolor (in place of MIL1's milband and milbandcolor), milkhead, milknone and, per board slot n (1-4),
+  milk<n>visible, milk<n>hp, milk<n>what, milk<n>reward, milk<n>state, milk<n>statecolor, milk<n>btn, milk<n>btnready
+  and milk<n>btnlabel.
 - Round 32b (U32): two looks in one <conditional> - the window above when AshfallUI is loaded, vanilla's look otherwise
   (Tools/vanilla_look.py: vanilla's message box for the window, a header bar under the title, [darkGrey] sections with
   black rims, vanilla's buttons - a control that cannot act keeps its rest color under the pointer - and white text).
@@ -160,7 +175,8 @@ HOOKED = ("btnClose", "btnCall",
           "btnRunPick", "btnRunRecall",
           "btnAlert1A", "btnAlert1B", "btnAlert2A", "btnAlert2B",
           "btnTabStation", "btnTabPeople", "btnTabEnclaves", "btnTabAllies", "btnTabMilitary", "btnTabMilitaryAlt",
-          "btnMilCatStandard", "btnMilCatSupplies", "btnMilCatWeapons", "btnMilCatVehicle", "btnMilPick", "btnMilRequest")
+          "btnMilCatStandard", "btnMilCatSupplies", "btnMilCatWeapons", "btnMilCatVehicle", "btnMilPick", "btnMilRequest",
+          "btnMilContract1", "btnMilContract2", "btnMilContract3", "btnMilContract4")
 # MIL0: retired into the alert strip's btnAlert<n>A / B - none may come back. MIL1: btnDrop, into the Military tab's btnMilRequest
 RETIRED = ("btnDemandPay", "btnDemandRefuse", "btnSiegeGo", "btnSiegeCant", "btnDrop")
 
@@ -213,10 +229,16 @@ ALLY_ROW = 36                         # E7: a row of the panel
 ALLY_CALL_W = (CW - ALLY_GAP) // 2    # E9: each command button (Send a fighter, Supply drop): half the row
 RUN_PICK_W, RUN_CALL_W, RUN_ROW = 200, 190, 36   # R2: the Supply runs row - the runner pick, Call home, the row's height
 # Military (MIL1: GRANITE's reputation, drops and support; MIL0's lone air drop button retired)
-MILREP_Y, MILREP_H = 260, 88          # the header band carries the band, the reputation and the bar; {milnext} under it
-MILBAR_W, MILBAR_H = 180, 14          # the reputation bar, at the header band's right end
+MILREP_Y, MILREP_H = 260, 88          # the header band carries the level line, the points and the bar; {milnext} under it
+MILLEVEL_W, MILREP_W = 230, 100       # MIL2: the level line ("Level 2 - Recognized", 16 points) and the points ("140 / 300")
+MILBAR_W, MILBAR_H = 150, 14          # the reputation bar, at the header band's right end (MIL2: 150, MIL1's 180 less the level line's room)
 MILDROP_Y, MILDROP_H = 356, 220       # the categories, the pick row, {milwhen} (2 lines), {milclocks} (3 lines)
 MILSUP_Y, MILSUP_H = 584, 124         # three locked plates and a hint line (MIL4, MIL5 make them buttons)
+MILCON_Y, MILCON_H = 716, 160         # MIL2: the contracts - the heading band ({milkhead} on it) and four rows
+MILK_ROWS, MILK_ROW = 4, 28           # MIL2: one row per board slot (XUiC_ScRadio's ScMilContracts.MaxSlots)
+# MIL2: a contract row's parts left to right - the High Priority star, what it asks, the reputation, the state, the button
+MILK_STAR_W, MILK_WHAT_W, MILK_REWARD_W, MILK_STATE_W, MILK_BTN_W = 22, 292, 56, 178, 112
+MILK_GAP = 6
 MIL_ROW = 36                          # a row of the Military tab (the categories, the pick, the support plates)
 MIL_GAP = 8
 MIL_CAT_W = (CW - 3 * MIL_GAP) // 4   # four categories over the content's width (164)
@@ -578,19 +600,20 @@ def people():
 
 
 def mil_reputation():
-    """MIL1: REPUTATION - its header band also carries the band's word, the reputation and the bar (the community window's bar);
-    {milnext} under it: the next band and what it opens, the freeze, or GRANITE switched off."""
+    """MIL1: REPUTATION - its header band also carries the standing, the reputation and the bar (the community window's bar);
+    {milnext} under it: the next level and what it opens, the freeze, or GRANITE switched off. MIL2: the standing is the
+    level line ({millevel}: "Level 2 - Recognized"), the points run to the next level ({milrep}: "140 / 300")."""
     x0, y = M + PAD, MILREP_Y
     bar_x = x0 + CW - MILBAR_W
-    rep_x = bar_x - 12 - 110
-    band_x = rep_x - 8 - 170
+    rep_x = bar_x - 12 - MILREP_W
+    band_x = rep_x - 8 - MILLEVEL_W
     ix, iy = 3, 3                         # the bar's fill inside its rim (the community window's THIN)
     by = y + 13
     return [plate("scui_window", M, -y, PW, MILREP_H),
             icon("ui_game_symbol_map_fortress", x0 + 11, -(y + 19), 22),
             label(x0 + 30, -(y + 9), band_x - 8 - (x0 + 30), 24, 18, TITLE, key="scMilRepHeader", extra='upper_case="true" ' + ELLIPSIS),
-            label(band_x, -(y + 11), 170, 22, 17, "{milbandcolor}", text="{milband}", extra='justify="right" upper_case="true" ' + ELLIPSIS),
-            label(rep_x, -(y + 12), 110, 20, 15, BODY, text="{milrep}", extra='justify="center"'),
+            label(band_x, -(y + 12), MILLEVEL_W, 22, 16, "{millevelcolor}", text="{millevel}", extra='justify="right" upper_case="true" ' + ELLIPSIS),
+            label(rep_x, -(y + 12), MILREP_W, 20, 15, BODY, text="{milrep}", extra='justify="center"'),
             plate("scui_bar_track", bar_x, -by, MILBAR_W, MILBAR_H, depth=2),
             '<sprite depth="3" sprite="scui_fill_skill" type="filled" fill="{milrepfill}" color="[white]" pos="%d,%d" width="%d" height="%d"/>'
             % (bar_x + ix, -(by + iy), MILBAR_W - 2 * ix, MILBAR_H - 2 * iy),
@@ -649,8 +672,39 @@ def mil_support():
     return o
 
 
+def mil_contracts():
+    """MIL2: CONTRACTS - the heading band with {milkhead} at its right; four rows, one per board slot (each shown by
+    {milk<n>visible}): the High Priority star, what it asks, the reputation it pays, its state, and btnMilContract<n> (Accept or
+    Abandon) in a rect of its own shown by {milk<n>btn} (a hidden button hides its collider); {milknone} in the first row's
+    place while there is no board."""
+    x0, y = M + PAD, MILCON_Y
+    o = section(y, MILCON_H, "ui_game_symbol_quest", "scMilContractsHeader")
+    o.append(label(x0 + 200, -(y + 12), CW - 200, 20, 14, DIM, text="{milkhead}", extra='justify="right" ' + ELLIPSIS))
+    top = y + HEAD_H + 4
+    o.append(label(x0, -(top + 5), CW, 20, 14, DIM, text="{milknone}", extra=ELLIPSIS))
+    what_x = MILK_STAR_W
+    reward_x = what_x + MILK_WHAT_W + MILK_GAP
+    state_x = reward_x + MILK_REWARD_W + MILK_GAP
+    btn_x = CW - MILK_BTN_W
+    for n in range(1, MILK_ROWS + 1):
+        ry = top + (n - 1) * MILK_ROW
+        k = "milk%d" % n
+        o += ['<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{%svisible}">' % (x0, -ry, CW, MILK_ROW, k),
+              "	" + icon("ui_game_symbol_star", 10, -(MILK_ROW // 2), 18, depth=4, extra='visible="{%shp}" color="%s"' % (k, GOLD)).replace(' color="[white]"', "", 1),
+              "	" + centred(what_x, 0, MILK_WHAT_W, MILK_ROW, 14, BODY, text="{%swhat}" % k, extra=ELLIPSIS),
+              "	" + centred(reward_x, 0, MILK_REWARD_W, MILK_ROW, 14, GOLD, text="{%sreward}" % k, extra='justify="center" ' + ELLIPSIS),
+              "	" + centred(state_x, 0, MILK_STATE_W, MILK_ROW, 14, "{%sstatecolor}" % k, text="{%sstate}" % k, extra=ELLIPSIS),
+              '	<rect depth="0" pos="0,0" width="%d" height="%d" visible="{%sbtn}">' % (CW, MILK_ROW, k),
+              "		" + button("btnMilContract%d" % n, btn_x, -2, MILK_BTN_W, MILK_ROW - 4, ready="%sbtnready" % k),
+              "		" + centred(btn_x + 4, -2, MILK_BTN_W - 8, MILK_ROW - 4, 14, tone("%sbtnready" % k), text="{%sbtnlabel}" % k,
+                             extra='justify="center" upper_case="true" ' + ELLIPSIS),
+              "	</rect>",
+              "</rect>"]
+    return o
+
+
 def military():
-    return mil_reputation() + mil_drops() + mil_support()
+    return mil_reputation() + mil_drops() + mil_support() + mil_contracts()
 
 
 # MIL0: each tab's name, its wrapper's binding and its sections' (y, h), in order
@@ -660,7 +714,8 @@ TAB_CONTENT = (("Station", "tabstation", station, [(CALLS_Y, CALLS_H), (CONTACTS
                ("Enclaves", "tabenclaves", lambda: enclaves() + requests() + siege(),
                 [(ENC_Y, ENC_H), (REQ_Y, REQ_H), (SIEGE_Y, SIEGE_H)]),
                ("Allies", "taballies", allies, [(ALLY_Y, ALLY_H)]),
-               ("Military", "tabmilitary", military, [(MILREP_Y, MILREP_H), (MILDROP_Y, MILDROP_H), (MILSUP_Y, MILSUP_H)]))
+               ("Military", "tabmilitary", military, [(MILREP_Y, MILREP_H), (MILDROP_Y, MILDROP_H), (MILSUP_Y, MILSUP_H),
+                                                      (MILCON_Y, MILCON_H)]))
 
 
 def content():
@@ -762,7 +817,7 @@ def check():
     # inside the sections
     assert CALLS_H - 14 - 56 - 6 >= 3 * LINE, "a call's description loses its third line"
     # MIL1: the Military tab - the reputation's header parts and its two lines; the drops' rows and lines; the support plates
-    assert 170 + 8 + 110 + 12 + MILBAR_W + 30 + 140 <= CW, "the reputation's header band leaves too little room for its title"
+    assert MILLEVEL_W + 8 + MILREP_W + 12 + MILBAR_W + 30 + 140 <= CW, "the reputation's header band leaves too little room for its title"
     assert MILREP_H - HEAD_H - 8 >= 2 * LINE, "the reputation loses its second line"
     cy = MILDROP_Y + HEAD_H + 4
     ky = cy + MIL_ROW + MIL_GAP + MIL_ROW + 6 + 2 * LINE + 4
@@ -778,6 +833,17 @@ def check():
         assert key in loc, "no Localization row %s" % key
         assert len(loc[key]) * 10 <= MIL_SUP_W - 44, "the support label %r does not fit" % loc[key]
     for key in ("scMilRepHeader", "scMilDropsHeader", "scMilSupportHeader", "scMilSupportHint"):
+        assert key in loc, "no Localization row %s" % key
+    # MIL2: the level line fits (16 points, upper case: about 11 units a character); the contracts' rows and parts
+    for key in ("scMilLevel1", "scMilLevel2", "scMilLevel3", "scMilLevel4"):
+        assert key in loc, "no Localization row %s" % key
+        assert len(loc["scMilLevelLine"].replace("{0}", "9").replace("{1}", loc[key])) * 11 <= MILLEVEL_W, "the level line for %r does not fit" % loc[key]
+    assert HEAD_H + 4 + MILK_ROWS * MILK_ROW <= MILCON_H, "the contracts' rows run past their plate"
+    assert MILK_STAR_W + MILK_WHAT_W + MILK_GAP + MILK_REWARD_W + MILK_GAP + MILK_STATE_W + 8 + MILK_BTN_W <= CW, "a contract row's parts run past the plate"
+    for key in ("scMilContractAccept", "scMilContractAbandon"):
+        assert key in loc, "no Localization row %s" % key
+        assert len(loc[key]) * 10 <= MILK_BTN_W - 8, "the contract button label %r does not fit" % loc[key]
+    for key in ("scMilContractsHeader", "scMilContractsHead", "scMilContractsNone", "scMilContractsOff"):
         assert key in loc, "no Localization row %s" % key
     assert CONTACTS_H - HEAD_H - 6 >= 6 * LINE, "the contacts lose their sixth line"
     assert AIR_H - HEAD_H - 6 >= 16 * LINE, "on the air loses lines (8 lines of two each)"
@@ -830,7 +896,7 @@ def main():
     with io.open(TARGET, "w", encoding="utf-8", newline="") as f:
         f.write(text)
     print("generate_radio_ui: wrote windowScRadio %dx%d - five tabs (Station, Our people, Enclaves: %d enclave rows and %d "
-          "request rows, Allies, Military: reputation, drops, support), the alert strip (two slots), the footer" % (WIN_W, WIN_H, ENC_ROWS, REQ_ROWS))
+          "request rows, Allies, Military: reputation, drops, support, contracts), the alert strip (two slots), the footer" % (WIN_W, WIN_H, ENC_ROWS, REQ_ROWS))
 
 
 if __name__ == "__main__":

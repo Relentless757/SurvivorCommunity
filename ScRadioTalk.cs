@@ -1031,8 +1031,12 @@ namespace SurvivorCommunity
             "scDefRadioCall", "scDefRadioArrived", "scDefRadio", "scEnclaveRadio", "scEncReqHeard", "scInfestRadio", "scEncSiegeCall",
             "scEncRefillRadio", "scRadioSiegeGoTell", "scEncCallRadio",
             // round MIL1: GRANITE's words
-            "scMilDropCalled", "scMilDropCalledFree", "scMilDropLanded", "scMilDropRefund", "scMilDropFailed", "scMilBandUpRecognized",
-            "scMilBandUpTrusted", "scMilBandUpHonored", "scMilBandDown", "scMilRepUp", "scMilRepDown", "scMilFrozen", "scMilUnfrozen"
+            "scMilDropCalled", "scMilDropCalledFree", "scMilDropLanded", "scMilDropRefund", "scMilDropFailed", "scMilRepUp", "scMilRepDown",
+            "scMilFrozen", "scMilUnfrozen",
+            // round MIL2: the levels (in place of MIL1's bands) and the contracts
+            "scMilLevelUp2", "scMilLevelUp3", "scMilLevelUp4", "scMilLevelUp", "scMilLevelDown", "scMilBoardRolled", "scMilTakenKills",
+            "scMilTakenInfest", "scMilTakenHunt", "scMilContractSighted", "scMilDoneKills", "scMilDoneInfest", "scMilDoneHunt",
+            "scMilContractFailed", "scMilContractAbandoned", "scMilContractWithdrawn", "scMilContractInfluence"
         };
 
         public static void Clear()

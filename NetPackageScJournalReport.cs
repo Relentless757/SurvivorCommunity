@@ -12,9 +12,10 @@ namespace SurvivorCommunity
     ///   byte   version   1
     ///   int32  talking   the NPC whose dialog is open (-1: none)
     ///   byte   n         then n entries (at most 200), each:
-    ///     byte   kind      0 a POI favour's quest, 1 a supplies favour's, 2 a rescue's, 3 an enclave request's
-    ///     int32  id        the favour's giver (prospect id), the runner's member id, the request's id
-    ///     int32  person    a favour of one of an enclave's people: the person's id; else 0
+    ///     byte   kind      0 a POI favour's quest, 1 a supplies favour's, 2 a rescue's, 3 an enclave request's, 4 (round
+    ///                      MIL2, protocol 35) a GRANITE contract's
+    ///     int32  id        the favour's giver (prospect id), the runner's member id, the request's id, the contract's id
+    ///     int32  person    a favour of one of an enclave's people: the person's id; a contract's community; else 0
     ///     byte   flags     bit 0 in progress, bit 1 a POI favour's quest past its clearing (or completed)
     ///   byte   m         then m POIs (at most 64) every quest in progress leads to: int32 x, y, z (block keys)
     /// Everything is captured in Setup; write() only copies.

@@ -238,5 +238,80 @@
 				<property name="phase" value="1"/>
 			</objective>
 		</quest>
+
+		<!-- Round MIL2, GRANITE's daily contracts: one class per board slot (a journal refuses two quests of one code, and up to
+		     four contracts can be held at once), each with one display-only objective (ObjectiveScMilContract: a kill count
+		     drawn live, an infestation to clear, a special zombie to kill). The contract closes it: done (Completed), failed at
+		     the day's start, abandoned or withdrawn (removed). Removing it in the journal abandons the contract (its small
+		     reputation loss). The title is the contract's own (ScQuests' title swap); an infestation's building or a hunt's spot
+		     carries the marker. Never a vanilla objective: nothing here locks, resets or re-arms a POI. -->
+		<quest id="quest_scMilContract1">
+			<property name="name_key" value="scQuestMilName"/>
+			<property name="subtitle_key" value="scQuestMilSubtitle"/>
+			<property name="description_key" value="scQuestMilDesc"/>
+			<property name="icon" value="ui_game_symbol_quest"/>
+			<property name="category_key" value="quest"/>
+			<property name="offer_key" value="scQuestMilOffer"/>
+			<property name="repeatable" value="true"/>
+			<property name="shareable" value="false"/>
+			<property name="completiontype" value="AutoComplete"/>
+			<property name="completion_key" value="scQuestMilCompletion"/>
+			<property name="add_to_tier_complete" value="false"/>
+			<property name="allow_remove" value="true"/>
+			<objective type="ScMilContract, SurvivorCommunity">
+				<property name="phase" value="1"/>
+			</objective>
+		</quest>
+		<quest id="quest_scMilContract2">
+			<property name="name_key" value="scQuestMilName"/>
+			<property name="subtitle_key" value="scQuestMilSubtitle"/>
+			<property name="description_key" value="scQuestMilDesc"/>
+			<property name="icon" value="ui_game_symbol_quest"/>
+			<property name="category_key" value="quest"/>
+			<property name="offer_key" value="scQuestMilOffer"/>
+			<property name="repeatable" value="true"/>
+			<property name="shareable" value="false"/>
+			<property name="completiontype" value="AutoComplete"/>
+			<property name="completion_key" value="scQuestMilCompletion"/>
+			<property name="add_to_tier_complete" value="false"/>
+			<property name="allow_remove" value="true"/>
+			<objective type="ScMilContract, SurvivorCommunity">
+				<property name="phase" value="1"/>
+			</objective>
+		</quest>
+		<quest id="quest_scMilContract3">
+			<property name="name_key" value="scQuestMilName"/>
+			<property name="subtitle_key" value="scQuestMilSubtitle"/>
+			<property name="description_key" value="scQuestMilDesc"/>
+			<property name="icon" value="ui_game_symbol_quest"/>
+			<property name="category_key" value="quest"/>
+			<property name="offer_key" value="scQuestMilOffer"/>
+			<property name="repeatable" value="true"/>
+			<property name="shareable" value="false"/>
+			<property name="completiontype" value="AutoComplete"/>
+			<property name="completion_key" value="scQuestMilCompletion"/>
+			<property name="add_to_tier_complete" value="false"/>
+			<property name="allow_remove" value="true"/>
+			<objective type="ScMilContract, SurvivorCommunity">
+				<property name="phase" value="1"/>
+			</objective>
+		</quest>
+		<quest id="quest_scMilContract4">
+			<property name="name_key" value="scQuestMilName"/>
+			<property name="subtitle_key" value="scQuestMilSubtitle"/>
+			<property name="description_key" value="scQuestMilDesc"/>
+			<property name="icon" value="ui_game_symbol_quest"/>
+			<property name="category_key" value="quest"/>
+			<property name="offer_key" value="scQuestMilOffer"/>
+			<property name="repeatable" value="true"/>
+			<property name="shareable" value="false"/>
+			<property name="completiontype" value="AutoComplete"/>
+			<property name="completion_key" value="scQuestMilCompletion"/>
+			<property name="add_to_tier_complete" value="false"/>
+			<property name="allow_remove" value="true"/>
+			<objective type="ScMilContract, SurvivorCommunity">
+				<property name="phase" value="1"/>
+			</objective>
+		</quest>
 	</append>
 </configs>

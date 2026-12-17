@@ -341,6 +341,7 @@ namespace SurvivorCommunity
                 ScEncRequests.Tick(w, player);        // their requests: the journal squared with the records once a session (E4)
                 ScEncCalls.Tick(w, player);           // allies' radio calls: a fighter's arrival and return after a load, a supply drop (E9)
                 ScMilDrops.Tick(w, player);           // round MIL1: GRANITE's aimed drops - due ones fall by their callers, the rest fail and are refunded
+                ScMilContracts.Tick(w, player);       // round MIL2: GRANITE's contract board - the day's pass, the hunts' zombies, the host's journal
                 if (world) ScInfestations.Tick(w, player);       // infestations found within reach, their markers restored after a load (I1)
                 // round MP6 (part G): each queued flag keeps its placer's community and is established in that community's pass
                 ScOutposts.TickFlags(player);         // Outpost Claim Blocks placed since the last second establish themselves

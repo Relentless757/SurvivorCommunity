@@ -266,6 +266,62 @@ public class ObjectiveScEncSiege : BaseObjective
     }
 }
 
+/// <summary>
+/// Round MIL2, a GRANITE contract (quest_scMilContract1..4, one class per board slot): what it asks - "Zombies killed by your
+/// community" with a live "12/27" (ScMilContracts.StatusFor, from the registry or a client's copy), "Clear the infestation at
+/// <POI>", or "Kill the <zombie> in the <biome>". A Time value with UpdateUI, as the siege's: the tracker draws the count
+/// every frame. Display only: the contract closes the quest (done, failed, abandoned, withdrawn).
+/// </summary>
+[Preserve]
+public class ObjectiveScMilContract : BaseObjective
+{
+    public override ObjectiveValueTypes ObjectiveValueType => ObjectiveValueTypes.Time;
+
+    public override bool UpdateUI => true;
+
+    private int Var(string key)
+    {
+        int n;
+        return int.TryParse(ScEncObjectiveVars.Get(this, key), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out n) ? n : 0;
+    }
+
+    public override string StatusText
+    {
+        get
+        {
+            try
+            {
+                if (ScEncObjectiveVars.Get(this, SurvivorCommunity.ScMilContracts.KindVar) != SurvivorCommunity.MilContract.KindKills) return "";
+                return SurvivorCommunity.ScMilContracts.StatusFor(Var(SurvivorCommunity.ScMilContracts.CidVar), Var(SurvivorCommunity.ScMilContracts.IdVar));
+            }
+            catch (System.Exception) { return ""; }
+        }
+    }
+
+    public override void SetupDisplay()
+    {
+        string kind = ScEncObjectiveVars.Get(this, SurvivorCommunity.ScMilContracts.KindVar);
+        if (kind == SurvivorCommunity.MilContract.KindKills) base.Description = Localization.Get("scObjectiveMilKills");
+        else if (kind == SurvivorCommunity.MilContract.KindInfest)
+            base.Description = string.Format(Localization.Get("scObjectiveMilInfest"), ScEncObjectiveVars.Get(this, SurvivorCommunity.ScMilContracts.PlaceVar));
+        else
+            base.Description = string.Format(Localization.Get("scObjectiveMilHunt"), Localization.Get(ScEncObjectiveVars.Get(this, SurvivorCommunity.ScMilContracts.ZombieVar)),
+                                             SurvivorCommunity.ScMilContracts.BiomeName(ScEncObjectiveVars.Get(this, SurvivorCommunity.ScMilContracts.BiomeVar)));
+    }
+
+#if SC_V34
+    /// <summary>3.4: nothing for the quest analytics (see ObjectiveScRescue).</summary>
+    public override void InternalToParametersDictionary(ref System.Collections.Generic.Dictionary<string, object> parameters) { }
+
+#endif
+    public override BaseObjective Clone()
+    {
+        ObjectiveScMilContract o = new ObjectiveScMilContract();
+        CopyValues(o);
+        return o;
+    }
+}
+
 [Preserve]
 public class ObjectiveScTalkToSurvivor : ObjectiveInteractWithNPC
 {

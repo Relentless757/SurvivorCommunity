@@ -94,6 +94,7 @@ namespace SurvivorCommunity
                 ScEncCalls.Reset();
                 ScMilDrops.Reset();                    // round MIL1: GRANITE's drops - each community's tick, the callers this session
                 ScMilVoice.Reset();                    // round MILv: GRANITE's voice - the bags, the refusals' gap, the counters
+                ScMilContracts.Reset();                // round MIL2: GRANITE's contracts - the ticks, the quests sent, the map's biomes, the journal hook
                 ScEncRaids.Reset();
                 ScEncMoves.Reset();
                 ScEncJoin.Reset();
@@ -258,6 +259,8 @@ namespace SurvivorCommunity
 #endif
                 // round IN5: a special zombie's kill pays its killer Influence (ScInfluenceKills: judged and queued here, paid by the ticker)
                 ModEvents.EntityKilled.RegisterHandler((ref ModEvents.SEntityKilledData _d) => ScInfluenceKills.OnEntityKilled(_d.KilledEntitiy, _d.KillingEntity));
+                // round MIL2: a zombie a player kills counts for their community's GRANITE kill contracts; a hunted zombie's death ends its hunt
+                ModEvents.EntityKilled.RegisterHandler((ref ModEvents.SEntityKilledData _d) => ScMilContracts.OnEntityKilled(_d.KilledEntitiy, _d.KillingEntity));
                 // a player who leaves with an NPC's inventory window open never sends its close (ScAmmo's remote-window guard)
                 ModEvents.PlayerDisconnected.RegisterHandler((ref ModEvents.SPlayerDisconnectedData _d) =>
                 {

@@ -790,4 +790,10 @@
     <Compile Include="ScMilVoice.cs" />
   </ItemGroup>
 
+  <!-- round MIL2 (2026-12-16): GRANITE's daily contracts - the board, its kinds, the hunts, the journal quests and the save key
+       (ScMilContracts); reputation levels replace MIL1's bands (ScMilitary) -->
+  <ItemGroup>
+    <Compile Include="ScMilContracts.cs" />
+  </ItemGroup>
+
 </Project>

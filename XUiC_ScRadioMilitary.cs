@@ -15,14 +15,20 @@ namespace SurvivorCommunity
     /// ScMilDrops; a client reads the server's view (radio.view's military hints, for the category and pick it shows: another
     /// pick is "not ready" until its answer) and its copy for the rest. MIL0's btnDrop is retired: the Standard category's
     /// Request is the radio's air drop (vanilla's plane while the community is Unknown to GRANITE).
+    /// Round MIL2: the reputation reads as levels ("Level 2 - Recognized", "140 / 300", the bar to the next level; Unknown dim,
+    /// Recognized body, Trusted and up gold), and the Contracts section (the generator's mil_contracts) shows the day's board -
+    /// four rows of what it asks, the High Priority star, the reputation it pays and its state (offered, taken by whom, the
+    /// kill count, done, failed, abandoned, withdrawn), with Accept on an offer and Abandon on the player's own (radio.mil.contract:
+    /// not a station control). The board is the registry's (a client's copy: milboard= without the takers' ids); which rows
+    /// are this player's and whether one can be taken are the server's view on a client (hints km, kr, kw).
     /// </summary>
     public partial class XUiC_ScRadio
     {
         // Every field is set here, not in Init (bindings are read while the XML is parsed).
         /// <summary>The category shown (ScMilDrops.Cat*) and the supply pick's position, this player's, for the session.</summary>
         private static int milCat = ScMilDrops.CatStandard, milSupply;
-        /// <summary>The band colors: Unknown dim, Recognized body, Trusted and Honored gold.</summary>
-        private static readonly string[] BandColors = { Dim, Body, Gold, Gold };
+        /// <summary>Round MIL2: a level's color - 1 (Unknown) dim, 2 (Recognized) body, 3 and up (Trusted, Honored, any added) gold.</summary>
+        private static string LevelColor(int level) { return level <= ScMilitary.LevelUnknown ? Dim : level == ScMilitary.LevelRecognized ? Body : Gold; }
         private static readonly string[] PickIcons =
         {
             "ui_game_symbol_fork", "ui_game_symbol_medical", "ui_game_symbol_shape_ammo", "ui_game_symbol_brick", "ui_game_symbol_gas",
@@ -50,6 +56,108 @@ namespace SurvivorCommunity
                 message = r.Ok && string.IsNullOrEmpty(r.Message) ? Localization.Get("scRadioDropSent") : r.Text;
                 RefreshBindings();
             }, milCat, MilPick()));
+            // round MIL2: each contract row's button - Accept on an offer, Abandon on this player's own (the row's contract id goes
+            // with it, so a board renewed under the cursor refuses rather than takes another)
+            for (int i = 1; i <= ScMilContracts.MaxSlots; i++)
+            {
+                int slot = i;
+                Hook("btnMilContract" + slot, () => PressContract(slot));
+            }
+        }
+
+        private void PressContract(int slot)
+        {
+            MilContract k = ScRegistry.Ready ? ScMilContracts.AtSlot(slot) : null;
+            if (k == null) return;
+            int action = ContractMine(k) ? ScMilContracts.ActAbandon : ScMilContracts.ActAccept;
+            Act(ScActionsMilitary.OpContract, r =>
+            {
+                Sound(r);
+                message = r.Text;
+                BuildAlerts();
+                RefreshBindings();
+            }, slot, action, k.Id);
+        }
+
+        /// <summary>Round MIL2: the row's contract is this player's (taken by them): the host asks the board, a client the server's view.</summary>
+        private bool ContractMine(MilContract k)
+        {
+            if (k == null || k.State != MilContract.Taken) return false;
+            if (Client) return view.Has && (view.ContractMine & (1 << (k.Slot - 1))) != 0;
+            return (ScMilContracts.MineMask(Player) & (1 << (k.Slot - 1))) != 0;
+        }
+
+        /// <summary>Round MIL2: a contract can be taken now (GRANITE and the contracts on, a community, the channel open) - why not otherwise.</summary>
+        private bool ContractOk(out string why)
+        {
+            if (Client)
+            {
+                why = view.Has ? view.ContractWhy : "";
+                return view.Has && view.ContractReady;
+            }
+            why = ScRegistry.Ready ? ScMilContracts.WhyNotHere() : Localization.Get("scActionNotReady");
+            return why == null;
+        }
+
+        private bool ContractsOn() { return Client && view.Has ? view.ContractsOn : ScMilContracts.On; }
+
+        /// <summary>Round MIL2: the contract-due alert's words (any taken contract unfinished with fewer than DueHours to midnight), or null.</summary>
+        private static string ContractDueText()
+        {
+            if (!ScRegistry.Ready || !ScConfig.Military) return null;
+            if (!ScMilContracts.DueSoon()) return null;
+            int h = ScMilContracts.HoursToMidnight();
+            MilContract first = null;
+            int n = 0;
+            foreach (MilContract k in ScMilContracts.Board())
+            {
+                if (k.State != MilContract.Taken) continue;
+                n++;
+                if (first == null || (k.Hp && !first.Hp)) first = k;
+            }
+            if (first == null) return null;
+            string line = string.Format(Localization.Get("scMilAlertDue"), ScMilContracts.WhatText(first), ScMilContracts.StateText(first), h);
+            return n > 1 ? string.Format(Localization.Get("scMilAlertDueMore"), line, n - 1) : line;
+        }
+
+        /// <summary>The contracts section's heading line: when the board renews, what a contract pays the taker.</summary>
+        private string ContractsHead()
+        {
+            if (!MilOn()) return "";
+            if (!ContractsOn()) return Localization.Get("scMilContractsOff");
+            return string.Format(Localization.Get("scMilContractsHead"), ScMilContracts.HoursToMidnight(), Math.Max(0, ScConfig.MilitaryContractInfluence));
+        }
+
+        /// <summary>milk&lt;slot&gt;&lt;part&gt;, milknone, milkhead: the Contracts section.</summary>
+        private bool ContractBinding(string name, ref string value)
+        {
+            if (!name.StartsWith("milk", StringComparison.Ordinal)) return false;
+            if (name == "milkhead") { value = ContractsHead(); return true; }
+            bool on = MilOn() && ContractsOn() && ScRegistry.Ready;
+            if (name == "milknone")
+            {
+                value = on && ScMilContracts.Board().Count == 0 ? Localization.Get("scMilContractsNone") : "";
+                return true;
+            }
+            if (name.Length < 6 || name[4] < '1' || name[4] > '0' + ScMilContracts.MaxSlots) return false;
+            MilContract k = on ? ScMilContracts.AtSlot(name[4] - '0') : null;
+            string why;
+            switch (name.Substring(5))
+            {
+                case "visible": value = (k != null).ToString(); return true;
+                case "hp": value = (k != null && k.Hp).ToString(); return true;
+                case "what": value = k != null ? ScMilContracts.WhatText(k) : ""; return true;
+                case "reward": value = k != null ? string.Format(Localization.Get("scMilReward"), k.Rep) : ""; return true;
+                case "state": value = k != null ? ScMilContracts.StateText(k) : ""; return true;
+                case "statecolor":
+                    value = k == null ? Dim : k.State == MilContract.Offered ? Body : k.State == MilContract.Taken ? (ContractMine(k) ? Gold : Body)
+                          : k.State == MilContract.Done ? Friend : k.State == MilContract.Failed ? Danger : Off;
+                    return true;
+                case "btn": value = (k != null && (k.State == MilContract.Offered || ContractMine(k))).ToString(); return true;
+                case "btnready": value = (k != null && (ContractMine(k) || (k.State == MilContract.Offered && ContractOk(out why)))).ToString(); return true;
+                case "btnlabel": value = Localization.Get(ContractMine(k) ? "scMilContractAbandon" : "scMilContractAccept"); return true;
+            }
+            return false;
         }
 
         private void PickMilCat(int cat)
@@ -73,7 +181,8 @@ namespace SurvivorCommunity
             return ScRegistry.Ready ? ScMilitary.Rep() : 0;
         }
 
-        private MilBand MilBandNow() { return MilOn() ? ScMilitary.BandOf(MilRep()) : MilBand.Unknown; }
+        /// <summary>Round MIL2: the level shown (1 while GRANITE is off).</summary>
+        private int MilLevelNow() { return MilOn() ? ScMilitary.LevelOf(MilRep()) : ScMilitary.LevelUnknown; }
 
         private int MilFrozen()
         {
@@ -112,10 +221,10 @@ namespace SurvivorCommunity
                                      min, max, lo, hi, Math.Max(1, ScConfig.MilitaryClockSupplies));
             }
             if (milCat != ScMilDrops.CatStandard) return Localization.Get("scMilLater");
-            MilBand b = MilBandNow();
-            if (!MilOn() || b == MilBand.Unknown) return DropDesc();
+            int level = MilLevelNow();
+            if (!MilOn() || level < ScMilitary.LevelRecognized) return DropDesc();
             int a = Client && view.Has ? view.DropMin : ScRadio.DropMinDays(), z = Client && view.Has ? view.DropMax : ScRadio.DropMaxDays();
-            int sooner = ScMilDrops.Sooner(b);
+            int sooner = ScMilDrops.Sooner(level);
             int da = Math.Max(1, a - sooner), dz = Math.Max(1, z - sooner);
             return string.Format(Localization.Get("scMilWhenStandard"), min, max, lo, hi, da == dz ? da.ToString(CultureInfo.InvariantCulture) : da + "-" + dz);
         }
@@ -139,15 +248,17 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The Military tab's badge: "closed" in the danger red while the channel is closed; the band's word from Recognized up; at
-        /// Unknown (or GRANITE off) "ready" while the air drop can be called, as MIL0's badge.
+        /// The Military tab's badge: "closed" in the danger red while the channel is closed; round MIL2: "due" in red while a taken
+        /// contract is due (the alert's rule); the level's name from level 2 (Recognized) up; at level 1 (or GRANITE off) "ready"
+        /// while the air drop can be called, as MIL0's badge.
         /// </summary>
         private string MilBadge(out string color)
         {
             color = Gold;
             if (MilOn() && MilFrozen() > 0) { color = Danger; return Localization.Get("scMilBadgeClosed"); }
-            MilBand b = MilBandNow();
-            if (b >= MilBand.Recognized) return Localization.Get(ScMilitary.BandKey(b));
+            if (MilOn() && HasAlert(AlertKind.ContractDue)) { color = Danger; return Localization.Get("scMilBadgeDue"); }
+            int level = MilLevelNow();
+            if (level >= ScMilitary.LevelRecognized) return ScMilitary.LevelName(level);
             string why;
             return DropOk(out why) && StationOk() ? Localization.Get("scRadioBadgeReady") : "";
         }
@@ -156,17 +267,19 @@ namespace SurvivorCommunity
         private bool MilBinding(string name, ref string value)
         {
             if (!name.StartsWith("mil", StringComparison.Ordinal)) return false;
+            if (ContractBinding(name, ref value)) return true;          // round MIL2: milk*
             string why;
             switch (name)
             {
-                case "milband":
-                    value = MilOn() ? Localization.Get(ScMilitary.BandKey(MilBandNow())) : Localization.Get("scMilBandOff");
+                // round MIL2: the level line ("Level 2 - Recognized"), the points to the next level ("140 / 300") and the bar
+                case "millevel":
+                    value = MilOn() ? ScMilitary.LevelLine(MilLevelNow()) : Localization.Get("scMilLevelOff");
                     return true;
-                case "milbandcolor":
-                    value = !MilOn() ? Off : MilFrozen() > 0 ? Danger : BandColors[(int)MilBandNow()];
+                case "millevelcolor":
+                    value = !MilOn() ? Off : MilFrozen() > 0 ? Danger : LevelColor(MilLevelNow());
                     return true;
-                case "milrep": value = string.Format(Localization.Get("scMilRepOf"), MilRep(), ScMilitary.RepMax); return true;
-                case "milrepfill": value = (Mathf.Clamp01(MilRep() / (float)ScMilitary.RepMax)).ToString("0.###", CultureInfo.InvariantCulture); return true;
+                case "milrep": value = ScMilitary.PointsText(MilRep()); return true;
+                case "milrepfill": value = ScMilitary.PointsFill(MilRep()).ToString("0.###", CultureInfo.InvariantCulture); return true;
                 case "milnext": value = ScRegistry.Ready || (Client && view.Has) ? ScMilitary.NextText(MilRep(), MilFrozen()) : ""; return true;
                 case "milcatstandard": value = (milCat == ScMilDrops.CatStandard).ToString(); return true;
                 case "milcatsupplies": value = (milCat == ScMilDrops.CatSupplies).ToString(); return true;

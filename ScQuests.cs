@@ -44,7 +44,8 @@ namespace SurvivorCommunity
         public static bool IsOurs(Quest q)
         {
             return q != null && (Is(q, QuestId) || Is(q, RescueQuestId) || Is(q, SuppliesQuestId) || IsRequestQuest(q) || ScFavorFv4.IsQuest(q)
-                                 || ScFavorPartner.IsQuest(q));      // round FV6
+                                 || ScFavorPartner.IsQuest(q)       // round FV6
+                                 || ScMilContracts.IsQuest(q));     // round MIL2: GRANITE's contracts (the title swap, the marker, the giver panel)
         }
 
         /// <summary>Round r2: a runner's rescue quest (Patches_Quest's no-unlock prefix).</summary>
@@ -393,6 +394,8 @@ namespace SurvivorCommunity
                     if (q == null || q.CurrentState != Quest.QuestState.InProgress) continue;
                     // E4: an enclave request's marker stays on their building - only placed again when it is missing
                     if (IsRequestQuest(q)) { if (q.NavObject == null) EnsureMapObject(q); continue; }
+                    // round MIL2: a GRANITE contract's marker (an infestation's building, a hunt's spot) is placed again when missing
+                    if (ScMilContracts.IsQuest(q)) { if (q.NavObject == null) EnsureMapObject(q); continue; }
                     if (!IsFavourQuest(q)) continue;
                     if (q.NavObject == null) { EnsureMapObject(q); continue; }
                     if (Is(q, QuestId) && q.CurrentPhase < 2) continue;

@@ -12,13 +12,17 @@ namespace SurvivorCommunity
     /// Resources/MilitaryVoices - no resident or raider is ever dealt it, and GRANITE uses no other), beside the moment's text
     /// message, which stays as it was.
     ///
-    /// The moments (each a family mil.&lt;moment&gt;.&lt;n&gt;, a shuffle bag; MIL2-MIL5's families are data only until their rounds):
+    /// The moments (each a family mil.&lt;moment&gt;.&lt;n&gt;, a shuffle bag; MIL3-MIL5's families are data only until their rounds):
     ///  - to the player who called (ToCaller): an air drop called by plane (dropplane), an aimed air drop (dropaimed) or a supply
     ///    drop (dropsupplies) called, its crate down (landed) or called off (calledoff), a request refused because of the wait
-    ///    (refusewait), the band (refuseband), the closed channel (refuseclosed) or the Influence (refuseinfluence);
-    ///  - to the community's players online (ToCommunity, the same audience as the text): reputation gained within a band
-    ///    (repgain), a band reached (bandup.recognized, .trusted, .honored) or lost (banddown), the channel closed (closed) or
-    ///    open again (reopened).
+    ///    (refusewait), the level (refuseband: its clips keep MIL1's name), the closed channel (refuseclosed) or the Influence
+    ///    (refuseinfluence); round MIL2: a contract taken (accepted), a hunt's spot marked (targetsighted), a contract abandoned
+    ///    (abandoned);
+    ///  - to the community's players online (ToCommunity, the same audience as the text): reputation gained within a level
+    ///    (repgain), a level reached (levels 2-4: bandup.recognized, .trusted, .honored - round MIL2 keeps MIL1's clip names; a
+    ///    level past them has no line) or lost (banddown), the channel closed (closed) or open again (reopened); round MIL2: the
+    ///    day's board (the High Priority contract's kind: offer.infestation, offer.kills, offer.special), a contract done (done)
+    ///    or failed at the day's start (failed).
     /// First contact (firstcontact): the first time GRANITE speaks to a community, one of its lines goes first, before that
     /// moment's own; then never again for that community (ScMilState.Contact, the save key milcontact=1: an older build ignores
     /// it). It is spent once the line went to somebody (queued for the host's own player, or sent to a client); a moment that
@@ -56,17 +60,40 @@ namespace SurvivorCommunity
         public const string Closed = "mil.closed";
         public const string Reopened = "mil.reopened";
 
+        // ---- round MIL2's moments: the contracts ----
+        public const string OfferInfestation = "mil.offer.infestation";
+        public const string OfferKills = "mil.offer.kills";
+        public const string OfferSpecial = "mil.offer.special";
+        public const string Accepted = "mil.accepted";
+        public const string TargetSighted = "mil.targetsighted";
+        public const string Done = "mil.done";
+        public const string Failed = "mil.failed";
+        public const string Abandoned = "mil.abandoned";
+
         /// <summary>A refusal to the same player is voiced at most once in this many real seconds (Request pressed again and again).</summary>
         public const float RefuseGapSeconds = 10f;
 
-        /// <summary>The band-up moment of a band: mil.bandup.recognized, .trusted, .honored (Unknown has none).</summary>
-        public static string BandUp(MilBand b) { return b == MilBand.Unknown ? null : "mil.bandup." + b.ToString().ToLowerInvariant(); }
+        /// <summary>
+        /// Round MIL2: the level-up moment of a level - level 2 mil.bandup.recognized, 3 .trusted, 4 .honored (MIL1's recorded clips,
+        /// by the level's number); level 1 and a level past 4 (added in MilitaryLevels) have none: their text alone.
+        /// </summary>
+        public static string LevelUp(int level)
+        {
+            switch (level)
+            {
+                case ScMilitary.LevelRecognized: return "mil.bandup.recognized";
+                case ScMilitary.LevelTrusted: return "mil.bandup.trusted";
+                case ScMilitary.LevelHonored: return "mil.bandup.honored";
+                default: return null;
+            }
+        }
 
-        /// <summary>MIL1's moments, for the console (sc mil voice say) and its status.</summary>
+        /// <summary>Every moment hooked in the game (MIL1's and MIL2's), for the console (sc mil voice say) and its status.</summary>
         private static readonly string[] Moments =
         {
             FirstContact, DropPlane, DropAimed, DropSupplies, Landed, CalledOff, RefuseWait, RefuseBand, RefuseClosed, RefuseInfluence,
-            RepGain, "mil.bandup.recognized", "mil.bandup.trusted", "mil.bandup.honored", BandDown, Closed, Reopened
+            RepGain, "mil.bandup.recognized", "mil.bandup.trusted", "mil.bandup.honored", BandDown, Closed, Reopened,
+            OfferInfestation, OfferKills, OfferSpecial, Accepted, TargetSighted, Done, Failed, Abandoned          // round MIL2
         };
 
         /// <summary>
@@ -81,12 +108,21 @@ namespace SurvivorCommunity
             { Landed, new[] { "scMilDropLanded" } },
             { CalledOff, new[] { "scMilDropRefund", "scMilDropFailed" } },
             { RepGain, new[] { "scMilRepUp" } },
-            { "mil.bandup.recognized", new[] { "scMilBandUpRecognized" } },
-            { "mil.bandup.trusted", new[] { "scMilBandUpTrusted" } },
-            { "mil.bandup.honored", new[] { "scMilBandUpHonored" } },
-            { BandDown, new[] { "scMilBandDown" } },
+            { "mil.bandup.recognized", new[] { "scMilLevelUp2" } },        // round MIL2: the levels' tells
+            { "mil.bandup.trusted", new[] { "scMilLevelUp3" } },
+            { "mil.bandup.honored", new[] { "scMilLevelUp4" } },
+            { BandDown, new[] { "scMilLevelDown" } },
             { Closed, new[] { "scMilFrozen" } },
             { Reopened, new[] { "scMilUnfrozen" } },
+            // round MIL2: the contracts
+            { OfferInfestation, new[] { "scMilBoardRolled" } },
+            { OfferKills, new[] { "scMilBoardRolled" } },
+            { OfferSpecial, new[] { "scMilBoardRolled" } },
+            { Accepted, new[] { "scMilTakenKills", "scMilTakenInfest", "scMilTakenHunt" } },
+            { TargetSighted, new[] { "scMilContractSighted" } },
+            { Done, new[] { "scMilDoneKills", "scMilDoneInfest", "scMilDoneHunt" } },
+            { Failed, new[] { "scMilContractFailed" } },
+            { Abandoned, new[] { "scMilContractAbandoned" } },
         };
 
         /// <summary>ScVoiceLines.Military read once: each key's Localization row, round and English, and each moment's keys in order.</summary>
@@ -402,7 +438,7 @@ namespace SurvivorCommunity
             return sb.ToString();
         }
 
-        /// <summary>sc mil voice's answer: the switches, the clips of each MIL1 moment, first contact, this session's counters.</summary>
+        /// <summary>sc mil voice's answer: the switches, the clips of each moment hooked (MIL1's and MIL2's), first contact, this session's counters.</summary>
         private static List<string> StatusLines(Community c)
         {
             var o = new List<string>();
@@ -423,7 +459,7 @@ namespace SurvivorCommunity
                 all += n;
                 sb.Append(sb.Length > 0 ? ", " : "").Append(m.Substring(4)).Append(' ').Append(r).Append('/').Append(n);
             }
-            o.Add("MIL1's moments recorded: " + have + " of " + all + " lines (" + sb + ")");
+            o.Add("moments hooked (MIL1, MIL2): " + Moments.Length + ", recorded " + have + " of " + all + " lines (" + sb + ")");
             o.Add("first contact with " + ScRegistry.Current.Label + ": " + (c != null && c.Mil.Contact ? "made" : "not yet"));
             o.Add("this session: " + said + " moment(s) said, " + unheard + " line(s) unheard here, " + noClip + " with no recording, " + skipped + " refusal(s) not repeated");
             return o;

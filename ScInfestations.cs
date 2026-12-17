@@ -959,7 +959,70 @@ namespace SurvivorCommunity
             ScLog.Out("infestation #" + inf.Id + " at " + inf.PoiName + " ended (" + how + ") after " + Math.Max(0, ScCommunity.Today - inf.StartDay) + " day(s)"
                       + (inf.Special == SpecialState.Met ? "; its special was " + inf.SpecialClass : ""));
             ScEncInfest.OnEnded(inf, how);
+            ScMilContracts.OnInfestationEnded(inf, how);       // round MIL2: a GRANITE contract naming it is done, or withdrawn
             ScRegistry.SaveAtomic();
+        }
+
+        // ------------------------------------------------------------------ round MIL2: GRANITE's infestation contracts ----
+
+        /// <summary>
+        /// Round MIL2: a POI near the scope's community's home that a GRANITE contract can name, not infested yet - it is infested
+        /// only when the contract is taken (InfestForContract), so an offer nobody takes leaves no infestation behind. The daily
+        /// roll's rules (Refuse, not forced; the tier window of the day; the cap), its centre within InfestHomeRange of home, none
+        /// in skip; at random. Null and why.
+        /// </summary>
+        public static PoiEntry ContractCandidate(GameRandom rnd, HashSet<Vector3i> skip, out string why)
+        {
+            why = null;
+            World w = ScCommunity.World;
+            if (w == null || !ScCommunity.IsHost) { why = "no world"; return null; }
+            if (!ScConfig.Infestations) { why = "Infestations is off"; return null; }
+            if (!ready) { why = "the infestations are not loaded yet"; return null; }
+            if (!ScZone.HasHome) { why = "no home"; return null; }
+            if (ScConfig.InfestHomeRange <= 0) { why = "InfestHomeRange is 0"; return null; }
+            if (!ScPoiIndex.EnsureBuilt()) { why = "no POI list on this world"; return null; }
+            int cap = TargetCap(w);
+            if (All.Count >= cap) { why = "the infestations are at their cap (" + All.Count + " of " + cap + ")"; return null; }
+            int tmin, tmax;
+            ScConfig.InfestTierWindow(ScCommunity.Today, out tmin, out tmax);
+            Vector3i h = ScZone.Home;
+            var near = new List<PoiEntry>();
+            ScPoiIndex.Near(h.x, h.z, ScConfig.InfestHomeRange, near);
+            Rules r = RulesFor(w);
+            var ok = new List<PoiEntry>();
+            foreach (PoiEntry pe in near)
+            {
+                if (pe.Tier < tmin || pe.Tier > tmax || (skip != null && skip.Contains(pe.Key))) continue;
+                if (Refuse(pe, r, false) == null) ok.Add(pe);
+            }
+            if (ok.Count == 0) { why = "no POI of tier " + tmin + "-" + tmax + " within " + ScConfig.InfestHomeRange + " m of home can be infested"; return null; }
+            return ok[rnd != null ? rnd.RandomRange(0, ok.Count) : 0];
+        }
+
+        /// <summary>
+        /// Round MIL2: a contract taken - its POI (the key and prefab ContractCandidate named) infested now (how "contract"), past
+        /// the roll's in-use and player rules (Refuse forced, as the console's start: sleepers that count, not an enclave's
+        /// building, not the home zone, nothing claimed), within the cap. An infestation there already is returned as it is.
+        /// Null and why.
+        /// </summary>
+        public static Infestation InfestForContract(Vector3i key, string prefab, EntityPlayer player, out string why)
+        {
+            why = null;
+            World w = ScCommunity.World;
+            if (w == null || !ScCommunity.IsHost) { why = "no world"; return null; }
+            if (!ScConfig.Infestations) { why = "Infestations is off"; return null; }
+            if (!ready) { why = "the infestations are not loaded yet"; return null; }
+            Infestation there = ByPoi(key);
+            if (there != null) return there;
+            if (!ScPoiIndex.EnsureBuilt()) { why = "no POI list on this world"; return null; }
+            int cap = TargetCap(w);
+            if (All.Count >= cap) { why = "the infestations are at their cap (" + All.Count + " of " + cap + ")"; return null; }
+            PoiEntry pe = ScPoiIndex.Find(key.x, key.z, prefab);
+            if (pe == null) { why = "the POI " + prefab + " at " + key + " is not on the POI list"; return null; }
+            string no = Refuse(pe, RulesFor(w), true);
+            if (no != null) { why = no; return null; }
+            string rooms;
+            return Infest(pe, w, ScCommunity.Today, null, "contract", player, out rooms);
         }
 
         // ------------------------------------------------------------------ E5: an enclave's request, a lost siege ----

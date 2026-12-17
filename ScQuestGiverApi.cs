@@ -32,6 +32,10 @@ namespace SurvivorCommunity
             {
                 if (quest == null || !ScQuests.IsOurs(quest)) return null;
 
+                // round MIL2: a GRANITE contract - GRANITE on the radio, no survivor and no portrait
+                if (ScMilContracts.IsQuest(quest))
+                    return new[] { Localization.Get("scMilQgName"), Localization.Get("scMilQgRole"), Clip(Localization.Get("scMilQgBio")) };
+
                 if (ScQuests.IsRequestQuest(quest))
                 {
                     Enclave e;
@@ -65,7 +69,7 @@ namespace SurvivorCommunity
         {
             try
             {
-                if (quest == null || GameManager.IsDedicatedServer || !ScQuests.IsOurs(quest)) return null;
+                if (quest == null || GameManager.IsDedicatedServer || !ScQuests.IsOurs(quest) || ScMilContracts.IsQuest(quest)) return null;   // round MIL2: GRANITE has no face
                 Member subject = Subject(quest);
                 if (subject == null) return null;
                 // the window's own flag: an asking screen is a window with portraits (it only ever turns on)

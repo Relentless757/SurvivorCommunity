@@ -10,7 +10,7 @@ namespace SurvivorCommunity
     /// </summary>
     public sealed class ScJournalReport
     {
-        public const byte KindPoiFavour = 0, KindSupplies = 1, KindRescue = 2, KindRequest = 3;
+        public const byte KindPoiFavour = 0, KindSupplies = 1, KindRescue = 2, KindRequest = 3, KindMilContract = 4;     // 4: round MIL2
         /// <summary>Entry flags: the quest is in progress; a POI favour's quest is past its clearing (or completed).</summary>
         public const byte FlagInProgress = 1, FlagDone = 2;
         /// <summary>At most this many entries and POIs in one report (a journal holds a handful).</summary>
@@ -234,6 +234,7 @@ namespace SurvivorCommunity
                     int rid = ScQuests.RequestIdOf(q);
                     if (rid != 0) r.Add(ScJournalReport.KindRequest, rid, 0, ScJournalReport.FlagInProgress);
                 }
+                else if (ScMilContracts.IsQuest(q)) ScMilContracts.AddToReport(r, q);        // round MIL2: GRANITE's contracts
             }
             return r;
         }
@@ -269,7 +270,14 @@ namespace SurvivorCommunity
                         return;
                     case NetPackageScQuestOp.KindRescueStart:
                     case NetPackageScQuestOp.KindRequestStart:
+                    case NetPackageScQuestOp.KindMilStart:                         // round MIL2
                         if (!TryStart(lp, kind, id, ints, strs)) pendingStarts.Add(new PendingStart { Kind = kind, Id = id, Ints = ints, Strs = strs });
+                        return;
+                    case NetPackageScQuestOp.KindMilClose:                         // round MIL2: a contract ended (done, failed, abandoned, withdrawn)
+                        DropPending(NetPackageScQuestOp.KindMilStart, id);
+                        if (ScMilContracts.FindQuest(lp, id) == null) return;
+                        ScMilContracts.CloseQuest(lp, id, completed);
+                        ScLog.Out("GRANITE contract quest " + id + " closed (" + (completed ? "completed" : "removed") + ") - the server ended that contract");
                         return;
                     case NetPackageScQuestOp.KindRescueClose:
                         DropPending(NetPackageScQuestOp.KindRescueStart, id);
@@ -321,6 +329,19 @@ namespace SurvivorCommunity
                 }
                 if (error == ScQuests.RescueJournalNotReady) return false;
                 ScLog.Warn("rescue quest for " + Str(strs, 0) + " (" + id + ") could not start: " + error);
+                return true;
+            }
+            if (kind == NetPackageScQuestOp.KindMilStart)                   // round MIL2: a GRANITE contract the player took
+            {
+                if (ScMilContracts.FindQuest(lp, id) != null) return true;
+                Quest mq = ScMilContracts.StartQuestData(lp, ScMilContracts.QuestData.From(id, ints, strs), out error);
+                if (mq != null)
+                {
+                    ScLog.Out("GRANITE contract quest " + id + " started (" + mq.ID + ") - the contract you took");
+                    return true;
+                }
+                if (error == ScMilContracts.JournalNotReady) return false;
+                ScLog.Warn("GRANITE contract quest " + id + " could not start: " + error);
                 return true;
             }
             if (ScQuests.FindRequest(lp, id) != null) return true;          // in the journal already (a report crossed the op)
@@ -403,6 +424,22 @@ namespace SurvivorCommunity
             HashSet<int> s;
             if (!table.TryGetValue(key, out s)) table[key] = s = new HashSet<int>();
             return s;
+        }
+
+        /// <summary>Round MIL2: server - a GRANITE contract's quest to its taker (a remote player who speaks SC's protocol).</summary>
+        internal static bool SendMilStart(EntityPlayer p, ScMilContracts.QuestData d)
+        {
+            if (d == null) return false;
+            int[] ints = d.Ints();
+            string[] strs = d.Strs();
+            int id = d.Id;
+            return Send(p, () => NetPackageManager.GetPackage<NetPackageScQuestOp>().Setup(NetPackageScQuestOp.KindMilStart, id, 0, false, ints, strs));
+        }
+
+        /// <summary>Round MIL2: server - a GRANITE contract's quest closed in a remote player's journal (completed, or removed).</summary>
+        internal static bool SendMilClose(EntityPlayer p, int cid, int id, bool completed)
+        {
+            return Send(p, () => NetPackageManager.GetPackage<NetPackageScQuestOp>().Setup(NetPackageScQuestOp.KindMilClose, id, cid, completed, null, null));
         }
 
         /// <summary>Server: one op to one remote player who speaks SC's protocol (never the host's own: its path is direct).</summary>
@@ -903,6 +940,7 @@ namespace SurvivorCommunity
                 StaleFavours(p, rep);
                 Rescues(p, key, rep);
                 Requests(p, key, rep);
+                ScMilContracts.OnReport(p, rep);       // round MIL2: GRANITE's contracts (in the sender's community's scope)
                 if (save) ScRegistry.SaveAtomic();
             }
             catch (Exception e)

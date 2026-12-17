@@ -1068,7 +1068,7 @@
 			<!-- radio station. RadioOnlyAirdrops: vanilla's scheduled air drops are refused; the sandbox "air drop
 			     frequency" (hours) is the radio's cooldown instead (round MIL1: the radio's air drop is in the Military tab, and
 			     with the sandbox's loot abundance at 0 the radio refuses it, as vanilla would drop an empty crate; from
-			     Recognized with GRANITE it is an aimed drop instead: Military* below). Calls find a hireable survivor at a real POI
+			     level 2 (Recognized) with GRANITE it is an aimed drop instead: Military* below). Calls find a hireable survivor at a real POI
 			     RadioContactMinDist..MaxDist from the home block, marked on the map, who fades after RadioContactDays.
 			     A supply run may radio for help (RadioDistressChance) while a radio is powered: zombies =
 			     DistressZombiesBase + gamestage x PerGamestage, at least PerCombatStar x (Fighting + Shooting stars - 2),
@@ -2527,22 +2527,27 @@
 			<property name="InfluenceRadioAllyDrop" value="50" />
 			<property name="InfluenceGearFactor" value="2" />
 			<!-- GRANITE, the military (round MIL1): a remnant airlift unit off the map that answers the radio's Military tab.
-			     Never hostile, never a trader. Each community has its own reputation with them, 0-100.
-			     Military: true (default) = GRANITE answers - reputation, aimed drops, supply drops. false = the Military tab's
-			     air drop works as before (vanilla's plane, InfluenceRadioDrop) and reputation stands still.
-			     MilitaryRepStart: the reputation a community starts with (a save from before this version too). 0-100.
-			     MilitaryBands: where Recognized, Trusted and Honored begin, three rising numbers (under the first: Unknown).
-			     Recognized opens the aimed air drop (it lands near the player who called it, 20-40 minutes after the call, and
-			     comes MilitarySoonerDays sooner than the sandbox's air drop frequency) and the supply drops. Trusted and
-			     Honored open what later versions add; Honored also makes the aimed air drop come sooner still.
+			     Never hostile, never a trader. Each community has its own reputation with them, and a level from it (round MIL2).
+			     Military: true (default) = GRANITE answers - reputation, aimed drops, supply drops, contracts. false = the
+			     Military tab's air drop works as before (vanilla's plane, InfluenceRadioDrop) and reputation stands still.
+			     MilitaryLevels: where each level after the first begins, rising whole numbers - "100,300,500" (default) gives four
+			     levels: 1 Unknown 0-99, 2 Recognized 100-299, 3 Trusted 300-499, 4 Honored at 500. Reputation stops at the last
+			     number; a loss can drop a level, never below 0. N numbers make N+1 levels: a fifth number adds a level 5 (shown
+			     as "Level 5" until a translation names it). A save from before keeps its points (MIL1 counted 0-100: at exactly
+			     100 that is level 2 now). MIL1's MilitaryBands is ignored (one warning in the log).
+			     Level 2 (Recognized) opens the aimed air drop (it lands near the player who called it, 20-40 minutes after the call,
+			     and comes MilitarySoonerDays sooner than the sandbox's air drop frequency) and the supply drops. Levels 3 (Trusted)
+			     and 4 (Honored) open what later versions add; level 4 also makes the aimed air drop come sooner still.
+			     MilitaryRepStart: the reputation a community starts with (a save from before this version too). 0 to the last
+			     MilitaryLevels number.
 			     MilitaryPassiveCap: the most reputation the four gains below add in one day, per community. 0 = none.
 			     MilitaryGainInfestation: an infestation cleared with a community player near it. MilitaryGainRaiders: a raider
 			     band wiped out by or near a community player. MilitaryGainSiege: an enclave's siege beaten.
 			     MilitaryGainBaseHeld: a base attack held.
 			     MilitaryFreezeDays: how long GRANITE closes the channel after a serious offense (the console's "sc mil freeze"
 			     for now): every military request is refused until it ends, the air drop too. 1-30.
-			     MilitarySoonerDays: "a,b" - the aimed air drop comes a days sooner than the sandbox's roll (Recognized and
-			     Trusted), b days at Honored; never sooner than a day. It costs what the radio's air drop costs (InfluenceRadioDrop)
+			     MilitarySoonerDays: "a,b" - the aimed air drop comes a days sooner than the sandbox's roll (levels 2 and 3), b
+			     days from level 4; never sooner than a day. It costs what the radio's air drop costs (InfluenceRadioDrop)
 			     and lands where an ally's supply drop lands (EnclaveDropRangeMin..Max meters from the caller).
 			     MilitaryCostSupplies: a Food, Water, Materials or Fuel supply drop's Influence; MilitaryCostSuppliesValuable:
 			     Meds or Ammo; MilitaryCostSuppliesLuxury: Luxury. Each crate holds two Large bundles of its resource, whatever the
@@ -2555,7 +2560,7 @@
 			     are off too. The aimed air drop is off then either way. With the loot abundance at 0 every drop is refused. -->
 			<property name="Military" value="true" />
 			<property name="MilitaryRepStart" value="0" />
-			<property name="MilitaryBands" value="20,50,80" />
+			<property name="MilitaryLevels" value="100,300,500" />
 			<property name="MilitaryPassiveCap" value="6" />
 			<property name="MilitaryGainInfestation" value="3" />
 			<property name="MilitaryGainRaiders" value="3" />
@@ -2571,12 +2576,45 @@
 			<property name="MilitaryDropsFollowSandboxOff" value="true" />
 			<!-- GRANITE's voice (round MILv). MilitaryVoice: true (default) = GRANITE also speaks on the radio, in a voice of its
 			     own, when a drop is called, comes down or is called off, when it refuses a request, and when your community gains
-			     reputation, reaches or loses a band, or the channel is closed or opened again. The first time it speaks to a
+			     reputation, reaches or loses a level, or the channel is closed or opened again; and (round MIL2) when the day's
+			     contracts are posted, one is taken, a hunt's target is sighted, and one is done, failed or abandoned. The first time it speaks to a
 			     community it introduces itself. The text messages stay as they are; the voice comes beside them, with its words
 			     as a caption. You hear it as every radio voice: with a handheld radio, or within 30 m of one of your radio stations
 			     with power. RunnerRadioVolume and RunnerRadioEffect set its volume and the radio effect; VoiceLines false
 			     silences it too. false = the text messages alone. -->
 			<property name="MilitaryVoice" value="true" />
+			<!-- GRANITE's daily contracts (round MIL2), on the radio's Military tab. Each community gets a board of
+			     MilitaryContractsPerDay contracts at the start of each day (midnight); one of them is High Priority, and no more
+			     than two are of one kind. Every one can be taken, each by one player (Accept), who gets it as a journal quest.
+			     Done: the community gains MilitaryContractRep reputation (the High Priority one MilitaryContractRep x
+			     MilitaryHighPriorityMult, rounded: 23 for 15) and the player who took it MilitaryContractInfluence Influence (with
+			     their leadership bonus and InfluenceDailyCap, as every earn). At the next midnight the offers nobody took go at no
+			     cost, and a taken contract still unfinished fails: the community loses MilitaryContractFailRep reputation.
+			     Abandoning a contract (Abandon on the tab, or removing its quest in the journal) loses MilitaryContractAbandonRep.
+			     The kinds: kill zombies (the taker or anyone of their community counts; the target by the community's level from
+			     MilitaryKillTargets); clear an infestation near home (one already there, or a building there the dead take over
+			     when the contract is taken - Infestations must be on); hunt a special zombie of Elisk's Zombie Pack in a biome (only
+			     with that pack installed; the biomes open by the community's highest game stage online, MilitarySpecialBiomeGS, and
+			     the zombie's variant follows the game stage of the player who takes it, MilitarySpecialTierGS). A hunt's target is
+			     marked on open ground in the stretch of that biome nearest home, and appears when someone of the community comes
+			     near it.
+			     MilitaryContracts: true (default) = the board; false = none (the rest of GRANITE as before).
+			     MilitaryContractsPerDay: 1-4. MilitaryContractRep, MilitaryContractFailRep, MilitaryContractAbandonRep: 0-1000.
+			     MilitaryHighPriorityMult: 1-10. MilitaryContractInfluence: 0-100000.
+			     MilitaryKillTargets: a "low-high" range per level, in order (a level past the list uses the last).
+			     MilitarySpecialBiomeGS: "biome:game stage" pairs - a biome (biomes.xml's name) is offered from that game stage on.
+			     MilitarySpecialTierGS: the game stages the variants start at, in the order base, feral, radiated, charged,
+			     infernal (a kind without that variant gets its nearest one). -->
+			<property name="MilitaryContracts" value="true" />
+			<property name="MilitaryContractsPerDay" value="4" />
+			<property name="MilitaryContractRep" value="15" />
+			<property name="MilitaryHighPriorityMult" value="1.5" />
+			<property name="MilitaryContractInfluence" value="20" />
+			<property name="MilitaryContractFailRep" value="2" />
+			<property name="MilitaryContractAbandonRep" value="1" />
+			<property name="MilitaryKillTargets" value="20-30,30-40,40-50,50-60" />
+			<property name="MilitarySpecialBiomeGS" value="pine_forest:0,burnt_forest:25,desert:40,snow:70,wasteland:120" />
+			<property name="MilitarySpecialTierGS" value="0,60,120,200,300" />
 			<!-- Influence for killing special zombies (round IN5). Each kill pays the player who made it, into their balance
 			     with their community (a player with no community holds it until they start or join one), with the leadership
 			     bonus (InfluenceLeadership) and InfluenceDailyCap as for every earn.

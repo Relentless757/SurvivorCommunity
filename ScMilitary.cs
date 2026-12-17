@@ -5,19 +5,20 @@ using System.Text;
 
 namespace SurvivorCommunity
 {
-    /// <summary>Round MIL1: GRANITE's reputation bands (ScConfig.MilitaryBands: where each one begins).</summary>
-    public enum MilBand { Unknown = 0, Recognized = 1, Trusted = 2, Honored = 3 }
-
     /// <summary>
     /// Round MIL1: one community's standing with GRANITE (Community.Mil) - the reputation, the freeze, the request clocks, the
     /// passive gains' daily count, the counters, and the aimed drops on their way (ScMilDrops). Saved as the [community] keys
     /// milrep=, milfreeze=, milclock=, milpass=, milstat= (to clients too) and milcall= (the server's only); an older build has
     /// no case for them (ParseCommunity has no default), so it ignores them and drops them at its next save. Round MILv:
-    /// milcontact= (the server's only), GRANITE's first contact made.
+    /// milcontact= (the server's only), GRANITE's first contact made. Round MIL2: the day's contract board (ScMilContracts),
+    /// milboard= (to clients too, without the takers' platform ids).
     /// </summary>
     public sealed class ScMilState
     {
-        /// <summary>0-100; -1: never set - ScConfig.MilitaryRepStart (a new community, and every save from before MIL1).</summary>
+        /// <summary>
+        /// 0 to the top level's threshold (round MIL2; MIL1's 0-100 is read as it was: 100 is level 2); -1: never set -
+        /// ScConfig.MilitaryRepStart (a new community, and every save from before MIL1).
+        /// </summary>
         public int Rep = -1;
         /// <summary>The world time a freeze ends (0: none).</summary>
         public ulong FreezeUntil;
@@ -34,6 +35,12 @@ namespace SurvivorCommunity
         /// (the server's only; an older build ignores it and drops it at its next save, so first contact may come once more).
         /// </summary>
         public bool Contact;
+        /// <summary>
+        /// Round MIL2: the day's contract board (ScMilContracts) - the community day it was rolled for (-1: never), the next
+        /// contract id, and the contracts by slot. Saved as milboard= (ScMilContracts.Write / Parse).
+        /// </summary>
+        public int BoardDay = -1, NextContractId = 1;
+        public readonly List<MilContract> Board = new List<MilContract>();
     }
 
     /// <summary>Round MIL1: one aimed drop on its way (ScMilDrops) - what, when, who called and paid, and the clock it set.</summary>
@@ -58,15 +65,17 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round MIL1 (the military design, sections 3.1-3.2, the user's answers 2026-12-16): GRANITE - a remnant airlift and support
     /// detachment off the map, the unit that flew the supply crates all along. Never hostile, never a trader, never a place to
-    /// visit. Each community has its own reputation with them (Community.Mil, 0-100, start MilitaryRepStart - 0 for every save
-    /// from before MIL1): Unknown, Recognized, Trusted and Honored from MilitaryBands (20, 50, 80). Recognized opens the aimed
-    /// drops (ScMilDrops: the standard drop lands by the caller, a day sooner; seven supply drops); Trusted and Honored open what
-    /// later rounds add (Honored: the standard drop two days sooner).
-    /// Reputation moves through AddRep only (as ScEnclaves.AddStanding): clamped to 0-100, a ledger line, the community told
-    /// (a band change with what it opens), logged, saved. MIL1's gains are passive (Passive): an infestation cleared with a
-    /// community player near (+3), a raider band wiped out by or near one (+3), an enclave's siege won (+3), a base attack held
-    /// (+2) - at most MilitaryPassiveCap (+6) a day of the request clock per community. There are no losses yet (the contracts
-    /// and the soldiers come later); a freeze (the console's sc mil freeze) refuses every military request until it ends, the
+    /// visit. Each community has its own reputation with them (Community.Mil, start MilitaryRepStart - 0 for every save from
+    /// before MIL1). Round MIL2: levels replace MIL1's bands - MilitaryLevels ("100,300,500") says where each level after the
+    /// first begins: level 1 Unknown 0-99, 2 Recognized 100-299, 3 Trusted 300-499, 4 Honored 500; reputation stops at the last
+    /// threshold. A level's name is the Localization row scMilLevel&lt;N&gt; (a level with no row is "Level N"); what a level opens
+    /// is keyed by its number (LevelRecognized opens the aimed drops - ScMilDrops: the standard drop lands by the caller, a day
+    /// sooner; seven supply drops - LevelHonored the standard drop two days sooner). MIL1's 0-100 saves keep their points.
+    /// Reputation moves through AddRep only (as ScEnclaves.AddStanding): clamped to 0 and the top, a ledger line, the community
+    /// told (a level reached or lost, with what it opens), logged, saved. The passive gains (Passive): an infestation cleared
+    /// with a community player near (+3), a raider band wiped out by or near one (+3), an enclave's siege won (+3), a base attack
+    /// held (+2) - at most MilitaryPassiveCap (+6) a day of the request clock per community. Round MIL2's contracts pay and cost
+    /// reputation too (ScMilContracts). A freeze (the console's sc mil freeze) refuses every military request until it ends, the
     /// standard drop's plane too. Host only for every change; a client reads its copy (the snapshot's milrep= and the rest)
     /// and the radio view's hints (ScActionsMilitary).
     /// </summary>
@@ -74,35 +83,65 @@ namespace SurvivorCommunity
     {
         /// <summary>The radio's call sign in text (never in a voiced line).</summary>
         public const string CallSign = "GRANITE";
-        public const int RepMax = 100;
+        /// <summary>Round MIL2: the levels that open MIL1's things, by number (a level's unlocks are keyed by its number).</summary>
+        public const int LevelUnknown = 1, LevelRecognized = 2, LevelTrusted = 3, LevelHonored = 4;
         /// <summary>The longest freeze (sc mil freeze's limit, MilitaryFreezeDays' too).</summary>
         public const int MaxFreezeDays = 30;
         private const ulong TicksPerDay = 24000UL, TicksPerHour = 1000UL;
 
         // ------------------------------------------------------------------ reading (every machine) ----
 
-        /// <summary>The community's reputation (the scope's unless given): its own, or MilitaryRepStart when it never had one.</summary>
+        /// <summary>Round MIL2: the most reputation there is - the top level's threshold (MilitaryLevels' last number).</summary>
+        public static int RepTop { get { int[] l = ScConfig.MilitaryLevels; return l != null && l.Length > 0 ? l[l.Length - 1] : 0; } }
+
+        /// <summary>Round MIL2: how many levels there are (MilitaryLevels' numbers and one).</summary>
+        public static int LevelCount { get { int[] l = ScConfig.MilitaryLevels; return (l != null ? l.Length : 0) + 1; } }
+
+        /// <summary>The community's reputation (the scope's unless given): its own, or MilitaryRepStart when it never had one; 0 to RepTop.</summary>
         public static int Rep(Community c = null)
         {
             c = c ?? ScRegistry.Community;
             if (c == null) return 0;
-            return c.Mil.Rep >= 0 ? Math.Min(RepMax, c.Mil.Rep) : Math.Max(0, Math.Min(RepMax, ScConfig.MilitaryRepStart));
+            int top = RepTop;
+            return c.Mil.Rep >= 0 ? Math.Min(top, c.Mil.Rep) : Math.Max(0, Math.Min(top, ScConfig.MilitaryRepStart));
         }
 
-        public static MilBand BandOf(int rep)
+        /// <summary>Round MIL2: the level of a reputation - 1 and one for each threshold reached.</summary>
+        public static int LevelOf(int rep)
         {
-            int[] b = ScConfig.MilitaryBands;
-            return rep >= b[2] ? MilBand.Honored : rep >= b[1] ? MilBand.Trusted : rep >= b[0] ? MilBand.Recognized : MilBand.Unknown;
+            int[] l = ScConfig.MilitaryLevels;
+            int n = 1;
+            if (l != null) for (int i = 0; i < l.Length; i++) if (rep >= l[i]) n = i + 2;
+            return n;
         }
 
-        /// <summary>The scope's band; Unknown while Military is off.</summary>
-        public static MilBand Band() { return ScConfig.Military ? BandOf(Rep()) : MilBand.Unknown; }
+        /// <summary>The scope's level; 1 (Unknown) while Military is off.</summary>
+        public static int Level() { return ScConfig.Military ? LevelOf(Rep()) : LevelUnknown; }
 
-        /// <summary>Where a band begins (Unknown: 0).</summary>
-        public static int BandStart(MilBand b) { return b == MilBand.Unknown ? 0 : ScConfig.MilitaryBands[(int)b - 1]; }
+        /// <summary>Where a level begins (level 1: 0; past the top: the top).</summary>
+        public static int LevelStart(int level)
+        {
+            int[] l = ScConfig.MilitaryLevels;
+            if (level <= 1 || l == null || l.Length == 0) return 0;
+            return l[Math.Min(level - 2, l.Length - 1)];
+        }
 
-        /// <summary>The band's name: scMilBandUnknown, scMilBandRecognized, scMilBandTrusted, scMilBandHonored.</summary>
-        public static string BandKey(MilBand b) { return "scMilBand" + b; }
+        /// <summary>The level's name row: scMilLevel1 (Unknown), scMilLevel2 (Recognized), ... - LevelName falls back when a level has none.</summary>
+        public static string LevelKey(int level) { return "scMilLevel" + level.ToString(CultureInfo.InvariantCulture); }
+
+        /// <summary>The level's name in this machine's language: its row, else "Level N" (a level added in the settings with no row yet).</summary>
+        public static string LevelName(int level)
+        {
+            string key = LevelKey(level);
+            return Localization.Exists(key) ? Localization.Get(key) : string.Format(Localization.Get("scMilLevelNoName"), level);
+        }
+
+        /// <summary>The tab's level line: "Level 2 - Recognized" (a level with no name row: "Level 5" alone).</summary>
+        public static string LevelLine(int level)
+        {
+            return Localization.Exists(LevelKey(level)) ? string.Format(Localization.Get("scMilLevelLine"), level, LevelName(level))
+                                                        : string.Format(Localization.Get("scMilLevelNoName"), level);
+        }
 
         /// <summary>The world's time now (0 without a world).</summary>
         public static ulong Now() { World w = ScCommunity.World; return w != null ? w.worldTime : 0UL; }
@@ -129,48 +168,76 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The reputation line under the band (milnext): the freeze while there is one, the next band and what it opens, or the top.
-        /// "" while Military is off (the tab says so in its own words).
+        /// The reputation line under the level (milnext): the freeze while there is one, the next level and what it opens (its row
+        /// scMilNextLevel&lt;N&gt;, else the plain "next level at"), or the top. GRANITE switched off: the tab's own words.
         /// </summary>
         public static string NextText(int rep, int frozenHours)
         {
             if (!ScConfig.Military) return Localization.Get("scMilOff");
             if (frozenHours > 0) return FrozenText(frozenHours);
-            MilBand b = BandOf(rep);
-            if (b == MilBand.Honored) return Localization.Get("scMilNextTop");
-            MilBand next = b + 1;
-            return string.Format(Localization.Get("scMilNext" + next), Localization.Get(BandKey(next)), BandStart(next));
+            int level = LevelOf(rep);
+            if (level >= LevelCount) return string.Format(Localization.Get("scMilNextTop"), LevelLine(level));
+            int next = level + 1;
+            string key = "scMilNextLevel" + next.ToString(CultureInfo.InvariantCulture);
+            return string.Format(Localization.Get(Localization.Exists(key) ? key : "scMilNextLevel"), LevelLine(next), LevelStart(next));
         }
+
+        /// <summary>Round MIL2: the tab's points ("140 / 300"): the reputation and where the next level begins (the top at the top).</summary>
+        public static string PointsText(int rep)
+        {
+            int level = LevelOf(rep);
+            return string.Format(Localization.Get("scMilRepOf"), rep, level >= LevelCount ? RepTop : LevelStart(level + 1));
+        }
+
+        /// <summary>Round MIL2: the bar's fill - the reputation of where the next level begins (full at the top).</summary>
+        public static float PointsFill(int rep)
+        {
+            int level = LevelOf(rep);
+            int of = level >= LevelCount ? RepTop : LevelStart(level + 1);
+            return of > 0 ? Math.Max(0f, Math.Min(1f, rep / (float)of)) : 1f;
+        }
+
+        /// <summary>Round MIL2: a level as the log writes it ("2 Recognized").</summary>
+        public static string LevelWords(int level) { return level + " " + (Localization.Exists(LevelKey(level)) ? Localization.Get(LevelKey(level)) : "(no name)"); }
 
         // ------------------------------------------------------------------ changing (the server) ----
 
         /// <summary>
-        /// Reputation by delta for a reason (reasonKey: a localization key, "an infestation cleared"): clamped to 0-100, a ledger
-        /// line, the community told (a band change with what it opens), logged, saved. Returns the change made. Host only.
+        /// Reputation by delta for a reason (reasonKey: a localization key, "an infestation cleared"): clamped to 0 and the top level's
+        /// threshold, a ledger line, the community told (a level reached or lost, with what it opens), logged, saved. Returns the
+        /// change made. Host only. Round MIL2: quiet - no "+N reputation" tell, no GRANITE line (a contract's own tell and line
+        /// carry it); a level reached or lost is told and said all the same.
         /// </summary>
-        public static int AddRep(int delta, string reasonKey, string logWhy)
+        public static int AddRep(int delta, string reasonKey, string logWhy, bool quiet = false)
         {
             try
             {
                 if (!ScCommunity.IsHost || !ScRegistry.Loaded || delta == 0) return 0;
                 Community c = ScRegistry.Community;
                 if (c == null) return 0;
-                int was = Rep(c), now = Math.Max(0, Math.Min(RepMax, was + delta));
+                int was = Rep(c), now = Math.Max(0, Math.Min(RepTop, was + delta));
                 c.Mil.Rep = now;
                 int d = now - was;
                 if (d == 0) { ScRegistry.SaveAtomic(); return 0; }      // at the floor or the top: the start value is the community's own now
                 string signed = (d > 0 ? "+" : "") + d.ToString(CultureInfo.InvariantCulture);
                 ScOutposts.NoteLedger(string.Format(Localization.Get("scMilLedgerRep"), now, signed, Localization.Get(reasonKey)));
-                MilBand before = BandOf(was), after = BandOf(now);
-                if (after > before) ScPlayers.TellCommunityKey("scMilBandUp" + after, "", now);
-                else if (after < before) ScPlayers.TellCommunityKey("scMilBandDown", "", ScCommunity.LocArg(BandKey(after)), now);
-                else ScPlayers.TellCommunityKey(d > 0 ? "scMilRepUp" : "scMilRepDown", "", signed, ScCommunity.LocArg(reasonKey), now);
-                // round MILv: GRANITE says it too - a band reached or lost, else a gain within the band (a loss within it: the text alone)
-                if (after > before) ScMilVoice.ToCommunity(ScMilVoice.BandUp(after));
+                int before = LevelOf(was), after = LevelOf(now);
+                // round MIL2: a level reached has its own row (scMilLevelUp2..4, what it opens), else the plain one; a level lost names it
+                if (after > before)
+                {
+                    string up = "scMilLevelUp" + after.ToString(CultureInfo.InvariantCulture);
+                    if (Localization.Exists(up)) ScPlayers.TellCommunityKey(up, "", now);
+                    else ScPlayers.TellCommunityKey("scMilLevelUp", "", after, LevelArg(after), now);
+                }
+                else if (after < before) ScPlayers.TellCommunityKey("scMilLevelDown", "", after, LevelArg(after), now);
+                else if (!quiet) ScPlayers.TellCommunityKey(d > 0 ? "scMilRepUp" : "scMilRepDown", "", signed, ScCommunity.LocArg(reasonKey), now);
+                // round MILv: GRANITE says it too - a level reached (levels 2-4 have a line) or lost, else a gain within the level (a loss
+                // within it: the text alone). Round MIL2: a quiet change (a contract's) has its own line
+                if (after > before) ScMilVoice.ToCommunity(ScMilVoice.LevelUp(after));
                 else if (after < before) ScMilVoice.ToCommunity(ScMilVoice.BandDown);
-                else if (d > 0) ScMilVoice.ToCommunity(ScMilVoice.RepGain);
+                else if (d > 0 && !quiet) ScMilVoice.ToCommunity(ScMilVoice.RepGain);
                 ScLog.Out("military: " + ScRegistry.Current.Label + " reputation " + was + " -> " + now + " (" + signed + ", " + logWhy + ")"
-                          + (after != before ? " - " + before + " -> " + after : ""));
+                          + (after != before ? " - level " + LevelWords(before) + " -> " + LevelWords(after) : ""));
                 ScRegistry.SaveAtomic();
                 return d;
             }
@@ -252,6 +319,16 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round MIL2: a level's name as a tell argument - its row on each machine (LocArg), or "Level N" (made here: the row is
+        /// missing on this machine too, as the settings are the server's).
+        /// </summary>
+        private static object LevelArg(int level)
+        {
+            string key = LevelKey(level);
+            return Localization.Exists(key) ? (object)ScCommunity.LocArg(key) : LevelName(level);
+        }
+
         /// <summary>Closes the channel to the scope's community for days (0: opens it again). Told, logged, saved. Host only.</summary>
         public static void Freeze(int days, string logWhy)
         {
@@ -290,10 +367,11 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the save ----
 
-        /// <summary>The [community] keys: milrep=, milfreeze=, milclock=, milpass=, milstat= (clients too), milcall= and round MILv's milcontact= (never to a client).</summary>
+        /// <summary>The [community] keys: milrep=, milfreeze=, milclock=, milpass=, milstat= (clients too), milcall= and round MILv's milcontact= (never to a client); round MIL2's milboard= (ScMilContracts.Write).</summary>
         internal static void WriteKeys(Community c, StringBuilder sb, bool forClients)
         {
             if (c == null || sb == null) return;
+            ScMilContracts.Write(c, sb, forClients);            // round MIL2: milboard= (the day's board; the takers' ids server only)
             ScMilState m = c.Mil;
             if (m.Rep >= 0) sb.AppendLine("milrep=" + Num(m.Rep));
             if (m.FreezeUntil > 0UL) sb.AppendLine("milfreeze=" + m.FreezeUntil.ToString(CultureInfo.InvariantCulture));
@@ -345,7 +423,9 @@ namespace SurvivorCommunity
                 case "milrep":
                 {
                     int n;
-                    if (int.TryParse(val.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) m.Rep = Math.Max(0, Math.Min(RepMax, n));
+                    // round MIL2: kept as saved (MIL1's 0-100 keeps its points); Rep() reads it within 0 and the top, so a lower
+                    // MilitaryLevels never loses a higher number for good
+                    if (int.TryParse(val.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) m.Rep = Math.Max(0, Math.Min(1000000, n));
                     else Bad(key, val);
                     break;
                 }
@@ -425,8 +505,10 @@ namespace SurvivorCommunity
         /// <summary>
         /// sc mil [rep &lt;n|+n|-n&gt; | freeze [days|off] | clocks reset | drop &lt;standard|supplies&gt; [resource] | fail] - the console
         /// community's standing (sc community use scoping), its clocks and the drops on their way. drop: a forced aimed drop to the
-        /// typing player, free, no clock, any band; fail: every drop on its way fails now (its Influence and clock back).
+        /// typing player, free, no clock, any level; fail: every drop on its way fails now (its Influence and clock back).
         /// Round MILv: voice [say &lt;moment&gt; [force] | contact reset] - GRANITE's voice (ScMilVoice.ConsoleCmd).
+        /// Round MIL2: rep sets the points (0 to the top level's threshold; a level reached or lost is told as in play); contract
+        /// [list | roll | done &lt;slot&gt; | fail &lt;slot&gt; | spawn &lt;slot&gt;] - the day's board (ScMilContracts.ConsoleCmd).
         /// </summary>
         public static void ConsoleCmd(List<string> p, Action<string> output, EntityPlayer me)
         {
@@ -445,10 +527,10 @@ namespace SurvivorCommunity
                     int n;
                     string a = p.Count > 2 ? p[2].Trim() : "";
                     bool rel = a.StartsWith("+") || a.StartsWith("-");
-                    if (!int.TryParse(a, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) { output("[SC] usage: sc mil rep <n | +n | -n>"); return; }
-                    int target = rel ? Rep(c) + n : n;
-                    int made = AddRep(Math.Max(0, Math.Min(RepMax, target)) - Rep(c), "scMilWhyConsole", "sc mil rep " + a);
-                    output("[SC] GRANITE reputation " + Rep(c) + " (" + BandOf(Rep(c)) + ")" + (made == 0 ? " - unchanged" : ""));
+                    if (!int.TryParse(a, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) { output("[SC] usage: sc mil rep <n | +n | -n> (points, 0-" + RepTop + ")"); return; }
+                    long target = rel ? (long)Rep(c) + n : n;
+                    int made = AddRep((int)Math.Max(0L, Math.Min(RepTop, target)) - Rep(c), "scMilWhyConsole", "sc mil rep " + a);
+                    output("[SC] GRANITE reputation " + Rep(c) + " of " + RepTop + " (level " + LevelWords(LevelOf(Rep(c))) + ")" + (made == 0 ? " - unchanged" : ""));
                     return;
                 }
                 case "freeze":
@@ -488,21 +570,26 @@ namespace SurvivorCommunity
                 case "voice":                                                       // round MILv
                     ScMilVoice.ConsoleCmd(p, output, me);
                     return;
+                case "contract":                                                    // round MIL2
+                case "contracts":
+                    ScMilContracts.ConsoleCmd(p, output, me);
+                    return;
                 default:
                     output("[SC] usage: sc mil [rep <n|+n|-n> | freeze [days|off] | clocks reset | drop <standard | supplies [resource]> | fail"
-                           + " | voice [say <moment> [force] | contact reset]]");
+                           + " | voice [say <moment> [force] | contact reset] | contract [list | roll | done <slot> | fail <slot> | spawn <slot>]]");
                     return;
             }
         }
 
-        /// <summary>sc mil's answer: the standing, the passive gains today, the freeze, the clocks, the drops on their way, the counters.</summary>
+        /// <summary>sc mil's answer: the standing, the passive gains today, the freeze, the clocks, the drops on their way, the counters, the board.</summary>
         private static List<string> StatusLines(Community c)
         {
             var o = new List<string>();
-            int rep = Rep(c);
-            o.Add("GRANITE (" + ScRegistry.Current.Label + "): " + (ScConfig.Military ? "on" : "OFF (Military false)") + " - reputation " + rep + " of " + RepMax
-                  + " (" + BandOf(rep) + (c.Mil.Rep < 0 ? ", the start value: never changed" : "") + "), bands " + ScConfig.MilitaryBands[0] + "/" + ScConfig.MilitaryBands[1]
-                  + "/" + ScConfig.MilitaryBands[2]);
+            int rep = Rep(c), level = LevelOf(rep);
+            o.Add("GRANITE (" + ScRegistry.Current.Label + "): " + (ScConfig.Military ? "on" : "OFF (Military false)") + " - level " + LevelWords(level) + ", reputation "
+                  + rep + (level < LevelCount ? " (level " + (level + 1) + " at " + LevelStart(level + 1) + ")" : " (the top)") + " of " + RepTop
+                  + (c.Mil.Rep < 0 ? ", the start value: never changed" : "") + (c.Mil.Rep > RepTop ? ", saved " + c.Mil.Rep + " (above the top: read as the top)" : "")
+                  + "; levels from " + ScConfig.LevelsText());
             o.Add("passive today (day " + ScEncRequests.Now + "): +" + (c.Mil.PassDay == ScEncRequests.Now ? c.Mil.PassGained : 0) + " of " + ScConfig.MilitaryPassiveCap);
             int fh = FrozenHours(c);
             o.Add("freeze: " + (fh > 0 ? fh + " h left" : "none"));
@@ -513,6 +600,7 @@ namespace SurvivorCommunity
             foreach (KeyValuePair<string, int> kv in c.Mil.Stats) st.Append(st.Length > 0 ? ", " : "").Append(kv.Key).Append(' ').Append(kv.Value);
             o.Add("counters: " + (st.Length > 0 ? st.ToString() : "none"));
             o.Add("voice: " + (ScMilVoice.On ? "on" : "off") + ", first contact " + (c.Mil.Contact ? "made" : "not yet") + " (sc mil voice for more)");   // round MILv
+            ScMilContracts.StatusLines(c, o);                                   // round MIL2: the day's board
             o.Add("settings: " + ScConfig.MilitaryLine());
             return o;
         }

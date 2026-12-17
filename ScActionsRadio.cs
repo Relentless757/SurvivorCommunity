@@ -37,8 +37,12 @@ namespace SurvivorCommunity
         /// was made for (-1: none), the pick's readiness, reason and cost; the clocks line and the drops on their way (the server's words).
         /// </summary>
         public bool MilOn, MilReady;
-        public int MilRep, MilBand, MilFrozen, MilCat = -1, MilPick = -1, MilCost;
+        public int MilRep, MilLevel, MilFrozen, MilCat = -1, MilPick = -1, MilCost;
         public string MilWhy = "", MilClocks = "", MilPending = "";
+        /// <summary>Round MIL2: contracts on, one can be taken now (and why not), the slots this player holds (bit slot-1).</summary>
+        public bool ContractsOn, ContractReady;
+        public int ContractMine;
+        public string ContractWhy = "";
 
         public void Clear()
         {
@@ -48,9 +52,12 @@ namespace SurvivorCommunity
             BarterN = BarterGetN = AllyN = AllyGetN = 1;
             SiegeId = BarterGive = BarterGet = AllyId = AllyGive = AllyGet = RunId = -1;
             MilOn = MilReady = false;                       // round MIL1
-            MilRep = MilBand = MilFrozen = MilCost = 0;
+            MilRep = MilLevel = MilFrozen = MilCost = 0;
             MilCat = MilPick = -1;
             MilWhy = MilClocks = MilPending = "";
+            ContractsOn = ContractReady = false;            // round MIL2
+            ContractMine = 0;
+            ContractWhy = "";
         }
 
         /// <summary>The view an answer carries (hint v=1), into this; false when the answer has none (a refusal).</summary>
@@ -104,7 +111,7 @@ namespace SurvivorCommunity
                     // round MIL1: the Military tab (ScActionsMilitary.View)
                     case "mo": MilOn = v == "1"; break;
                     case "mr": MilRep = Num(v); break;
-                    case "mb": MilBand = Num(v); break;
+                    case "mb": MilLevel = Num(v); break;          // round MIL2: the level (MIL1: the band)
                     case "mz": MilFrozen = Num(v); break;
                     case "mq": MilCat = Num(v, -1); break;
                     case "mp": MilPick = Num(v, -1); break;
@@ -113,6 +120,11 @@ namespace SurvivorCommunity
                     case "mpc": MilCost = Num(v); break;
                     case "mk": MilClocks = v; break;
                     case "mn": MilPending = v; break;
+                    // round MIL2: the contracts
+                    case "ko": ContractsOn = v == "1"; break;
+                    case "kr": ContractReady = v == "1"; break;
+                    case "kw": ContractWhy = v; break;
+                    case "km": ContractMine = Num(v); break;
                 }
             }
             if (any) Has = true;
