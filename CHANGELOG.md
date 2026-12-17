@@ -2,16 +2,18 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING the user's approval (round PT2) -->
-## Play-test fixes, part 2 (sections 3, 4, 9, 10, 11, 12, 16 and 20)
+## Play-test fixes, part 2 (sections 3, 4, 8, 9, 10, 11, 12, 16 and 20)
 
 - **SC's messages go to the chat window.** Your community's news, replies, refusals and the radio's captions now show
-  as lines in the chat window, each with its sound, instead of the tooltip above the toolbelt, where long ones ran off
-  the screen. `MessagesInChat` false brings the tooltip back. In multiplayer the host's setting is
+  as pale yellow lines in the chat window, each with its sound, instead of the tooltip above the toolbelt, where long ones
+  ran off the screen. While a menu covers the chat (the backpack, a trader), the tooltip shows them too. `MessagesInChat`
+  false brings the tooltip back. In multiplayer the host's setting is
   everyone's.
-- **Fight zombies on your compass and map.** The zombies of a siege on your base, of the stranded soldier's fight, of an
-  attack on an outpost and of an enclave's siege show as red zombie heads, the game's own zombie marker, to your
-  community's players only, until they die or the fight ends. Raiders and GRANITE's contract targets aren't marked.
+- **Fight zombies and raiders on your compass and map.** The zombies of a siege on your base, of the stranded soldier's
+  fight, of an attack on an outpost, of an enclave's siege and around a runner calling for rescue show as red zombie
+  heads, the game's own zombie marker, and the raiders of an attack on an outpost (an enclave's raid included) as red
+  enemy dots, to your community's players only, until they die or the fight ends. GRANITE's contract targets aren't
+  marked.
 - **The stranded soldier no longer gets stuck at a door.** When the dead found him before you did, he tried to walk out
   of the building and got stuck at its front door. Now he holds his ground and fights where he stands until you
   come, waits in a spot with room to stand and never right beside a door, and opens unlocked doors (double doors too)
@@ -19,7 +21,8 @@ Changes since pre-release 6.
   tight for a body.
 - **Members' routes keep their walls more often.** Since the last play-test fixes, a route that couldn't reach its end
   dropped the window-frame and door walls for two minutes even when they weren't in the way. Now it drops them only when
-  one of those walls lies nearer where the member is going than the spot the route reaches.
+  one of those walls lies nearer where the member is going than the spot the route reaches, or when the route stops
+  short of the same spot three times in a row.
 - New setting (section 20): `MessagesInChat`.
 - **Multiplayer:** host and players need this version together (protocol 37).
 

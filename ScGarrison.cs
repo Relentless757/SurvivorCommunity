@@ -271,7 +271,7 @@ namespace SurvivorCommunity
             m.RunSafe = false;
             m.EventSpawned = false;
             m.StandInId = -1;
-            m.EventZombies.Clear();
+            ScRadio.ReleaseEventZombies(m);         // round PT2: their compass and map marks off too
 #if SC_V34
             m.RunTalk = 0;
             m.RunRadio = false;

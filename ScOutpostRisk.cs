@@ -102,13 +102,11 @@ namespace SurvivorCommunity
             return l;
         }
 
-        /// <summary>Round PT2: the fight's attackers let go - their compass and map marks cleared (ScFightMarkers; none on raiders), the list emptied.</summary>
+        /// <summary>Round PT2: the fight's attackers let go - their compass and map marks cleared (ScFightMarkers), the list emptied.</summary>
         private static void Release(Live l)
         {
             if (l == null) return;
-            World w = ScCommunity.World;
-            if (w != null)
-                for (int i = 0; i < l.Ids.Count; i++) ScFightMarkers.Unmark(w.GetEntity(l.Ids[i]) as EntityAlive);
+            ScFightMarkers.UnmarkAll(ScCommunity.World, l.Ids);
             l.Ids.Clear();
         }
 
@@ -570,7 +568,11 @@ namespace SurvivorCommunity
                     if (anyAlive) continue;
                     // E10: an enclave's raiders whose bodies went alive (an unload) come back round the outpost before it is won.
                     // Round MP0: the player at the outpost (any community player)
-                    if (o.AttackRaiders && o.RaidEnclave > 0 && ScEncRaids.Regroup(w, at, o, l.Ids) > 0) continue;
+                    if (o.AttackRaiders && o.RaidEnclave > 0 && ScEncRaids.Regroup(w, at, o, l.Ids) > 0)
+                    {
+                        ScFightMarkers.MarkAll(w, l.Ids, ScRegistry.CurrentId);   // round PT2: the raiders back round it, marked again
+                        continue;
+                    }
                     Won(o, at);
                 }
                 if (wasBloodMoon && !bm && ScConfig.OutpostAttacks) Siege(player);
@@ -663,15 +665,16 @@ namespace SurvivorCommunity
                     // round MP0: the player here (any community player) - their fallback target and their tells
                     EntityPlayer lp = here;
                     int came = ScEncRaids.SpawnParty(w, lp, o, count, target, l.Ids);
-                    if (came < 0) { l.Spawned = false; l.Ids.Clear(); l.Waited = true; return; }
+                    if (came < 0) { l.Spawned = false; Release(l); l.Waited = true; return; }
                     if (came == 0)
                     {
                         l.Spawned = false;
-                        l.Ids.Clear();
+                        Release(l);
                         ScEncRaids.NobodyCame(o, by, lp);
                         ScRegistry.SaveAtomic();
                         return;
                     }
+                    ScFightMarkers.MarkAll(w, l.Ids, ScRegistry.CurrentId);    // round PT2: the enclave's raiders on the community's compass and map
                     TellAtKey(o, here, "scEncRaidHere", "ui_denied", o.Name, came, by.Name);    // round MP5 (part O): everyone at the fight
                     ScLog.Out("attack at outpost " + o.Id + " (" + o.Name + "): " + came + " of enclave " + by.Id + " '" + by.Name + "'");
                     return;
@@ -694,7 +697,7 @@ namespace SurvivorCommunity
                     a.SetSpawnerSource(EnumSpawnerSource.Dynamic);             // never written with the chunk
                     a.SetAttackTarget(target != null ? target : here, 1200);
                     l.Ids.Add(a.entityId);
-                    if (!o.AttackRaiders) ScFightMarkers.Mark(a, ScRegistry.CurrentId);   // round PT2: zombies on the community's compass and map
+                    ScFightMarkers.Mark(a, ScRegistry.CurrentId);   // round PT2: zombies and raiders on the community's compass and map
                 }
                 if (l.Ids.Count == 0)
                 {
@@ -987,6 +990,8 @@ namespace SurvivorCommunity
         public static void Forget(Outpost o)
         {
             if (o == null) return;
+            Live l;
+            if (live.TryGetValue(o.Id, out l)) Release(l);   // round PT2 (review NIT-3/7): a live fight's attackers unmarked
             ScEncRaids.OnOutpostGone(o);        // E10: a raid party out there goes home, their demand or raid is off
             RemoveMarker(o);
             live.Remove(o.Id);

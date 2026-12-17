@@ -86,11 +86,17 @@ namespace SurvivorCommunity
             int cid = ScCommunities.CommunityOfMember(npc.entityId);
             if (cid < 0 && npc.Buffs != null && npc.Buffs.HasCustomVar(ScRadio.StandInCvar))
                 cid = ScCommunities.CommunityOfMember((int)npc.Buffs.GetCustomVar(ScRadio.StandInCvar));
-            // round PT2: the stranded soldier opens by the community he called (sc_soldier holds its id + 1)
+            // round PT2: the stranded soldier opens by the community he called (sc_soldier holds its id + 1), a favor's partner
+            // by the favor's community (sc_partner, the same; the review's NIT-4)
             if (cid < 0 && npc.Buffs != null && npc.Buffs.GetCustomVar(ScMilIntro.SoldierCvar) > 0f)
             {
-                int sc = (int)npc.Buffs.GetCustomVar(ScMilIntro.SoldierCvar) - 1;
+                int sc = Mathf.RoundToInt(npc.Buffs.GetCustomVar(ScMilIntro.SoldierCvar)) - 1;
                 if (ScCommunities.ById(sc) != null) cid = sc;
+            }
+            if (cid < 0 && npc.Buffs != null && npc.Buffs.GetCustomVar(ScFavorPartner.PartnerCvar) > 0f)
+            {
+                int pc = Mathf.RoundToInt(npc.Buffs.GetCustomVar(ScFavorPartner.PartnerCvar)) - 1;
+                if (ScCommunities.ById(pc) != null) cid = pc;
             }
             return cid >= 0 ? cid : ScRegistry.CurrentId;
         }

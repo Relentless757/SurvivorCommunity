@@ -1736,6 +1736,8 @@ namespace SurvivorCommunity
                 BuffValue failed = npc.Buffs.GetBuff(LeaveFailedBuff);
                 if (failed != null) failed.DurationInTicks = 0u;
                 else if (BuffManager.GetBuff(LeaveFailedBuff) != null) npc.Buffs.AddBuff(LeaveFailedBuff);
+                else ScLog.Once("pt2-no-leavefailed", "0-XNPCCore's buff " + LeaveFailedBuff + " is missing (renamed or removed?) - SC cannot keep "
+                                + "the stranded soldier or a partner from 0-XNPCCore's walk out of a sleeper volume; the walk is still ended (round PT2)");
                 if (npc.Buffs.HasBuff(LeavingAreaBuff))
                 {
                     npc.Buffs.RemoveBuff(LeavingAreaBuff);
@@ -1822,25 +1824,40 @@ namespace SurvivorCommunity
             return text.Replace("{", "{{").Replace("}", "}}");
         }
 
+        /// <summary>Round PT2 (the user's decision 2026-12-17: "A soft color"): SC's lines in the chat window, a pale yellow (bbcode RRGGBB).</summary>
+        public const string ChatColor = "FFE699";
+        /// <summary>Round PT2 (the review's L2): the same words again within this many seconds (real time) are not shown twice.</summary>
+        private const float RepeatSeconds = 1f;
+        private static string lastShown;
+        private static float lastShownAt = -10f;
+
         /// <summary>
         /// Round PT2 (the user's decision 2026-12-17: "Chat only"): an SC message for this machine's own player, shown here - every
         /// message SC gives a player comes through this (Tell, TellKey, a client's NetPackageScTell, and the windows' and blocks'
         /// own replies). MessagesInChat on (the default): a line in the chat window, as vanilla shows a game message there
         /// (XUiC_ChatOutput.AddMessage with EnumGameMessages.PlainTextLocal and EMessageSender.Server, as
-        /// MinEventActionAddChatMessage does: no sender name, no chat-permission gate, the line as it is), and the message's sound
-        /// played here as the tooltip played it (Manager.PlayInsidePlayerHead). The words are never formatted again (no brace
-        /// doubling), a text that is a localization key is localized as the tooltip did, and any bbcode in the words is escaped
-        /// (BbCodeSupportMode.SupportedAndAddEscapes): a name or an item never colors the chat. Off, or with no chat window: the
-        /// tooltip, as before. A dedicated server shows nothing.
+        /// MinEventActionAddChatMessage does: no sender name, no chat-permission gate, the line as it is), in ChatColor, and the
+        /// message's sound played here as the tooltip played it (Manager.PlayInsidePlayerHead). The words are never formatted
+        /// again (no brace doubling), a text that is a localization key is localized as the tooltip did, and any bbcode in the
+        /// words is escaped (Utils.EscapeBbCodes) before SC's own color tag wraps them: a name or an item never colors the chat.
+        /// The review's L3: the chat sits at the top left, under the backpack and most menus - while a menu or a window with the
+        /// cursor is open, the tooltip shows the words too (no second sound). The review's L2: the same words again within
+        /// RepeatSeconds are dropped (two paths telling one thing). Off, or with no chat window: the tooltip, as before. A
+        /// dedicated server shows nothing.
         /// </summary>
         public static void ShowLocal(EntityPlayerLocal player, string text, string sound)
         {
             if (player == null || string.IsNullOrEmpty(text) || GameManager.IsDedicatedServer) return;
+            float now = Time.realtimeSinceStartup;
+            if (text == lastShown && now - lastShownAt < RepeatSeconds) return;
+            lastShown = text;
+            lastShownAt = now;
             try
             {
                 if (ScConfig.MessagesInChat && ToChat(player, Localization.Exists(text) ? Localization.Get(text) : text))
                 {
                     if (!string.IsNullOrEmpty(sound)) Audio.Manager.PlayInsidePlayerHead(sound);
+                    if (MenuOpen(player)) GameManager.ShowTooltip(player, Braces(text), string.Empty, "");
                     return;
                 }
             }
@@ -1852,9 +1869,18 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("tell-tooltip", e); }
         }
 
+        /// <summary>Round PT2 (the review's L3): a menu or a window with the cursor is open over the chat (the backpack, a trader, SC's windows).</summary>
+        private static bool MenuOpen(EntityPlayerLocal player)
+        {
+            LocalPlayerUI ui = LocalPlayerUI.GetUIForPlayer(player);
+            GUIWindowManager wm = ui != null ? ui.windowManager : null;
+            return wm != null && (wm.IsModalWindowOpen() || wm.IsCursorWindowOpen());
+        }
+
         /// <summary>
         /// Round PT2: the message in this player's chat window - a line each (the chat turns a line break into a space: a message of
-        /// several lines, a facility's info, keeps its lines); false with no chat window to show it in.
+        /// several lines, a facility's info, keeps its lines), SC's words escaped and then wrapped in ChatColor, so SC's tag is the
+        /// only live bbcode (the chat closes every tag after a line itself); false with no chat window to show it in.
         /// </summary>
         private static bool ToChat(EntityPlayerLocal player, string text)
         {
@@ -1866,9 +1892,10 @@ namespace SurvivorCommunity
             {
                 string line = lines[i].TrimEnd('\r');
                 if (line.Trim().Length == 0) continue;
+                line = "[" + ChatColor + "]" + global::Utils.EscapeBbCodes(line) + "[-]";
                 XUiC_ChatOutput.AddMessage(xui, EnumGameMessages.PlainTextLocal, line, EChatType.Global, EChatDirection.Inbound, -1, null, null,
                                            EMessageSender.Server, GeneratedTextManager.TextFilteringMode.None,
-                                           GeneratedTextManager.BbCodeSupportMode.SupportedAndAddEscapes);
+                                           GeneratedTextManager.BbCodeSupportMode.Supported);
             }
             return true;
         }

@@ -12904,7 +12904,7 @@ a plain call to `XUiC_ChatOutput.AddMessage`). No new save key, no new Localizat
 `ScMilIntro.cs`, `ScFavorPartner.cs`, `ScEnclavePeople.cs` (`AssignSpot`), `ScDoors.cs` (`UsesOurOpener`,
 `OpenerCommunity`), `ScStuck.cs` (`BodyBlocked` internal, `Refuses` hands the plan on), `ScWalls.cs`, `NetPackageScTell.cs`,
 `ScNet.cs` (37), `ScConfigMessages.cs` (new), `ScFightMarkers.cs` (new), `ScBaseAttack.cs`, `ScEncSiege.cs`,
-`ScOutpostRisk.cs`, `ScTicker.cs`, `ModApi.cs`, `ConsoleCmdSc.cs` (`sc status`), `BlockScEncRemains.cs`,
+`ScOutpostRisk.cs`, `ScRadio.cs`, `ScGarrison.cs`, `ScRuns.cs` (the review's round), `ScTicker.cs`, `ModApi.cs`, `ConsoleCmdSc.cs` (`sc status`), `BlockScEncRemains.cs`,
 `BlockScKeepsakeBox.cs`, `XUiC_ScMemberInv.cs`, `XUiC_ScMemberInvParts.cs`, `ScConfig.cs`, `Config/blocks.xml`,
 `Config/nav_objects.xml`, `SurvivorCommunity.csproj`.
 
@@ -12946,11 +12946,12 @@ a plain call to `XUiC_ChatOutput.AddMessage`). No new save key, no new Localizat
 `ScCommunity.ShowLocal(EntityPlayerLocal, text, sound)`.
 - `MessagesInChat` true (the default): `XUiC_ChatOutput.AddMessage(xui, EnumGameMessages.PlainTextLocal, line,
   EChatType.Global, EChatDirection.Inbound, -1, null, null, EMessageSender.Server, TextFilteringMode.None,
-  BbCodeSupportMode.SupportedAndAddEscapes)`, as `MinEventActionAddChatMessage` shows a game message: PlainTextLocal
+  BbCodeSupportMode.Supported)`, as `MinEventActionAddChatMessage` shows a game message: PlainTextLocal
   adds the line as it is (no sender name, no chat-permission gate, which only gates `Chat`). One chat line per text line
   (the chat turns a line break into a space). The words are never formatted again, so no brace doubling; a text that is
   a localization key is localized, as the tooltip did; bbcode in SC's words is escaped (`Utils.EscapeBbCodes` escapes
-  real tags only; no tell row carries bbcode - only the guide's bodies and two UI lines do, never through a tell). The
+  real tags only; no tell row carries bbcode - only the guide's bodies and two UI lines do, never through a tell), then
+  wrapped in SC's color (`[FFE699]...[-]`, the review's round below), so SC's tag is the only live one. The
   sound plays with `Audio.Manager.PlayInsidePlayerHead`, as the tooltip played it. With no chat window
   (`FindWindowGroupByName(XUiC_ChatOutput.ID)` null) or the setting false: the tooltip, braces doubled, as before. A
   dedicated server shows nothing.
@@ -12970,16 +12971,20 @@ a plain call to `XUiC_ChatOutput.AddMessage`). No new save key, no new Localizat
   unchanged.
 - *The setting* is read from `blocks.xml`, which a server sends to its clients, so the host's value is everyone's.
 
-**3. Fight zombies on the compass and map (`ScFightMarkers`).** The fights: a siege on the base (`ScBaseAttack.TrySpawn`),
-the soldier's fight (`ScMilIntro`'s spawn), an outpost's zombie attack (`ScOutpostRisk.SpawnAttack`, zombies only) and an
-enclave's siege (`ScEncSiege.TrySpawn`). Not marked: raiders (an enclave's raid party, an outpost's raider attack),
-GRANITE's contract hunts, a band's trouble (`ScBands`, which also uses `SpawnHordeZombie`: the mark is at the call sites),
-and ScRadio's spawn near line 800, which is **a runner's distress rescue** (`SpawnEvent`, `EventZombies`), not a raid.
+**3. Fight zombies and raiders on the compass and map (`ScFightMarkers`).** The fights: a siege on the base
+(`ScBaseAttack.TrySpawn`), the soldier's fight (`ScMilIntro`'s spawn), an outpost's attack (`ScOutpostRisk.SpawnAttack`:
+zombies, or raiders - its own raider classes, or an enclave's raid party, `ScEncRaids.SpawnParty` and `Regroup`), an
+enclave's siege (`ScEncSiege.TrySpawn`) and the dead round a runner calling for rescue (`ScRadio.SpawnEvent`, the
+member's community; ScRadio's spawn near line 800 is that rescue, not a raid). Raiders and the rescue's zombies came with
+the review's round (the user's decisions, below). Not marked: GRANITE's contract hunts and a band's trouble (`ScBands`,
+which also uses `SpawnHordeZombie`: the mark is at the call sites).
 - *The host* marks a zombie as it spawns it: the synced cvar `sc_fight` = community id + 1 (`ScCommunity.SetSynced`), and
   clears it when the fight lets the zombie go (`ScBaseAttack.Unflag`, used by the base attack, the siege and the soldier's
-  fight; the outpost fight's `Release` at its start, call-off, win and settle).
+  fight; the outpost fight's `Release` at its start, call-off, win, settle and `Forget`; the rescue's
+  `ScRadio.ReleaseEventZombies` wherever its list is emptied - `EndDistress`, `Rescued`, a new call, a new run or post).
 - *Every machine with a player*, once a second (`LocalTick`, from `ScTicker`): every loaded, living entity whose `sc_fight`
-  is this player's community + 1 gets the class `sc_fight_zombie` added to its map object, first in the list
+  is this player's community + 1 gets the class `sc_fight_zombie` (a raider, any `EntityNPC`: `sc_fight_raider`) added to
+  its map object, first in the list
   (`NavObject.AddNavObjectClass`); one dead, gone, unmarked or of another community loses it (`RemoveNavObjectClass`, or
   `Entity.RemoveNavObject` for the zombie's own object, which unregisters an emptied object as vanilla does).
 - *Why into the zombie's own object.* Every zombie has one: `zombieTemplateMale`'s `NavObject` is
@@ -13007,6 +13012,37 @@ node and the snapshot's origin) and keeps, per body under its lock, the plan's t
 target than the route's end (`rawEndPos`, with `WallMargin` 0.5 m for the node grid), the target matching the path's
 `toPos` within 1.5 m. A plan whose target cannot be read (a multi-target path) falls back as before. The kept case
 counts "walls: a partial route kept its walls ..." and logs verbose; the fallback's log line is unchanged.
+
+**The review (2026-12-17, DEPLOYABLE), the user's decisions and the fixes** (one commit on top of the round's).
+- *Decisions.* The CHANGELOG entry approved (its sentences then changed by the points below). **Rescue zombies marked**
+  (point 3). **Raiders marked:** a body that is an `EntityNPC` (SCore's `EntityAliveSDX` and `EntityAliveSDXV4`, 0-XNPCCore's
+  bodies, derive from `EntityTrader`) gets `sc_fight_raider`, which extends vanilla's `zombie` with vanilla's
+  `ui_game_symbol_enemy_dot` on the map and the compass (the clear-quest sleeper's dot, red and pulsing): a zombie head on a
+  person read wrong, and the dot is the game's own "enemy here". Against round X11
+  (`Patches_Xnpc.Patch_RaiderNavObject`): X11 registers a raider's own object once, at `PostInit`, with the class's
+  twitch and clear-sleeper list, and never again for a body that has one, so the class added first stays first and
+  nothing re-registers over it; on removal `Entity.RemoveNavObject` leaves X11's classes in place. A survivor-class body
+  of a hostile enclave has no object (SCore's `HandleNavObject` keeps one only for a local leader), so it gets a new one;
+  were SCore ever to unregister it, the next tick makes it again. The enclave's raid party is marked after `SpawnParty`
+  and after each `Regroup` (`MarkAll`; `Mark` counts a body once), and unmarked by `Release`. **The chat's color:**
+  `ScCommunity.ChatColor` ("FFE699", a constant, not a setting): each line is SC's words escaped
+  (`Utils.EscapeBbCodes`) and wrapped as `[FFE699]...[-]`, sent with `BbCodeSupportMode.Supported` so SC's own tag is
+  the only live bbcode (the chat closes every tag after a line itself).
+- *L1 (the far entrance).* A target by a back wall whose only way in is a store window across the building kept its walls
+  on every route (the refused frame was far from the target). `Body.KeptTo` / `KeptRun`: walled partial routes that kept
+  their walls, in a row to one spot (`TargetMatchSq`, 1.5 m); the third (`KeptRunMax`) falls back anyway, counted
+  ("walls: 3 walled routes in a row stopped short of one spot - the walls went anyway") and logged once per body with the
+  fallback's line ("...; 3 walled routes in a row stopped short of that spot, no wall in the way near it - round PT2"),
+  verbose after. A route that is not partial ends the run; a fallback resets it.
+- *L2.* `ShowLocal` drops the same text again within `RepeatSeconds` (1 s, real time), on either path.
+- *L3.* The chat sits at the top left (vanilla's windows.xml), under the backpack and most menus: while
+  `IsModalWindowOpen() || IsCursorWindowOpen()`, `ShowLocal` also shows the words as the tooltip (no second sound).
+- *NIT-3/7.* `ScOutpostRisk.Forget` releases a live fight's attackers (their marks) before the outpost goes.
+- *NIT-8.* `HoldSleeperLeave` logs once ("0-XNPCCore's buff SdcsLeaveFailed is missing ...") when the buff is not
+  defined, so a rename in 0-XNPCCore shows; the walk is still ended.
+- *NIT-4.* A partner's `sc_partner` is now its favor's community's id + 1 (it was 1; every reader tests > 0, and a body
+  saved with 1 takes the new value at its next tick), and `ScDoors.OpenerCommunity` opens by that community's locks, as
+  for the soldier.
 
 ## How it hangs together (for modders)
 

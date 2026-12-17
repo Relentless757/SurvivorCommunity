@@ -622,7 +622,7 @@ namespace SurvivorCommunity
                     m.RunSafe = false;
                     m.EventSpawned = false;
                     m.StandInId = -1;
-                    m.EventZombies.Clear();
+                    ReleaseEventZombies(m);
                     m.RunPoi = m.RunDest;
                     m.RunPoiName = m.RunDestName;
                     m.RunSpawn = m.RunSite;
@@ -657,7 +657,7 @@ namespace SurvivorCommunity
                 m.RunSafe = false;
                 m.EventSpawned = false;
                 m.StandInId = -1;
-                m.EventZombies.Clear();
+                ReleaseEventZombies(m);
                 m.RunPoi = pi.boundingBoxPosition;
                 m.RunPoiName = ScSecurity.DisplayName(pi);
                 m.RunSpawn = new Vector3i((int)centre.x, (int)w.GetHeightAt(centre.x, centre.z) + 1, (int)centre.z);
@@ -788,7 +788,7 @@ namespace SurvivorCommunity
                     catch (Exception) { }
                 }
                 int count = ZombieCount(m, strongest);
-                m.EventZombies.Clear();
+                ReleaseEventZombies(m);
                 for (int i = 0; i < count; i++)
                 {
                     int zc = EntityGroups.GetRandomFromGroup(ScConfig.DistressZombieGroup, ref lastZombieClass, rnd);
@@ -804,6 +804,7 @@ namespace SurvivorCommunity
                     if (runner != null) z.SetAttackTarget(runner, 1200);
                     else if (standIn != null) z.SetAttackTarget(standIn, 1200);
                     m.EventZombies.Add(z.entityId);
+                    ScFightMarkers.Mark(z, m.CommunityId);       // round PT2: on the rescuing community's compass and map
                 }
                 m.EventSpawned = true;
                 for (int i = 0; i < party.Count; i++) ScCommunity.TellKey(party[i], "scRescueEvent", "ui_denied", m.Name, m.EventZombies.Count);   // round MP5 (part N): everyone at the call
@@ -826,7 +827,7 @@ namespace SurvivorCommunity
             m.RunSafe = true;
             m.EventSpawned = false;                  // the event is over (a live event keeps a physical runner in the world)
             ScLeadership.Count(ScLeadership.RescueEvent);
-            m.EventZombies.Clear();
+            ReleaseEventZombies(m);
             RemoveStandIn(w, m);
             ScQuestNet.CloseRescueAll(m, true);       // round MP4: the first to complete it closes it for everyone - the host's own, every client's
             ScCommunity.TellKey(player, "scRescued", "", m.Name);
@@ -956,6 +957,17 @@ namespace SurvivorCommunity
             ScQuestNet.CloseRescueAll(m, m.RunSafe);
             m.RunDistress = false;
             m.EventSpawned = false;
+            ReleaseEventZombies(m);
+        }
+
+        /// <summary>
+        /// Round PT2: a rescue's zombies let go - their compass and map marks off (ScFightMarkers: those still standing are
+        /// ordinary zombies now), the list emptied. Host.
+        /// </summary>
+        internal static void ReleaseEventZombies(Member m)
+        {
+            if (m == null) return;
+            ScFightMarkers.UnmarkAll(ScCommunity.World, m.EventZombies);
             m.EventZombies.Clear();
         }
 

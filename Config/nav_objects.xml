@@ -2,8 +2,9 @@
 <configs>
 	<!-- Round MP4 (part K): every class below stays IsOwner. A map object is local to one machine, so each machine registers
 	     its markers for its own player: the server's subsystems for the host's own player (none on a dedicated server), and
-	     ScMarkers for a remote client's, from the server's replicated set (NetPackageScMarkers). Round PT2: but sc_fight_zombie,
-	     in its own block at the end - it follows a zombie, and each machine adds it only for its own player's community. -->
+	     ScMarkers for a remote client's, from the server's replicated set (NetPackageScMarkers). Round PT2: but sc_fight_zombie
+	     and sc_fight_raider, in their own block at the end - they follow an enemy, and each machine adds them only for its own
+	     player's community. -->
 	<!-- Map marker for a survivor heard over the radio (ScRadio contacts): owner-only, map only. -->
 	<append xpath="/nav_object_classes">
 		<nav_object_class name="sc_radio_contact">
@@ -327,12 +328,22 @@
 			</map_settings>
 		</nav_object_class>
 	</append>
-	<!-- Round PT2: the zombies of SC's fights (a siege on the base, the stranded soldier's fight, an outpost's zombie attack, an
-	     enclave's siege) on the compass and the map: vanilla's zombie marker, the red head, pulsing (extends copies its map and
-	     compass settings). No requirement: shown while the zombie is alive and awake (NavObject.IsValidEntity). Who sees it is
-	     ScFightMarkers' choice: each machine adds this class to a marked zombie's own map object only when the zombie's fight is
-	     its player's community's (the synced cvar sc_fight), first in its list so it is the one shown. -->
+	<!-- Round PT2: the enemies of SC's fights (a siege on the base, the stranded soldier's fight, an outpost's attack, an enclave's
+	     raid on an outpost, an enclave's siege, the dead round a runner calling for rescue) on the compass and the map. A zombie:
+	     vanilla's zombie marker, the red head, pulsing (extends copies its map and compass settings). A raider: the same with
+	     vanilla's enemy dot, the clear-quest sleeper's sprite. No requirement: shown while the body is alive and awake
+	     (NavObject.IsValidEntity). Who sees it is ScFightMarkers' choice: each machine adds the class to a marked body's own map
+	     object only when the body's fight is its player's community's (the synced cvar sc_fight), first in its list so it is the
+	     one shown. -->
 	<append xpath="/nav_object_classes">
 		<nav_object_class name="sc_fight_zombie" extends="zombie" />
+		<nav_object_class name="sc_fight_raider" extends="zombie">
+			<map_settings>
+				<property name="sprite_name" value="ui_game_symbol_enemy_dot"/>
+			</map_settings>
+			<compass_settings>
+				<property name="sprite_name" value="ui_game_symbol_enemy_dot"/>
+			</compass_settings>
+		</nav_object_class>
 	</append>
 </configs>

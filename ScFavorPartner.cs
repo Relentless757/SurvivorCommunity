@@ -153,8 +153,16 @@ namespace SurvivorCommunity
             return npc != null && HeldAsPartner(npc.entityId, -1);
         }
 
-        /// <summary>The synced mark on a partner's body (every machine reads it: no vanilla hire of them).</summary>
+        /// <summary>The synced mark on a partner's body (every machine reads it: no vanilla hire of them). Round PT2 (the review's
+        /// NIT-4): its value is the favor's community's id + 1 (it was 1), so ScDoors opens by that community's doors; every
+        /// reader tests &gt; 0, and a body saved with 1 gets the new value at its next tick.</summary>
         internal const string PartnerCvar = "sc_partner";
+
+        /// <summary>Round PT2: the value of PartnerCvar for a partner's record - its community's id + 1 (1 with none stamped).</summary>
+        private static float PartnerMark(Prospect pr)
+        {
+            return pr != null && pr.CommunityId >= 0 ? pr.CommunityId + 1 : 1;
+        }
 
         /// <summary>
         /// The review of 68f2de84, SF4: a partner's record of any community but exceptCid (-1: any) holds this id.
@@ -606,7 +614,7 @@ namespace SurvivorCommunity
             npc.Buffs.SetCustomVar("Persist", 1f);
             ScCommunity.SetSynced(npc, "sc_favour", ScVisit.FavourMark(pr));
             // the review's SF4: every machine hides the vanilla hire
-            ScCommunity.SetSynced(npc, PartnerCvar, 1f);
+            ScCommunity.SetSynced(npc, PartnerCvar, PartnerMark(pr));
             npc.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
             ScEnclavePeople.GuardAt(npc, at, at + Quaternion.Euler(0f, npc.rotation.y, 0f) * Vector3.forward * 4f);
             ScDoors.Enable(npc, true);                           // round PT2: as TickPartner's loaded path
@@ -635,7 +643,7 @@ namespace SurvivorCommunity
                     if (pr.Look == null) pr.Look = ScLooks.Get(npc);
                     if (pr.Loadout == null) pr.Loadout = ScLoadout.Current(npc);
                 }
-                ScCommunity.SetSynced(npc, PartnerCvar, 1f);         // unchanged: nothing sent (the review's SF4)
+                ScCommunity.SetSynced(npc, PartnerCvar, PartnerMark(pr));   // unchanged: nothing sent (the review's SF4)
                 // round PT2: they open doors on the way (ScDoors' opener, UsesOurOpener), and while nobody leads them they hold
                 // their ground in a sleeper volume instead of 0-XNPCCore's walk out of it (the soldier's play test)
                 ScDoors.Enable(npc, true);

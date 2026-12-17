@@ -204,12 +204,16 @@ Four fixes from the 2026-12-17 play-test. **The soldier at the door:** 0-XNPCCor
 he woke (its wild survivors' leave) and the walk stopped at the house's door; now SC holds the stranded soldier and a
 favor's partner where they stand while nobody leads them (`SdcsLeaveFailed` kept on, `SdcsLeavingArea` ended), and they
 open doors as members do. Their spots (and new enclave people's) also skip cells beside a door or too tight for a body.
-**Messages in chat:** every SC message shows as a line in the chat window, with its sound (`MessagesInChat`, true; false:
-the tooltip). **Fight markers:** the zombies of a siege on the base, the soldier's fight, an outpost's zombie attack and
-an enclave's siege show as red zombie heads on the compass and the map, to the fight's community's players only.
-**Walls:** a partial route drops `NavWalls` only when a refused wall lies nearer its target than where it ends.
-**Protocol 37.** No new Harmony target (321), no save key, no Localization row. Wording (the CHANGELOG entry, README
-lines, the `MessagesInChat` and `NavWalls` comments) awaits the user's approval. **Not deployed yet.**
+**Messages in chat:** every SC message shows as a pale yellow line in the chat window, with its sound, and also as the
+tooltip while a menu is open (`MessagesInChat`, true; false: the tooltip); the same words twice within a second show
+once. **Fight markers:** the zombies of a siege on the base, the soldier's fight, an outpost's attack, an enclave's siege
+and a runner's rescue show as red zombie heads on the compass and the map, an outpost's raiders (an enclave's raid
+included) as red enemy dots, to the fight's community's players only. **Walls:** a partial route drops `NavWalls` only
+when a refused wall lies nearer its target than where it ends, or on the third walled route in a row that stops short of
+the same spot. **Protocol 37.** No new Harmony target (321), no save key, no Localization row. The review (DEPLOYABLE)
+and its fixes (L1-L3, NIT-3/4/7/8) and the user's decisions (rescue zombies and raiders marked, the chat's soft color)
+are in; the CHANGELOG entry was approved by the user on 2026-12-17; the README lines and the `MessagesInChat` and
+`NavWalls` comments' changed wording awaits approval. **Not deployed yet.**
 
 Useful: `sc status` (its `fight markers:` line), `sc mil intro [start [here] | skip | reset]`, `sc stuck`, `sc stuck
 walls`, `sc xnpc <name>`, `sc outpost`, the game's `settime`, `teleport`, `killall`, `spawnentity`. `DebugLogging` true
@@ -240,12 +244,15 @@ already seated keep their spots.
 **D. Messages in the chat window.**
 
 1. Anything that used to show a tooltip (a recruit's answer, "not enough Influence", a facility message, a member's
-   bag full, an outpost's call, the radio's runner caption, GRANITE's caption "GRANITE on the radio: ..."): a line in
-   the chat window at the top left, no sender name, the same words, with its sound. A long one wraps; nothing runs off
-   the screen.
+   bag full, an outpost's call, the radio's runner caption, GRANITE's caption "GRANITE on the radio: ..."): a pale
+   yellow line in the chat window at the top left, no sender name, the same words, with its sound. A long one wraps;
+   nothing runs off the screen. Players' own chat keeps its usual colors.
 2. A message of several lines (a facility's info) shows as several chat lines.
-3. A name with brackets or braces (a streamer name, `{` or `[b]` in it) shows as written, never as bold or color, and
-   braces are not doubled.
+3. A name with brackets or braces (a streamer name, `{` or `[b]` in it) shows as written, never as bold or another
+   color (the line stays pale yellow), and braces are not doubled. The next chat line is not tinted.
+3a. With the backpack (or a trader, or SC's community window) open, a message also shows as the tooltip; the sound plays
+   once. With nothing open: the chat line only.
+3b. A message that comes twice within a second (a reply and a tell of the same words) shows once.
 4. `MessagesInChat` false (restart): the tooltip again, exactly as before.
 5. Survivors' barks and small talk still show in Voice Control's subtitle bar, not the chat.
 6. Multiplayer (host + client, both on this version): the client's messages come into its own chat window, with
@@ -258,18 +265,33 @@ already seated keep their spots.
    compass and the map (the compass up to 1024 m). It disappears when the zombie dies, unloads or the fight lets it go
    (a stall's timeout). Ordinary zombies nearby have none.
 2. The soldier's fight: the 15 zombies are marked. An outpost's zombie attack you attend (`sc outpost attack <id>`):
-   marked; a raider attack (`... raid`): not. An enclave's siege you answer (`sc enclave siege <id> now force`): marked. GRANITE's contract hunt, a runner's rescue, a band's trouble: not marked.
+   marked. An enclave's siege you answer (`sc enclave siege <id> now force`): marked. GRANITE's contract hunt and a
+   band's trouble: not marked.
+2a. Raiders: an outpost's raider attack (`sc outpost attack <id> raid`) and a raider enclave's raid on an outpost (refuse
+   its demand, or the same command at an outpost a raider enclave targets): each raider as a red, pulsing **enemy dot**,
+   not a zombie head, and gone when it dies or the fight ends (the survivors walk home unmarked). Raiders' clear-quest
+   dots (round X11) still work in a clear quest afterwards.
+2b. A runner's rescue (`sc distress <member>`, then go there): the zombies round them are zombie heads; after the rescue,
+   or when it fails (12 game hours), no marker is left.
 3. `sc status`: `fight markers: N marked, N unmarked (host); N shown here` - shown here drops to 0 after the fight.
 4. Multiplayer: a client of the fight's community sees the markers (also on zombies that reach it a few seconds
    late); a player of another community, or with none, sees none. Leave the community mid-fight: the markers go within
    a second.
 5. Save and quit mid-fight, load: the zombies the fight brings back are marked again; no stale marker anywhere.
-6. The log never says "the nav class sc_fight_zombie is missing".
+6. The log never says "the nav class sc_fight_zombie is missing" (or `sc_fight_raider`).
+7. Disband an outpost (or lose it) during its fight: its attackers' markers go.
 
 **F. Walls (`NavWalls`).** In a base with broken store windows and doors: `sc stuck` now also counts "walls: a partial
 route kept its walls (...)" for partial routes the walls did not cause (a member chasing a zombie on a roof). The
 fallback ("plans without those walls") comes only when a wall cell lies near where the route stops short, such as a
-base you can enter only through a window frame: there the members still get in after the logged fallback.
+base you can enter only through a window frame: there the members still get in after the logged fallback. A spot by a
+back wall whose only way in is a store window across the building: the third walled route in a row there falls back
+anyway (`sc stuck`: "walls: 3 walled routes in a row stopped short of one spot - the walls went anyway"; the log's
+fallback line ends "3 walled routes in a row stopped short of that spot ...").
+
+**G. The partner's doors (review NIT-4) and a missing buff (NIT-8).** In multiplayer with two communities, a partner
+being brought home opens the locked doors of their favor's community (as its members do), not the other's. The log
+never says "0-XNPCCore's buff SdcsLeaveFailed is missing" with 0-XNPCCore 3.5.02 installed.
 
 ## Round MILi (2026-12-17): GRANITE's first contact - the stranded soldier
 

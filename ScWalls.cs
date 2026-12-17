@@ -37,7 +37,8 @@ namespace SurvivorCommunity
     ///    clock stops while the game is paused (the PT1 review, N3). The investigation's far walk asks it first, before it
     ///    gives up on a partial route (CheckRoute's answer; the review's M1). Round PT2 (the PT1 delta review's MEDIUM: it fired on
     ///    nearly every partial route, a window frame anywhere in the base refusing a step): only when a refused cell lay nearer the
-    ///    plan's target than the route's end (WallMargin) - a wall in the way, not one across the base.
+    ///    plan's target than the route's end (WallMargin) - a wall in the way, not one across the base; or (the PT2 review's L1)
+    ///    on the third walled partial route in a row to one spot (KeptRunMax), whose way in may be a frame far from the spot.
     /// Host only (the planner runs there). ScConfig.NavWalls false: none.
     /// </summary>
     public static class ScWalls
@@ -60,6 +61,9 @@ namespace SurvivorCommunity
         private const float WallMargin = 0.5f;
         /// <summary>Round PT2: the refused steps' target and the path's (squared meters apart) are one plan's.</summary>
         private const float TargetMatchSq = 2.25f;
+        /// <summary>Round PT2 (the review's L1): this many walled partial routes in a row to one spot (TargetMatchSq) that kept their
+        /// walls, and the walls go anyway - the only way in may be a window frame far from where she is going.</summary>
+        private const int KeptRunMax = 3;
 
         private static readonly HashSet<long> NoCells = new HashSet<long>();
 
@@ -103,6 +107,10 @@ namespace SurvivorCommunity
             public Vector3 NearTarget;
             public float NearSq = float.MaxValue;
             public bool NearAny, NearOther;
+            /// <summary>Round PT2 (the review's L1): the spot the last walled partial routes that kept their walls went to, and how
+            /// many in a row (a route that reaches its end starts again). Main thread.</summary>
+            public Vector3 KeptTo;
+            public int KeptRun;
         }
 
         /// <summary>What a body's snapshot entry holds: its community's published set and its own state.</summary>
@@ -115,6 +123,7 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, BaseWalls> bases = new Dictionary<int, BaseWalls>();
         private static readonly Dictionary<int, Body> bodies = new Dictionary<int, Body>();
         private static readonly HashSet<int> fallbackLogged = new HashSet<int>();
+        private static readonly HashSet<int> anywayLogged = new HashSet<int>();   // round PT2 (the review's L1): logged once per body too
         private static readonly List<Vector3i> pending = new List<Vector3i>();
         private static readonly List<Vector3i> drained = new List<Vector3i>();
         private static readonly List<long> found = new List<long>(256);
@@ -284,9 +293,12 @@ namespace SurvivorCommunity
                     s.NearSq = float.MaxValue;
                 }
                 float now = Time.time;                                   // game time (the PT1 review, N3)
+                bool partial = ScBaseAreas.PartialRoute(path.toPos, path.toPos, path.rawEndPos);
+                if (!partial) s.KeptRun = 0;                              // the review's L1: a route that gets there ends a run
                 if (!walled || s.OffApplied || now < s.OffUntil || !ScStuck.Refusable(nav, path)) return false;
-                if (!ScBaseAreas.PartialRoute(path.toPos, path.toPos, path.rawEndPos)) return false;
+                if (!partial) return false;
                 if (!ScBaseAreas.OnGrid(npc.position, path.toPos, path.rawEndPos)) return false;
+                string anyway = null;
                 // round PT2 (the PT1 delta review's MEDIUM): a partial route falls back only when a wall was what stopped it - a
                 // refused cell nearer the target than where the route ends (WallMargin for the node grid's spacing). A wall far
                 // from the target (a window frame across the base) left the route partial for some other reason: the walls stay.
@@ -297,22 +309,32 @@ namespace SurvivorCommunity
                     bool ours = nearAny && (nearTarget - path.toPos).sqrMagnitude <= TargetMatchSq;
                     if (!ours || Mathf.Sqrt(nearSq) >= endD + WallMargin)
                     {
-                        ScStuck.Count(ours ? "walls: a partial route kept its walls (none refused nearer its target)"
-                                           : "walls: a partial route kept its walls (no refused step of this plan)");
-                        ScLog.Verbose(ScCommunity.DisplayName(npc) + "'s route ends at " + Where(path.rawEndPos) + ", short of " + Where(path.toPos)
-                                      + (ours ? " - the nearest refused wall was " + Mathf.Sqrt(nearSq).ToString("0.#", Inv) + " m from the target, the route's end "
-                                                + endD.ToString("0.#", Inv) + " m" : " - no wall refused a step of this plan")
-                                      + ": the walls stay (round PT2)");
-                        return false;
+                        // the review's L1: walled routes to one spot that keep stopping short - the way in may be a frame far from
+                        // the spot (a target by the back wall, the only way in a store window at the front): the third goes anyway
+                        if (s.KeptRun > 0 && (s.KeptTo - path.toPos).sqrMagnitude <= TargetMatchSq) s.KeptRun++;
+                        else { s.KeptRun = 1; s.KeptTo = path.toPos; }
+                        if (s.KeptRun < KeptRunMax)
+                        {
+                            ScStuck.Count(ours ? "walls: a partial route kept its walls (none refused nearer its target)"
+                                               : "walls: a partial route kept its walls (no refused step of this plan)");
+                            ScLog.Verbose(ScCommunity.DisplayName(npc) + "'s route ends at " + Where(path.rawEndPos) + ", short of " + Where(path.toPos)
+                                          + (ours ? " - the nearest refused wall was " + Mathf.Sqrt(nearSq).ToString("0.#", Inv) + " m from the target, the route's end "
+                                                    + endD.ToString("0.#", Inv) + " m" : " - no wall refused a step of this plan")
+                                          + ": the walls stay (" + s.KeptRun + " in a row to that spot; round PT2)");
+                            return false;
+                        }
+                        ScStuck.Count("walls: " + KeptRunMax + " walled routes in a row stopped short of one spot - the walls went anyway");
+                        anyway = "; " + KeptRunMax + " walled routes in a row stopped short of that spot, no wall in the way near it - round PT2";
                     }
                 }
+                s.KeptRun = 0;
                 s.OffUntil = now + OffSeconds;
                 fallbacks++;
                 ScStuck.Count("walls: a walled route came back partial");
                 string line = ScCommunity.DisplayName(npc) + "'s route with the window frames and the doors " + ScRetreat.She(npc) + " cannot open walled ends at "
                               + Where(path.rawEndPos) + ", short of " + Where(path.toPos) + " - " + ScRetreat.She(npc) + " plans without those walls for "
-                              + OffSeconds.ToString("0", Inv) + " s (a way in only through a window frame; round PT1)";
-                if (fallbackLogged.Add(npc.entityId)) ScLog.Out(line);
+                              + OffSeconds.ToString("0", Inv) + " s (a way in only through a window frame; round PT1" + (anyway ?? "") + ")";
+                if (anyway != null ? anywayLogged.Add(npc.entityId) : fallbackLogged.Add(npc.entityId)) ScLog.Out(line);
                 else ScLog.Verbose(line);
                 ScStuck.PlannerNow();
                 ScCommunity.DropPath(npc);
@@ -771,6 +793,7 @@ namespace SurvivorCommunity
             bases.Clear();
             bodies.Clear();
             fallbackLogged.Clear();
+            anywayLogged.Clear();
             lock (pending) pending.Clear();
             drained.Clear();
             doorMemo.Clear();

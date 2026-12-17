@@ -1376,8 +1376,8 @@ Staying home, roaming and defending
 - Windows and locked doors: inside the home zone, your members' routes treat store-window frames (broken or not) and
   shut doors they may not open as walls, so they take the door beside a broken store window instead of pushing at the
   gap. If one of those walls is what keeps them from getting somewhere (it lies nearer where they are going than the
-  spot their route reaches), they try without those walls for two minutes ("NavWalls"). A spot where they got stuck on a
-  walk to an enemy is remembered and avoided too.
+  spot their route reaches), or their route stops short of the same spot three times in a row, they try without those
+  walls for two minutes ("NavWalls"). A spot where they got stuck on a walk to an enemy is remembered and avoided too.
 
 Sleeping at night
 ~~~~~~~~~~~~~~~~~
@@ -2147,8 +2147,8 @@ Put a Handheld Radio (section 10) in a member's inventory before a run, and:
   saying where they are, and a map marker follows them until the fight is over. Nothing spawns: you can go and help.
 - Distress calls: when they reach the site, a runner may be pinned down there (35%), radioing for help. A journal quest
   marks the building. Get within 70 m and zombies close in on them (more for a veteran: about 4 plus a share of your
-  gamestage, at most 24). Clear them and the run comes home with 1 more unit. Leave them for 12 game hours and the run
-  ends the way bad runs do.
+  gamestage, at most 24); they show on your compass and map as red zombie heads, to your community's players only. Clear
+  them and the run comes home with 1 more unit. Leave them for 12 game hours and the run ends the way bad runs do.
   - A runner rolls for distress only while carrying a radio, and the call is heard only while you carry a handheld or a
     radio station at home has power.
   - A runner you are escorting (within 70 m on arrival) does not roll for distress.
@@ -2711,8 +2711,8 @@ Risk (on in this build)
   (spikes, wire, traps, turrets, mines) and fights won.
 - Attack calls give you 10 game hours to get there and fight. An attack you do not attend is settled on security: held,
   damaged (no yield for 2 days, or repair it for materials) or overrun (the sleepers are back and the staff walk home
-  hurt; nobody dies in a fight you did not attend). The zombies of an attack show on your compass and map as red zombie
-  heads, to your community's players only (raiders don't).
+  hurt; nobody dies in a fight you did not attend). The attackers show on your compass and map, to your community's
+  players only: zombies as red zombie heads, raiders as red enemy dots.
 - Blood moons roll every outpost you were not standing at.
 - Neglected outposts get squatters: something moves into the back rooms, and you must clear it again.
 - Retaking a contested outpost: go back and clear the building. Its sleepers only wake once you walk into each part of
@@ -2884,7 +2884,8 @@ Raider enclaves raid your outposts
 
 The raiders who demand supplies for an outpost are a real hostile enclave within 2 km of it. Refuse, and their own
 people come to the outpost when you arrive (at most 4). Those you kill stay dead, and a group that runs out of people
-stops raiding. Your home is never raided by them.
+stops raiding. Your home is never raided by them. While they raid, they show on your compass and map as red enemy dots,
+to your community's players only.
 
 Enclaves move
 ~~~~~~~~~~~~~
@@ -3302,10 +3303,14 @@ When you talk to a survivor, their line shows in a panel above your responses, s
 Where messages show
 ~~~~~~~~~~~~~~~~~~~
 
-SC's messages (your community's news, the replies to what you ask, refusals, the radio's captions) show as lines in the
-chat window at the top left, each with its sound, so a long one no longer runs off the screen. With "MessagesInChat"
-false (section 20) they show as the tooltip above your toolbelt, as before. Words a survivor says aloud near you keep
-showing in Voice Control's subtitles.
+SC's messages (your community's news, the replies to what you ask, refusals, the radio's captions) show as pale yellow
+lines in the chat window at the top left, each with its sound, so a long one no longer runs off the screen.
+
+- With a menu open (the backpack, a trader, SC's windows), which covers the chat, each message also shows as the tooltip
+  above your toolbelt; the chat still gets the line.
+- The same message twice within a second shows once.
+- With "MessagesInChat" false (section 20) they show as the tooltip above your toolbelt, as before.
+- Words a survivor says aloud near you keep showing in Voice Control's subtitles.
 
 Recorded voices
 ~~~~~~~~~~~~~~~
@@ -3819,9 +3824,9 @@ Community
 - StreamerNames = false: Give your viewers' names from a text file to the new survivors SC makes (section 3)
 - StreamerNamesFile = StreamerNames.txt: The names file, in "%APPDATA%\7DaysToDie\SurvivorCommunity\" (or a full path)
 - StreamerNamesFor = survivors: Who gets the names: "survivors", "raiders" or "all"
-- MessagesInChat = true: SC's messages (news, replies, refusals, radio captions) show as lines in the chat window, with
-  their sound (section 16); false: as the tooltip above the toolbelt, as before. In multiplayer the host's setting is
-  everyone's
+- MessagesInChat = true: SC's messages (news, replies, refusals, radio captions) show as pale yellow lines in the chat
+  window, with their sound, and also as the tooltip while a menu is open (section 16); false: as the tooltip above the
+  toolbelt, as before. In multiplayer the host's setting is everyone's
 - DebugLogging = false: More detail in the log for bug reports
 - CommunityMode = Shared: Multiplayer: how players get communities, Shared, PerPlayer or PerParty (section 21)
 - MaxCommunities = 0: PerPlayer and PerParty: the most communities players may start (0: no limit)
@@ -4283,8 +4288,9 @@ Defense
 - StuckOnModelSeconds = 20: A resident on top of furniture in a fight, with no way down and no progress on the zombie,
   counts as stuck after this many seconds (0: off)
 - NavWalls = true: Inside the home zone, members' routes go around store-window frames and shut doors they may not open,
-  as around a wall; a route that one of them keeps from its end (one nearer its end than where the route stops) plans
-  without them for two minutes. "sc stuck walls" lists them (false: routes as before)
+  as around a wall; a route that one of them keeps from its end (one nearer its end than where the route stops), or the
+  third in a row that stops short of the same spot, plans without them for two minutes. "sc stuck walls" lists them
+  (false: routes as before)
 
 NPCs and voices
 ~~~~~~~~~~~~~~~
