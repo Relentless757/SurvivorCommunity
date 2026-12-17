@@ -418,7 +418,33 @@ namespace SurvivorCommunity
         /// </summary>
         internal static bool FindBoxSpot(World w, PrefabInstance pi, Vector3i avoid, out Vector3i spot)
         {
+            int door, tight;
+            return SearchSpot(w, pi, avoid, false, out spot, out door, out tight);
+        }
+
+        /// <summary>
+        /// Round PT2: a spot a body is made at (the stranded soldier, a partner) - FindBoxSpot's search, every candidate also
+        /// passing ScCommunity.BodyFits (not beside a door, room for a body there). door / tight: how many candidates were
+        /// passed over for each (for the log).
+        /// </summary>
+        internal static bool FindBodySpot(World w, PrefabInstance pi, out Vector3i spot, out int door, out int tight)
+        {
+            return SearchSpot(w, pi, Vector3i.zero, true, out spot, out door, out tight);
+        }
+
+        /// <summary>Round PT2: for a log line - which kinds of spot FindBodySpot passed over, without counts (a once-per-reason
+        /// line keeps one text): "" when none.</summary>
+        internal static string PassedOver(int door, int tight)
+        {
+            if (door <= 0 && tight <= 0) return "";
+            return " (spots " + (door > 0 && tight > 0 ? "beside a door and too tight for a body"
+                                 : door > 0 ? "beside a door" : "too tight for a body") + " were passed over)";
+        }
+
+        private static bool SearchSpot(World w, PrefabInstance pi, Vector3i avoid, bool body, out Vector3i spot, out int door, out int tight)
+        {
             spot = Vector3i.zero;
+            door = tight = 0;
             if (w == null || pi == null) return false;
             Vector3i poi = pi.boundingBoxPosition, size = pi.boundingBoxSize;
             var center = new Vector3(poi.x + size.x * 0.5f, poi.y, poi.z + size.z * 0.5f);
@@ -429,11 +455,30 @@ namespace SurvivorCommunity
             var best = new List<Vector3i>();
             int bestKey = int.MaxValue;
             string why;
+            // round PT2: a body's spot - each cell's BodyFits once (a cell is offered again beside another spawn point)
+            Dictionary<Vector3i, bool> fits = body ? new Dictionary<Vector3i, bool>() : null;
+            int doors = 0, tights = 0;
+            Func<Vector3i, bool> fitsBody = pos =>
+            {
+                if (fits == null) return true;
+                bool ok;
+                if (fits.TryGetValue(pos, out ok)) return ok;
+                string bwhy;
+                ok = ScCommunity.BodyFits(w, pos, out bwhy);
+                fits[pos] = ok;
+                if (!ok)
+                {
+                    if (bwhy == "door") doors++;
+                    else tights++;
+                }
+                return ok;
+            };
             Action<int, Vector3i> consider = (key, pos) =>
             {
                 if (pos == avoid || key > bestKey) return;
                 if (!ScEnclavePeople.InFootprint(poi, size, pos.x, pos.z) || pos.y < poi.y || pos.y >= poi.y + Math.Max(1, size.y)) return;
                 if (!w.GetBlock(pos).isair || !ScCommunity.GoodPost(w, pos, false, out why)) return;
+                if (!fitsBody(pos)) return;
                 if (key < bestKey) { bestKey = key; best.Clear(); }
                 if (!best.Contains(pos)) best.Add(pos);
             };
@@ -456,6 +501,8 @@ namespace SurvivorCommunity
             if (best.Count > 0)
             {
                 spot = best[rnd != null ? rnd.RandomRange(0, best.Count) : 0];
+                door = doors;
+                tight = tights;
                 return true;
             }
             for (int i = 0; i < 4 && rnd != null; i++)
@@ -464,9 +511,14 @@ namespace SurvivorCommunity
                 if (!ScRunners.WanderSpot(w, rnd, poi, size, out g)) continue;
                 Vector3i v = World.worldToBlockPos(g);
                 if (v == avoid || !w.GetBlock(v).isair || !ScCommunity.GoodPost(w, v, false, out why)) continue;
+                if (!fitsBody(v)) continue;
                 spot = v;
+                door = doors;
+                tight = tights;
                 return true;
             }
+            door = doors;
+            tight = tights;
             return false;
         }
 

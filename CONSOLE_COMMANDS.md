@@ -35,7 +35,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 
 | Command | What it is for |
 |---|---|
-| `sc status` | Home position, day, morale, hungry/thirsty, beds, stock of every resource, the next rollover's needs and costs, member counts, ledger. |
+| `sc status` | Home position, day, morale, hungry/thirsty, beds, stock of every resource, the next rollover's needs and costs, member counts, the fight zombies' markers, ledger. |
 | `sc members` | Every member and prospect with id, status, post, skills, buffs. Where you find ids. |
 | `sc dump` | `status` plus `members` plus a config line. Paste this into bug reports. |
 | `sc day` | Simulates one day rollover (upkeep, morale, outposts, runs). [CHEAT] |
@@ -131,6 +131,7 @@ Syntax conventions: `<x>` required, `[x]` optional, `a|b` choose one. `sc` first
 
 ### `sc status` (also bare `sc`) [READ]
 Prints host/registry state, home position, owner, day, morale, hungry/thirsty flags, beds, facilities, crops, daily water, stock of all seven resources, the next rollover's whole-number needs (food eaten with the cook's saving, the garden, water, members still on the way who eat nothing yet) and the outposts' upkeep and haulage, member counts, zone bounds and the recent ledger.
+A `fight markers:` line (round PT2) counts the zombies of SC's fights marked and unmarked for the compass and map this session (on the host) and those shown on this machine now: `fight markers: N marked, N unmarked (host); N shown here`.
 Example: `sc status`
 
 ### `sc members` [READ]

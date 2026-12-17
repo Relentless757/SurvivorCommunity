@@ -493,7 +493,14 @@ namespace SurvivorCommunity
                 return false;
             }
             Vector3i spot;
-            if (!FindSpot(w, her, out spot)) { why = "no spot to stand in " + her.PoiName; return false; }
+            int door, tight;
+            // round PT2: a spot a body fits (BodyFits): never beside a door, room for them - logged once per reason
+            if (!FindSpot(w, her, out spot, out door, out tight))
+            {
+                why = "no spot to stand in " + her.PoiName + ScFavorKeepsake.PassedOver(door, tight);
+                ScLog.Once("fv6-nospot-" + her.Id + "-" + why, her.Name + "'s partner is not made yet - " + why + " (round FV6; logged once per reason)");
+                return false;
+            }
             var at = new Vector3(spot.x + 0.5f, spot.y, spot.z + 0.5f);
             if (!force && ScEnclavePeople.PopsInView(w, at))
             {
@@ -510,23 +517,31 @@ namespace SurvivorCommunity
             made++;
             ScRegistry.SaveAtomic();
             ScLog.Out(her.Name + "'s partner " + pr.Name + " (" + pr.Class + ", entity " + pr.Id + ", tier " + pr.Tier + ") waits in " + her.PoiName + " at " + spot
-                      + (force ? " (the console)" : "") + " (round FV6)");
+                      + (force ? " (the console)" : "") + ScMilIntro.PassedCount(door, tight) + " (round FV6)");
             return true;
         }
 
-        /// <summary>A spot to stand in her building (FindBoxSpot's), or the standable ground at its middle.</summary>
-        private static bool FindSpot(World w, Prospect her, out Vector3i spot)
+        /// <summary>
+        /// A spot to stand in her building (round PT2: FindBodySpot's - FindBoxSpot's search, never beside a door and with room
+        /// for a body), or the standable ground at its middle if it passes the same test. door / tight: the spots passed over.
+        /// </summary>
+        private static bool FindSpot(World w, Prospect her, out Vector3i spot, out int door, out int tight)
         {
             spot = Vector3i.zero;
+            door = tight = 0;
             PrefabInstance pi = ScSecurity.PoiByKey(her.PoiPos);
-            if (pi != null && ScFavorKeepsake.FindBoxSpot(w, pi, Vector3i.zero, out spot)) return true;
+            if (pi != null && ScFavorKeepsake.FindBodySpot(w, pi, out spot, out door, out tight)) return true;
             Vector3 c = Center(her);
             int x = Mathf.FloorToInt(c.x), z = Mathf.FloorToInt(c.z), y;
             string why;
             int yRef = pi != null ? pi.boundingBoxPosition.y : her.PoiPos.y;
             if (!ScCommunity.FindStandable(w, x, z, yRef, out y)) return false;
             spot = new Vector3i(x, y, z);
-            return ScCommunity.GoodPost(w, spot, false, out why);
+            if (!ScCommunity.GoodPost(w, spot, false, out why)) return false;
+            if (ScCommunity.BodyFits(w, spot, out why)) return true;
+            if (why == "door") door++;
+            else tight++;
+            return false;
         }
 
         /// <summary>A body of the class (a stranger SC makes; the record's look and weapons when given), its name kept,
@@ -594,6 +609,8 @@ namespace SurvivorCommunity
             ScCommunity.SetSynced(npc, PartnerCvar, 1f);
             npc.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
             ScEnclavePeople.GuardAt(npc, at, at + Quaternion.Euler(0f, npc.rotation.y, 0f) * Vector3.forward * 4f);
+            ScDoors.Enable(npc, true);                           // round PT2: as TickPartner's loaded path
+            ScCommunity.HoldSleeperLeave(npc);
         }
 
         /// <summary>
@@ -619,6 +636,10 @@ namespace SurvivorCommunity
                     if (pr.Loadout == null) pr.Loadout = ScLoadout.Current(npc);
                 }
                 ScCommunity.SetSynced(npc, PartnerCvar, 1f);         // unchanged: nothing sent (the review's SF4)
+                // round PT2: they open doors on the way (ScDoors' opener, UsesOurOpener), and while nobody leads them they hold
+                // their ground in a sleeper volume instead of 0-XNPCCore's walk out of it (the soldier's play test)
+                ScDoors.Enable(npc, true);
+                if (ScCommunity.HiredBy(npc) <= 0) ScCommunity.HoldSleeperLeave(npc);
                 if (!pr.Done && pr.PartnerFound && !her.Done && ScZone.HasHome && ScZone.Contains(npc.position) && !ScDowned.IsDown(npc))
                 {
                     int leader = ScVisit.EscortLeader(npc);

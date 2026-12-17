@@ -9,7 +9,7 @@ namespace SurvivorCommunity
     /// server's finished words through GameManager.ShowTooltipMP (NetPackageShowToolbeltMessage: in the server's language, and
     /// that package plays no sound - it passes the sound as the tooltip's argument). The client formats the row exactly as the
     /// host does (ScCommunity.TellText: string.Format(Localization.Get(key), args), a key argument localized first) and shows
-    /// it as SC shows a tell (ScCommunity.Tell: the tooltip with its sound). Sent only to a client that said hello with SC's
+    /// it as SC shows a tell (ScCommunity.Tell: round PT2, ScCommunity.ShowLocal - the chat window or the tooltip - with its sound). Sent only to a client that said hello with SC's
     /// protocol (ScNet.ClientMatches); the host's own player never gets one (ScNet.ToPlayer runs nothing for it: TellKey shows
     /// the host's tells itself). Anyone else - a vanilla client, another SC protocol, more than MaxArgs arguments - gets the
     /// server's words as before.
@@ -25,6 +25,10 @@ namespace SurvivorCommunity
     /// does; any other value travels as string.Format shows it on the server. Strings are cut to 2048 characters (a tell is a
     /// line). Everything is captured in Setup (plain values only); write() only copies (once per recipient, on a network thread).
     /// ScNet.Protocol counts this package from round MP4 on (protocol 5).
+    /// Round PT2 (protocol 37): also SC's finished words (ScCommunity.Tell: a line made on the server, a radio caption) - the text
+    /// form, key "" and one text argument (SetupText), shown as they are (ScCommunity.ShowLocal) - so a remote player's machine
+    /// shows every SC message the same way (the chat window, MessagesInChat) where they used to come as vanilla's tooltip
+    /// package. The layout is unchanged; a 36 client never gets one (ScNet.ClientMatches).
     /// </summary>
     public class NetPackageScTell : NetPackage
     {
@@ -51,6 +55,16 @@ namespace SurvivorCommunity
         private object[] values = new object[0];
 
         public override NetPackageDirection PackageDirection { get { return NetPackageDirection.ToClient; } }
+
+        /// <summary>Round PT2: SC's finished words (ScCommunity.Tell) - key "" and the text as the one argument, shown as it is.</summary>
+        public NetPackageScTell SetupText(string _text, string _sound)
+        {
+            key = "";
+            sound = Cut(_sound);
+            kinds = new[] { ArgText };
+            values = new object[] { Cut(_text) };
+            return this;
+        }
 
         /// <summary>Whether a tell with these arguments fits the package (else ScCommunity.TellKey sends the server's words).</summary>
         public static bool Fits(object[] args)
@@ -151,6 +165,12 @@ namespace SurvivorCommunity
                 EntityPlayerLocal p = _world.GetPrimaryPlayer();
                 if (p == null) return;
                 int n = kinds != null && values != null ? Math.Min(kinds.Length, values.Length) : 0;
+                // round PT2: the text form (SetupText) - finished words, shown as they are
+                if (string.IsNullOrEmpty(key))
+                {
+                    if (n == 1 && kinds[0] == ArgText) ScCommunity.ShowLocal(p, values[0] as string, sound);
+                    return;
+                }
                 object[] args = new object[n];
                 for (int i = 0; i < n; i++) args[i] = kinds[i] == ArgKey ? new LocKey(values[i] as string) : values[i];
                 ScCommunity.ShowTellKey(p, key, sound, args);

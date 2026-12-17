@@ -102,6 +102,16 @@ namespace SurvivorCommunity
             return l;
         }
 
+        /// <summary>Round PT2: the fight's attackers let go - their compass and map marks cleared (ScFightMarkers; none on raiders), the list emptied.</summary>
+        private static void Release(Live l)
+        {
+            if (l == null) return;
+            World w = ScCommunity.World;
+            if (w != null)
+                for (int i = 0; i < l.Ids.Count; i++) ScFightMarkers.Unmark(w.GetEntity(l.Ids[i]) as EntityAlive);
+            l.Ids.Clear();
+        }
+
         // ------------------------------------------------------------------ security ----
 
         public static int Security(Outpost o)
@@ -428,7 +438,7 @@ namespace SurvivorCommunity
             Live l = L(o);
             l.Spawned = false;
             l.Waited = false;
-            l.Ids.Clear();
+            Release(l);
             // round MP5 (part O): the marker is the host's own map object whoever called it (a remote player's refusal or console
             // line drew none there); remote players' come from ScMarkers. In single player LocalPlayer is the player, as before
             if (radio) AddMarker(o, ScMarkers.HostOwner());   // round MP6 (merge): the host's map only for the host's community (part N's HostOwner)
@@ -454,7 +464,7 @@ namespace SurvivorCommunity
             if (live.TryGetValue(o.Id, out l))
             {
                 l.Spawned = false;
-                l.Ids.Clear();
+                Release(l);
             }
             RemoveMarker(o);
         }
@@ -634,7 +644,7 @@ namespace SurvivorCommunity
             // 'player' the anchor, whose gamestage sizes it
             Live l = L(o);
             l.Spawned = true;
-            l.Ids.Clear();
+            Release(l);
             try
             {
                 GameRandom rnd = w.GetGameRandom();
@@ -684,6 +694,7 @@ namespace SurvivorCommunity
                     a.SetSpawnerSource(EnumSpawnerSource.Dynamic);             // never written with the chunk
                     a.SetAttackTarget(target != null ? target : here, 1200);
                     l.Ids.Add(a.entityId);
+                    if (!o.AttackRaiders) ScFightMarkers.Mark(a, ScRegistry.CurrentId);   // round PT2: zombies on the community's compass and map
                 }
                 if (l.Ids.Count == 0)
                 {
@@ -705,7 +716,7 @@ namespace SurvivorCommunity
         {
             // round MP0: 'player' is the community player at the outpost who held it
             o.AttackUntil = 0;
-            L(o).Ids.Clear();
+            Release(L(o));
             L(o).Spawned = false;
             RemoveMarker(o);
             o.SecBonus = Math.Min(ScConfig.OutpostSecBonusMax, o.SecBonus + ScConfig.OutpostSecWinBonus);
@@ -732,7 +743,7 @@ namespace SurvivorCommunity
             o.AttackUntil = 0;
             L(o).Spawned = false;
             L(o).Waited = false;
-            L(o).Ids.Clear();
+            Release(L(o));
             RemoveMarker(o);
             string result = waited ? Guarded(o, player, why) : Outcome(o, player, attended ? ScConfig.OutpostAttendedBonus : 0, attended, why);
             if (o.AttackRaiders && o.RaidEnclave > 0)

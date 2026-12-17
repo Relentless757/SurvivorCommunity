@@ -803,4 +803,11 @@
     <Compile Include="ScMilIntro.cs" />
   </ItemGroup>
 
+  <!-- round PT2 (2026-12-17): play-test fixes part 2 - SC's messages in the chat window (ScConfigMessages; ScCommunity.ShowLocal)
+       and the fight zombies on the compass and the map (ScFightMarkers) -->
+  <ItemGroup>
+    <Compile Include="ScConfigMessages.cs" />
+    <Compile Include="ScFightMarkers.cs" />
+  </ItemGroup>
+
 </Project>

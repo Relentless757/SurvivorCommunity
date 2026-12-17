@@ -96,6 +96,7 @@ namespace SurvivorCommunity
                 ScMilVoice.Reset();                    // round MILv: GRANITE's voice - the bags, the refusals' gap, the counters
                 ScMilContracts.Reset();                // round MIL2: GRANITE's contracts - the ticks, the quests sent, the map's biomes, the journal hook
                 ScMilIntro.Reset();                    // round MILi: the military intro's session state (zombies, timers, the host's marker)
+                ScFightMarkers.Reset();                // round PT2: the fight zombies' markers shown here, the counters
                 ScEncRaids.Reset();
                 ScEncMoves.Reset();
                 ScEncJoin.Reset();

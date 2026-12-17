@@ -959,6 +959,7 @@ namespace SurvivorCommunity
                 return false;
             }
             spawnFails = 0;
+            ScFightMarkers.Mark(z, ScRegistry.CurrentId);             // round PT2: on the community's compass and map (Unflag clears it)
             var r = new Attacker { Steer = AIWanderingHordeSpawner.RandomPos(w.aiDirector, homeCentre, 6f) };
             z.SetInvestigatePosition(r.Steer, 6000, true);
             attackers[z.entityId] = r;
@@ -1240,6 +1241,7 @@ namespace SurvivorCommunity
             if (e != null) e.IsHordeZombie = false;
             z.bIsChunkObserver = false;
             z.IsScoutZombie = false;
+            ScFightMarkers.Unmark(z);           // round PT2: off the compass and map with the fight (nothing for one never marked)
         }
 
         private static void Clear(Community c)

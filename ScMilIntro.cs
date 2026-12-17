@@ -622,6 +622,7 @@ namespace SurvivorCommunity
                 if (cls == 0) return false;
                 EntityAlive z = ScBaseAttack.SpawnHordeZombie(w, cls, pos);
                 if (z == null) return false;
+                ScFightMarkers.Mark(z, cs.Id);                  // round PT2: on the community's compass and map (Unflag clears it)
                 run.Zombies.Add(z.entityId);
                 spawned++;
                 Steer(z, npc, cs);
@@ -811,6 +812,10 @@ namespace SurvivorCommunity
                 run.MakeFailSince = -1f;
                 if (!s.Ammo) TrimAmmo(npc, s);
                 ClearLoot(npc);
+                // round PT2: he opens doors on his way (ScDoors' opener, UsesOurOpener), and while nobody leads him he holds his
+                // ground in a sleeper volume instead of 0-XNPCCore's walk out of it (the play test: stuck at the house's door)
+                ScDoors.Enable(npc, true);
+                if (ScCommunity.HiredBy(npc) <= 0) ScCommunity.HoldSleeperLeave(npc);
                 return npc;
             }
             if (!make) return null;
@@ -940,7 +945,9 @@ namespace SurvivorCommunity
             if (!force && real - run.SettledSince < SettleSeconds) { why = "settling"; return null; }
             if (!force && real < run.ViewWaitUntil) { why = "a player would see him appear"; return null; }
             Vector3i spot;
-            if (!FindSpot(w, s, out spot)) { why = "no spot to stand in " + s.Building; return null; }
+            int door, tight;
+            // round PT2: a spot a body fits (BodyFits): never beside a door, room for him - the kinds passed over in the reason
+            if (!FindSpot(w, s, out spot, out door, out tight)) { why = "no spot to stand in " + s.Building + ScFavorKeepsake.PassedOver(door, tight); return null; }
             var at = new Vector3(spot.x + 0.5f, spot.y, spot.z + 0.5f);
             if (!force && ScEnclavePeople.PopsInView(w, at)) { run.ViewWaitUntil = real + ViewBackoffSeconds; why = "a player would see him appear"; return null; }
             if (!ScRunners.Settled(w, at)) { why = "the spot's chunks are not settled"; return null; }
@@ -954,22 +961,38 @@ namespace SurvivorCommunity
             ScRegistry.SaveAtomic();
             made++;
             ScLog.Out("military intro: the soldier (entity " + npc.entityId + ", " + ScCommunity.ClassName(npc) + ") waits in " + s.Building + " at " + spot
-                      + " for " + cs.Label + (force ? " (the console)" : "") + " (round MILi)");
+                      + " for " + cs.Label + (force ? " (the console)" : "") + PassedCount(door, tight) + " (round MILi)");
             return npc;
         }
 
-        /// <summary>A spot to stand in the building (FindBoxSpot's), or the standable ground at its middle.</summary>
-        private static bool FindSpot(World w, ScMilIntroState s, out Vector3i spot)
+        /// <summary>Round PT2: for the made line - how many spots the search passed over ("" when none).</summary>
+        internal static string PassedCount(int door, int tight)
+        {
+            if (door <= 0 && tight <= 0) return "";
+            return " - passed over " + (door > 0 ? door + " beside a door" : "") + (door > 0 && tight > 0 ? " and " : "")
+                   + (tight > 0 ? tight + " too tight" : "");
+        }
+
+        /// <summary>
+        /// A spot to stand in the building (round PT2: FindBodySpot's - FindBoxSpot's search, never beside a door and with room
+        /// for a body), or the standable ground at its middle if it passes the same test. door / tight: the spots passed over.
+        /// </summary>
+        private static bool FindSpot(World w, ScMilIntroState s, out Vector3i spot, out int door, out int tight)
         {
             spot = Vector3i.zero;
             PrefabInstance pi = ScSecurity.PoiByKey(s.Poi);
-            if (pi != null && ScFavorKeepsake.FindBoxSpot(w, pi, Vector3i.zero, out spot)) return true;
+            door = tight = 0;
+            if (pi != null && ScFavorKeepsake.FindBodySpot(w, pi, out spot, out door, out tight)) return true;
             Vector3 c = Center(s);
             int x = Mathf.FloorToInt(c.x), z = Mathf.FloorToInt(c.z), y;
             string why;
             if (!ScCommunity.FindStandable(w, x, z, pi != null ? pi.boundingBoxPosition.y : s.Poi.y, out y)) return false;
             spot = new Vector3i(x, y, z);
-            return ScCommunity.GoodPost(w, spot, false, out why);
+            if (!ScCommunity.GoodPost(w, spot, false, out why)) return false;
+            if (ScCommunity.BodyFits(w, spot, out why)) return true;
+            if (why == "door") door++;
+            else tight++;
+            return false;
         }
 
         /// <summary>
@@ -1014,6 +1037,8 @@ namespace SurvivorCommunity
             ScCommunity.SetSynced(npc, StageCvar, 1f);
             npc.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
             ScEnclavePeople.GuardAt(npc, at, at + Quaternion.Euler(0f, npc.rotation.y, 0f) * Vector3.forward * 4f);
+            ScDoors.Enable(npc, true);                          // round PT2: as Body's loaded path
+            ScCommunity.HoldSleeperLeave(npc);
             ScLog.Verbose("military intro: the soldier wears " + (set ?? "the rolled gear") + ", carries " + (gun ?? "a rolled gun"));
             return npc;
         }

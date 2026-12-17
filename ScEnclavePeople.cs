@@ -187,6 +187,8 @@ namespace SurvivorCommunity
         private const int MaxHoldDim = 6;
         /// <summary>Home spots stay this far apart (ScCommunity's post spacing); spread beyond SpreadCap no longer counts.</summary>
         private const float MinSpacing = 3f, SpreadCap = 8f;
+        /// <summary>Round PT2: AssignSpot's picks that may fail BodyFits before it falls back to the ground.</summary>
+        private const int BodyFitTries = 8;
         /// <summary>The ground-floor scan for spots: a column every ScanStep blocks, at most MaxScanColumns per enclave and session.</summary>
         private const int ScanStep = 3, MaxScanColumns = 600;
         /// <summary>The watchdog's far rule: further than this past the leash (EnclaveLeashMargin) for FarSeconds, a body is moved home.</summary>
@@ -1460,7 +1462,10 @@ namespace SurvivorCommunity
         /// <summary>
         /// A home spot for this person from the enclave's candidates, spread from the others' (MinSpacing); the leader's is
         /// the good spot nearest the centre on the lowest floor, under a roof when there is one. With none left: a ground
-        /// spot in the footprint or at its edge (ScRunners.WanderSpot, as a runner wanders a site).
+        /// spot in the footprint or at its edge (ScRunners.WanderSpot, as a runner wanders a site). Round PT2: a new spot is
+        /// one a body fits (ScCommunity.BodyFits: never beside a door, room for a body) - a candidate that fails is bad for the
+        /// session and the pick repeats (BodyFitTries); the ground fallback prefers one that fits. A home already held is not
+        /// tested again (EnsureSpot's GoodPost only), so nobody moves house over it.
         /// </summary>
         private static bool AssignSpot(World w, Enclave e, EncPerson p)
         {
@@ -1471,12 +1476,29 @@ namespace SurvivorCommunity
             foreach (EncPerson q in ScRegistry.EncPeople)
                 if (q != p && q.EnclaveId == e.Id && (q.Alive || q.Missing) && q.HasHome) taken.Add(q.Home);
             GameRandom r = w.GetGameRandom();
-            Spot s;
-            if (!Pick(e, cands, p.IsLeader, taken, v.Bad, r, out s))
+            Spot s = default(Spot);
+            bool picked = false;
+            string fitWhy;
+            for (int i = 0; i < BodyFitTries && Pick(e, cands, p.IsLeader, taken, v.Bad, r, out s); i++)
             {
-                Vector3 g;
-                if (!ScRunners.WanderSpot(w, r, e.Poi, e.Size, out g)) return false;
-                Vector3i gp = World.worldToBlockPos(g);
+                if (ScCommunity.BodyFits(w, s.Pos, out fitWhy)) { picked = true; break; }
+                v.Bad.Add(s.Pos);
+                ScLog.Verbose("enclave " + e.Id + " '" + e.Name + "': spot " + s.Pos + " passed over for " + p.Name + " - "
+                              + (fitWhy == "door" ? "beside a door" : "too tight for a body") + " (round PT2)");
+            }
+            if (!picked)
+            {
+                bool any = false;
+                Vector3i gp = Vector3i.zero;
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 g;
+                    if (!ScRunners.WanderSpot(w, r, e.Poi, e.Size, out g)) continue;
+                    gp = World.worldToBlockPos(g);
+                    any = true;
+                    if (ScCommunity.BodyFits(w, gp, out fitWhy)) break;      // else the last one found, as before PT2
+                }
+                if (!any) return false;
                 s = new Spot { Pos = gp, Yaw = FaceCentre(e, gp), Rank = 4 };
             }
             p.Home = s.Pos;

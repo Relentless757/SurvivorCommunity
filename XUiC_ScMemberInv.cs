@@ -1017,7 +1017,7 @@ namespace SurvivorCommunity
                     Arm(npcId, slot, mode, type, cost);
                     string text = reply.Text;
                     if (!string.IsNullOrEmpty(text))
-                        GameManager.ShowTooltip(xui.playerUI.entityPlayer, text.Replace("{", "{{").Replace("}", "}}"), string.Empty, "");
+                        ScCommunity.ShowLocal(xui.playerUI.entityPlayer, text, "");      // round PT2: where SC's messages show
                 }
                 catch (Exception e) { ScLog.Once("memberinv-quote", e); }
             });
@@ -1042,10 +1042,10 @@ namespace SurvivorCommunity
                         if (!reply.Ok)
                         {
                             if (!string.IsNullOrEmpty(text))
-                                GameManager.ShowTooltip(player, text.Replace("{", "{{").Replace("}", "}}"), string.Empty, "ui_denied");
+                                ScCommunity.ShowLocal(player, text, "ui_denied");        // round PT2: where SC's messages show
                         }
                         else if (!string.IsNullOrEmpty(text))     // done, but she can load it only once a magazine is empty (L&L)
-                            GameManager.ShowTooltip(player, text.Replace("{", "{{").Replace("}", "}}"), string.Empty, "");
+                            ScCommunity.ShowLocal(player, text, "");
                         if (!ScCommunity.IsHost) AskView(true);     // round mt1 (part G): the line comes with the gear view now
                         if (npc != null) Refresh(true);
                     }

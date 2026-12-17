@@ -161,7 +161,7 @@ Asking someone to join
 ~~~~~~~~~~~~~~~~~~~~~~
 
 Talk to a survivor and pick "I could use someone like you in my community." Nobody joins a place they haven't seen:
-every survivor first wants to see your home (you need one: section 2). A tooltip and the talk card show what they will
+every survivor first wants to see your home (you need one: section 2). A message and the talk card show what they will
 need: morale 50 or more, morale 80 or more (a skilled survivor), or nothing (a desperate one).
 
 1. Show them your place. Pick "Come with me. I'll show you." Outside your land claim they come with you, on foot or in
@@ -206,7 +206,7 @@ to a building inside anyone's land claim.
 
 - Secure a building. They name a building full of zombies around your home: the nearest one of the right difficulty,
   tier 1 or 2 for an ordinary survivor, tier 3 or 4 for a tier 2 survivor, tier 4 or 5 for a tier 3 survivor. They look
-  within about 300 m first, then 600 m, then 1,000 m. The tooltip names the building and its tier.
+  within about 300 m first, then 600 m, then 1,000 m. The message names the building and its tier.
   - "Mark it. Come with me." puts a journal quest on the building, and they come with you, on foot or in your vehicle,
     and fight beside you; their kills count. As on the way home, they wait where they are if you ask them to, if they
     lose you, or if you drop the quest; "Change of plans - come with me." picks them up again.
@@ -223,7 +223,7 @@ to a building inside anyone's land claim.
   I can find." puts a quest in your journal with a marker on the survivor. "Here are the supplies you asked for." shows
   whenever you carry enough (right away, if you already have it when they ask).
 - Bring the gear they need (skilled survivors). Two items (tier 2) or three (tier 3) that fit their specialty, such as
-  antibiotics and first aid kits for a medic or a cooking pot and honey for a cook. The tooltip and the quest list them,
+  antibiotics and first aid kits for a medic or a cooking pot and honey for a cook. The message and the quest list them,
   and each specialty asks for it in its own words. "Sure, I'll see what I can find." puts the quest in your journal;
   "Here's the gear you asked for. Come join my community." shows when you carry all of it. A specialty with no list asks
   for supplies instead.
@@ -232,7 +232,7 @@ to a building inside anyone's land claim.
 - Find a keepsake. Something they left behind when their old place was overrun - a faded photograph, a wedding ring, dog
   tags, a crayon drawing, a pocket watch, a wristwatch, a silver locket, a teddy bear, a harmonica, a bundle of letters,
   a rosary, a baby shoe or a brass lighter - in a building of their tier near where you met them (around your home if SC
-  does not know where you met them). The tooltip names the item and the building.
+  does not know where you met them). The message names the item and the building.
   - "Come with me." puts a journal quest on the building, and they come with you as for a building to secure; "I'll
     handle it myself." puts the quest in your journal, and they wait at your home.
   - Once you have taken it on, a small box waits in a room of the building, and a marker shows it once you are inside.
@@ -250,7 +250,7 @@ to a building inside anyone's land claim.
   - If the enclave turns hostile to you or is gone before the debt is settled, they tell you they have another favor in
     mind, and the quest leaves your journal.
 - Deal with a raider crew. A crew of raiders is holed up in a building around your home: one of the same tiers as a
-  building to secure, at least 180 m from your home and from any other community's. The tooltip names the building.
+  building to secure, at least 180 m from your home and from any other community's. The message names the building.
   - "Come with me." and they come with you and fight beside you, as for a building; "I'll handle it myself." and they
     wait at your home. Either way the crew is there from then on: 3, 4 or 5 raiders by the survivor's tier, marked on
     your map in red. They shoot on sight and hold their building: they give up the chase about 100 m from it (farther
@@ -264,13 +264,15 @@ to a building inside anyone's land claim.
     is looking its way, so it never vanishes in front of you, then it is gone.
 - Find their partner. They did not come out here alone: their partner went into a building to scavenge and never came
   back - a building of their tier near where you met them (around your home if SC does not know where you met them). The
-  tooltip names the partner and the building. They only ask this when your community has room for both of them.
+  message names the partner and the building. They only ask this when your community has room for both of them.
   - "Come with me." puts a journal quest on the building, and they come with you to look; "I'll handle it myself." puts
     the quest in your journal, and they wait at your home.
   - Once you have taken it on, the partner waits somewhere inside the building (they are there by the time you arrive),
-    and a marker shows them once you are inside. "Your partner sent me. Let's get you out of here." and they come with
-    you, on foot or in your vehicle. If your party is full, they wait where they are; if they lose you or you ask them
-    to wait, "Change of plans - come with me." picks them up again, even after you are home, until they join.
+    in a spot with room to stand and never right beside a door, and a marker shows them once you are inside. If the dead
+    find them first, they fight where they stand rather than run for a door, and they open unlocked doors (double doors
+    too) on the way out. "Your partner sent me. Let's get you out of here." and they come with you, on foot or in your
+    vehicle. If your party is full, they wait where they are; if they lose you or you ask them to wait, "Change of plans
+    - come with me." picks them up again, even after you are home, until they join.
   - Bring the partner into your home's land claim with you and the favor is done; your community is told. Then talk to
     the survivor who asked: "You're both home. Come join my community." and both join, when the partner is near and your
     community has room for both. If the survivor came with you, they join with +4 Bond.
@@ -1373,8 +1375,9 @@ Staying home, roaming and defending
   20 seconds and is moved back the same way ("StuckOnModelSeconds").
 - Windows and locked doors: inside the home zone, your members' routes treat store-window frames (broken or not) and
   shut doors they may not open as walls, so they take the door beside a broken store window instead of pushing at the
-  gap. If they can't get somewhere that way, they try without those walls for two minutes ("NavWalls"). A spot where
-  they got stuck on a walk to an enemy is remembered and avoided too.
+  gap. If one of those walls is what keeps them from getting somewhere (it lies nearer where they are going than the
+  spot their route reaches), they try without those walls for two minutes ("NavWalls"). A spot where they got stuck on a
+  walk to an enemy is remembered and avoided too.
 
 Sleeping at night
 ~~~~~~~~~~~~~~~~~
@@ -2265,6 +2268,8 @@ When attention reaches 100% while you are home, a horde is called.
 - No warning by itself: only a guard on watch sees it coming (below).
 - It arrives 1 to 2 game hours later, from one side, spawning one zombie a second 25 to 50 m outside the zone, never
   within 30 m of you.
+- On your compass and map each attacker shows as a red zombie head, the game's own zombie marker, to your community's
+  players only, until it dies or the fight ends.
 - Size: about 8 zombies early, 14 at gamestage 50, 22 at gamestage 100 (at most 40), plus 5% per resident. The mix is
   vanilla's screamer-horde list for your gamestage, so ferals and radiated come when they would there.
 - Never within 2 days of the last attack's end, from 10:00 on blood moon day until the blood moon ends at dawn, or while
@@ -2433,14 +2438,17 @@ is the third one.
     building and how far it is, and the building is marked on your map and compass as "Distress call". Never during a
     blood moon (it waits until after), and only while a radio station of yours has power. The building is one nobody has
     cleared, not a trader's and not locked by a trader's quest. If nobody comes, he calls again every morning (from
-    7:00). Should he find no place to stand in it, he calls from another building, with a new marker.
+    7:00). He waits in a spot with room to stand, never right beside a door. Should he find no place to stand in it, he
+    calls from another building, with a new marker.
   - The fight. He is inside when one of your community gets near. When you come within 20 m of him (or into the building
-    with him), he follows you and 15 zombies of your game stage come at the building, at most 8 at a time. He has a
-    rifle with few rounds and a melee weapon, and wears a set of armor. He can't die: when he goes down, revive him with
-    a first aid bandage or kit, as often as it takes; he never bleeds out. (Killed outright all the same - an explosion
-    that tears him apart, say - he drops nothing and is back near the building.) He never joins your community, never
-    counts as a member, never eats or drinks, and costs nothing; he follows you even with your party full. With enemy
-    spawning switched off in the world's options, no zombies come and the fight counts as won.
+    with him), he follows you and 15 zombies of your game stage come at the building, at most 8 at a time. The zombies
+    show on your compass and map as red zombie heads, to your community's players only. If the dead find him before you
+    do, he fights where he stands rather than run for a door, and he opens unlocked doors (double doors too) on his way.
+    He has a rifle with few rounds and a melee weapon, and wears a set of armor. He can't die: when he goes down, revive
+    him with a first aid bandage or kit, as often as it takes; he never bleeds out. (Killed outright all the same - an
+    explosion that tears him apart, say - he drops nothing and is back near the building.) He never joins your
+    community, never counts as a member, never eats or drinks, and costs nothing; he follows you even with your party
+    full. With enemy spawning switched off in the world's options, no zombies come and the fight counts as won.
   - The thanks. When the last zombie is dead, talk to him. He thanks you; either answer ends the talk with his goodbye,
     and he heads home on foot (he leaves out of sight). If nobody talks to him within 4 game hours, he leaves all the
     same.
@@ -2703,7 +2711,8 @@ Risk (on in this build)
   (spikes, wire, traps, turrets, mines) and fights won.
 - Attack calls give you 10 game hours to get there and fight. An attack you do not attend is settled on security: held,
   damaged (no yield for 2 days, or repair it for materials) or overrun (the sleepers are back and the staff walk home
-  hurt; nobody dies in a fight you did not attend).
+  hurt; nobody dies in a fight you did not attend). The zombies of an attack show on your compass and map as red zombie
+  heads, to your community's players only (raiders don't).
 - Blood moons roll every outpost you were not standing at.
 - Neglected outposts get squatters: something moves into the back rooms, and you must clear it again.
 - Retaking a contested outpost: go back and clear the building. Its sleepers only wake once you walk into each part of
@@ -2832,9 +2841,10 @@ What they ask for, and what it is worth:
 - An infestation is done the moment it is cleared, wherever you are.
 - A siege: "They're coming over the walls! Please, hurry!" You have 15 minutes to get within 70 m (halfway through, if
   you are not there yet, they call once more: "Where are you? We're losing the wall! Hurry!"). Then the horde comes over
-  their walls from the far side, and their people fight beside you. Kill every one to win. Too late, or all of their
-  people dead, and the enclave falls: its building becomes an infestation. In the radio window's alert strip, On our way
-  tells them you are coming, and We can't come (press twice) gives them up.
+  their walls from the far side, and their people fight beside you. Kill every one to win. The attackers show on your
+  compass and map as red zombie heads, to your community's players only. Too late, or all of their people dead, and the
+  enclave falls: its building becomes an infestation. In the radio window's alert strip, On our way tells them you are
+  coming, and We can't come (press twice) gives them up.
 
 Gifts
 ~~~~~
@@ -3288,6 +3298,14 @@ The NPC's line
 ~~~~~~~~~~~~~~
 
 When you talk to a survivor, their line shows in a panel above your responses, so you always see what they said.
+
+Where messages show
+~~~~~~~~~~~~~~~~~~~
+
+SC's messages (your community's news, the replies to what you ask, refusals, the radio's captions) show as lines in the
+chat window at the top left, each with its sound, so a long one no longer runs off the screen. With "MessagesInChat"
+false (section 20) they show as the tooltip above your toolbelt, as before. Words a survivor says aloud near you keep
+showing in Voice Control's subtitles.
 
 Recorded voices
 ~~~~~~~~~~~~~~~
@@ -3801,6 +3819,9 @@ Community
 - StreamerNames = false: Give your viewers' names from a text file to the new survivors SC makes (section 3)
 - StreamerNamesFile = StreamerNames.txt: The names file, in "%APPDATA%\7DaysToDie\SurvivorCommunity\" (or a full path)
 - StreamerNamesFor = survivors: Who gets the names: "survivors", "raiders" or "all"
+- MessagesInChat = true: SC's messages (news, replies, refusals, radio captions) show as lines in the chat window, with
+  their sound (section 16); false: as the tooltip above the toolbelt, as before. In multiplayer the host's setting is
+  everyone's
 - DebugLogging = false: More detail in the log for bug reports
 - CommunityMode = Shared: Multiplayer: how players get communities, Shared, PerPlayer or PerParty (section 21)
 - MaxCommunities = 0: PerPlayer and PerParty: the most communities players may start (0: no limit)
@@ -4262,8 +4283,8 @@ Defense
 - StuckOnModelSeconds = 20: A resident on top of furniture in a fight, with no way down and no progress on the zombie,
   counts as stuck after this many seconds (0: off)
 - NavWalls = true: Inside the home zone, members' routes go around store-window frames and shut doors they may not open,
-  as around a wall; a route that cannot reach its end that way plans without them for two minutes. "sc stuck walls"
-  lists them (false: routes as before)
+  as around a wall; a route that one of them keeps from its end (one nearer its end than where the route stops) plans
+  without them for two minutes. "sc stuck walls" lists them (false: routes as before)
 
 NPCs and voices
 ~~~~~~~~~~~~~~~

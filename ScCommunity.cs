@@ -1104,6 +1104,32 @@ namespace SurvivorCommunity
             return GoodPost(w, p, strict, true, true, out why);
         }
 
+        private static readonly Vector3i[] BodySides = { new Vector3i(1, 0, 0), new Vector3i(-1, 0, 0), new Vector3i(0, 0, 1), new Vector3i(0, 0, -1) };
+
+        /// <summary>
+        /// Round PT2: a spot a body is made at (the stranded soldier, a partner, an enclave's people) - on top of GoodPost, not
+        /// beside a door (one of the four side cells holds a door at the feet or the head: a leaf swings into the next cell, and a
+        /// body made in a doorway stands in its way), and room for a body there (ScStuck.BodyBlocked: a capsule of a body's size
+        /// overlaps no terrain or block). The capsule needs the chunk's colliders: with none built yet it would find nothing, so
+        /// the test is skipped rather than trusted. why: "door" or "tight".
+        /// </summary>
+        public static bool BodyFits(World w, Vector3i p, out string why)
+        {
+            why = null;
+            if (w == null) return true;
+            for (int i = 0; i < BodySides.Length; i++)
+                for (int dy = 0; dy <= 1; dy++)
+                {
+                    BlockValue v = w.GetBlock(new Vector3i(p.x + BodySides[i].x, p.y + dy, p.z + BodySides[i].z));
+                    if (v.isair) continue;
+                    Block b = v.Block;
+                    if (b != null && (b.HasTag(BlockTags.Door) || b.HasTag(BlockTags.ClosetDoor))) { why = "door"; return false; }
+                }
+            Chunk ch = w.GetChunkFromWorldPos(p) as Chunk;
+            if (ch != null && ch.IsCollisionMeshGenerated && ScStuck.BodyBlocked(p, p.y)) { why = "tight"; return false; }
+            return true;
+        }
+
         /// <summary>Two blocks of air over something solid that is not water (water is a block in 3.2, not air).</summary>
         public static bool Standable(World w, int x, int y, int z)
         {
@@ -1691,6 +1717,34 @@ namespace SurvivorCommunity
             ClearSynced(npc, ScRunners.OnRunCvar);
         }
 
+        /// <summary>0-XNPCCore's flags for a wild survivor's walk out of a sleeper volume (Config/buffs.xml of 0-XNPCCore).</summary>
+        private const string LeavingAreaBuff = "SdcsLeavingArea", LeaveFailedBuff = "SdcsLeaveFailed";
+
+        /// <summary>
+        /// Round PT2: 0-XNPCCore walks a wild (unhired) survivor out of a sleeper volume once an enemy targets her there
+        /// (SdcsLeavingArea, the LeaveAreaSdcs action), and lets her fight instead while SdcsLeaveFailed is on. For a body SC
+        /// places and moves itself (the stranded soldier, a favor's partner) that walk runs at the building's doors - a locked
+        /// one stops it (the play test: the soldier stuck at the door of the house he waited in). Host, each second while
+        /// nobody leads them: the failed flag kept on (refreshed, never AddBuff with a duration - that would change the buff's
+        /// class for everyone) and a walk under way ended, so they fight where they are.
+        /// </summary>
+        public static void HoldSleeperLeave(EntityAlive npc)
+        {
+            if (npc == null || npc.Buffs == null || npc.IsDead()) return;
+            try
+            {
+                BuffValue failed = npc.Buffs.GetBuff(LeaveFailedBuff);
+                if (failed != null) failed.DurationInTicks = 0u;
+                else if (BuffManager.GetBuff(LeaveFailedBuff) != null) npc.Buffs.AddBuff(LeaveFailedBuff);
+                if (npc.Buffs.HasBuff(LeavingAreaBuff))
+                {
+                    npc.Buffs.RemoveBuff(LeavingAreaBuff);
+                    ScLog.Verbose(npc.EntityName + " (" + npc.entityId + "): 0-XNPCCore's walk out of a sleeper volume ended - SC holds them where they are (round PT2)");
+                }
+            }
+            catch (Exception e) { ScLog.Once("pt2-hold-leave", e); }
+        }
+
         /// <summary>
         /// Round MP2 (E9, the brief's rule 5): a gating cvar the talk's rows read on every client (sc_member, sc_following,
         /// sc_onrun, sc_favour, sc_favourDone). Force-sent, and only when it changes - a plain server write reaches a client
@@ -1733,17 +1787,90 @@ namespace SurvivorCommunity
             if (!npc.AIPackages.Contains(ResidentPackage)) npc.AIPackages.Add(ResidentPackage);
         }
 
+        /// <summary>
+        /// One of SC's messages, finished words, to one player. Round PT2: this machine's own player sees it through ShowLocal (the
+        /// chat window, MessagesInChat); a remote player whose SC speaks this protocol gets the words in NetPackageScTell's text
+        /// form and their machine shows them the same way; anyone else (a client without SC or of another protocol) gets the
+        /// tooltip through vanilla's ShowTooltipMP as before - SC cannot reach that machine's chat window, and vanilla's chat
+        /// route (GameManager.ChatMessageServer) would put every message in the server's log under a "Server" name.
+        /// </summary>
         public static void Tell(EntityPlayer player, string text, string sound)
         {
             try
             {
                 if (player == null || string.IsNullOrEmpty(text)) return;
-                GameManager.ShowTooltipMP(player, text.Replace("{", "{{").Replace("}", "}}"), sound ?? "");
+                EntityPlayerLocal local = player as EntityPlayerLocal;
+                if (local != null)
+                {
+                    ShowLocal(local, text, sound);
+                    return;
+                }
+                if (ScNet.ClientMatches(player)
+                    && ScNet.ToPlayer(player, () => NetPackageManager.GetPackage<NetPackageScTell>().SetupText(text, sound), null))
+                    return;
+                GameManager.ShowTooltipMP(player, Braces(text), sound ?? "");
             }
             catch (Exception e)
             {
                 ScLog.Once("tell", e);
             }
+        }
+
+        /// <summary>A text for the tooltip, which formats it (string.Format with its arguments): its braces doubled.</summary>
+        private static string Braces(string text)
+        {
+            return text.Replace("{", "{{").Replace("}", "}}");
+        }
+
+        /// <summary>
+        /// Round PT2 (the user's decision 2026-12-17: "Chat only"): an SC message for this machine's own player, shown here - every
+        /// message SC gives a player comes through this (Tell, TellKey, a client's NetPackageScTell, and the windows' and blocks'
+        /// own replies). MessagesInChat on (the default): a line in the chat window, as vanilla shows a game message there
+        /// (XUiC_ChatOutput.AddMessage with EnumGameMessages.PlainTextLocal and EMessageSender.Server, as
+        /// MinEventActionAddChatMessage does: no sender name, no chat-permission gate, the line as it is), and the message's sound
+        /// played here as the tooltip played it (Manager.PlayInsidePlayerHead). The words are never formatted again (no brace
+        /// doubling), a text that is a localization key is localized as the tooltip did, and any bbcode in the words is escaped
+        /// (BbCodeSupportMode.SupportedAndAddEscapes): a name or an item never colors the chat. Off, or with no chat window: the
+        /// tooltip, as before. A dedicated server shows nothing.
+        /// </summary>
+        public static void ShowLocal(EntityPlayerLocal player, string text, string sound)
+        {
+            if (player == null || string.IsNullOrEmpty(text) || GameManager.IsDedicatedServer) return;
+            try
+            {
+                if (ScConfig.MessagesInChat && ToChat(player, Localization.Exists(text) ? Localization.Get(text) : text))
+                {
+                    if (!string.IsNullOrEmpty(sound)) Audio.Manager.PlayInsidePlayerHead(sound);
+                    return;
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("tell-chat", e);
+            }
+            try { GameManager.ShowTooltip(player, Braces(text), string.Empty, sound ?? ""); }
+            catch (Exception e) { ScLog.Once("tell-tooltip", e); }
+        }
+
+        /// <summary>
+        /// Round PT2: the message in this player's chat window - a line each (the chat turns a line break into a space: a message of
+        /// several lines, a facility's info, keeps its lines); false with no chat window to show it in.
+        /// </summary>
+        private static bool ToChat(EntityPlayerLocal player, string text)
+        {
+            LocalPlayerUI ui = LocalPlayerUI.GetUIForPlayer(player);
+            XUi xui = ui != null ? ui.xui : null;
+            if (xui == null || string.IsNullOrEmpty(XUiC_ChatOutput.ID) || xui.FindWindowGroupByName(XUiC_ChatOutput.ID) == null) return false;
+            string[] lines = text.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].TrimEnd('\r');
+                if (line.Trim().Length == 0) continue;
+                XUiC_ChatOutput.AddMessage(xui, EnumGameMessages.PlainTextLocal, line, EChatType.Global, EChatDirection.Inbound, -1, null, null,
+                                           EMessageSender.Server, GeneratedTextManager.TextFilteringMode.None,
+                                           GeneratedTextManager.BbCodeSupportMode.SupportedAndAddEscapes);
+            }
+            return true;
         }
 
         /// <summary>

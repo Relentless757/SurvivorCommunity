@@ -198,6 +198,79 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round PT2 (2026-12-17): play-test fixes, part 2
+
+Four fixes from the 2026-12-17 play-test. **The soldier at the door:** 0-XNPCCore walked him out of the sleeper volume
+he woke (its wild survivors' leave) and the walk stopped at the house's door; now SC holds the stranded soldier and a
+favor's partner where they stand while nobody leads them (`SdcsLeaveFailed` kept on, `SdcsLeavingArea` ended), and they
+open doors as members do. Their spots (and new enclave people's) also skip cells beside a door or too tight for a body.
+**Messages in chat:** every SC message shows as a line in the chat window, with its sound (`MessagesInChat`, true; false:
+the tooltip). **Fight markers:** the zombies of a siege on the base, the soldier's fight, an outpost's zombie attack and
+an enclave's siege show as red zombie heads on the compass and the map, to the fight's community's players only.
+**Walls:** a partial route drops `NavWalls` only when a refused wall lies nearer its target than where it ends.
+**Protocol 37.** No new Harmony target (321), no save key, no Localization row. Wording (the CHANGELOG entry, README
+lines, the `MessagesInChat` and `NavWalls` comments) awaits the user's approval. **Not deployed yet.**
+
+Useful: `sc status` (its `fight markers:` line), `sc mil intro [start [here] | skip | reset]`, `sc stuck`, `sc stuck
+walls`, `sc xnpc <name>`, `sc outpost`, the game's `settime`, `teleport`, `killall`, `spawnentity`. `DebugLogging` true
+for the verbose lines.
+
+**A. The soldier.**
+
+1. `sc mil intro reset`, then `sc mil intro start` and go to the building. The log's "waits in <building> at x, y, z"
+   line may end "- passed over N beside a door and M too tight". Look at the spot: room to stand, no door in the four
+   cells beside it.
+2. Before you reach him, the room's sleepers may wake beside him (0-XNPCCore lets him wake them). He fights where he
+   stands; no `[SDCS-SLEEPER] Soldier#... leave failed reason=no-path` line; with `DebugLogging` maybe "0-XNPCCore's walk
+   out of a sleeper volume ended - SC holds them where they are (round PT2)". He never ends up pressed into a door.
+3. Once he follows you: he opens unlocked doors on the way out (double doors from either leaf) and shuts them behind
+   him; a building's locked door stays shut for him. He follows you through the doorway you broke or opened.
+4. Save and quit during the calling stage, load: the hold comes back (he does not walk off when the sleepers wake).
+5. A building with no spot that fits: the log's "no spot to stand in <building> (spots beside a door ... were passed
+   over)" once, and he calls from another building.
+
+**B. A favor's partner (round FV6).** Take a partner favor and go in: they wait in a spot with room to stand, not beside
+a door, and hold their ground when the room's sleepers wake. "Your partner sent me...": they open doors on the way
+home. The log's partner line may end with the passed-over counts.
+
+**C. Enclave people.** Go near an enclave you never visited (`sc enclave list`, `sc enclave reveal all`): nobody of
+its people stands right beside a door or wedged in furniture. With `DebugLogging`: "enclave N '...': spot ... passed over for <name> - door|tight". People
+already seated keep their spots.
+
+**D. Messages in the chat window.**
+
+1. Anything that used to show a tooltip (a recruit's answer, "not enough Influence", a facility message, a member's
+   bag full, an outpost's call, the radio's runner caption, GRANITE's caption "GRANITE on the radio: ..."): a line in
+   the chat window at the top left, no sender name, the same words, with its sound. A long one wraps; nothing runs off
+   the screen.
+2. A message of several lines (a facility's info) shows as several chat lines.
+3. A name with brackets or braces (a streamer name, `{` or `[b]` in it) shows as written, never as bold or color, and
+   braces are not doubled.
+4. `MessagesInChat` false (restart): the tooltip again, exactly as before.
+5. Survivors' barks and small talk still show in Voice Control's subtitle bar, not the chat.
+6. Multiplayer (host + client, both on this version): the client's messages come into its own chat window, with
+   sounds; the host's `MessagesInChat` decides for both. A dedicated server's log shows no chat lines.
+7. The startup log: `config: messages PT2 messagesInChat=on (the chat window)` (or `off (the tooltip)`).
+
+**E. Fight markers.**
+
+1. A siege on the base (`sc attack now`, or the meter): each attacker as it spawns shows as a red, pulsing zombie head on the
+   compass and the map (the compass up to 1024 m). It disappears when the zombie dies, unloads or the fight lets it go
+   (a stall's timeout). Ordinary zombies nearby have none.
+2. The soldier's fight: the 15 zombies are marked. An outpost's zombie attack you attend (`sc outpost attack <id>`):
+   marked; a raider attack (`... raid`): not. An enclave's siege you answer (`sc enclave siege <id> now force`): marked. GRANITE's contract hunt, a runner's rescue, a band's trouble: not marked.
+3. `sc status`: `fight markers: N marked, N unmarked (host); N shown here` - shown here drops to 0 after the fight.
+4. Multiplayer: a client of the fight's community sees the markers (also on zombies that reach it a few seconds
+   late); a player of another community, or with none, sees none. Leave the community mid-fight: the markers go within
+   a second.
+5. Save and quit mid-fight, load: the zombies the fight brings back are marked again; no stale marker anywhere.
+6. The log never says "the nav class sc_fight_zombie is missing".
+
+**F. Walls (`NavWalls`).** In a base with broken store windows and doors: `sc stuck` now also counts "walls: a partial
+route kept its walls (...)" for partial routes the walls did not cause (a member chasing a zombie on a roof). The
+fallback ("plans without those walls") comes only when a wall cell lies near where the route stops short, such as a
+base you can enter only through a window frame: there the members still get in after the logged fallback.
+
 ## Round MILi (2026-12-17): GRANITE's first contact - the stranded soldier
 
 GRANITE is locked until a community helps one of its scouts home. The first time the community's radio station has

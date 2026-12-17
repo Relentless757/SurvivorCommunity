@@ -288,8 +288,8 @@ namespace SurvivorCommunity
             if (now < nextDenied) return;
             nextDenied = now + 0.4f;
             Manager.PlayInsidePlayerHead("ui_denied");
-            // the tooltip formats its text with its arguments: braces in an item name must not break it
-            GameManager.ShowTooltip(xui.playerUI.entityPlayer, why.Replace("{", "{{").Replace("}", "}}"), string.Empty, "ui_denied");
+            // round PT2: where SC's messages show (ShowLocal doubles the braces for the tooltip; the sound twice, as before)
+            ScCommunity.ShowLocal(xui.playerUI.entityPlayer, why, "ui_denied");
         }
 
         public override bool GetBindingValueInternal(ref string _value, string _bindingName)

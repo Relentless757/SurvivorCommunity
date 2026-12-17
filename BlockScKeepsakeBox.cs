@@ -48,7 +48,7 @@ public class BlockScKeepsakeBox : Block
                 // a client's item comes in the answer (the host's own player has it already)
                 string give = r.HintStr(SurvivorCommunity.ScEncTalk.HintGive, null);
                 if (!string.IsNullOrEmpty(give)) SurvivorCommunity.ScItemTx.GiveToLocal(pl, SurvivorCommunity.ScItemTx.HintToStacks(give));
-                if (r.Text.Length > 0) GameManager.ShowTooltip(pl, r.Text, string.Empty, r.Sound);
+                if (r.Text.Length > 0) SurvivorCommunity.ScCommunity.ShowLocal(pl, r.Text, r.Sound);     // round PT2: where SC's messages show
             }, _blockPos.x, _blockPos.y, _blockPos.z);
             return true;
         }

@@ -1833,6 +1833,7 @@ namespace SurvivorCommunity
             ResetFavor();                          // round FV3 (ScConfigFavor.cs): the favors after the yes
             ResetN352();                           // round N352 (ScConfigN352.cs): stamina skills, raiders' Fighting and Cardio, the Hire switch
             ResetMilitary();                       // round MIL1 (ScConfigMilitary.cs): GRANITE - reputation, the aimed drops
+            ResetMessages();                       // round PT2 (ScConfigMessages.cs): SC's messages in the chat window
             XnpcSurvivorClasses.Clear();
             XnpcSurvivorClasses.AddRange(ScXnpc.DefaultClasses);
             XnpcBodyGetUp = true;
@@ -3109,6 +3110,7 @@ namespace SurvivorCommunity
                 ParseFavor(p);                     // round FV3 (ScConfigFavor.cs): the favors after the yes
                 ParseN352(p);                      // round N352 (ScConfigN352.cs): stamina skills, raiders' Fighting and Cardio, the Hire switch
                 ParseMilitary(p);                  // round MIL1 (ScConfigMilitary.cs): GRANITE - reputation, the aimed drops
+                ParseMessages(p);                  // round PT2 (ScConfigMessages.cs): SC's messages in the chat window
                 bool xnpcGetUp = XnpcBodyGetUp;
                 if (p.Values.ContainsKey("XnpcBodyGetUp")) p.ParseBool("XnpcBodyGetUp", ref xnpcGetUp);
                 XnpcBodyGetUp = xnpcGetUp;
@@ -3451,6 +3453,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: favors FV3 " + FavorLine());       // round FV3 (ScConfigFavor.cs)
                 ScLog.Out("config: N352 " + N352Line());               // round N352 (ScConfigN352.cs)
                 ScLog.Out("config: military MIL1-MIL2 " + MilitaryLine());   // rounds MIL1, MIL2 (ScConfigMilitary.cs)
+                ScLog.Out("config: messages PT2 " + MessagesLine());          // round PT2 (ScConfigMessages.cs)
             }
             catch (Exception e)
             {

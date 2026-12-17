@@ -786,6 +786,7 @@ namespace SurvivorCommunity
                    + ", following " + ScRegistry.FollowerCount + ", on run " + ScRegistry.CountStatus(MemberStatus.OnRun)
                    + (arriving > 0 ? ", on the way " + arriving : "") + (transit > 0 ? ", to/from outposts " + transit : "") + ") prospects=" + ScRegistry.Prospects.Count);
             Output("[SC] " + ScFollowers.Line(Me));     // round MP7 (part F): MaxFollowers is per player - the sender's own followers
+            Output("[SC] " + ScFightMarkers.StatusLine());   // round PT2: the fight zombies' markers
             if (c.HasHome)
             {
                 int xMin, xMax, zMin, zMax;

@@ -12890,6 +12890,124 @@ warning above. L5: the join-quiet sweep after a load (point 6). N1: the CHANGELO
 stuck walls` counted a chunk not loaded twice (it is queued again); now the scanned count is the chunks scanned and
 loaded. N3: the fallback's clock is game time.
 
+## Play-test fixes, part 2 (round PT2)
+
+Four items from the coordinator's PT2 brief (2026-12-17): the stranded soldier stuck at a door, SC's messages in the chat
+window, compass and map markers on the zombies of SC's fights (the user's decisions: "Chat only", "Zombie head",
+community players only), and the PT1 delta review's MEDIUM on the walls' fallback. **Protocol 37**: NetPackageScTell's
+text form and the synced cvar `sc_fight` (below). **No new Harmony or reflection target**: the expected-targets list stays
+at 321 (the soldier and the partner ride ScDoors' existing `EntityMoveHelper.CheckForDoorAndOpen` prefix; the chat line is
+a plain call to `XUiC_ChatOutput.AddMessage`). No new save key, no new Localization row, no new spoken line. New setting:
+`MessagesInChat`.
+
+**Files.** `ScCommunity.cs` (`BodyFits`, `HoldSleeperLeave`, `Tell`, `ShowLocal`), `ScFavorKeepsake.cs` (`FindBodySpot`),
+`ScMilIntro.cs`, `ScFavorPartner.cs`, `ScEnclavePeople.cs` (`AssignSpot`), `ScDoors.cs` (`UsesOurOpener`,
+`OpenerCommunity`), `ScStuck.cs` (`BodyBlocked` internal, `Refuses` hands the plan on), `ScWalls.cs`, `NetPackageScTell.cs`,
+`ScNet.cs` (37), `ScConfigMessages.cs` (new), `ScFightMarkers.cs` (new), `ScBaseAttack.cs`, `ScEncSiege.cs`,
+`ScOutpostRisk.cs`, `ScTicker.cs`, `ModApi.cs`, `ConsoleCmdSc.cs` (`sc status`), `BlockScEncRemains.cs`,
+`BlockScKeepsakeBox.cs`, `XUiC_ScMemberInv.cs`, `XUiC_ScMemberInvParts.cs`, `ScConfig.cs`, `Config/blocks.xml`,
+`Config/nav_objects.xml`, `SurvivorCommunity.csproj`.
+
+**1. The soldier stuck at a door.** The log: "waits in The Reed Residence at 366, 40, -916", then 0-XNPCCore's
+`[SDCS-SLEEPER] Soldier#287 leave failed reason=no-path after 6.1 s`; breaking the door freed him.
+- *The spot was not the cause.* The building is `house_old_pyramid_05` (Pregen06k01: position 336, 38, -944, rotation 2,
+  YOffset -4; read from the prefab's `.tts`). The spot is a living-room cell, a wood floor with air at the feet and
+  the head, ringed by the room's sleeper spawn points; there is no door within about 5 blocks. The nearest doors are the
+  two exterior doors (361, 40, -913 and 367, 40, -928), and the room opens south through a two-wide doorless gap.
+- *The cause.* 0-XNPCCore's sleeper trigger (`SdcsSleeperFrame`, `SdcsSleeperVolumeTouch`) makes an awake survivor wake a
+  sleeper volume as a player does. The soldier stood among the room's spawn points, so the volumes beside him spawned
+  their zombies 0.4 s after he was made; the zombies took him as their target, and 0-XNPCCore's sleeper detection gave a
+  wild (unhired) survivor its Leave rule: the `SdcsLeavingArea` buff and the `LeaveAreaSdcs` action, a walk out of the
+  volume. A* routes through shut doors and he had no opener of SC's, so the walk stopped at an exterior door and gave up
+  (`SdcsLeaveFailed`).
+- *The fix.* `ScCommunity.HoldSleeperLeave`, each second while nobody leads him (`ScMilIntro.Body`'s loaded path, and once
+  at `Make`): `SdcsLeaveFailed` kept on (its `DurationInTicks` set back to 0, or added; never `AddBuff` with a duration,
+  which would change the buff's class for every entity) and `SdcsLeavingArea` removed, so `MayStartLeave` refuses and he
+  fights where he stands. A favor's partner gets the same (`ScFavorPartner.TickPartner`, `Pin`). Both get ScDoors' opener
+  (`UsesOurOpener`: the soldier's `sc_soldier` cvar, a partner's `sc_partner`; `Enable` each second): double doors from
+  either leaf, shut behind them; a POI's locked door stays shut for them as for a member (`LockedForMembers`), and the
+  soldier opens by the community he called (`OpenerCommunity` reads `sc_soldier`).
+- *The coordinator's spot checks, done as asked.* `ScCommunity.BodyFits`: no door (the `Door` or `ClosetDoor` tag, a
+  multi-block's child cell included) in the four side cells at the feet or the head, and ScStuck's body capsule
+  (`BodyBlocked`: radius 0.25 m from 0.3 to 1.75 m over the floor, terrain and block layers) clear - only when the
+  chunk's colliders are built (`Chunk.IsCollisionMeshGenerated`), else skipped rather than trusted. `ScFavorKeepsake
+  .FindBodySpot` is `FindBoxSpot`'s search with `BodyFits` on every candidate (each cell tested once) and on the ground
+  fallback; the soldier's and the partner's `FindSpot` use it, and their center fallback passes the same test. The
+  reason a spot search failed names the kinds passed over, without counts (a once-per-reason log line keeps one text):
+  "no spot to stand in X (spots beside a door and too tight for a body were passed over)"; the made line counts them.
+  A partner's no-spot is logged once per reason now (it was silent). Keepsake boxes keep `FindBoxSpot` (a box beside a
+  door blocks nothing). Enclave people: `AssignSpot` tests a new pick (`BodyFitTries`, 8; a failing spot joins the
+  session's `Bad` set), the ground fallback prefers a spot that fits; a home already held is not tested again, so nobody
+  moves house over it. The Reed Residence spot passes `BodyFits`: the checks are hygiene, the leave hold is the fix.
+- *Not done (an option):* keeping a body's spot out of the building's sleeper volumes. He would no longer wake a room by
+  standing in it, but many small buildings are one volume wall to wall, and the user's intro wants the dead to come.
+
+**2. SC's messages in the chat window** (the user's decision: "Chat only"). One place shows every SC message on a machine:
+`ScCommunity.ShowLocal(EntityPlayerLocal, text, sound)`.
+- `MessagesInChat` true (the default): `XUiC_ChatOutput.AddMessage(xui, EnumGameMessages.PlainTextLocal, line,
+  EChatType.Global, EChatDirection.Inbound, -1, null, null, EMessageSender.Server, TextFilteringMode.None,
+  BbCodeSupportMode.SupportedAndAddEscapes)`, as `MinEventActionAddChatMessage` shows a game message: PlainTextLocal
+  adds the line as it is (no sender name, no chat-permission gate, which only gates `Chat`). One chat line per text line
+  (the chat turns a line break into a space). The words are never formatted again, so no brace doubling; a text that is
+  a localization key is localized, as the tooltip did; bbcode in SC's words is escaped (`Utils.EscapeBbCodes` escapes
+  real tags only; no tell row carries bbcode - only the guide's bodies and two UI lines do, never through a tell). The
+  sound plays with `Audio.Manager.PlayInsidePlayerHead`, as the tooltip played it. With no chat window
+  (`FindWindowGroupByName(XUiC_ChatOutput.ID)` null) or the setting false: the tooltip, braces doubled, as before. A
+  dedicated server shows nothing.
+- *Routes.* `Tell` (finished words): this machine's player, `ShowLocal`; a remote player whose SC speaks this protocol, the
+  new text form of `NetPackageScTell` (key "", one text argument; its `ProcessPackage` calls `ShowLocal`); anyone else
+  (no SC, another protocol), vanilla's `ShowTooltipMP` as before. `TellKey` already sent a keyed package to a matching
+  client and called `Tell` for the rest, and a client's `ShowTellKey` calls `Tell` on its own player, so every keyed tell
+  ends in `ShowLocal` too. The windows' and blocks' own replies (`BlockScEncRemains`, `BlockScKeepsakeBox`,
+  `XUiC_ScMemberInv` x3, `XUiC_ScMemberInvParts`) call `ShowLocal` with the unescaped text.
+- *The fallback for a client without SC's protocol.* Kept as the tooltip. Vanilla's chat route to one player
+  (`GameManager.ChatMessageServer`) writes every message to the server's log, raises `ModEvents.ChatMessage` for other
+  mods, prefixes "Server" and applies the chat-permission gate. A client without SC or with another protocol cannot
+  stay in the game anyway (README section 21), so the fallback serves a client whose hello has not come yet.
+- *Captions.* GRANITE's radio caption (`ScMilVoice.ShowCaption`, "GRANITE on the radio: ...") goes through `Tell`, and a
+  runner's (`ScRadioTalk.Caption`, `scRadioRunTalk`) through `TellKey`: both are chat lines now, played on each machine as
+  before (On the air unchanged). The barks' and small talk's subtitles are Voice Control's subtitle bar, not tells:
+  unchanged.
+- *The setting* is read from `blocks.xml`, which a server sends to its clients, so the host's value is everyone's.
+
+**3. Fight zombies on the compass and map (`ScFightMarkers`).** The fights: a siege on the base (`ScBaseAttack.TrySpawn`),
+the soldier's fight (`ScMilIntro`'s spawn), an outpost's zombie attack (`ScOutpostRisk.SpawnAttack`, zombies only) and an
+enclave's siege (`ScEncSiege.TrySpawn`). Not marked: raiders (an enclave's raid party, an outpost's raider attack),
+GRANITE's contract hunts, a band's trouble (`ScBands`, which also uses `SpawnHordeZombie`: the mark is at the call sites),
+and ScRadio's spawn near line 800, which is **a runner's distress rescue** (`SpawnEvent`, `EventZombies`), not a raid.
+- *The host* marks a zombie as it spawns it: the synced cvar `sc_fight` = community id + 1 (`ScCommunity.SetSynced`), and
+  clears it when the fight lets the zombie go (`ScBaseAttack.Unflag`, used by the base attack, the siege and the soldier's
+  fight; the outpost fight's `Release` at its start, call-off, win and settle).
+- *Every machine with a player*, once a second (`LocalTick`, from `ScTicker`): every loaded, living entity whose `sc_fight`
+  is this player's community + 1 gets the class `sc_fight_zombie` added to its map object, first in the list
+  (`NavObject.AddNavObjectClass`); one dead, gone, unmarked or of another community loses it (`RemoveNavObjectClass`, or
+  `Entity.RemoveNavObject` for the zombie's own object, which unregisters an emptied object as vanilla does).
+- *Why into the zombie's own object.* Every zombie has one: `zombieTemplateMale`'s `NavObject` is
+  "twitch_spawn,twitch_spawn_other,clear_sleeper", registered at `PostInit` (`Entity.HandleNavObject`), its active class
+  null while none applies. `NavObjectManager.RegisterNavObject(className, entity)` hands back an object that tracks the
+  entity with a null active class **unchanged**, without the new class, so a plain register would show nothing. No mod in
+  the 3.5 test install sets a zombie's `NavObject` (two zombie mods set only `NavObjectHeadOffset`), and none of its zombie
+  mods' DLLs touches the nav objects.
+- *Death and unload.* `NavObject.IsValidEntity` hides a class with no requirement on a dead or sleeping body at once;
+  `World.unloadEntity` unregisters the entity's own object; the tick takes the class off within a second either way.
+- *The cvar reaches clients* at once (`NetPackageModifyCVar`) and again with the entity's buffs and cvars
+  (`EntityStats.TickWait`'s `NetPackageEntityStatsBuff`, every few seconds for every living entity the server owns,
+  zombies included), so a client that gets the zombie later still reads it.
+- *Save and load.* The marked zombies are Dynamic spawns (`SetSpawnerSource(EnumSpawnerSource.Dynamic)`), never saved: no
+  mark outlives the session, and a fight loaded again marks the zombies it spawns again.
+- *The class* (`Config/nav_objects.xml`) `extends="zombie"`: vanilla's `HandleExtends` copies the map and compass settings
+  (the red `ui_game_symbol_zombie`, pulsing, compass to 1024 m). It is the one class there that is not IsOwner: who sees it
+  is the tick's choice. `sc status` counts the marks (host) and the markers shown on that machine.
+
+**4. The walls' fallback (the PT1 delta review's MEDIUM).** It fell back on nearly every partial route: any refused step
+anywhere in the plan counted. `ScWalls.Refuses` now gets the plan and the step (`ScStuck.Refuses` passes the A* path, the
+node and the snapshot's origin) and keeps, per body under its lock, the plan's target (an `ABPath`'s
+`originalEndPoint`, as `ASPPathFinder.OnPathFinished` reads it) and the smallest distance from a refused cell to it.
+`CheckRoute` reads and clears that once per fresh path and falls back only when the nearest refused cell was nearer the
+target than the route's end (`rawEndPos`, with `WallMargin` 0.5 m for the node grid), the target matching the path's
+`toPos` within 1.5 m. A plan whose target cannot be read (a multi-target path) falls back as before. The kept case
+counts "walls: a partial route kept its walls ..." and logs verbose; the fallback's log line is unchanged.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

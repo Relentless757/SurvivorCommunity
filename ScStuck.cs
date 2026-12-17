@@ -706,9 +706,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round nv1 (review): M1 - the body's side of a low gap, main thread - a capsule of a body's size (BodyRadius, from BodyBottom
         /// to BodyTop over the floor) at the cell's center overlaps terrain or a block: she does not fit there. An arch's opening, a
-        /// plate on the cell's edge or a trim leaves it clear.
+        /// plate on the cell's edge or a trim leaves it clear. Round PT2: also ScCommunity.BodyFits' check for a spot a body is made at.
         /// </summary>
-        private static bool BodyBlocked(Vector3i cell, float floorY)
+        internal static bool BodyBlocked(Vector3i cell, float floorY)
         {
             Vector3 o = Origin.position;
             Vector3 a = new Vector3(cell.x + 0.5f - o.x, floorY + BodyBottom + BodyRadius - o.y, cell.z + 0.5f - o.z);
@@ -1402,7 +1402,8 @@ namespace SurvivorCommunity
                 // round PT1: her community's walls - the node's cell as BodyCell puts it (its floor + 0.5, floored)
                 ScWalls.Use u;
                 if (inWalls && s.Walls.TryGetValue(id, out u)
-                    && ScWalls.Refuses(u, (int)Math.Floor(q.x * 0.001 + s.Ox), (int)Math.Floor(q.y * 0.001 + s.Oy + 0.5), (int)Math.Floor(q.z * 0.001 + s.Oz)))
+                    && ScWalls.Refuses(u, (int)Math.Floor(q.x * 0.001 + s.Ox), (int)Math.Floor(q.y * 0.001 + s.Oy + 0.5), (int)Math.Floor(q.z * 0.001 + s.Oz),
+                                       path, q, (float)s.Ox, (float)s.Oy, (float)s.Oz))     // round PT2: the plan and the step, for CheckRoute
                 {
                     Interlocked.Increment(ref plannerRefused);
                     return true;

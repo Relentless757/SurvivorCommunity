@@ -760,6 +760,7 @@ namespace SurvivorCommunity
                 return false;
             }
             spawnFails = 0;
+            ScFightMarkers.Mark(z, ScRegistry.CurrentId);     // round PT2: on the siege's community's compass and map (Unflag clears it)
             Vector3 c = e.Centre;
             c.y = w.GetHeightAt(c.x, c.z) + 1f;
             var a = new Attacker { Steer = AIWanderingHordeSpawner.RandomPos(w.aiDirector, c, 6f) };

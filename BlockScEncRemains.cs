@@ -49,7 +49,7 @@ public class BlockScEncRemains : Block
                 {
                     // a client's refusal it can read (no SC on the server, a mismatch); the host's path stays silent, as before
                     if (r != null && !r.Ok && !SurvivorCommunity.ScCommunity.IsHost && pl != null && r.Text.Length > 0)
-                        GameManager.ShowTooltip(pl, r.Text, string.Empty, r.Sound);
+                        SurvivorCommunity.ScCommunity.ShowLocal(pl, r.Text, r.Sound);     // round PT2: where SC's messages show
                 }, _blockPos.x, _blockPos.y, _blockPos.z);
                 return true;
             }

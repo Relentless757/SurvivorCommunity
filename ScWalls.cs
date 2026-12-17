@@ -35,7 +35,9 @@ namespace SurvivorCommunity
     ///    .PartialRoute, on the loaded path grid: OnGrid) plans without the walls for OffSeconds - a base reachable only through
     ///    a window frame still works as before. Logged once per body a session, then verbose. Game time (Time.time): the
     ///    clock stops while the game is paused (the PT1 review, N3). The investigation's far walk asks it first, before it
-    ///    gives up on a partial route (CheckRoute's answer; the review's M1).
+    ///    gives up on a partial route (CheckRoute's answer; the review's M1). Round PT2 (the PT1 delta review's MEDIUM: it fired on
+    ///    nearly every partial route, a window frame anywhere in the base refusing a step): only when a refused cell lay nearer the
+    ///    plan's target than the route's end (WallMargin) - a wall in the way, not one across the base.
     /// Host only (the planner runs there). ScConfig.NavWalls false: none.
     /// </summary>
     public static class ScWalls
@@ -53,6 +55,11 @@ namespace SurvivorCommunity
         private const float OffSeconds = 120f;
         /// <summary>A body not looked at for this long (real seconds) is forgotten.</summary>
         private const float BodyForgetSeconds = 300f;
+        /// <summary>Round PT2: a refused wall this much farther from the target than the route's end (meters) still counts as nearer
+        /// (the node grid's spacing: a door's cell beside the route's last node).</summary>
+        private const float WallMargin = 0.5f;
+        /// <summary>Round PT2: the refused steps' target and the path's (squared meters apart) are one plan's.</summary>
+        private const float TargetMatchSq = 2.25f;
 
         private static readonly HashSet<long> NoCells = new HashSet<long>();
 
@@ -87,6 +94,15 @@ namespace SurvivorCommunity
             public int RefusedAtSeen;
             public float OffUntil = -1f, LastLook;
             public bool OffApplied;
+            /// <summary>
+            /// Round PT2 (the PT1 delta review's MEDIUM): what the refused steps of her plans tell CheckRoute - the target of the
+            /// plan last refused a step (world), the smallest squared distance from a refused cell to it, whether any was noted
+            /// (NearAny), and whether a step was refused on a plan whose target cannot be read (NearOther: a multi-target path).
+            /// Written on the path finder's threads, read and cleared on the main thread, all under lock(this).
+            /// </summary>
+            public Vector3 NearTarget;
+            public float NearSq = float.MaxValue;
+            public bool NearAny, NearOther;
         }
 
         /// <summary>What a body's snapshot entry holds: its community's published set and its own state.</summary>
@@ -181,13 +197,48 @@ namespace SurvivorCommunity
             maxZ = Mathf.CeilToInt((z1 - o.z) * 1000f) + 1;
         }
 
-        /// <summary>On the path finder's threads (ScStuck.Refuses): a step into one of her walls - counted on her body.</summary>
-        internal static bool Refuses(Use u, int x, int y, int z)
+        /// <summary>
+        /// On the path finder's threads (ScStuck.Refuses): a step into one of her walls - counted on her body. Round PT2: and how near
+        /// the refused cell is to the plan's target (path: the planner's own; node: the step's graph position; ox, oy, oz: the
+        /// snapshot's origin, which turns both into world positions).
+        /// </summary>
+        internal static bool Refuses(Use u, int x, int y, int z, Pathfinding.Path path, Pathfinding.Int3 node, float ox, float oy, float oz)
         {
             if (u == null || u.Cells == null || !u.Cells.Contains(Key(x, y, z))) return false;
             Interlocked.Increment(ref u.Body.Refused);
             Interlocked.Increment(ref refusedTotal);
+            Note(u.Body, path, node, ox, oy, oz);
             return true;
+        }
+
+        /// <summary>
+        /// Round PT2: a refused step's distance to its plan's target, kept as the smallest for that target (a plan to a new target
+        /// starts again). A single-target plan (ABPath; vanilla's ASPPathFinder.Calculate builds one for every walk to a point)
+        /// reads its target from originalEndPoint, as the finder's own OnPathFinished does; any other kind is only flagged.
+        /// </summary>
+        private static void Note(Body b, Pathfinding.Path path, Pathfinding.Int3 node, float ox, float oy, float oz)
+        {
+            if (b == null) return;
+            Pathfinding.ABPath ab = path as Pathfinding.ABPath;
+            if (ab == null || ab is Pathfinding.MultiTargetPath)
+            {
+                lock (b) b.NearOther = true;
+                return;
+            }
+            Vector3 e = ab.originalEndPoint;
+            var t = new Vector3(e.x + ox, e.y + oy, e.z + oz);
+            float dx = node.x * 0.001f + ox - t.x, dy = node.y * 0.001f + oy - t.y, dz = node.z * 0.001f + oz - t.z;
+            float d = dx * dx + dy * dy + dz * dz;
+            lock (b)
+            {
+                if (!b.NearAny || (b.NearTarget - t).sqrMagnitude > 0.0001f)
+                {
+                    b.NearAny = true;
+                    b.NearTarget = t;
+                    b.NearSq = d;
+                }
+                else if (d < b.NearSq) b.NearSq = d;
+            }
         }
 
         private static Body BodyOf(int id)
@@ -219,10 +270,42 @@ namespace SurvivorCommunity
                 bool walled = refused != s.RefusedAtSeen;
                 s.Seen = path;
                 s.RefusedAtSeen = refused;
+                // round PT2: what this plan's refused steps noted, read and cleared (each fresh path is judged once)
+                bool nearAny, nearOther;
+                Vector3 nearTarget;
+                float nearSq;
+                lock (s)
+                {
+                    nearAny = s.NearAny;
+                    nearOther = s.NearOther;
+                    nearTarget = s.NearTarget;
+                    nearSq = s.NearSq;
+                    s.NearAny = s.NearOther = false;
+                    s.NearSq = float.MaxValue;
+                }
                 float now = Time.time;                                   // game time (the PT1 review, N3)
                 if (!walled || s.OffApplied || now < s.OffUntil || !ScStuck.Refusable(nav, path)) return false;
                 if (!ScBaseAreas.PartialRoute(path.toPos, path.toPos, path.rawEndPos)) return false;
                 if (!ScBaseAreas.OnGrid(npc.position, path.toPos, path.rawEndPos)) return false;
+                // round PT2 (the PT1 delta review's MEDIUM): a partial route falls back only when a wall was what stopped it - a
+                // refused cell nearer the target than where the route ends (WallMargin for the node grid's spacing). A wall far
+                // from the target (a window frame across the base) left the route partial for some other reason: the walls stay.
+                // A plan whose target could not be read (NearOther) falls back as before PT2.
+                if (!nearOther)
+                {
+                    float endD = Vector3.Distance(path.rawEndPos, path.toPos);
+                    bool ours = nearAny && (nearTarget - path.toPos).sqrMagnitude <= TargetMatchSq;
+                    if (!ours || Mathf.Sqrt(nearSq) >= endD + WallMargin)
+                    {
+                        ScStuck.Count(ours ? "walls: a partial route kept its walls (none refused nearer its target)"
+                                           : "walls: a partial route kept its walls (no refused step of this plan)");
+                        ScLog.Verbose(ScCommunity.DisplayName(npc) + "'s route ends at " + Where(path.rawEndPos) + ", short of " + Where(path.toPos)
+                                      + (ours ? " - the nearest refused wall was " + Mathf.Sqrt(nearSq).ToString("0.#", Inv) + " m from the target, the route's end "
+                                                + endD.ToString("0.#", Inv) + " m" : " - no wall refused a step of this plan")
+                                      + ": the walls stay (round PT2)");
+                        return false;
+                    }
+                }
                 s.OffUntil = now + OffSeconds;
                 fallbacks++;
                 ScStuck.Count("walls: a walled route came back partial");

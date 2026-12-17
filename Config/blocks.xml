@@ -917,10 +917,14 @@
 			     frames (the windowStore shapes, broken glass or not; not the bare panes or the empty frames) and the shut
 			     doors they may not open (locked, or not theirs), as around a wall - a route no longer squeezes through a
 			     broken store window beside an open door. The frames and doors are looked up a little at a time, again
-			     when a block there changes, and every two minutes. A route that cannot reach where it is going that way
-			     plans without them for two minutes of game time (logged once). "sc stuck walls" lists them. false = routes
-			     as before. -->
+			     when a block there changes, and every two minutes. A route that cannot reach where it is going because
+			     one of them is in the way (one nearer the destination than where the route stops) plans without them
+			     for two minutes of game time (logged once). "sc stuck walls" lists them. false = routes as before. -->
 			<property name="NavWalls" value="true" />
+			<!-- MessagesInChat (round PT2): true = the community's messages (news, replies, refusals, radio captions)
+			     show as lines in the chat window, with their sound. false = they show as the tooltip above the toolbelt,
+			     as before. In multiplayer the host's (or the dedicated server's) setting is everyone's. -->
+			<property name="MessagesInChat" value="true" />
 			<!-- defend the base: a stationed survivor goes after any awake enemy inside the home zone within this many metres
 			     of its post - also one it cannot see from there - fights it and walks back (SCResident's ScDefendBase in
 			     Config/utilityai.xml). Sleepers stay asleep, Cowardly members stay put, followers, runners and outpost

@@ -86,6 +86,12 @@ namespace SurvivorCommunity
             int cid = ScCommunities.CommunityOfMember(npc.entityId);
             if (cid < 0 && npc.Buffs != null && npc.Buffs.HasCustomVar(ScRadio.StandInCvar))
                 cid = ScCommunities.CommunityOfMember((int)npc.Buffs.GetCustomVar(ScRadio.StandInCvar));
+            // round PT2: the stranded soldier opens by the community he called (sc_soldier holds its id + 1)
+            if (cid < 0 && npc.Buffs != null && npc.Buffs.GetCustomVar(ScMilIntro.SoldierCvar) > 0f)
+            {
+                int sc = (int)npc.Buffs.GetCustomVar(ScMilIntro.SoldierCvar) - 1;
+                if (ScCommunities.ById(sc) != null) cid = sc;
+            }
             return cid >= 0 ? cid : ScRegistry.CurrentId;
         }
 
@@ -402,13 +408,17 @@ namespace SurvivorCommunity
         /// NPC it gives a chat component (NPCChatComponent.Initialize - its warm-up attaches one to every survivor near the
         /// player), so on its own the flag does not mean "one of ours", and a wild survivor must not walk through the
         /// owner's locked doors (migration M4.5; before it, any SDX NPC with the flag got this opener). Everyone else -
-        /// strangers, vanilla bandits - keeps vanilla's opener (unlocked doors only).
+        /// strangers, vanilla bandits - keeps vanilla's opener (unlocked doors only). Round PT2: also the two bodies SC places
+        /// and leads for the community - the stranded soldier (ScMilIntro) and a favor's partner (sc_partner) - so they open a
+        /// double door or a gate from either leaf and shut it behind them; a POI's locked door stays shut for them as for a member.
         /// </summary>
         public static bool UsesOurOpener(EntityAlive e)
         {
             if (e == null || !ScNpc.IsFramework(e)) return false;
             if (ScRegistry.GetMember(e.entityId) != null) return true;
-            return e.Buffs != null && e.Buffs.HasCustomVar(ScRadio.StandInCvar);
+            if (e.Buffs == null) return false;
+            if (e.Buffs.HasCustomVar(ScRadio.StandInCvar)) return true;
+            return ScMilIntro.IsSoldierBody(e) || e.Buffs.GetCustomVar(ScFavorPartner.PartnerCvar) > 0f;
         }
 
         /// <summary>
