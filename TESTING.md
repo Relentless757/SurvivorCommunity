@@ -203,8 +203,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 The aimed standard drop (Recognized and up) and the seven supply drops now come by vanilla's supply plane: when a call
 is due and open ground is found by its caller, the plane flies over the spot from a random heading, about 900 m out, at
 vanilla's height (the caller's y + 180, at most 276), and the crate is released under it as it passes (plane height -
-10 as vanilla's, up to 266; at least the ground + 15). The call is done (the counter, the log, the save) once the crate
-exists; the landed message and GRANITE's `landed` line wait for its touchdown (on the ground, in water, gone, or its
+10, at most 255 and at least the ground + 15, as vanilla's). The call is done (the counter, the log, the save) once the
+crate exists; the landed message and GRANITE's `landed` line wait for its touchdown (on the ground, in water, gone, or its
 deadline: the fall's height at 2.4 m/s, half again, + 10 s, at least 90 s; about 116 s from 170 m). Ally enclave drops
 have no plane; the Unknown drop is vanilla's own air drop as before.
 New setting `MilitaryDropPlane` (true). **Protocol still 34.** No new save key or text. Not deployed yet; untested in

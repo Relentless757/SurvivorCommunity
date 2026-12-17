@@ -84,7 +84,7 @@ namespace SurvivorCommunity
         /// first open as usual.
         /// startY (round MIL1p, optional): the height the crate starts at instead of EnclaveDropHeight above ground - GRANITE's
         /// plane releases it under itself (ScMilDrops), as vanilla's planes do: at that height even above CrateCeiling (up to
-        /// 266 under the plane's 276 cap), still at least 10 above ground. Left out (or 0 and below): EnclaveDropHeight, at most
+        /// 255, vanilla's crate clamp), still at least 10 above ground. Left out (or 0 and below): EnclaveDropHeight, at most
         /// CrateCeiling, as before, so an ally's drop (ScEncCalls) is unchanged.
         /// </summary>
         public static Entity Spawn(World w, string cls, Vector3 ground, string who, out string used, out Vector3 at, out string err, ItemStack[] contents = null,

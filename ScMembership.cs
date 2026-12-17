@@ -172,8 +172,8 @@ namespace SurvivorCommunity
         /// radio contacts, scouting marks, radios or watch posts, grudges, stock, and no saved relation row with any enclave,
         /// infestation or band (what SC's markers and the held rewards are built from). Round IN1: and no Influence balance. Round
         /// MIL1p (review): and nothing of GRANITE's (ScMilitary.HoldsAnything: reputation, a paid drop on its way, a running freeze
-        /// or clock, a counter) - the prune at load used to drop a record whose only content was a charged call. Any mode; reads
-        /// no scope.
+        /// or clock, the radio drop's clock among them) - the prune at load used to drop a record whose only content was a charged
+        /// call. Any mode; reads no scope.
         /// </summary>
         internal static bool HoldsNothing(CommunityState cs)
         {

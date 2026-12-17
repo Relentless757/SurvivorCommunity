@@ -15,8 +15,6 @@ GRANITE's plane (sections 10 and 20)
 - Saving or quitting while the plane is in the air is safe: when you load, the drop comes again with a new plane. No
   crate is lost or doubled.
 - An ally enclave's supply drop is unchanged: it has no plane.
-- Fixed: in PerPlayer and PerParty, the GRANITE reputation or paid drop of a player with no community yet could be lost
-  at load (the drop's refund with it). It is kept now.
 - New setting (section 20, "The military"): "MilitaryDropPlane" (true). false: the crate appears in the sky above the
   spot with no plane, as before.
 - Multiplayer: every player near the drop sees the plane, as with the game's own air drop. No new network data: the

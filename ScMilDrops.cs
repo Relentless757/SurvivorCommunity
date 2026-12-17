@@ -67,8 +67,12 @@ namespace SurvivorCommunity
         private const float PlaneApproach = 900f, PlaneBeyond = 900f;
         /// <summary>Vanilla's height (AIAirDrop.CreateFlightPaths): a player's height + 180, at most 276.</summary>
         private const float PlaneAbove = 180f, PlaneTop = 276f;
-        /// <summary>Vanilla's crate: 10 under the plane (up to 266, above an ally crate's 250 ceiling), at least 15 over the ground.</summary>
-        private const float CrateUnderPlane = 10f, CrateOverGround = 15f;
+        /// <summary>
+        /// Vanilla's crate: 10 under the plane, at least 15 over the ground, and at most CrateTop - vanilla's crate start goes
+        /// through AIAirDrop.ClampToMapExtents (World.ClampToValidWorldPos), which clamps y to the world's extent, 255 (the
+        /// plane itself flies up to 276). Above an ally crate's 250 ceiling (ScDropCrates).
+        /// </summary>
+        private const float CrateUnderPlane = 10f, CrateOverGround = 15f, CrateTop = 255f;
         /// <summary>Vanilla's FindSafePoint keeps a path's start this far from every player.</summary>
         private const float PlaneClearOfPlayers = 600f;
         /// <summary>Random headings tried for a start inside the map and clear of the players.</summary>
@@ -523,8 +527,8 @@ namespace SurvivorCommunity
         /// heading's angle, SetDirectionToFly at 120 m/s for the path and 10 s more - it unloads itself then - and
         /// SpawnEntityInWorld): PlaneApproach m before the spot (PlanePath), at vanilla's height (the caller's y + PlaneAbove, the
         /// ground's when that is higher; at most PlaneTop), on to PlaneBeyond m past it. The call is then in flight (flights): FlightStep releases the crate as the
-        /// plane passes, CrateUnderPlane under it (as vanilla's: up to 266, above an ally crate's 250), at least CrateOverGround
-        /// over the ground.
+        /// plane passes, CrateUnderPlane under it and at most CrateTop (255, as vanilla's; above an ally crate's 250), at least
+        /// CrateOverGround over the ground.
         /// False when no plane could be made (logged once): the caller lands the crate now, as in MIL1.
         /// </summary>
         private static bool Launch(World w, ScMilCall k, EntityPlayer caller, Vector3 ground)
@@ -541,7 +545,7 @@ namespace SurvivorCommunity
                 // vanilla's height from the caller's y, or the ground's when the caller is under it (a basement, a mine); the plane
                 // never under its crate (a peak near the top of the world)
                 float planeY = Mathf.Min(Mathf.Max(caller != null ? caller.position.y : ground.y, ground.y) + PlaneAbove, PlaneTop);
-                float releaseY = Mathf.Max(planeY - CrateUnderPlane, ground.y + CrateOverGround);
+                float releaseY = Mathf.Max(Mathf.Min(planeY - CrateUnderPlane, CrateTop), ground.y + CrateOverGround);
                 planeY = Mathf.Max(planeY, releaseY + CrateUnderPlane);
                 Vector3 start;
                 Vector2 dir;

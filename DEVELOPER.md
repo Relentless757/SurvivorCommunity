@@ -12302,9 +12302,11 @@ vanilla's 90 m edge, what `AIAirDrop.ClampToMapExtents` uses for its crates) and
 `FindSafePoint`); else the first inside the map; else the first heading's start clamped into the map, or unclamped when
 that leaves under 150 m (vanilla's own starts can be off the map: the plane is never killed out of the world and passes
 through blocks). The plane flies 900 m on past the spot. Height (vanilla's): the caller's y + 180 (the ground's y when
-higher: a caller in a basement), at most 276. The crate's start: the plane's height - 10, as vanilla's (up to 266, above
-the 250 ceiling an ally's crate keeps), at least the ground + 15 (the plane is raised to stay 10 above it on a peak).
-`AIAirDrop`'s private `FindSafePoint` and `ClampToMapExtents` are not called: their rules are copied (the second is
+higher: a caller in a basement), at most 276. The crate's start: the plane's height - 10, at most 255 and at least the
+ground + 15, as vanilla's (its crate start goes through `AIAirDrop.ClampToMapExtents`, that is
+`World.ClampToValidWorldPos`, which clamps y to the world's extent, 255; the plane itself flies up to 276). That is
+above the 250 ceiling an ally's crate keeps. The plane is raised to stay 10 above the crate on a peak. `AIAirDrop`'s
+private `FindSafePoint` and `ClampToMapExtents` are not called: their rules are copied (the second is
 `World.ClampToValidWorldPos`, which is public).
 
 **2. The release** (`FlightStep`, every frame from `ScTicker.OnGameUpdate` ahead of its once-a-second gate, since a
@@ -12372,8 +12374,23 @@ and the server's unload removes the client's copy. The crate replicates as befor
 **8. A fix outside the round (the review's).** `ScMembership.HoldsNothing` ignored `Community.Mil`, so
 `PruneEmptyPersonal` at load (PerPlayer, PerParty) could drop a personal record whose only content was GRANITE's: its
 reputation, or a drop already charged and on its way (its refund lost with it). `ScMilitary.HoldsAnything` now keeps it:
-reputation above 0, a call on its way, a freeze or a request clock still running, a counter. First contact alone
-(`milcontact=`) does not keep a record: it plays again.
+reputation above 0, a call on its way, a freeze or a request clock still running (`milclock=`, and the standard drop's
+`radiodrop=`, `Community.RadioNextDrop`, which the radio's own air drop shares). Not the counters (`milstat=` is display
+only: reputation can fall back to 0, and a counter alone would keep the record for good), nor first contact alone
+(`milcontact=`: it plays again). No GRANITE build has been released, so no player save had the bug: no CHANGELOG line.
+
+- **Its now at load.** The registry loads from the `PersistentPlayerList.ReadXML` postfix, ahead of `createWorld`, so
+  `ScCommunity.World` is null there and `ScMilitary.Now()` reads 0 (every clock ever set would count). `HoldsAnything`
+  uses `LoadNow` instead: with no world, the start of the last day the world daily ran, `(LastDay - 1) * 24000` from
+  `ScWorldState.LastDay`, which `ScRegistry.Load` has parsed by then (`[world] lastday=`, or `AfterParse`'s copy of an
+  older file's community's). That is never later than the saved world's time (unless its clock was set back, or `sc day`
+  saved a day ahead of it), so a running clock is never read as run out; one that ran out on the save's last day still
+  counts (kept, the safe side). A new save has no day: 0.
+- **`HoldsNothing`'s other callers change with it.** `ScMembership.ZeroClaimable`: a community 0 holding GRANITE state
+  can no longer be claimed as a player's personal record. `ScMembership.SwitchMode`: such an unowned community 0 now
+  gets the "has no owner its players can be told by" line. `ScRegistry.AnyCommunityStarted` (from `AfterParse`): a save
+  with no `mode=` yet whose community 0 holds GRANITE state is locked to Shared at its next load, as one holding an
+  Influence balance already was.
 
 ## How it hangs together (for modders)
 
