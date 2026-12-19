@@ -210,7 +210,8 @@ turntable (drag to turn), built from the vehicle's prefab without spawning it (S
 that rotated out is refused with new words and dropped). Clients get the host's lineup in the radio's view; a vehicle
 the client lacks shows "Not installed here" and can still be selected. **Protocol 39.** No new Harmony target (321), no
 new save key. The wording is **approved** (2026-12-19, `research/mil/VS1_WORDING.md`); the user kept right-click back on
-the Supplies pick. Built only: not deployed.
+the Supplies pick. The review's and delta review's findings are fixed (3e5f174f, bba096d8). **Deployed to 3.5 on
+2026-12-19 at 13:29** (bba096d8, DLL c83c9f52, protocol 39); untested in game (task t221).
 
 Useful: `sc mil lineup`, `sc mil lineup next`, `sc mil lineup reset`, `sc mil vehicles`, `sc mil rep <n>`,
 `sc mil clocks reset`, `sc influence <player> add <n>`, the game's `settime`.
