@@ -264,7 +264,7 @@ Useful: `sc mil`, `sc mil rep <n>`, `sc mil clocks reset`, `sc mil drop weapon <
 3. Level 3, enough Influence: pick a vehicle, Request. The crate (GRANITE Vehicle Crate) lands; inside: the vehicle's
    placeable, gas cans and two repair kits. Place it: it drives; fill it from the gas cans: the cans fill it full.
    **A big tank:** `sc mil drop vehicle vehicleBoxTruckPlainplaceable` (Bdub's box truck; its LMTV, MRAP, old semi and
-   BRDM2s too - 650-unit tanks): two gas stacks, 10,000 and 6,250 cans; place it and fill it: the tank is full and no can
+   BRDM2s too - 650-unit tanks): two gas stacks, 10,000 and 6,250 cans; place it and fill it (about seven refuels: one takes at most 2,500 cans): the tank is full and no can
    is left. A Vehicle Additions car with a 400 tank: one stack of exactly 10,000.
 4. Request again: refused ("Vehicle drops: GRANITE can fly again in N h", about 168 h); `sc mil clocks reset`.
 5. `MilitaryVehicleExclude` with one item, `MilitaryVehicleExcludeMods` with one mod's name or folder (restart): `sc mil

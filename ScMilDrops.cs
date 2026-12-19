@@ -654,14 +654,15 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round MIL3 (review): a weapon - not an item modifier (a mod, a cosmetic), and with an attack action (ItemActionAttack: ranged,
-        /// launcher, catapult, melee; a hybrid with a ranged and a melee action passes). Vanilla's T2/T3 junk turret and drone have a
-        /// Ranged action and are real quest rewards: they pass.
+        /// launcher, catapult; a hybrid with a ranged action passes; 3.x melee is ItemActionDynamicMelee, not an attack action, so a
+        /// melee-only item is refused) or a turret placer (ItemActionSpawnTurret: vanilla's T3 junk drone, a real quest reward whose
+        /// ranged action is commented out in 3.5; it comes with no rounds). Vanilla's T2 junk turret has a Ranged action.
         /// </summary>
         private static bool IsWeapon(ItemClass ic)
         {
             if (ic == null || ic is ItemClassModifier || ic.Actions == null) return false;
             foreach (ItemAction a in ic.Actions)
-                if (a is ItemActionAttack) return true;
+                if (a is ItemActionAttack || a is ItemActionSpawnTurret) return true;
             return false;
         }
 

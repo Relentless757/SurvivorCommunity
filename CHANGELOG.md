@@ -18,6 +18,8 @@ Changes since pre-release 6.
   game's own and has an engine. Tags on a vehicle's item steer it: `scMilDrop` (always on the list), `scMilNoDrop`
   (never), `scMilTier0` to `scMilTier4` (its tier; else the item's own tier, else tier 2). New console command `sc mil
   vehicles` lists every vehicle and why it is in or out.
+- With Bdub's Vehicles installed, SC sets its vehicles' tiers (helicopters and armored vehicles at the top) and leaves its
+  remakes of the game's own vehicles off the list.
 - Both drops come like a supply drop: aimed, by GRANITE's plane, refunded if they can't come, with GRANITE's voice.
 - The level lines and level-up messages now say what each level opens.
 - New settings (section 20): `MilitaryCostWeapons`, `MilitaryLevelWeapons`, `MilitaryClockWeapons`,

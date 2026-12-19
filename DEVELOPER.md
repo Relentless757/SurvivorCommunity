@@ -13093,9 +13093,10 @@ back, clock undone), logged with why.
   2-3 at level 2 (3-5 above it), tier 2 quality 3-4 at level 3 and 4-6 at level 4, tier 3 quality 4-6 at level 4. Loot
   abundance does not scale it (`GetRewardItem` ignores it). *Not a weapon:* mods add other things to these groups (an
   EFTX add-on puts its three night-vision mods in `groupQuestWeaponsRangedT3`), so a roll must be a weapon (`IsWeapon`:
-  not an `ItemClassModifier`, with at least one `ItemActionAttack` action - ranged, launcher, catapult or melee, so a
-  ranged/melee hybrid passes; vanilla's junk turret and drone, real quest rewards in the T2/T3 groups, have a `Ranged`
-  action and pass). Anything else is rolled again, up to `WeaponRolls` (10) times, and logged once per item ("military:
+  not an `ItemClassModifier`, with at least one `ItemActionAttack` action - ranged, launcher or catapult, so a hybrid
+  with a ranged action passes; 3.x melee is `ItemActionDynamicMelee`, not an attack action, so a melee-only item is
+  refused - or an `ItemActionSpawnTurret`: vanilla's junk drone, a real quest reward in the T3 group whose ranged action
+  is commented out in 3.5, comes with no rounds; the T2 junk turret has a `Ranged` action. The delta review's LOW 1). Anything else is rolled again, up to `WeaponRolls` (10) times, and logged once per item ("military:
   groupQuestWeaponsRangedT3 rolled modArmorNightVision, which is no weapon ..."); no weapon in ten rolls fails the call
   (refunded, as an empty roll).
 - *Its rounds* (`AddAmmo`): the gun's first `ItemActionRanged` with finite ammo and a `MagazineItemNames` entry (an
