@@ -102,7 +102,8 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc radio horde <moment>` | Hear a horde warning now (gather, spotted, clear, call, arrived, held, damaged, overrun). [CHEAT] |
 | `sc radio enc <moment> [id]` | Hear an enclave's or a drifter band's line now, by the radio rule (fighter, drop, demand, join, thanks, hurry ...). [CHEAT] |
 | `sc mil` / `sc mil rep <n>` | GRANITE (the military): your community's level and reputation, freeze, clocks, drops on their way and the day's contracts; set the reputation. [HOST] [READ; rep: CHEAT] |
-| `sc mil drop <standard\|supplies [res]>` / `sc mil clocks reset` | A free aimed GRANITE drop by you now, at any level; make the air drop and supply drops ready again. [HOST] [CHEAT] |
+| `sc mil drop <standard\|supplies [res]\|weapon <1-3>\|vehicle <item>>` / `sc mil clocks reset` | A free aimed GRANITE drop by you now, at any level; make the air drop and GRANITE's drops ready again. [HOST] [CHEAT] |
+| `sc mil vehicles` | Every vehicle item and what GRANITE makes of it: flown (its tier, where the tier came from, its price and level) or not, and why. [HOST] [READ] |
 | `sc mil voice` / `sc mil voice say <moment> [force]` | GRANITE's voice: the switches, its clips, first contact; hear a moment's line now. [HOST] [READ; say: CHEAT] |
 | `sc mil contract [list\|roll\|done <slot>\|fail <slot>\|spawn <slot> [here]]` | GRANITE's contract board: list it, post a new one now, finish or fail a taken contract, make a hunt's zombie now. [HOST] [READ; the rest: CHEAT] |
 | `sc mil intro [start [here]\|skip\|reset\|granite]` | GRANITE's first contact, the stranded soldier: where your community is; send the distress call now (`here`: the building you are in); skip it; start it over; GRANITE's call now. [HOST] [READ; the rest: CHEAT] |
@@ -769,6 +770,9 @@ Round MIL1p: a drop whose plane is in the air says so, with the plane's entity a
 over the spot; the settings end with `plane=on` or `plane=off` (`MilitaryDropPlane`).
 Round MILi adds an `intro` line: the military intro's stage for the community and whether GRANITE's contact is made (`sc
 mil intro` for more); the settings end with `intro=on` or `intro=OFF` (`MilitaryIntro`).
+Round MIL3: the clocks line adds the weapons and vehicles clocks; a weapon or vehicle drop on its way says its tier (and
+the vehicle's item); the settings end with the weapon and vehicle drops' prices, levels, clocks, the ammo rule, the
+default vehicle tier and the two exclude lists.
 
 ### `sc mil rep <n | +n | -n>` [CHEAT] [HOST]
 Sets the reputation (0 to the last `MilitaryLevels` number, 500 by default), or raises or lowers it, through the same
@@ -784,14 +788,31 @@ is refused, the air drop too, and the tab shows "closed". `off` (or `0`) opens i
 version (later, killing one of GRANITE's soldiers will).
 
 ### `sc mil clocks reset` [CHEAT] [HOST]
-Makes the air drop and the supply drops ready again for your community (it clears `radiodrop=` and `milclock=`).
+Makes the air drop and GRANITE's supply, weapon and vehicle drops ready again for your community (it clears `radiodrop=`
+and `milclock=`).
 
-### `sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury]>` [CHEAT] [HOST]
+### `sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury] | weapon <1-3> | vehicle <item>>` [CHEAT] [HOST]
 A forced aimed drop to you: free, no clock set, at any level (Military must be on). It is due at once and comes down 20
 to 50 m from you as soon as there is open ground there, from GRANITE's plane while `MilitaryDropPlane` is on (a supply
 crate holds two Large bundles of the resource; `supplies` alone is food). If none is found in 5 real minutes it fails
 like a real call (nothing to give back). Needs you in the world: not from a dedicated server's own console.
-Example: `sc mil drop supplies ammo`
+Round MIL3: `weapon <1-3>` - a weapon drop of that tier (one gun rolled as it lands, with its ammo; the quality by your
+community's level); `vehicle <item>` - a vehicle drop of that vehicle item (its placeable's item name, as `sc mil
+vehicles` lists it; only a vehicle GRANITE flies), with gas and two repair kits. The answer names the crate's class.
+Example: `sc mil drop supplies ammo`, `sc mil drop weapon 3`, `sc mil drop vehicle vehicleHumveeplaceable` (a vehicle
+mod's Humvee; the name is not case-sensitive)
+
+### `sc mil vehicles` [READ] [HOST] (round MIL3)
+Every vehicle item this machine knows (an item that places a vehicle) and what GRANITE makes of it, by the rule in the
+README (section 20): first the vehicles GRANITE flies, by tier, each with its tier and where the tier came from (an
+`scMilTier` tag, the item's own `T` tag, or `MilitaryVehicleDefaultTier`), its price and the level it opens at, its
+vehicle and mod, why it is in (an engine part, or the `scMilDrop` tag) and its fuel tank; then the rest, each with why
+not: `vanilla` (one of the game's own), `no engine part in vehicles.xml`, `tagged out (scMilNoDrop)`, `excluded by
+item` or `excluded by mod <name>` (the two settings), or a missing vehicle or `vehicles.xml` entry. It lists the
+server's vehicles, which decide what is flown (each player's tab builds the same list from the same mods). Run it after
+installing a vehicle mod to see where its vehicles landed. The game's log also says once per game how many vehicles GRANITE can fly, and names any vehicle item
+tagged `vengine` whose vehicle has no engine part.
+Example: `sc mil vehicles`
 
 ### `sc mil fail` [CHEAT] [HOST]
 Every drop on its way for your community fails now, as when no ground is found: the Influence goes back to whoever paid
@@ -810,7 +831,7 @@ Says one of the moment's lines to you now, from its shuffle bag, through your ra
 contact first while it is not made). Moments: `firstcontact`, `dropplane`, `dropaimed`, `dropsupplies`, `landed`,
 `calledoff`, `refusewait`, `refuseband`, `refuseclosed`, `refuseinfluence`, `repgain`, `bandup.recognized`,
 `bandup.trusted`, `bandup.honored`, `banddown`, `closed`, `reopened`; round MIL2's `offer.infestation`, `offer.kills`,
-`offer.special`, `accepted`, `targetsighted`, `done`, `failed`, `abandoned`. (Round MIL2 turned the bands into levels;
+`offer.special`, `accepted`, `targetsighted`, `done`, `failed`, `abandoned`; round MIL3's `dropweapons`, `dropvehicle`. (Round MIL2 turned the bands into levels;
 the moments keep MIL1's names: `refuseband` is a refusal for the level, `bandup.recognized` is level 2 reached,
 `bandup.trusted` level 3, `bandup.honored` level 4, `banddown` a level lost.) Without `force` it follows the radio's rule (a
 handheld, or a powered station within 30 m) and needs GRANITE's voice on; `force` plays it anyway. `say firstcontact`

@@ -45,6 +45,8 @@ namespace SurvivorCommunity
         public string ContractWhy = "";
         /// <summary>Round MILi: GRANITE's contact made (mc; an older server sends none: true) - false while the military intro is not done.</summary>
         public bool MilContact = true;
+        /// <summary>Round MIL3: the vehicle (its placeable's item name) this answer was made for (mv; "" for any other pick).</summary>
+        public string MilVehicle = "";
 
         public void Clear()
         {
@@ -61,6 +63,7 @@ namespace SurvivorCommunity
             ContractMine = 0;
             ContractWhy = "";
             MilContact = true;                              // round MILi
+            MilVehicle = "";                                // round MIL3
         }
 
         /// <summary>The view an answer carries (hint v=1), into this; false when the answer has none (a refusal).</summary>
@@ -124,6 +127,7 @@ namespace SurvivorCommunity
                     case "mk": MilClocks = v; break;
                     case "mn": MilPending = v; break;
                     case "mc": MilContact = v == "1"; break;     // round MILi: GRANITE's contact
+                    case "mv": MilVehicle = v; break;            // round MIL3: the vehicle answered
                     // round MIL2: the contracts
                     case "ko": ContractsOn = v == "1"; break;
                     case "kr": ContractReady = v == "1"; break;
@@ -169,7 +173,7 @@ namespace SurvivorCommunity
     ///   radio.allytrade m x y z, enclave id, give, get   ScEncBarter.Trade (stockpile only)
     ///   radio.allycall  m x y z, enclave id, 0 fighter / 1 drop   ScEncCalls.Call (it comes to the sender)
     ///   radio.recall    m x y z, member id          ScRunners.Recall + ScRadioTalk.OnRecalled ("Copy that." to the sender)
-    ///   radio.mil.drop  m x y z, category, pick      ScMilDrops.Request (round MIL1: ScActionsMilitary)
+    ///   radio.mil.drop  m x y z, category, pick      ScMilDrops.Request (round MIL1: ScActionsMilitary; round MIL3: string 0 the vehicle)
     /// A pick that changed on the server since the client saw it (another siege, another demand) answers the verb's own "gone"
     /// words or scActionChanged, never the other one's act.
     /// The view's hints (values %-escaped: Esc): v=1; on (home station); dr/dw, dn/dx (drop ready, why, the sandbox days);
@@ -177,7 +181,8 @@ namespace SurvivorCommunity
     /// atr/atw (trade), afr/afw (fighter), adr/adw (drop), ac (the call that is on), an/am (terms); si (open siege id, -1),
     /// sc (its clock), sa (answered "on our way"); ri the runner answered, rr/rw (recall). Round MIL1 (ScActionsMilitary.View, for
     /// the category and pick in ints 10 and 11): mo (GRANITE on), mr/mb/mz (reputation, band, freeze hours), mq/mp (the category
-    /// and pick answered), mpr/mpw/mpc (the pick ready, why, cost), mk (the clocks line), mn (the drops on their way).
+    /// and pick answered), mpr/mpw/mpc (the pick ready, why, cost), mk (the clocks line), mn (the drops on their way); round MIL3:
+    /// mv (the vehicle answered: the view's string 0, a vehicle placeable's item name).
     /// Nothing here moves an item: every trade is the stockpile's (MP3's no-loss rules have nothing to hold).
     /// Round IN3 (decision 9, InfluenceRadio on by default): radio.drop (100), radio.scout (25) and radio.allycall (a fighter 50, a supply
     /// drop 50) cost the sender Influence - checked once the act's own rules pass (a cooldown still answers with its own words), refused
@@ -341,7 +346,7 @@ namespace SurvivorCommunity
         private static void Drop(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
         {
             if (!Radio(sender, args, true, reply)) return;
-            ScMilDrops.Request(sender, ScMilDrops.CatStandard, 0, reply);
+            ScMilDrops.Request(sender, ScMilDrops.CatStandard, 0, null, reply);
         }
 
         /// <summary>radio.call: reach out for a survivor (a contact). Call tells the sender either way.</summary>

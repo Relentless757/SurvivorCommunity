@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
@@ -21,12 +22,22 @@ namespace SurvivorCommunity
     /// kill count, done, failed, abandoned, withdrawn), with Accept on an offer and Abandon on the player's own (radio.mil.contract:
     /// not a station control). The board is the registry's (a client's copy: milboard= without the takers' ids); which rows
     /// are this player's and whether one can be taken are the server's view on a client (hints km, kr, kw).
+    /// Round MIL3: Weapons and Vehicle are on the list. Weapons shows three tier buttons in the pick row's place (btnMilWeapon1-3,
+    /// the selected one under a tab plate; each says "Tier 1" and its state: its level while it is locked, the shared weapons
+    /// clock while it runs, else its cost); Request asks for the selected tier. Vehicle's pick cycles the vehicles the
+    /// community's level opens (ScMilVehicles.Open: this machine's own list, by tier, then name) - a click forward, a right click
+    /// back (supplies too) - each as its name and tier, the cost beside it; with none open yet it names the level that opens the
+    /// first, with none flown at all it says they come from vehicle mods. The request and the view carry the vehicle's item
+    /// name (string 0; the server checks it against its own list): a client's answer is for the vehicle it names (hint mv).
     /// </summary>
     public partial class XUiC_ScRadio
     {
         // Every field is set here, not in Init (bindings are read while the XML is parsed).
         /// <summary>The category shown (ScMilDrops.Cat*) and the supply pick's position, this player's, for the session.</summary>
         private static int milCat = ScMilDrops.CatStandard, milSupply;
+        /// <summary>Round MIL3: the weapon tier selected (1-3) and the vehicle picked (its placeable's item name), this player's, for the session.</summary>
+        private static int milWeapon = 1;
+        private static string milVehicle = "";
         /// <summary>Round MIL2: a level's color - 1 (Unknown) dim, 2 (Recognized) body, 3 and up (Trusted, Honored, any added) gold.</summary>
         private static string LevelColor(int level) { return level <= ScMilitary.LevelUnknown ? Dim : level == ScMilitary.LevelRecognized ? Body : Gold; }
         private static readonly string[] PickIcons =
@@ -42,20 +53,29 @@ namespace SurvivorCommunity
             Hook("btnMilCatSupplies", () => PickMilCat(ScMilDrops.CatSupplies));
             Hook("btnMilCatWeapons", () => PickMilCat(ScMilDrops.CatWeapons));
             Hook("btnMilCatVehicle", () => PickMilCat(ScMilDrops.CatVehicle));
-            Hook("btnMilPick", () =>
+            Hook("btnMilPick", () => StepMilPick(1));
+            HookRight("btnMilPick", () => StepMilPick(-1));                 // round MIL3: a right click steps back
+            for (int i = 1; i <= ScMilDrops.WeaponTiers; i++)               // round MIL3: the weapon tiers (a pick: not a station control)
             {
-                if (ScMilDrops.PickCount(milCat) <= 1) return;
-                if (milCat == ScMilDrops.CatSupplies) milSupply = (milSupply + 1) % ScMilDrops.SupplyPicks.Length;
-                AskView(true);                  // a client asks for the new pick's view
-                RefreshBindings();
+                int tier = i;
+                Hook("btnMilWeapon" + tier, () =>
+                {
+                    milWeapon = tier;
+                    AskView(true);
+                    RefreshBindings();
+                });
+            }
+            Hook("btnMilRequest", () =>
+            {
+                string item = MilItem();                                    // round MIL3: a vehicle drop's vehicle (string 0)
+                Act(ScActionsMilitary.OpDrop, item.Length > 0 ? new[] { item } : null, r =>
+                {
+                    Sound(r);
+                    // the plane's request tells its outcome itself (as radio.drop's); an aimed drop's answer carries its own words
+                    message = r.Ok && string.IsNullOrEmpty(r.Message) ? Localization.Get("scRadioDropSent") : r.Text;
+                    RefreshBindings();
+                }, milCat, MilPick());
             });
-            Hook("btnMilRequest", () => Act(ScActionsMilitary.OpDrop, r =>
-            {
-                Sound(r);
-                // the plane's request tells its outcome itself (as radio.drop's); an aimed drop's answer carries its own words
-                message = r.Ok && string.IsNullOrEmpty(r.Message) ? Localization.Get("scRadioDropSent") : r.Text;
-                RefreshBindings();
-            }, milCat, MilPick()));
             // round MIL2: each contract row's button - Accept on an offer, Abandon on this player's own (the row's contract id goes
             // with it, so a board renewed under the cursor refuses rather than takes another)
             for (int i = 1; i <= ScMilContracts.MaxSlots; i++)
@@ -167,11 +187,122 @@ namespace SurvivorCommunity
             RefreshBindings();
         }
 
-        /// <summary>The pick the request and the view carry: a supply drop's resource number, else 0.</summary>
-        private static int MilPick() { return ScMilDrops.PickAt(milCat, milCat == ScMilDrops.CatSupplies ? milSupply : 0); }
+        /// <summary>
+        /// The pick the request and the view carry: a supply drop's resource number; round MIL3: the weapon tier selected, the
+        /// picked vehicle's tier (MilItem's); else 0.
+        /// </summary>
+        private int MilPick()
+        {
+            if (milCat == ScMilDrops.CatWeapons) return Mathf.Clamp(milWeapon, 1, ScMilDrops.WeaponTiers);
+            if (milCat == ScMilDrops.CatVehicle)
+            {
+                ScMilVehicles.Entry e = ScMilVehicles.Find(MilItem());
+                return e != null ? e.Tier : 0;
+            }
+            return ScMilDrops.PickAt(milCat, milCat == ScMilDrops.CatSupplies ? milSupply : 0);
+        }
 
-        /// <summary>A client: the view was answered for the category and pick shown now.</summary>
-        private bool MilAnswered() { return view.Has && view.MilCat == milCat && view.MilPick == MilPick(); }
+        /// <summary>A client: the view was answered for the category and pick shown now (round MIL3: and the vehicle).</summary>
+        private bool MilAnswered()
+        {
+            return view.Has && view.MilCat == milCat && view.MilPick == MilPick() && (milCat != ScMilDrops.CatVehicle || view.MilVehicle == MilItem());
+        }
+
+        /// <summary>Round MIL3: the picks the pick row cycles - Supplies' seven, the vehicles the level opens; one for the rest.</summary>
+        private int MilPickCount()
+        {
+            if (milCat == ScMilDrops.CatVehicle) return MilVehicles().Count;
+            return milCat == ScMilDrops.CatSupplies ? ScMilDrops.SupplyPicks.Length : 1;
+        }
+
+        /// <summary>Round MIL3: the pick row's step, forward (1, a click) or back (-1, a right click), inside the category.</summary>
+        private void StepMilPick(int d)
+        {
+            int n = MilPickCount();
+            if (n <= 1) return;
+            if (milCat == ScMilDrops.CatSupplies) milSupply = ((milSupply + d) % n + n) % n;
+            else if (milCat == ScMilDrops.CatVehicle)
+            {
+                List<ScMilVehicles.Entry> open = MilVehicles();
+                int i = open.IndexOf(MilVehicle());
+                milVehicle = open[((i + d) % n + n) % n].Item;
+            }
+            else return;
+            AskView(true);                  // a client asks for the new pick's view
+            RefreshBindings();
+        }
+
+        /// <summary>Round MIL3: the vehicles the level shown opens (this machine's list, by tier, then name).</summary>
+        private List<ScMilVehicles.Entry> MilVehicles() { return ScMilVehicles.Open(MilLevelNow()); }
+
+        /// <summary>Round MIL3: the vehicle the picker shows - the one picked while the level opens it, else the first it opens; null with none open.</summary>
+        private ScMilVehicles.Entry MilVehicle()
+        {
+            List<ScMilVehicles.Entry> open = MilVehicles();
+            if (open.Count == 0) return null;
+            foreach (ScMilVehicles.Entry e in open) if (string.Equals(e.Item, milVehicle, StringComparison.Ordinal)) return e;
+            milVehicle = open[0].Item;
+            return open[0];
+        }
+
+        /// <summary>
+        /// Round MIL3: the vehicle the request and the view carry - the one picked; with none open at this level, the first one to
+        /// open (its level is the refusal's); "" with none flown at all, and for every other category.
+        /// </summary>
+        private string MilItem()
+        {
+            if (milCat != ScMilDrops.CatVehicle) return "";
+            ScMilVehicles.Entry e = MilVehicle() ?? FirstVehicle();
+            return e != null ? e.Item : "";
+        }
+
+        /// <summary>Round MIL3: the flown vehicle the lowest level opens (the list's first of them), or null.</summary>
+        private static ScMilVehicles.Entry FirstVehicle()
+        {
+            ScMilVehicles.Entry best = null;
+            foreach (ScMilVehicles.Entry e in ScMilVehicles.Flown())
+                if (best == null || ScMilVehicles.LevelFor(e.Tier) < ScMilVehicles.LevelFor(best.Tier)) best = e;
+            return best;
+        }
+
+        /// <summary>
+        /// Round MIL3: a weapon tier button's state line and its color - the level that opens it while the community is below it
+        /// (off), the weapons clock while it runs ("in 30 h", dim: every tier shares it), else its cost (gold). A client reads
+        /// the clock from its registry copy (milclock=) and the selected tier's cost from the server's view.
+        /// </summary>
+        private string WeaponState(int tier, out string color)
+        {
+            color = Off;
+            if (!MilOn() || !MilContacted()) return "";
+            int need = ScMilDrops.WeaponLevel(tier);
+            if (MilLevelNow() < need) return string.Format(Localization.Get("scMilTierLevel"), need);
+            Community c = ScRegistry.Ready ? ScRegistry.Community : null;
+            ulong t = c != null ? ScMilitary.Clock(c, ScMilDrops.KindWeapons) : 0UL;
+            if (ScMilitary.Now() < t)
+            {
+                color = Dim;
+                return string.Format(Localization.Get("scMilInHours"), ScMilitary.HoursUntil(t));
+            }
+            color = Gold;
+            int cost = Client && milWeapon == tier && MilAnswered() ? view.MilCost : ScMilDrops.Cost(ScMilDrops.CatWeapons, tier);
+            return cost > 0 ? string.Format(Localization.Get("scMilCost"), cost) : Localization.Get("scMilCostFree");
+        }
+
+        /// <summary>Round MIL3: milw&lt;tier&gt;&lt;part&gt; - a weapon tier button's selected plate, its "Tier 1" line, its state line and color.</summary>
+        private bool WeaponBinding(string name, ref string value)
+        {
+            if (name.Length < 6 || !name.StartsWith("milw", StringComparison.Ordinal) || name[4] < '1' || name[4] > '0' + ScMilDrops.WeaponTiers) return false;
+            int tier = name[4] - '0';
+            string color;
+            switch (name.Substring(5))
+            {
+                case "sel": value = (milWeapon == tier).ToString(); return true;
+                case "label": value = string.Format(Localization.Get("scMilTier"), tier); return true;
+                case "state": value = WeaponState(tier, out color); return true;
+                case "color": WeaponState(tier, out color); value = color; return true;
+            }
+            return false;
+        }
 
         private bool MilOn() { return Client && view.Has ? view.MilOn : ScConfig.Military; }
 
@@ -217,16 +348,17 @@ namespace SurvivorCommunity
                 why = mine ? view.MilWhy : "";
                 return mine && view.MilReady;
             }
-            why = ScRegistry.Ready ? ScMilDrops.WhyNot(milCat, MilPick()) : Localization.Get("scActionNotReady");
+            why = ScRegistry.Ready ? ScMilDrops.WhyNot(milCat, MilPick(), MilItem()) : Localization.Get("scActionNotReady");
             return why == null;
         }
 
-        private int MilCost() { return Client && MilAnswered() ? view.MilCost : ScMilDrops.Cost(milCat, MilPick()); }
+        private int MilCost() { return Client && MilAnswered() ? view.MilCost : ScMilDrops.Cost(milCat, MilPick(), MilItem()); }
 
         /// <summary>
         /// What the pick is and when it lands (Request ready): the plane's line as before while the community is Unknown; the aimed
-        /// standard drop's spot, wait and next clock; a supply drop's units, spot and wait. The settings are the server's (a client's
-        /// config is its copy), the sandbox days the server's view.
+        /// standard drop's spot, wait and next clock; a supply drop's units, spot and wait; round MIL3: a weapon drop's tier, a
+        /// vehicle drop's crate, their spot, wait and clock. The settings are the server's (a client's config is its copy), the
+        /// sandbox days the server's view.
         /// </summary>
         private string MilWhenText()
         {
@@ -238,7 +370,10 @@ namespace SurvivorCommunity
                 return string.Format(Localization.Get("scMilWhenSupplies"), ScMilDrops.SupplyUnits(pick), Localization.Get(ScNames.LocKey((Resource)pick)),
                                      min, max, lo, hi, Math.Max(1, ScConfig.MilitaryClockSupplies));
             }
-            if (milCat != ScMilDrops.CatStandard) return Localization.Get("scMilLater");
+            if (milCat == ScMilDrops.CatWeapons)                            // round MIL3
+                return string.Format(Localization.Get("scMilWhenWeapons"), MilPick(), min, max, lo, hi, Math.Max(1, ScConfig.MilitaryClockWeapons));
+            if (milCat == ScMilDrops.CatVehicle)
+                return string.Format(Localization.Get("scMilWhenVehicle"), min, max, lo, hi, Math.Max(1, ScConfig.MilitaryClockVehicles));
             int level = MilLevelNow();
             if (!MilOn() || level < ScMilitary.LevelRecognized) return DropDesc();
             int a = Client && view.Has ? view.DropMin : ScRadio.DropMinDays(), z = Client && view.Has ? view.DropMax : ScRadio.DropMaxDays();
@@ -286,6 +421,7 @@ namespace SurvivorCommunity
         {
             if (!name.StartsWith("mil", StringComparison.Ordinal)) return false;
             if (ContractBinding(name, ref value)) return true;          // round MIL2: milk*
+            if (WeaponBinding(name, ref value)) return true;            // round MIL3: milw<tier>*
             string why;
             switch (name)
             {
@@ -314,16 +450,25 @@ namespace SurvivorCommunity
                         var r = (Resource)MilPick();
                         value = string.Format(Localization.Get("scMilPickSupplies"), Localization.Get("scBundle" + r + "Large"), ScMilDrops.SupplyBundles);   // "2 x Large Food Bundle"
                     }
-                    else value = Localization.Get(milCat == ScMilDrops.CatStandard ? "scMilPickStandard" : "scMilPickLater");
+                    else if (milCat == ScMilDrops.CatVehicle)                   // round MIL3: the vehicle, its tier
+                    {
+                        ScMilVehicles.Entry e = MilVehicle(), first;
+                        value = e != null ? string.Format(Localization.Get("scMilPickVehicle"), e.Name, e.Tier)
+                              : (first = FirstVehicle()) != null ? string.Format(Localization.Get("scMilPickVehicleLocked"), ScMilitary.LevelLine(ScMilVehicles.LevelFor(first.Tier)))
+                              : Localization.Get("scMilPickVehicleNone");
+                    }
+                    else value = milCat == ScMilDrops.CatStandard ? Localization.Get("scMilPickStandard") : "";   // Weapons: its tier buttons instead
                     return true;
                 case "milpickicon":
                     value = milCat == ScMilDrops.CatSupplies ? PickIcons[Mathf.Clamp(MilPick(), 0, PickIcons.Length - 1)]
                           : milCat == ScMilDrops.CatWeapons ? "ui_game_symbol_rifle" : milCat == ScMilDrops.CatVehicle ? "ui_game_symbol_4x4" : "ui_game_symbol_airdrop";
                     return true;
-                case "milpickready": value = (ScMilDrops.PickCount(milCat) > 1).ToString(); return true;
+                case "milpickready": value = (MilPickCount() > 1).ToString(); return true;
+                case "milpickrow": value = (milCat != ScMilDrops.CatWeapons).ToString(); return true;          // round MIL3
+                case "milweaponsrow": value = (milCat == ScMilDrops.CatWeapons).ToString(); return true;
                 case "milcost":
                 {
-                    if (milCat != ScMilDrops.CatStandard && milCat != ScMilDrops.CatSupplies) { value = ""; return true; }
+                    if (milCat == ScMilDrops.CatWeapons || (milCat == ScMilDrops.CatVehicle && MilVehicle() == null)) { value = ""; return true; }
                     int cost = MilCost();
                     value = cost > 0 ? string.Format(Localization.Get("scMilCost"), cost) : Localization.Get("scMilCostFree");
                     return true;

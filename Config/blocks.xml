@@ -2562,8 +2562,9 @@
 			     as "Level 5" until a translation names it). A save from before keeps its points (MIL1 counted 0-100: at exactly
 			     100 that is level 2 now). MIL1's MilitaryBands is ignored (one warning in the log).
 			     Level 2 (Recognized) opens the aimed air drop (it lands near the player who called it, 20-40 minutes after the call,
-			     and comes MilitarySoonerDays sooner than the sandbox's air drop frequency) and the supply drops. Levels 3 (Trusted)
-			     and 4 (Honored) open what later versions add; level 4 also makes the aimed air drop come sooner still.
+			     and comes MilitarySoonerDays sooner than the sandbox's air drop frequency), the supply drops and tier 1 weapon
+			     drops. Level 3 (Trusted) opens tier 2 weapons and vehicles up to tier 2, level 4 (Honored) tier 3 weapons and tier
+			     3-4 vehicles (round MIL3, below); level 4 also makes the aimed air drop come sooner still.
 			     MilitaryRepStart: the reputation a community starts with (a save from before this version too). 0 to the last
 			     MilitaryLevels number.
 			     MilitaryPassiveCap: the most reputation the four gains below add in one day, per community. 0 = none.
@@ -2686,6 +2687,43 @@
 			<property name="MilitaryIntroAmmo" value="20" />
 			<property name="MilitaryIntroLeaveHours" value="4" />
 			<property name="MilitaryIntroFollowRange" value="20" />
+			<!-- GRANITE's weapon and vehicle drops (round MIL3), on the radio's Military tab (Weapons and Vehicle). Each lands as
+			     an aimed drop does (by plane, near the player who called it, MilitaryDropMinutes after the call), in a crate of
+			     its own. Called off (no open ground, the caller gone), its Influence goes back and the wait is undone.
+			     Weapons: three tiers. A weapon drop holds one gun from the game's own quest reward weapons of that tier (the
+			     weapons a quest's tier 1-3 reward offers, other mods' guns included when they add theirs there), its quality by
+			     your community's level as a quest reward's is by the quest's tier, and its ammo: MilitaryWeaponMagazines
+			     magazines' worth of the gun's first ammo, at least MilitaryWeaponRoundsMin rounds (a launcher's rockets stay
+			     few), and a second, smaller stack of the same. With Locked and Loaded, an empty magazine the gun takes comes too.
+			     A gun that takes no ammo comes alone. If nothing can be found for the tier, the drop is called off and refunded.
+			     MilitaryCostWeapons: "t1,t2,t3" - each tier's Influence (0 = free; InfluenceRadio false makes them free too).
+			     MilitaryLevelWeapons: "t1,t2,t3" - the level each tier opens at, 1-21. MilitaryClockWeapons: one weapon drop
+			     per community every this many days, whatever the tier. 1-30. MilitaryWeaponMagazines: 1-20.
+			     MilitaryWeaponRoundsMin: 0-1000.
+			     Vehicles: vehicles from other mods only - never the game's own. A vehicle drop holds the vehicle's placeable
+			     item (place it as you would any vehicle), a full tank's worth of gas cans (one stack at most) and two vehicle
+			     repair kits. GRANITE finds the vehicles itself, on each machine, in every vehicle mod installed: a vehicle item
+			     counts when it places a vehicle, the vehicle is not one of the game's own, and it has an engine (so bicycles,
+			     carts and trailers are out). A vehicle mod can decide for itself with a tag on the item: scMilDrop - always
+			     flown, engine or not; scMilNoDrop - never. Its tier (the price and the level) is the item's scMilTier0 to
+			     scMilTier4 tag, else its own tier tag (T0 to T5; T5 counts as tier 4), else MilitaryVehicleDefaultTier. The
+			     console's "sc mil vehicles" lists every vehicle item with what GRANITE makes of it and why.
+			     MilitaryCostVehicles: "t0,t1,t2,t3,t4" - each tier's Influence. MilitaryLevelVehicles: "t0,t1,t2,t3,t4" - the
+			     level each tier opens at, 1-21. MilitaryClockVehicles: one vehicle drop per community every this many days.
+			     1-30. MilitaryVehicleExclude: vehicle item names GRANITE never flies, separated by commas.
+			     MilitaryVehicleExcludeMods: mods whose vehicles GRANITE never flies (a mod's name or its folder's), separated by
+			     commas. These two win over every tag. MilitaryVehicleDefaultTier: 0-4. -->
+			<property name="MilitaryCostWeapons" value="200,300,450" />
+			<property name="MilitaryLevelWeapons" value="2,3,4" />
+			<property name="MilitaryClockWeapons" value="2" />
+			<property name="MilitaryWeaponMagazines" value="3" />
+			<property name="MilitaryWeaponRoundsMin" value="30" />
+			<property name="MilitaryCostVehicles" value="300,300,450,600,800" />
+			<property name="MilitaryLevelVehicles" value="3,3,3,4,4" />
+			<property name="MilitaryClockVehicles" value="7" />
+			<property name="MilitaryVehicleExclude" value="" />
+			<property name="MilitaryVehicleExcludeMods" value="" />
+			<property name="MilitaryVehicleDefaultTier" value="2" />
 			<!-- Influence for killing special zombies (round IN5). Each kill pays the player who made it, into their balance
 			     with their community (a player with no community holds it until they start or join one), with the leadership
 			     bonus (InfluenceLeadership) and InfluenceDailyCap as for every earn.
@@ -4709,6 +4747,15 @@
 			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
 		</block>
 	</append>
+
+	<!-- Round MILi: the stranded soldier carries EFTX's M4A1 while EFTX is installed with its guns and Stallionsden's NPC fix
+	     (the same condition as EFTX's guns for survivors above). His body fires the rifle only; the underbarrel launcher is
+	     never used. -->
+	<conditional>
+		<if cond="mod_loaded('EFTX_Pack_Core') and mod_loaded('Stallionsdens_NpcCoreKfFixes') and (mod_loaded('Z0_EFTX_Pack_Standard') or mod_loaded('Z0_EFTX_Pack_Slow_Progress'))">
+			<set xpath="/blocks/block[@name='ConfigSurvivorCommunity']/property[@name='MilitaryIntroGun']/@value">gunm4a1</set>
+		</if>
+	</conditional>
 	<!-- BEGIN GENERATED: XnpcWeapons IZY Classic (Tools/gen_arsenal.py) -->
 	<!-- IZY Classic's guns for any survivor or raider, only while IZY Classic (with Combat Sandbox) is installed,
 	     by the same tier rule as every weapon (XnpcWeapons): T1 NPCs carry T0/T1 guns (T1 a little rarer), T2 NPCs
@@ -4999,13 +5046,4 @@
 		</if>
 	</conditional>
 	<!-- END GENERATED: XnpcWeapons EFTX -->
-
-	<!-- Round MILi: the stranded soldier carries EFTX's M4A1 while EFTX is installed with its guns and Stallionsden's NPC fix
-	     (the same condition as EFTX's guns for survivors above). His body fires the rifle only; the underbarrel launcher is
-	     never used. -->
-	<conditional>
-		<if cond="mod_loaded('EFTX_Pack_Core') and mod_loaded('Stallionsdens_NpcCoreKfFixes') and (mod_loaded('Z0_EFTX_Pack_Standard') or mod_loaded('Z0_EFTX_Pack_Slow_Progress'))">
-			<set xpath="/blocks/block[@name='ConfigSurvivorCommunity']/property[@name='MilitaryIntroGun']/@value">gunm4a1</set>
-		</if>
-	</conditional>
 </configs>

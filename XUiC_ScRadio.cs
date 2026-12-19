@@ -569,14 +569,17 @@ namespace SurvivorCommunity
         /// its block, ScRadio.CurrentRadio; over a handheld radio nothing) - then the op's own numbers. On the host the answer comes
         /// before this returns. A client asks for the view again at once, so the readiness follows the act.
         /// </summary>
-        private void Act(string op, Action<ScActionReply> done, params int[] extra)
+        private void Act(string op, Action<ScActionReply> done, params int[] extra) { Act(op, (string[])null, done, extra); }
+
+        /// <summary>Round MIL3: Act with the op's strings too (radio.mil.drop's vehicle).</summary>
+        private void Act(string op, string[] strs, Action<ScActionReply> done, params int[] extra)
         {
             int n = extra != null ? extra.Length : 0;
             var ints = new int[4 + n];
             FillRadio(ints);
             for (int i = 0; i < n; i++) ints[4 + i] = extra[i];
             int token = viewToken;
-            ScActions.Request(op, ints, null, r =>
+            ScActions.Request(op, ints, strs, r =>
             {
                 if (done != null) done(r);
                 if (token == viewToken) AskView(true);
@@ -662,8 +665,9 @@ namespace SurvivorCommunity
             ints[9] = PickedRunnerId();
             ints[10] = milCat;                  // round MIL1: the Military tab's category and pick
             ints[11] = MilPick();
+            string item = MilItem();            // round MIL3: the vehicle picked (string 0)
             int token = viewToken;
-            ScActions.Request(ScActionsRadio.OpView, ints, null, r =>
+            ScActions.Request(ScActionsRadio.OpView, ints, item.Length > 0 ? new[] { item } : null, r =>
             {
                 try
                 {
@@ -810,6 +814,14 @@ namespace SurvivorCommunity
 #else
             c.OnPress += (s, m) => { if (m == -1) action(); };
 #endif
+        }
+
+        /// <summary>Round MIL3: a right click on a control (the game's OnRightPress) - a picker's step back. Not a station control.</summary>
+        private void HookRight(string id, Action action)
+        {
+            XUiController c = GetChildById(id);
+            if (c == null) { ScLog.Err("radio window: no control named '" + id + "' in windows.xml"); return; }
+            c.OnRightPress += (s, m) => action();
         }
 #if SC_V34
 

@@ -42,12 +42,35 @@ namespace SurvivorCommunity
     /// the crate exists, so a save or quit in flight only repeats the arrival on load (a new plane), and every refund path is
     /// unchanged. No plane could be made: logged once, the crate appears in the sky as in MIL1. An ally's drop (ScEncCalls) has no
     /// plane. The plane is vanilla's entity and replicates as vanilla's does (NetEntityDistribution: 1200 m, its motion sent).
+    /// Round MIL3 (the military design, 3.3.2-3.3.4): Weapons and Vehicle are on the list. A weapon drop (tiers 1-3, levels
+    /// MilitaryLevelWeapons - 2, 3, 4 - for MilitaryCostWeapons, one a community every MilitaryClockWeapons days, every tier
+    /// sharing the clock, milclock=wpn:) is a scMilDropWeapon crate holding one gun rolled at the landing from vanilla's quest
+    /// reward group groupQuestWeaponsRangedT&lt;tier&gt; (LootContainer.GetRewardItem, as a quest's reward rolls it: the group's quality
+    /// template, the community's level as the quest tier - see WeaponContents), its rounds (AddAmmo: the gun's ranged action's
+    /// first ammo item, MilitaryWeaponMagazines magazines' worth, at least MilitaryWeaponRoundsMin, and a second stack of half
+    /// that) and, with Locked and Loaded, an empty magazine it takes. A roll that gives nothing fails the call (refunded). A
+    /// vehicle drop (ScMilVehicles: the mod vehicles the rule flies; their tier's level, MilitaryLevelVehicles, and price,
+    /// MilitaryCostVehicles; one every MilitaryClockVehicles days, milclock=veh:) names its placeable item (the request's string,
+    /// checked again here) and lands a scMilDropVehicle crate holding the placeable, a full tank of gas (one stack at most) and
+    /// VehicleRepairKits repair kits: the player places it with the game's own action (its checks, the owner, the vehicle cap).
+    /// GRANITE says the MIL3 lines when they are called (ScMilVoice.DropWeapons, DropVehicle).
     /// </summary>
     public static class ScMilDrops
     {
         public const int CatStandard = 0, CatSupplies = 1, CatWeapons = 2, CatVehicle = 3, CatCount = 4;
-        /// <summary>A call's kind - and the clock it sets: the standard drop's radiodrop=, supply drops' milclock=res:.</summary>
-        public const string KindStandard = "std", KindSupplies = "res";
+        /// <summary>
+        /// A call's kind - and the clock it sets: the standard drop's radiodrop=, supply drops' milclock=res:; round MIL3: weapon
+        /// drops' milclock=wpn:, vehicle drops' milclock=veh:.
+        /// </summary>
+        public const string KindStandard = "std", KindSupplies = "res", KindWeapons = "wpn", KindVehicle = "veh";
+        /// <summary>Round MIL3: the weapon tiers (vanilla's quest reward groups groupQuestWeaponsRangedT1..T3).</summary>
+        public const int WeaponTiers = 3;
+        public const string WeaponGroup = "groupQuestWeaponsRangedT";
+        /// <summary>Round MIL3: what a vehicle crate holds besides the placeable - gas (a full tank, one stack at most) and repair kits.</summary>
+        public const string GasItem = "ammoGasCan", RepairKitItem = "resourceRepairKit";
+        public const int VehicleRepairKits = 2;
+        /// <summary>Round MIL3: gas cans for one unit of a vehicle's fuel tank (EntityVehicle.AddFuelFromInventory: 25 a unit).</summary>
+        private const float GasPerFuel = 25f;
         /// <summary>The supply drops in the tab's order (a pick is the resource's number).</summary>
         public static readonly Resource[] SupplyPicks = { Resource.Food, Resource.Water, Resource.Meds, Resource.Ammo, Resource.Materials, Resource.Fuel, Resource.Luxury };
         /// <summary>Two Large bundles in each supply crate (Config/loot.xml, scMilDrop&lt;Resource&gt;).</summary>
@@ -141,22 +164,67 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the catalog (every machine) ----
 
-        /// <summary>How many picks a category has: Standard 1, Supplies 7, Weapons and Vehicle none yet.</summary>
-        public static int PickCount(int cat) { return cat == CatStandard ? 1 : cat == CatSupplies ? SupplyPicks.Length : 0; }
+        /// <summary>
+        /// How many picks a category has: Standard 1, Supplies 7; round MIL3: Weapons 3 (the tiers), Vehicle the vehicles flown on
+        /// this machine (ScMilVehicles; the tab cycles those its level opens).
+        /// </summary>
+        public static int PickCount(int cat)
+        {
+            return cat == CatStandard ? 1 : cat == CatSupplies ? SupplyPicks.Length : cat == CatWeapons ? WeaponTiers : cat == CatVehicle ? ScMilVehicles.Flown().Count : 0;
+        }
 
-        /// <summary>The pick at position i of a category (Supplies: the resource's number; Standard: 0).</summary>
+        /// <summary>The pick at position i of a category (Supplies: the resource's number; Standard: 0; round MIL3: Weapons the tier, 1-3).</summary>
         public static int PickAt(int cat, int i)
         {
             if (cat == CatSupplies) return (int)SupplyPicks[((i % SupplyPicks.Length) + SupplyPicks.Length) % SupplyPicks.Length];
+            if (cat == CatWeapons) return ((i % WeaponTiers) + WeaponTiers) % WeaponTiers + 1;
             return 0;
         }
 
         /// <summary>The position of a pick in its category's list (0 when it is not there).</summary>
         public static int IndexOf(int cat, int pick)
         {
+            if (cat == CatWeapons) return pick >= 1 && pick <= WeaponTiers ? pick - 1 : 0;
             if (cat != CatSupplies) return 0;
             for (int i = 0; i < SupplyPicks.Length; i++) if ((int)SupplyPicks[i] == pick) return i;
             return 0;
+        }
+
+        /// <summary>Round MIL3: a call kind this build knows (the save's milcall=).</summary>
+        public static bool IsKind(string kind) { return kind == KindStandard || kind == KindSupplies || kind == KindWeapons || kind == KindVehicle; }
+
+        /// <summary>Round MIL3: a category's call kind (and clock).</summary>
+        public static string KindOf(int cat) { return cat == CatSupplies ? KindSupplies : cat == CatWeapons ? KindWeapons : cat == CatVehicle ? KindVehicle : KindStandard; }
+
+        /// <summary>Round MIL3: a call kind's category.</summary>
+        public static int CatOf(string kind) { return kind == KindSupplies ? CatSupplies : kind == KindWeapons ? CatWeapons : kind == KindVehicle ? CatVehicle : CatStandard; }
+
+        /// <summary>Round MIL3: a kind's clock in days (supplies, weapons, vehicles; the standard drop rolls the sandbox's).</summary>
+        private static int ClockDays(string kind)
+        {
+            return Math.Max(1, kind == KindWeapons ? ScConfig.MilitaryClockWeapons : kind == KindVehicle ? ScConfig.MilitaryClockVehicles : ScConfig.MilitaryClockSupplies);
+        }
+
+        /// <summary>Round MIL3: the level a weapon tier (1-3) opens at (MilitaryLevelWeapons).</summary>
+        public static int WeaponLevel(int tier)
+        {
+            int[] l = ScConfig.MilitaryLevelWeapons;
+            return l != null && l.Length > 0 ? l[Math.Max(0, Math.Min(tier - 1, l.Length - 1))] : ScMilitary.LevelRecognized;
+        }
+
+        /// <summary>
+        /// Round MIL3: the level a pick needs - the standard drop and supply drops level 2 (Recognized, MIL1's), a weapon tier its
+        /// MilitaryLevelWeapons, a vehicle its tier's MilitaryLevelVehicles (the vehicle's own entry on this machine).
+        /// </summary>
+        public static int NeedLevel(int cat, int pick, string item = null)
+        {
+            if (cat == CatWeapons) return WeaponLevel(pick);
+            if (cat == CatVehicle)
+            {
+                ScMilVehicles.Entry e = ScMilVehicles.Find(item);
+                return ScMilVehicles.LevelFor(e != null ? e.Tier : pick);
+            }
+            return ScMilitary.LevelRecognized;
         }
 
         private static bool IsSupply(int pick)
@@ -176,23 +244,49 @@ namespace SurvivorCommunity
         /// The Influence a pick costs (0 = free; free with InfluenceRadio or Influence false, as every radio act): the standard drop what the radio's
         /// air drop costs (InfluenceRadioDrop, by plane or aimed), a supply drop MilitaryCostSupplies / ...Valuable (Meds, Ammo) / ...Luxury.
         /// </summary>
-        public static int Cost(int cat, int pick)
+        public static int Cost(int cat, int pick, string item = null)
         {
             if (!ScInfluence.On) return 0;                  // Influence off: nothing is charged (ScInfluenceSpend.Charge)
             if (cat == CatStandard) return ScInfluenceSpend.RadioCost(ScInfluenceSpend.RadioDrop);
-            if (cat != CatSupplies || !ScConfig.InfluenceRadio) return 0;
+            if (!ScConfig.InfluenceRadio) return 0;
+            if (cat == CatWeapons)                          // round MIL3: by tier (MilitaryCostWeapons)
+            {
+                int[] w = ScConfig.MilitaryCostWeapons;
+                return w != null && w.Length > 0 ? Math.Max(0, w[Math.Max(0, Math.Min(pick - 1, w.Length - 1))]) : 0;
+            }
+            if (cat == CatVehicle)                          // round MIL3: by the vehicle's tier (MilitaryCostVehicles)
+            {
+                ScMilVehicles.Entry e = ScMilVehicles.Find(item);
+                return ScMilVehicles.Cost(e != null ? e.Tier : pick);
+            }
+            if (cat != CatSupplies) return 0;
             var r = (Resource)pick;
             return Math.Max(0, r == Resource.Luxury ? ScConfig.MilitaryCostSuppliesLuxury
                              : r == Resource.Meds || r == Resource.Ammo ? ScConfig.MilitaryCostSuppliesValuable : ScConfig.MilitaryCostSupplies);
         }
 
-        /// <summary>The drop's words in a sentence ("the standard drop", "an Ammo supply drop"): a localization key.</summary>
-        public static string WhatKey(int cat, int pick) { return cat == CatSupplies ? "scMilWhat" + (Resource)pick : "scMilWhatStandard"; }
+        /// <summary>
+        /// The drop's words in a sentence ("the standard drop", "an Ammo supply drop"): a localization key. Round MIL3: a weapon
+        /// drop's by tier (scMilWhatWeapons1-3), a vehicle drop's scMilWhatVehicle.
+        /// </summary>
+        public static string WhatKey(int cat, int pick)
+        {
+            if (cat == CatSupplies) return "scMilWhat" + (Resource)pick;
+            if (cat == CatWeapons) return "scMilWhatWeapons" + Math.Max(1, Math.Min(pick, WeaponTiers)).ToString(CultureInfo.InvariantCulture);
+            if (cat == CatVehicle) return "scMilWhatVehicle";
+            return "scMilWhatStandard";
+        }
 
-        private static string WhatKey(ScMilCall k) { return k.Kind == KindSupplies ? WhatKey(CatSupplies, k.Pick) : WhatKey(CatStandard, 0); }
+        private static string WhatKey(ScMilCall k) { return WhatKey(CatOf(k.Kind), k.Pick); }
 
-        /// <summary>The crate's entity class (Config/entityclasses.xml): scMilDropStandard, or scMilDrop + the resource.</summary>
-        public static string CrateClass(string kind, int pick) { return kind == KindSupplies ? "scMilDrop" + (Resource)pick : "scMilDropStandard"; }
+        /// <summary>The crate's entity class (Config/entityclasses.xml): scMilDropStandard, or scMilDrop + the resource; round MIL3: scMilDropWeapon, scMilDropVehicle.</summary>
+        public static string CrateClass(string kind, int pick)
+        {
+            if (kind == KindSupplies) return "scMilDrop" + (Resource)pick;
+            if (kind == KindWeapons) return "scMilDropWeapon";
+            if (kind == KindVehicle) return "scMilDropVehicle";
+            return "scMilDropStandard";
+        }
 
         /// <summary>The units a supply crate holds: two Large bundles at the server's sizes (BundleUnits&lt;Resource&gt;).</summary>
         public static int SupplyUnits(int pick)
@@ -215,17 +309,17 @@ namespace SurvivorCommunity
         /// Why a pick cannot be requested now (the server's words), null when it can - Influence not checked (Request does, after).
         /// The standard drop by plane: the freeze, then the radio's air drop's own (ScRadio.CanDrop: off, the loot, the clock).
         /// </summary>
-        public static string WhyNot(int cat, int pick)
+        public static string WhyNot(int cat, int pick, string item = null)
         {
             string refusal;
-            return WhyNot(cat, pick, out refusal);
+            return WhyNot(cat, pick, item, out refusal);
         }
 
         /// <summary>
         /// Round MILv: WhyNot with GRANITE's refusal for the answer (ScMilVoice's moment: the wait, the level, the closed channel),
         /// null when it is none of those (the text alone) or the pick can be requested.
         /// </summary>
-        internal static string WhyNot(int cat, int pick, out string refusal)
+        internal static string WhyNot(int cat, int pick, string item, out string refusal)
         {
             refusal = null;
             if (!ScCommunity.IsHost) return L("scHostOnly");
@@ -241,12 +335,21 @@ namespace SurvivorCommunity
             }
             if (!ScConfig.Military) return L("scMilOff");
             if (!ScMilIntro.Contacted()) return L("scMiliNoContact");          // round MILi: nobody answers on the military channel yet
-            if (cat == CatWeapons || cat == CatVehicle) return L("scMilLater");
-            if (cat != CatStandard && (cat != CatSupplies || !IsSupply(pick))) return L("scActionChanged");
-            if (ScMilitary.Level() < ScMilitary.LevelRecognized)
+            if (cat == CatWeapons)                                              // round MIL3: a tier
+            {
+                if (pick < 1 || pick > WeaponTiers) return L("scActionChanged");
+            }
+            else if (cat == CatVehicle)                                         // round MIL3: the vehicle, checked again here
+            {
+                ScMilVehicles.Entry e = ScMilVehicles.Find(item);
+                if (e == null || !e.Ok) return L(ScMilVehicles.Flown().Count == 0 ? "scMilVehiclesNone" : "scMilVehicleNot");
+            }
+            else if (cat != CatStandard && (cat != CatSupplies || !IsSupply(pick))) return L("scActionChanged");
+            int need = NeedLevel(cat, pick, item);
+            if (ScMilitary.Level() < need)
             {
                 refusal = ScMilVoice.RefuseBand;
-                return string.Format(L("scMilNeedLevel"), ScMilitary.LevelLine(ScMilitary.LevelRecognized), ScMilitary.LevelStart(ScMilitary.LevelRecognized));
+                return string.Format(L("scMilNeedLevel"), ScMilitary.LevelLine(need), ScMilitary.LevelStart(need));
             }
             if (fh > 0) { refusal = ScMilVoice.RefuseClosed; return ScMilitary.FrozenText(fh); }
             Community c = ScRegistry.Community;
@@ -257,13 +360,16 @@ namespace SurvivorCommunity
             }
             else
             {
-                ulong t = ScMilitary.Clock(c, KindSupplies);
-                if (now < t) { refusal = ScMilVoice.RefuseWait; return string.Format(L("scMilSuppliesWait"), ScMilitary.HoursUntil(t)); }
+                string kind = KindOf(cat);
+                ulong t = ScMilitary.Clock(c, kind);
+                string wait = cat == CatWeapons ? "scMilWeaponsWait" : cat == CatVehicle ? "scMilVehiclesWait" : "scMilSuppliesWait";   // round MIL3
+                if (now < t) { refusal = ScMilVoice.RefuseWait; return string.Format(L(wait), ScMilitary.HoursUntil(t)); }
             }
             if (LootContainer.NoLoot) return L("scRadioDropNoLoot");
             if (cat == CatStandard && ScRadio.DropMaxDays() <= 0) return L("scRadioDropsOff");
-            if (cat == CatSupplies && ScConfig.MilitaryDropsFollowSandboxOff && ScRadio.DropMaxDays() <= 0) return L("scMilSuppliesOff");
-            if (cat == CatSupplies && !ScCommunity.ClassExists(EntityClass.FromString(CrateClass(KindSupplies, pick)))) return L("scMilNoCrate");
+            if (cat != CatStandard && ScConfig.MilitaryDropsFollowSandboxOff && ScRadio.DropMaxDays() <= 0)
+                return L(cat == CatSupplies ? "scMilSuppliesOff" : "scMilDropsOff");                 // round MIL3: weapons and vehicles too
+            if (cat != CatStandard && !ScCommunity.ClassExists(EntityClass.FromString(CrateClass(KindOf(cat), pick)))) return L("scMilNoCrate");
             return null;
         }
 
@@ -271,7 +377,7 @@ namespace SurvivorCommunity
         /// radio.mil.drop's act (ScActionsMilitary, after the radio's own checks): the standard drop by plane exactly as radio.drop, else
         /// the aimed drop - WhyNot, the Influence, the charge, the clock, the call. The reply carries the words (the window's footer).
         /// </summary>
-        public static void Request(EntityPlayer sender, int cat, int pick, ScActionReply reply)
+        public static void Request(EntityPlayer sender, int cat, int pick, string item, ScActionReply reply)
         {
             if (cat == CatStandard && ByPlane())
             {
@@ -296,7 +402,7 @@ namespace SurvivorCommunity
                 return;
             }
             string refusal;
-            string no = WhyNot(cat, pick, out refusal);
+            string no = WhyNot(cat, pick, item, out refusal);
             if (no != null)
             {
                 reply.Fail(no);
@@ -305,26 +411,30 @@ namespace SurvivorCommunity
             }
             World w = ScCommunity.World;
             Community c = ScRegistry.Community;
+            ScMilVehicles.Entry veh = cat == CatVehicle ? ScMilVehicles.Find(item) : null;   // round MIL3: WhyNot found it flown
+            if (veh != null) pick = veh.Tier;
             string whatKey = WhatKey(cat, pick);
-            int cost = Cost(cat, pick), have, shortfall, charged;
+            int cost = Cost(cat, pick, item), have, shortfall, charged;
             string pid = ScPlayers.IdOf(sender);
+            string what = Log(cat, pick, veh != null ? veh.Item : null);
             if (!ScInfluenceSpend.CanPay(sender, cost, out have, out shortfall))
             {
-                ScLog.Out("influence: " + ScInfluence.Who(pid) + " cannot pay " + cost + " for GRANITE's " + Log(cat, pick) + " - holds " + have + ", " + shortfall + " short: refused");
+                ScLog.Out("influence: " + ScInfluence.Who(pid) + " cannot pay " + cost + " for GRANITE's " + what + " - holds " + have + ", " + shortfall + " short: refused");
                 reply.Fail(ScInfluenceSpend.ShortText(ScInfluenceSpend.KeyRadioShort, cost, shortfall, L(whatKey)));
                 ScMilVoice.ToCaller(sender, ScMilVoice.RefuseInfluence);            // round MILv
                 return;
             }
-            if (!ScInfluenceSpend.Charge(sender, cost, "GRANITE's " + Log(cat, pick), out charged, out shortfall))
+            if (!ScInfluenceSpend.Charge(sender, cost, "GRANITE's " + what, out charged, out shortfall))
             {
-                ScLog.Warn("influence: GRANITE's " + Log(cat, pick) + " was called but " + ScInfluence.Who(pid) + " could not be charged " + cost + " (" + shortfall + " short) - free this time");
+                ScLog.Warn("influence: GRANITE's " + what + " was called but " + ScInfluence.Who(pid) + " could not be charged " + cost + " (" + shortfall + " short) - free this time");
                 charged = 0;
             }
             CommunityState payIn = charged > 0 ? ScInfluence.Locate(pid, false) : null;
             var k = new ScMilCall
             {
-                Kind = cat == CatSupplies ? KindSupplies : KindStandard,
-                Pick = cat == CatSupplies ? pick : 0,
+                Kind = KindOf(cat),
+                Pick = cat == CatStandard ? 0 : pick,
+                Item = veh != null ? veh.Item : "",                                 // round MIL3: the vehicle's placeable
                 Payer = pid,
                 Charge = charged,
                 ChargeCid = charged > 0 ? (payIn != null ? payIn.Id : ScRegistry.CurrentId) : -1
@@ -341,9 +451,9 @@ namespace SurvivorCommunity
             }
             else
             {
-                days = Math.Max(1, ScConfig.MilitaryClockSupplies);
-                k.ClockBefore = ScMilitary.Clock(c, KindSupplies);
-                c.Mil.Clocks[KindSupplies] = k.ClockSet = now + (ulong)days * TicksPerDay;
+                days = ClockDays(k.Kind);                                           // round MIL3: supplies, weapons or vehicles
+                k.ClockBefore = ScMilitary.Clock(c, k.Kind);
+                c.Mil.Clocks[k.Kind] = k.ClockSet = now + (ulong)days * TicksPerDay;
             }
             int lo = Math.Max(0, ScConfig.MilitaryDropMinutesMin), hi = Math.Max(lo, ScConfig.MilitaryDropMinutesMax);
             int minutes = rnd != null ? rnd.RandomRange(lo, hi + 1) : hi;
@@ -352,26 +462,47 @@ namespace SurvivorCommunity
             callers[k] = sender.entityId;
             string who = sender.PlayerDisplayName ?? "";
             ScOutposts.NoteLedger(string.Format(L("scMilLedgerDrop"), L(whatKey), charged, who));
-            string tell = charged > 0 ? "scMilDropCalled" : "scMilDropCalledFree";
-            ScCommunity.TellKey(sender, tell, "", ScCommunity.LocArg(whatKey), minutes, charged);
-            ScMilVoice.ToCaller(sender, cat == CatSupplies ? ScMilVoice.DropSupplies : ScMilVoice.DropAimed);   // round MILv
-            ScLog.Out("military: " + who + " called GRANITE's " + Log(cat, pick) + " (" + ScRegistry.Current.Label + ", level " + ScMilitary.Level() + ") for " + charged
-                      + " Influence - due in " + minutes + " game min; the " + (k.Kind == KindStandard ? "standard drop" : "supplies") + " clock now " + days + " day(s)");
+            // round MIL3: a vehicle drop's tell names the vehicle (its item name is its Localization row: each machine's language)
+            string tell = veh != null ? (charged > 0 ? "scMilDropCalledVehicle" : "scMilDropCalledVehicleFree") : charged > 0 ? "scMilDropCalled" : "scMilDropCalledFree";
+            string whatArg = veh != null ? veh.Item : whatKey;
+            ScCommunity.TellKey(sender, tell, "", ScCommunity.LocArg(whatArg), minutes, charged);
+            ScMilVoice.ToCaller(sender, cat == CatSupplies ? ScMilVoice.DropSupplies : cat == CatWeapons ? ScMilVoice.DropWeapons
+                                        : cat == CatVehicle ? ScMilVoice.DropVehicle : ScMilVoice.DropAimed);   // round MILv; MIL3's two
+            ScLog.Out("military: " + who + " called GRANITE's " + what + " (" + ScRegistry.Current.Label + ", level " + ScMilitary.Level() + ") for " + charged
+                      + " Influence - due in " + minutes + " game min; the " + ClockName(k.Kind) + " clock now " + days + " day(s)");
             ScRegistry.SaveAtomic();
-            reply.Done(string.Format(L(tell), L(whatKey), minutes, charged));
+            reply.Done(string.Format(L(tell), L(whatArg), minutes, charged));
         }
 
-        /// <summary>The console's forced drop (sc mil drop): to me, free, no clock, any level, due now. Its answer's words.</summary>
-        public static string Forced(EntityPlayer me, int cat, int pick)
+        /// <summary>Round MIL3: a clock's name for the log.</summary>
+        private static string ClockName(string kind)
+        {
+            return kind == KindStandard ? "standard drop" : kind == KindWeapons ? "weapons" : kind == KindVehicle ? "vehicles" : "supplies";
+        }
+
+        /// <summary>
+        /// The console's forced drop (sc mil drop): to me, free, no clock, any level, due now. Its answer's words. Round MIL3: a
+        /// weapon tier (pick 1-3), or a vehicle by its placeable's item name (one the rule flies: sc mil vehicles).
+        /// </summary>
+        public static string Forced(EntityPlayer me, int cat, int pick, string item = null)
         {
             if (!ScConfig.Military) return "GRANITE is off (Military false): sc mil drop needs it on";
             World w = ScCommunity.World;
             if (w == null || me == null) return "no world or player";
             Community c = ScRegistry.Community;
+            ScMilVehicles.Entry veh = null;
+            if (cat == CatVehicle)
+            {
+                veh = ScMilVehicles.Find(item);
+                if (veh == null) return "no vehicle placeable named " + item + " (sc mil vehicles lists them)";
+                if (!veh.Ok) return veh.Item + " is not a vehicle GRANITE flies: " + veh.Why;
+                pick = veh.Tier;
+            }
             var k = new ScMilCall
             {
-                Kind = cat == CatSupplies ? KindSupplies : KindStandard,
-                Pick = cat == CatSupplies ? pick : 0,
+                Kind = KindOf(cat),
+                Pick = cat == CatStandard ? 0 : pick,
+                Item = veh != null ? veh.Item : "",
                 Payer = ScPlayers.IdOf(me),
                 Due = w.worldTime,
                 ClockBefore = 0UL,
@@ -380,11 +511,17 @@ namespace SurvivorCommunity
             c.Mil.Calls.Add(k);
             callers[k] = me.entityId;
             ScRegistry.SaveAtomic();
-            ScLog.Out("military: sc mil drop - GRANITE's " + Log(cat, pick) + " forced for " + me.PlayerDisplayName + " (free, no clock)");
-            return "GRANITE's " + Log(cat, pick) + " is coming down by you (" + CrateClass(k.Kind, k.Pick) + ", free, no clock)";
+            ScLog.Out("military: sc mil drop - GRANITE's " + Log(cat, pick, k.Item) + " forced for " + me.PlayerDisplayName + " (free, no clock)");
+            return "GRANITE's " + Log(cat, pick, k.Item) + " is coming down by you (" + CrateClass(k.Kind, k.Pick) + ", free, no clock)";
         }
 
-        private static string Log(int cat, int pick) { return cat == CatSupplies ? ScNames.Key((Resource)pick) + " supply drop" : "standard drop"; }
+        private static string Log(int cat, int pick, string item = null)
+        {
+            if (cat == CatSupplies) return ScNames.Key((Resource)pick) + " supply drop";
+            if (cat == CatWeapons) return "tier " + pick + " weapon drop";                                         // round MIL3
+            if (cat == CatVehicle) return "vehicle drop (" + (string.IsNullOrEmpty(item) ? "?" : item) + ", tier " + pick + ")";
+            return "standard drop";
+        }
 
         // ------------------------------------------------------------------ the calls (the server, each community's pass) ----
 
@@ -442,9 +579,14 @@ namespace SurvivorCommunity
         /// sandbox's loot abundance cannot shrink what was paid for (vanilla scales a crate's roll by it, down to nothing at 25%).
         /// Null for the standard drop (its airDrop list rolls as vanilla's), and when the bundle item did not load (the crate's
         /// own list, Config/loot.xml, rolls the same two then - scaled).
+        /// Round MIL3: a weapon crate's gun and rounds (WeaponContents), a vehicle crate's placeable, gas and repair kits
+        /// (VehicleContents) - their crates have empty loot lists, so with nothing to put in, err says why and the call fails.
         /// </summary>
-        private static ItemStack[] Contents(ScMilCall k)
+        private static ItemStack[] Contents(Community c, ScMilCall k, out string err)
         {
+            err = null;
+            if (k.Kind == KindWeapons) return WeaponContents(c, k.Pick, out err);
+            if (k.Kind == KindVehicle) return VehicleContents(k.Item, out err);
             if (k.Kind != KindSupplies) return null;
             string name = ScNames.BundleItem((Resource)k.Pick, BundleSize.Large);
             ItemValue iv = ItemClass.GetItem(name, false);
@@ -454,6 +596,102 @@ namespace SurvivorCommunity
                 return null;
             }
             return new[] { new ItemStack(iv, SupplyBundles) };
+        }
+
+        /// <summary>
+        /// Round MIL3: a weapon crate - one gun from vanilla's quest reward group of the tier (WeaponGroup + tier), rolled as a quest
+        /// reward rolls it (LootContainer.GetRewardItem: one item, the group's loot_quality_template, uniform picks; mods that add
+        /// their guns to these groups are in). The "quest tier" the template's levels read is the community's GRANITE level (2-4;
+        /// at most 7, the templates' top): vanilla's questT1-T3QualTemplate give tier 1 quality 2-3 at level 2 (3-5 above), tier 2
+        /// quality 3-4 at level 3 and 4-6 at level 4, tier 3 quality 4-6 at level 4 - the design's table. Then its rounds (AddAmmo).
+        /// Null with err when the group is missing or rolls nothing.
+        /// </summary>
+        private static ItemStack[] WeaponContents(Community c, int tier, out string err)
+        {
+            err = null;
+            string group = WeaponGroup + Math.Max(1, Math.Min(tier, WeaponTiers)).ToString(CultureInfo.InvariantCulture);
+            if (!LootContainer.lootGroups.ContainsKey(group)) { err = "no loot group " + group; return null; }
+            int level = Math.Max(1, Math.Min(7, ScMilitary.LevelOf(ScMilitary.Rep(c))));
+            ItemStack gun = LootContainer.GetRewardItem(group, level);
+            if (gun == null || gun.IsEmpty() || gun.itemValue == null || gun.itemValue.ItemClass == null) { err = "the roll of " + group + " gave nothing"; return null; }
+            var o = new List<ItemStack> { gun };
+            string ammo = AddAmmo(gun.itemValue, o);
+            ScLog.Out("military: GRANITE's weapon crate rolled " + gun.itemValue.ItemClass.GetItemName() + " (quality " + gun.itemValue.Quality + ", " + group
+                      + " at level " + level + ")" + (ammo.Length > 0 ? " with " + ammo : ", no rounds (it takes none)"));
+            return o.ToArray();
+        }
+
+        /// <summary>
+        /// Round MIL3: the gun's rounds into o - its first ranged action on finite ammo (any of its actions: an EFTX/KFLib gun's
+        /// module action is a ranged action too), that action's first ammo item: MilitaryWeaponMagazines magazines' worth (its
+        /// MagazineSize with the gun's own modifiers), at least MilitaryWeaponRoundsMin - but that floor at most a third of a stack,
+        /// so a launcher's few rockets stay few - within one stack; then a second stack of half as many. With Locked and Loaded
+        /// running, an empty magazine the gun takes (ScMags.StandardMagazine) goes in too. The log's words ("" with none).
+        /// </summary>
+        private static string AddAmmo(ItemValue gun, List<ItemStack> o)
+        {
+            ItemClass ic = gun.ItemClass;
+            ItemActionRanged r = null;
+            if (ic.Actions != null)
+                foreach (ItemAction a in ic.Actions)
+                {
+                    var ar = a as ItemActionRanged;
+                    if (ar != null && !ar.InfiniteAmmo && ar.MagazineItemNames != null && ar.MagazineItemNames.Length > 0 && !string.IsNullOrEmpty(ar.MagazineItemNames[0])) { r = ar; break; }
+                }
+            if (r == null) return "";
+            string name = r.MagazineItemNames[0].Trim();
+            ItemValue ammo = ItemClass.GetItem(name, false);
+            if (ammo == null || ammo.IsEmpty() || ammo.ItemClass == null) { ScLog.Once("mil-ammo-" + name, "GRANITE: no ammo item " + name + " for " + ic.GetItemName() + " - its crate comes without rounds"); return ""; }
+            int mag = r.BulletsPerMagazine;
+            try { mag = (int)EffectManager.GetValue(PassiveEffects.MagazineSize, gun, r.BulletsPerMagazine, null); }
+            catch (Exception e) { ScLog.Once("mil-ammo-magsize", e); }
+            mag = Math.Max(1, mag);
+            int stack = Math.Max(1, ammo.ItemClass.MaxCount);
+            int floor = Math.Min(Math.Max(0, ScConfig.MilitaryWeaponRoundsMin), Math.Max(1, stack / 3));
+            int first = Math.Max(1, Math.Min(stack, Math.Max(mag * Math.Max(1, ScConfig.MilitaryWeaponMagazines), floor)));
+            int second = Math.Max(1, Math.Min(stack, first / 2));
+            o.Add(new ItemStack(ammo, first));
+            o.Add(new ItemStack(ammo.Clone(), second));
+            string words = first + " + " + second + " " + name + " (magazine " + mag + ")";
+            try
+            {
+                if (ScMags.Loaded && ScMags.Active)
+                {
+                    string m = ScMags.StandardMagazine(ic.GetItemName());
+                    ItemValue mv = string.IsNullOrEmpty(m) ? null : ItemClass.GetItem(m, false);
+                    if (mv != null && !mv.IsEmpty() && mv.ItemClass != null)
+                    {
+                        o.Add(new ItemStack(mv, 1));
+                        words += " and an empty " + m;
+                    }
+                }
+            }
+            catch (Exception e) { ScLog.Once("mil-ammo-mag", e); }
+            return words;
+        }
+
+        /// <summary>
+        /// Round MIL3: a vehicle crate - the placeable (made as the game's give command makes one), a full tank of gas for its
+        /// vehicle (its fuel tank's capacity x 25 cans, as the game fills a tank; one stack at most, one stack when the tank does
+        /// not read) and VehicleRepairKits repair kits. Null with err when the placeable is gone (a mod removed since the call).
+        /// </summary>
+        private static ItemStack[] VehicleContents(string item, out string err)
+        {
+            err = null;
+            ItemClass ic = string.IsNullOrEmpty(item) ? null : ItemClass.GetItemClass(item, true);
+            if (ic == null) { err = "no vehicle item " + (string.IsNullOrEmpty(item) ? "(none)" : item); return null; }
+            var o = new List<ItemStack> { new ItemStack(new ItemValue(ic.Id, true), 1) };
+            ItemValue gas = ItemClass.GetItem(GasItem, false);
+            if (gas != null && !gas.IsEmpty() && gas.ItemClass != null)
+            {
+                ScMilVehicles.Entry e = ScMilVehicles.Find(item);
+                int max = Math.Max(1, gas.ItemClass.MaxCount);
+                int n = e != null && e.Tank > 0f ? Mathf.CeilToInt(e.Tank * GasPerFuel) : max;
+                o.Add(new ItemStack(gas, Math.Max(1, Math.Min(n, max))));
+            }
+            ItemValue kit = ItemClass.GetItem(RepairKitItem, false);
+            if (kit != null && !kit.IsEmpty() && kit.ItemClass != null) o.Add(new ItemStack(kit, VehicleRepairKits));
+            return o.ToArray();
         }
 
         /// <summary>The player a call comes to: the one who made it this session, else by its platform id (online), else none.</summary>
@@ -484,7 +722,9 @@ namespace SurvivorCommunity
         {
             string used, err;
             Vector3 at;
-            Entity crate = ScDropCrates.Spawn(w, CrateClass(k.Kind, k.Pick), ground, "GRANITE", out used, out at, out err, Contents(k), f != null ? f.ReleaseY : -1f);
+            ItemStack[] contents = Contents(c, k, out err);                         // round MIL3: a weapon roll or a vehicle item that fails
+            if (err != null) { Fail(c, k, err); return; }
+            Entity crate = ScDropCrates.Spawn(w, CrateClass(k.Kind, k.Pick), ground, "GRANITE", out used, out at, out err, contents, f != null ? f.ReleaseY : -1f);
             if (crate == null) { Fail(c, k, err); return; }
             c.Mil.Calls.Remove(k);
             callers.Remove(k);
@@ -805,10 +1045,10 @@ namespace SurvivorCommunity
             {
                 if (c.RadioNextDrop == k.ClockSet) c.RadioNextDrop = k.ClockBefore;
             }
-            else if (ScMilitary.Clock(c, KindSupplies) == k.ClockSet)
+            else if (ScMilitary.Clock(c, k.Kind) == k.ClockSet)                    // round MIL3: the call's own clock (supplies, weapons, vehicles)
             {
-                if (k.ClockBefore == 0UL) c.Mil.Clocks.Remove(KindSupplies);
-                else c.Mil.Clocks[KindSupplies] = k.ClockBefore;
+                if (k.ClockBefore == 0UL) c.Mil.Clocks.Remove(k.Kind);
+                else c.Mil.Clocks[k.Kind] = k.ClockBefore;
             }
             int back = 0;
             if (k.Charge > 0)
@@ -864,7 +1104,7 @@ namespace SurvivorCommunity
         /// <summary>A call for the log and the console: what, for whom, when, the charge.</summary>
         public static string Describe(ScMilCall k, bool full = true)
         {
-            string what = k.Kind == KindSupplies ? ScNames.Key((Resource)k.Pick) + " supply drop" : "standard drop";
+            string what = Log(CatOf(k.Kind), k.Pick, k.Item);
             if (!full) return what;
             ulong now = ScMilitary.Now();
             Flight f;
@@ -875,7 +1115,11 @@ namespace SurvivorCommunity
                    + ", " + (k.Charge > 0 ? k.Charge + " Influence (community " + k.ChargeCid + ")" : "free") + (k.ClockSet == ulong.MaxValue ? ", forced" : "");
         }
 
-        /// <summary>The tab's clocks line (the server's words on a client): the standard drop's, and supply drops' once they are open.</summary>
+        /// <summary>
+        /// The tab's clocks line (the server's words on a client): the standard drop's, and supply drops' once they are open. Round
+        /// MIL3: weapon drops' and vehicle drops' too (vehicles only while a vehicle mod gives GRANITE any to fly), each as the
+        /// level that opens it while the community is below it.
+        /// </summary>
         public static string ClocksText()
         {
             Community c = ScRegistry.Community;
@@ -884,12 +1128,19 @@ namespace SurvivorCommunity
             sb.Append(string.Format(L("scMilClockStandard"), When(c.RadioNextDrop)));
             if (ScConfig.Military)
             {
-                string s = ScMilitary.Level() < ScMilitary.LevelRecognized
-                           ? string.Format(L("scMilAtLevel"), ScMilitary.LevelLine(ScMilitary.LevelRecognized), ScMilitary.LevelStart(ScMilitary.LevelRecognized))
-                           : When(ScMilitary.Clock(c, KindSupplies));
-                sb.Append(' ').Append(string.Format(L("scMilClockSupplies"), s));
+                int level = ScMilitary.Level();
+                sb.Append(' ').Append(string.Format(L("scMilClockSupplies"), ClockOrLevel(c, KindSupplies, ScMilitary.LevelRecognized, level)));
+                sb.Append(' ').Append(string.Format(L("scMilClockWeapons"), ClockOrLevel(c, KindWeapons, WeaponLevel(1), level)));
+                int first = ScMilVehicles.FirstLevel();
+                if (first > 0) sb.Append(' ').Append(string.Format(L("scMilClockVehicles"), ClockOrLevel(c, KindVehicle, first, level)));
             }
             return sb.ToString();
+        }
+
+        /// <summary>Round MIL3: a kind's clock ("in 5 h", "ready"), or the level it opens at ("at Level 3 - Trusted (300)") while below it.</summary>
+        private static string ClockOrLevel(Community c, string kind, int need, int level)
+        {
+            return level < need ? string.Format(L("scMilAtLevel"), ScMilitary.LevelLine(need), ScMilitary.LevelStart(need)) : When(ScMilitary.Clock(c, kind));
         }
 
         private static string When(ulong at)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace SurvivorCommunity
@@ -17,6 +18,8 @@ namespace SurvivorCommunity
     /// Round MIL1p: MilitaryDropPlane, vanilla's supply plane flies GRANITE's aimed drops in (ScMilDrops.Launch).
     /// Round MILi: the military intro (ScMilIntro) - the switch, the zombies, the building's distance, the call's delay and
     /// the mornings, the soldier's gun, armor and rounds, how long he waits for the thanks, his follow range.
+    /// Round MIL3: the weapon and vehicle drops (ScMilDrops, ScMilVehicles) - each tier's Influence and the level that opens it,
+    /// a clock per kind, the rounds a weapon crate holds, and which mod vehicles GRANITE flies (the exclusions, the default tier).
     /// </summary>
     public static partial class ScConfig
     {
@@ -90,6 +93,23 @@ namespace SurvivorCommunity
         /// <summary>A community player this close to him (meters) - or in the building with him - and he follows them: the fight starts.</summary>
         public static int MilitaryIntroFollowRange = 20;
 
+        // ---- round MIL3: weapon and vehicle drops (ScMilDrops, ScMilVehicles) ----
+        /// <summary>A weapon drop's Influence by tier (1-3), and the level that opens each tier.</summary>
+        public static int[] MilitaryCostWeapons = { 200, 300, 450 }, MilitaryLevelWeapons = { 2, 3, 4 };
+        /// <summary>One weapon drop per community every this many game days (every tier shares the clock).</summary>
+        public static int MilitaryClockWeapons = 2;
+        /// <summary>A weapon crate's rounds: this many magazines' worth, at least MilitaryWeaponRoundsMin (a third of a stack at most for that floor), and a second stack of half as many.</summary>
+        public static int MilitaryWeaponMagazines = 3, MilitaryWeaponRoundsMin = 30;
+        /// <summary>A vehicle drop's Influence by the vehicle's tier (0-4), and the level that opens each tier.</summary>
+        public static int[] MilitaryCostVehicles = { 300, 300, 450, 600, 800 }, MilitaryLevelVehicles = { 3, 3, 3, 4, 4 };
+        /// <summary>One vehicle drop per community every this many game days.</summary>
+        public static int MilitaryClockVehicles = 7;
+        /// <summary>Placeable item names GRANITE never flies, and mods (a ModInfo name or folder) whose vehicles it never flies (case ignored).</summary>
+        public static readonly HashSet<string> MilitaryVehicleExclude = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public static readonly HashSet<string> MilitaryVehicleExcludeMods = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>The tier of a vehicle with no scMilTier or T0-T5 tag (0-4).</summary>
+        public static int MilitaryVehicleDefaultTier = 2;
+
         private static void ResetMilitary()
         {
             Military = true;
@@ -139,6 +159,18 @@ namespace SurvivorCommunity
             MilitaryIntroAmmo = 20;
             MilitaryIntroLeaveHours = 4;
             MilitaryIntroFollowRange = 20;
+            // round MIL3
+            MilitaryCostWeapons = new[] { 200, 300, 450 };
+            MilitaryLevelWeapons = new[] { 2, 3, 4 };
+            MilitaryClockWeapons = 2;
+            MilitaryWeaponMagazines = 3;
+            MilitaryWeaponRoundsMin = 30;
+            MilitaryCostVehicles = new[] { 300, 300, 450, 600, 800 };
+            MilitaryLevelVehicles = new[] { 3, 3, 3, 4, 4 };
+            MilitaryClockVehicles = 7;
+            MilitaryVehicleExclude.Clear();
+            MilitaryVehicleExcludeMods.Clear();
+            MilitaryVehicleDefaultTier = 2;
         }
 
         private static void ParseMilitary(DynamicProperties p)
@@ -197,6 +229,62 @@ namespace SurvivorCommunity
             ParseInt(p, "MilitaryIntroAmmo", ref MilitaryIntroAmmo, 0, 1000);
             ParseInt(p, "MilitaryIntroLeaveHours", ref MilitaryIntroLeaveHours, 1, 48);
             ParseInt(p, "MilitaryIntroFollowRange", ref MilitaryIntroFollowRange, 5, 100);
+            // round MIL3: weapon and vehicle drops
+            if (p.Values.TryGetValue("MilitaryCostWeapons", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryList("MilitaryCostWeapons", v, 0, 100000, ref MilitaryCostWeapons);
+            if (p.Values.TryGetValue("MilitaryLevelWeapons", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryList("MilitaryLevelWeapons", v, 1, 21, ref MilitaryLevelWeapons);
+            ParseInt(p, "MilitaryClockWeapons", ref MilitaryClockWeapons, 1, 30);
+            ParseInt(p, "MilitaryWeaponMagazines", ref MilitaryWeaponMagazines, 1, 20);
+            ParseInt(p, "MilitaryWeaponRoundsMin", ref MilitaryWeaponRoundsMin, 0, 1000);
+            if (p.Values.TryGetValue("MilitaryCostVehicles", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryList("MilitaryCostVehicles", v, 0, 100000, ref MilitaryCostVehicles);
+            if (p.Values.TryGetValue("MilitaryLevelVehicles", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryList("MilitaryLevelVehicles", v, 1, 21, ref MilitaryLevelVehicles);
+            ParseInt(p, "MilitaryClockVehicles", ref MilitaryClockVehicles, 1, 30);
+            if (p.Values.TryGetValue("MilitaryVehicleExclude", out v)) ParseNameSet(v, MilitaryVehicleExclude);
+            if (p.Values.TryGetValue("MilitaryVehicleExcludeMods", out v)) ParseNameSet(v, MilitaryVehicleExcludeMods);
+            ParseInt(p, "MilitaryVehicleDefaultTier", ref MilitaryVehicleDefaultTier, 0, ScMilVehicles.TopTier);
+        }
+
+        /// <summary>
+        /// Round MIL3: exactly as many whole numbers as the list has ("200,300,450": one per tier), each within min..max. Anything
+        /// else keeps the list as it was, with a warning.
+        /// </summary>
+        private static void ParseMilitaryList(string key, string s, int min, int max, ref int[] list)
+        {
+            string[] parts = s.Split(',');
+            var b = new int[list.Length];
+            bool ok = parts.Length == list.Length;
+            for (int i = 0; ok && i < parts.Length; i++)
+                ok = int.TryParse(parts[i].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out b[i]) && b[i] >= min && b[i] <= max;
+            if (!ok) { ScLog.Warn("config " + key + " '" + s + "' needs " + list.Length + " whole numbers within " + min + ".." + max + " (\"" + ListText(list) + "\") - kept"); return; }
+            list = b;
+        }
+
+        /// <summary>Round MIL3: a comma-separated list of names into a set (empty: none), trimmed.</summary>
+        private static void ParseNameSet(string s, HashSet<string> set)
+        {
+            set.Clear();
+            foreach (string part in (s ?? "").Split(','))
+            {
+                string n = part.Trim();
+                if (n.Length > 0) set.Add(n);
+            }
+        }
+
+        /// <summary>Round MIL3: a list as the setting writes it ("200,300,450").</summary>
+        internal static string ListText(int[] list)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; list != null && i < list.Length; i++) sb.Append(i > 0 ? "," : "").Append(list[i].ToString(CultureInfo.InvariantCulture));
+            return sb.ToString();
+        }
+
+        /// <summary>Round MIL3: the weapon and vehicle drops' settings in one line (the startup log, sc mil vehicles).</summary>
+        internal static string MilitaryDropsLine()
+        {
+            return "weapons=" + ListText(MilitaryCostWeapons) + " at levels " + ListText(MilitaryLevelWeapons) + " every " + MilitaryClockWeapons + "d ammo="
+                   + MilitaryWeaponMagazines + " mags, at least " + MilitaryWeaponRoundsMin + " vehicles=" + ListText(MilitaryCostVehicles) + " at levels "
+                   + ListText(MilitaryLevelVehicles) + " every " + MilitaryClockVehicles + "d defaultTier=" + MilitaryVehicleDefaultTier + " exclude="
+                   + (MilitaryVehicleExclude.Count > 0 ? string.Join(",", new List<string>(MilitaryVehicleExclude).ToArray()) : "none") + " excludeMods="
+                   + (MilitaryVehicleExcludeMods.Count > 0 ? string.Join(",", new List<string>(MilitaryVehicleExcludeMods).ToArray()) : "none");
         }
 
         /// <summary>
@@ -303,7 +391,8 @@ namespace SurvivorCommunity
                    + " tiers=" + MilitarySpecialTierGS[0] + "/" + MilitarySpecialTierGS[1] + "/" + MilitarySpecialTierGS[2] + "/" + MilitarySpecialTierGS[3]
                    + "/" + MilitarySpecialTierGS[4]                                                      // round MIL2
                    + " plane=" + (MilitaryDropPlane ? "on" : "off")                                    // round MIL1p
-                   + " intro=" + (MilitaryIntro ? "on" : "OFF");                                       // round MILi (sc mil intro: the rest)
+                   + " intro=" + (MilitaryIntro ? "on" : "OFF")                                        // round MILi (sc mil intro: the rest)
+                   + " " + MilitaryDropsLine();                                                          // round MIL3
         }
 
         /// <summary>Round MILi: the intro's settings in one line (sc mil intro).</summary>

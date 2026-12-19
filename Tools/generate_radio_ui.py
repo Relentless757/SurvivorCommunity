@@ -107,6 +107,15 @@ MIL2 (2026-12-16, the military design's section 8): reputation levels replace th
     Abandon on the player's own); {milknone} in the first row's place while the board is empty (or why there is none).
 New icons: none outside vanilla's atlas (ui_game_symbol_star for High Priority, ui_game_symbol_quest for the heading).
 
+MIL3 (2026-12-18, the military design's sections 3.3.2-3.3.4): Weapons and Vehicle are on GRANITE's list. The pick row
+splits in two rects over the same room (left of Request, which stays where it was in a rect of its own):
+  - {milpickrow} (every category but Weapons): MIL1's pick and cost - Vehicle's pick cycles the vehicles the community's
+    level opens ({milpick}: "Humvee (tier 3)"; btnMilPick forward, a right click back), {milcost} its price;
+  - {milweaponsrow} (Weapons): three tier buttons (btnMilWeapon1, btnMilWeapon2, btnMilWeapon3; the selected one under a
+    scui_tab_selected plate, {milw<n>sel}), each with two lines: {milw<n>label} ("Tier 1") and {milw<n>state} in
+    {milw<n>color} (the level that opens it while locked, the weapons clock while it runs, else its cost).
+New icons: none.
+
 RULES THAT MATTER (the community window's, unchanged):
 - Buttons are <button> views: XUiC_ScRadio hooks each control's own OnPress (GetChildById), which a
   simplebutton's clickable child never raises. Each is a scui_btn plate with a label (and icon) over it.
@@ -120,7 +129,8 @@ RULES THAT MATTER (the community window's, unchanged):
   btnAllyTrade; E9's btnAllyFighter, btnAllyDrop; R2's btnRunPick, btnRunRecall; MIL0's btnAlert1A, btnAlert1B,
   btnAlert2A, btnAlert2B and btnTabStation, btnTabPeople, btnTabEnclaves, btnTabAllies, btnTabMilitary, btnTabMilitaryAlt;
   MIL1's btnMilCatStandard, btnMilCatSupplies, btnMilCatWeapons, btnMilCatVehicle, btnMilPick and btnMilRequest;
-  MIL2's btnMilContract1, btnMilContract2, btnMilContract3 and btnMilContract4.
+  MIL2's btnMilContract1, btnMilContract2, btnMilContract3 and btnMilContract4; MIL3's btnMilWeapon1, btnMilWeapon2 and
+  btnMilWeapon3.
 - E6's rows are bound by index: enc<1..ENC_ROWS><name|standing|standingcolor|benefit|benefitcolor|where|visible>
   and req<1..REQ_ROWS><enc|what|due|duecolor|visible> - XUiC_ScRadio's EncRows / ReqRows must equal ENC_ROWS /
   REQ_ROWS. Bound colours are numeric "r,g,b,a" strings.
@@ -139,7 +149,8 @@ RULES THAT MATTER (the community window's, unchanged):
   milpick, milpickicon, milpickready, milcost, milreqready, milreqlabel, milwhen, milwhencolor and milclocks; MIL2 binds
   millevel and millevelcolor (in place of MIL1's milband and milbandcolor), milkhead, milknone and, per board slot n (1-4),
   milk<n>visible, milk<n>hp, milk<n>what, milk<n>reward, milk<n>state, milk<n>statecolor, milk<n>btn, milk<n>btnready
-  and milk<n>btnlabel.
+  and milk<n>btnlabel; MIL3 binds milpickrow, milweaponsrow and, per weapon tier n (1-3), milw<n>sel, milw<n>label,
+  milw<n>state and milw<n>color.
 - Round 32b (U32): two looks in one <conditional> - the window above when AshfallUI is loaded, vanilla's look otherwise
   (Tools/vanilla_look.py: vanilla's message box for the window, a header bar under the title, [darkGrey] sections with
   black rims, vanilla's buttons - a control that cannot act keeps its rest color under the pointer - and white text).
@@ -176,7 +187,8 @@ HOOKED = ("btnClose", "btnCall",
           "btnAlert1A", "btnAlert1B", "btnAlert2A", "btnAlert2B",
           "btnTabStation", "btnTabPeople", "btnTabEnclaves", "btnTabAllies", "btnTabMilitary", "btnTabMilitaryAlt",
           "btnMilCatStandard", "btnMilCatSupplies", "btnMilCatWeapons", "btnMilCatVehicle", "btnMilPick", "btnMilRequest",
-          "btnMilContract1", "btnMilContract2", "btnMilContract3", "btnMilContract4")
+          "btnMilContract1", "btnMilContract2", "btnMilContract3", "btnMilContract4",
+          "btnMilWeapon1", "btnMilWeapon2", "btnMilWeapon3")
 # MIL0: retired into the alert strip's btnAlert<n>A / B - none may come back. MIL1: btnDrop, into the Military tab's btnMilRequest
 RETIRED = ("btnDemandPay", "btnDemandRefuse", "btnSiegeGo", "btnSiegeCant", "btnDrop")
 
@@ -243,6 +255,8 @@ MIL_ROW = 36                          # a row of the Military tab (the categorie
 MIL_GAP = 8
 MIL_CAT_W = (CW - 3 * MIL_GAP) // 4   # four categories over the content's width (164)
 MIL_PICK_W, MIL_COST_W, MIL_REQ_W = 300, 150, 200
+MIL_WPN_TIERS = 3                     # MIL3: the weapon tiers (ScMilDrops.WeaponTiers)
+MIL_WPN_W = (MIL_PICK_W + 12 + MIL_COST_W - (MIL_WPN_TIERS - 1) * MIL_GAP) // MIL_WPN_TIERS   # their buttons in the pick and cost's room (148)
 MIL_SUP_W = (CW - 2 * 10) // 3        # three support plates (220)
 # (button, its selected binding, label key)
 MIL_CATS = (("btnMilCatStandard", "milcatstandard", "scMilCatStandard"),
@@ -625,7 +639,9 @@ def mil_reputation():
 def mil_drops():
     """MIL1: DROPS - the four categories (the selected one under a scui_tab_selected plate), the pick row (btnMilPick cycles
     inside the category: its arrow while there is another; the cost; btnMilRequest, grayed with the reason in {milwhen}),
-    {milwhen} (what the drop is and when it lands, or why not) and {milclocks} (the clocks, the drops on their way)."""
+    {milwhen} (what the drop is and when it lands, or why not) and {milclocks} (the clocks, the drops on their way).
+    MIL3: the pick and the cost in a rect shown by {milpickrow}; Weapons' three tier buttons in a rect over the same room
+    shown by {milweaponsrow} (a hidden rect hides its buttons' colliders); Request in a rect of its own, always there."""
     x0 = M + PAD
     cy = MILDROP_Y + HEAD_H + 4           # the categories
     py = cy + MIL_ROW + MIL_GAP           # the pick row
@@ -641,12 +657,24 @@ def mil_drops():
               "	" + plate("scui_tab_selected", x, -cy, MIL_CAT_W, MIL_ROW, depth=3),
               "</rect>",
               centred(x + 4, -cy, MIL_CAT_W - 8, MIL_ROW, 15, TITLE, key=key, extra='justify="center" upper_case="true"')]
-    o += ['<rect depth="1" pos="%d,%d" width="%d" height="%d">' % (x0, -py, CW, MIL_ROW),
+    o += ['<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{milpickrow}">' % (x0, -py, req_x, MIL_ROW),
           "	" + button("btnMilPick", 0, 0, MIL_PICK_W, MIL_ROW, ready="milpickready"),
           "	" + icon("{milpickicon}", 22, -(MIL_ROW // 2), 20, depth=4),
           "	" + centred(38, 0, MIL_PICK_W - 38 - 30, MIL_ROW, 15, BODY, text="{milpick}", extra=ELLIPSIS),
           "	" + icon("ui_game_symbol_arrow_right", MIL_PICK_W - 20, -(MIL_ROW // 2), 18, depth=4, extra='visible="{milpickready}"'),
           "	" + centred(cost_x, 0, MIL_COST_W, MIL_ROW, 15, GOLD, text="{milcost}", extra=ELLIPSIS),
+          "</rect>",
+          '<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{milweaponsrow}">' % (x0, -py, req_x, MIL_ROW)]
+    for n in range(1, MIL_WPN_TIERS + 1):                 # MIL3: the weapon tiers - "Tier 1" and its state under it
+        x = (n - 1) * (MIL_WPN_W + MIL_GAP)
+        o += ["	" + button("btnMilWeapon%d" % n, x, 0, MIL_WPN_W, MIL_ROW),
+              '	<rect depth="0" pos="0,0" width="%d" height="%d" visible="{milw%dsel}">' % (req_x, MIL_ROW, n),
+              "		" + plate("scui_tab_selected", x, 0, MIL_WPN_W, MIL_ROW, depth=3),
+              "	</rect>",
+              "	" + label(x + 4, -1, MIL_WPN_W - 8, 18, 14, TITLE, text="{milw%dlabel}" % n, extra='justify="center" upper_case="true" ' + ELLIPSIS),
+              "	" + label(x + 4, -18, MIL_WPN_W - 8, 17, 13, "{milw%dcolor}" % n, text="{milw%dstate}" % n, extra='justify="center" ' + ELLIPSIS)]
+    o += ["</rect>",
+          '<rect depth="1" pos="%d,%d" width="%d" height="%d">' % (x0, -py, CW, MIL_ROW),
           "	" + button("btnMilRequest", req_x, 0, MIL_REQ_W, MIL_ROW, ready="milreqready"),
           "	" + icon("ui_game_symbol_airdrop", req_x + 22, -(MIL_ROW // 2), 20, depth=4),
           "	" + centred(req_x + 36, 0, MIL_REQ_W - 44, MIL_ROW, 15, tone("milreqready"), text="{milreqlabel}",
@@ -824,6 +852,16 @@ def check():
     assert MILDROP_Y + MILDROP_H - 6 - ky >= 3 * LINE, "the drops' clocks lose their third line"
     assert 4 * MIL_CAT_W + 3 * MIL_GAP <= CW, "the four categories run past the plate"
     assert MIL_PICK_W + 12 + MIL_COST_W + 8 + MIL_REQ_W <= CW, "the pick row's parts run past the plate"
+    # MIL3: the weapon tiers fill the pick and cost's room, short of Request; "Tier 9" (14 points, upper case: about 10 units a
+    # letter) and the longest state (13 points: about 9) fit a button; two lines fit its height
+    assert MIL_WPN_TIERS * MIL_WPN_W + (MIL_WPN_TIERS - 1) * MIL_GAP <= MIL_PICK_W + 12 + MIL_COST_W, "the weapon tiers run into Request"
+    assert 18 + 17 <= MIL_ROW, "a weapon tier's two lines run past its button"
+    for key in ("scMilTier", "scMilTierLevel", "scMilCost", "scMilCostFree", "scMilInHours", "scMilPickVehicle",
+                "scMilPickVehicleLocked", "scMilPickVehicleNone", "scMilWhenWeapons", "scMilWhenVehicle"):
+        assert key in loc, "no Localization row %s" % key
+    assert len(loc["scMilTier"].replace("{0}", "9")) * 10 <= MIL_WPN_W - 8, "the weapon tier %r does not fit" % loc["scMilTier"]
+    for key in ("scMilTierLevel", "scMilCost", "scMilInHours"):
+        assert len(loc[key].replace("{0}", "9999")) * 9 <= MIL_WPN_W - 8, "the weapon tier state %r does not fit" % loc[key]
     assert 3 * MIL_SUP_W + 2 * 10 <= CW, "the support plates run past the plate"
     assert HEAD_H + 4 + MIL_ROW + 6 + 2 * LINE + 2 <= MILSUP_H, "the support's hint runs past its plate"
     for _b, _s, key in MIL_CATS:

@@ -12,12 +12,12 @@ namespace SurvivorCommunity
     /// Resources/MilitaryVoices - no resident or raider is ever dealt it, and GRANITE uses no other), beside the moment's text
     /// message, which stays as it was.
     ///
-    /// The moments (each a family mil.&lt;moment&gt;.&lt;n&gt;, a shuffle bag; MIL3-MIL5's families are data only until their rounds):
+    /// The moments (each a family mil.&lt;moment&gt;.&lt;n&gt;, a shuffle bag; MIL4-MIL5's families are data only until their rounds):
     ///  - to the player who called (ToCaller): an air drop called by plane (dropplane), an aimed air drop (dropaimed) or a supply
     ///    drop (dropsupplies) called, its crate down (landed) or called off (calledoff), a request refused because of the wait
     ///    (refusewait), the level (refuseband: its clips keep MIL1's name), the closed channel (refuseclosed) or the Influence
     ///    (refuseinfluence); round MIL2: a contract taken (accepted), a hunt's spot marked (targetsighted), a contract abandoned
-    ///    (abandoned);
+    ///    (abandoned); round MIL3: a weapon drop (dropweapons) or a vehicle drop (dropvehicle) called;
     ///  - to the community's players online (ToCommunity, the same audience as the text): reputation gained within a level
     ///    (repgain), a level reached (levels 2-4: bandup.recognized, .trusted, .honored - round MIL2 keeps MIL1's clip names; a
     ///    level past them has no line) or lost (banddown), the channel closed (closed) or open again (reopened); round MIL2: the
@@ -73,6 +73,10 @@ namespace SurvivorCommunity
         // ---- round MILi's moment: GRANITE's intro call, the morning after the stranded soldier went home (ScMilIntro) - first contact ----
         public const string FirstContactIntro = "mil.firstcontact.intro";
 
+        // ---- round MIL3's moments: a weapon drop and a vehicle drop called (ScMilDrops.Request) ----
+        public const string DropWeapons = "mil.dropweapons";
+        public const string DropVehicle = "mil.dropvehicle";
+
         /// <summary>A refusal to the same player is voiced at most once in this many real seconds (Request pressed again and again).</summary>
         public const float RefuseGapSeconds = 10f;
 
@@ -91,13 +95,14 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Every moment hooked in the game (MIL1's and MIL2's), for the console (sc mil voice say) and its status.</summary>
+        /// <summary>Every moment hooked in the game (MIL1's, MIL2's, MILi's and MIL3's), for the console (sc mil voice say) and its status.</summary>
         private static readonly string[] Moments =
         {
             FirstContact, DropPlane, DropAimed, DropSupplies, Landed, CalledOff, RefuseWait, RefuseBand, RefuseClosed, RefuseInfluence,
             RepGain, "mil.bandup.recognized", "mil.bandup.trusted", "mil.bandup.honored", BandDown, Closed, Reopened,
             OfferInfestation, OfferKills, OfferSpecial, Accepted, TargetSighted, Done, Failed, Abandoned,         // round MIL2
-            FirstContactIntro                                                                                    // round MILi
+            FirstContactIntro,                                                                                   // round MILi
+            DropWeapons, DropVehicle                                                                             // round MIL3
         };
 
         /// <summary>
@@ -109,6 +114,8 @@ namespace SurvivorCommunity
             { DropPlane, new[] { "scRadioDropSent" } },
             { DropAimed, new[] { "scMilDropCalled", "scMilDropCalledFree" } },
             { DropSupplies, new[] { "scMilDropCalled", "scMilDropCalledFree" } },
+            { DropWeapons, new[] { "scMilDropCalled", "scMilDropCalledFree" } },                                   // round MIL3
+            { DropVehicle, new[] { "scMilDropCalledVehicle", "scMilDropCalledVehicleFree" } },
             { Landed, new[] { "scMilDropLanded" } },
             { CalledOff, new[] { "scMilDropRefund", "scMilDropFailed" } },
             { RepGain, new[] { "scMilRepUp" } },
@@ -474,7 +481,7 @@ namespace SurvivorCommunity
                 all += n;
                 sb.Append(sb.Length > 0 ? ", " : "").Append(m.Substring(4)).Append(' ').Append(r).Append('/').Append(n);
             }
-            o.Add("moments hooked (MIL1, MIL2): " + Moments.Length + ", recorded " + have + " of " + all + " lines (" + sb + ")");
+            o.Add("moments hooked (MIL1, MIL2, MILi, MIL3): " + Moments.Length + ", recorded " + have + " of " + all + " lines (" + sb + ")");
             o.Add("first contact with " + ScRegistry.Current.Label + ": " + (c != null && c.Mil.Contact ? "made" : "not yet"));
             o.Add("this session: " + said + " moment(s) said, " + unheard + " line(s) unheard here, " + noClip + " with no recording, " + skipped + " refusal(s) not repeated");
             return o;

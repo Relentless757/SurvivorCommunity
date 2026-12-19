@@ -198,6 +198,78 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL3 (2026-12-18): GRANITE's weapon and vehicle drops
+
+GRANITE's Military tab gets **Weapons** and **Vehicle**. Weapons: three tier buttons (tier 1 from level 2, tier 2 from
+3, tier 3 from 4; 200 / 300 / 450 Influence; one weapon drop every 2 days per community): a crate with one gun from the
+game's quest reward weapons of that tier (quality by the community's level), three magazines' worth of its ammo (at least
+30 rounds) plus a smaller second batch, and with Locked and Loaded an empty magazine. Vehicle: a picker of the vehicle
+mods' vehicles the level opens (tiers 0-2 from level 3, 3-4 from level 4; 300 / 300 / 450 / 600 / 800; one every 7
+days): a crate with the vehicle's placeable, gas for a full tank and two repair kits. Which vehicles: worked out on each
+machine from its own mods (an item that places a vehicle, not one of the game's own, with an engine part; tags
+`scMilDrop`, `scMilNoDrop`, `scMilTier0`-`scMilTier4`; settings `MilitaryVehicleExclude`, `MilitaryVehicleExcludeMods`,
+`MilitaryVehicleDefaultTier`). Both land like a supply drop (aimed, by plane), with GRANITE's voice. An empty weapon
+roll is called off and refunded. **Protocol 38.** No new Harmony target (321), no new save key (`milcall=` gains a field).
+All new wording waits for the user's approval (`research/mil/MIL3_WORDING.md`). **Not deployed yet.**
+
+Useful: `sc mil`, `sc mil rep <n>`, `sc mil clocks reset`, `sc mil drop weapon <1-3>`, `sc mil drop vehicle <item>`,
+`sc mil vehicles`, `sc influence <player> add <n>`, `sc mil fail`, the game's `settime`.
+
+**A. The tab.**
+
+1. At level 1 (`sc mil rep 0`): Weapons' three buttons say "Level 2", "Level 3", "Level 4" in gray; Request refuses with
+   the level. Vehicle: "Vehicles open at Level 3 - Trusted" (or "No vehicles: they come from vehicle mods" with no
+   vehicle mod).
+   The clocks line shows the weapons and vehicles at their levels.
+2. `sc mil rep 100` (level 2): tier 1 shows 200 in gold; tiers 2 and 3 still their levels. `sc mil rep 300`: tier 2
+   300; the vehicle picker shows the first vehicle of tier 0-2, "Name (tier N)", with its cost. Click: the next one;
+   right-click: back. `sc mil rep 500`: tier 3 450; tier 3 and 4 vehicles join the picker.
+3. Both looks of the radio (switch the look): the weapons row and the picker fit, nothing overlaps the Request row.
+4. The line under Request names the tier (or the vehicle), when it lands and its clock.
+
+**B. A weapon drop.**
+
+1. Level 2, enough Influence: tier 1, Request. GRANITE answers in text and voice; the Influence goes; the plane comes;
+   the crate (GRANITE Weapons Crate) lands 20-50 m away. Inside: one gun of quality 2-3, its ammo in one or two stacks
+   (3 magazines' worth or 30 rounds, whichever is more, plus half again), with Locked and Loaded an empty magazine.
+   The log: "GRANITE's weapon crate rolled <gun> (quality N, groupQuestWeaponsRangedT1 at level 2) with ...".
+2. Request again: refused ("Weapon drops: GRANITE can fly again in N h"), "in N h" on the buttons; tier 2 or 3 too
+   (one clock for all tiers). `sc mil clocks reset`.
+3. Tier 3 at level 4: quality 4-6. A launcher (if one rolls): only a few rockets.
+4. EFTX installed: a gun from EFTX's quest rewards may roll; its rounds are its own caliber.
+5. `sc mil drop weapon 2`: free, at once, any level.
+
+**C. A vehicle drop.**
+
+1. `sc mil vehicles`: the vehicles GRANITE flies, by tier, each with where its tier came from, price and level; then the
+   rest with why (vanilla, no engine part, excluded, tagged out). The game's own vehicles are all "vanilla"; bicycles
+   and trailers of vehicle mods "no engine part".
+2. **A mod vehicle with no tier tag** (most of Bdub's Vehicles have none: the Humvee, the MD500): `sc mil vehicles`
+   lists it at tier 2 "default"; it costs 450 and opens at level 3. `MilitaryVehicleDefaultTier` 4 (restart): tier 4,
+   800, level 4.
+3. Level 3, enough Influence: pick a vehicle, Request. The crate (GRANITE Vehicle Crate) lands; inside: the vehicle's
+   placeable, gas cans and two repair kits. Place it: it drives; fill it from the gas cans: the cans fill it about full.
+4. Request again: refused ("Vehicle drops: GRANITE can fly again in N h", about 168 h); `sc mil clocks reset`.
+5. `MilitaryVehicleExclude` with one item, `MilitaryVehicleExcludeMods` with one mod's name or folder (restart): `sc mil
+   vehicles` says "excluded by ..."; the picker skips them.
+6. A small modlet that appends `,scMilDrop` to a trailer's `Tags`: `sc mil vehicles` lists it as "tagged in (scMilDrop),
+   no engine part"; `,scMilNoDrop` on a car: "tagged out"; `,scMilTier0` on a tier 3 car: tier 0, 300, level 3.
+7. No vehicle mod installed: the picker says "No vehicles: they come from vehicle mods"; Request refuses; the clocks
+   line has no vehicles clock.
+8. `sc mil drop vehicle <item>`: free, at once; an item GRANITE does not fly is refused with why.
+
+**D. Failures and saves.**
+
+1. Call a weapon drop, then `sc mil fail`: the Influence comes back, the weapons clock is undone. Same for a vehicle.
+2. Save and quit with a weapon and a vehicle drop on their way; load: both still come (the plane again), with the
+   same vehicle.
+3. Sandbox air drops off (with `MilitaryDropsFollowSandboxOff`): both refused ("GRANITE's drops are off..."); loot
+   abundance 0: refused.
+
+**E. Multiplayer** (host + client, both on this version, the same vehicle mods). The client's tab shows the same
+buttons and picker; its requests land by the client; the host's `sc mil vehicles` decides. A client on the old
+protocol is refused at join (38).
+
 ## Round PT2 (2026-12-17): play-test fixes, part 2
 
 Four fixes from the 2026-12-17 play-test. **The soldier at the door:** 0-XNPCCore walked him out of the sleeper volume

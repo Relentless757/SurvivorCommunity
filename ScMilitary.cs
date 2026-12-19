@@ -22,7 +22,7 @@ namespace SurvivorCommunity
         public int Rep = -1;
         /// <summary>The world time a freeze ends (0: none).</summary>
         public ulong FreezeUntil;
-        /// <summary>The next world time each request kind may be made ("res": supply drops). The standard drop keeps Community.RadioNextDrop (radiodrop=). Unknown kinds are kept.</summary>
+        /// <summary>The next world time each request kind may be made ("res": supply drops; round MIL3: "wpn" weapon drops, "veh" vehicle drops). The standard drop keeps Community.RadioNextDrop (radiodrop=). Unknown kinds are kept.</summary>
         public readonly SortedDictionary<string, ulong> Clocks = new SortedDictionary<string, ulong>(StringComparer.Ordinal);
         /// <summary>The request clock's day the passive gains were last counted, and how much they gave that day (the cap's).</summary>
         public int PassDay = -1, PassGained;
@@ -51,10 +51,15 @@ namespace SurvivorCommunity
     /// <summary>Round MIL1: one aimed drop on its way (ScMilDrops) - what, when, who called and paid, and the clock it set.</summary>
     public sealed class ScMilCall
     {
-        /// <summary>ScMilDrops.KindStandard ("std", the clock radiodrop=) or KindSupplies ("res", milclock=res:).</summary>
+        /// <summary>
+        /// ScMilDrops.KindStandard ("std", the clock radiodrop=) or KindSupplies ("res", milclock=res:); round MIL3: KindWeapons
+        /// ("wpn", milclock=wpn:) or KindVehicle ("veh", milclock=veh:).
+        /// </summary>
         public string Kind = "";
-        /// <summary>A supply drop's resource ((int)Resource); 0 for the standard drop.</summary>
+        /// <summary>A supply drop's resource ((int)Resource); 0 for the standard drop; round MIL3: a weapon drop's tier (1-3), a vehicle drop's vehicle tier (0-4).</summary>
         public int Pick;
+        /// <summary>Round MIL3: a vehicle drop's placeable item name (ScMilVehicles); "" for every other kind.</summary>
+        public string Item = "";
         /// <summary>The world time it is due; from then the crate falls as soon as a spot near the caller is open.</summary>
         public ulong Due;
         /// <summary>The caller's platform id ("": this machine's own player when the platform gives none) - the crate comes to them, the charge goes back to them.</summary>
@@ -366,9 +371,16 @@ namespace SurvivorCommunity
             if (c == null) return;
             ulong freezeMax = now + (ulong)MaxFreezeDays * TicksPerDay;          // the longest a freeze is ever set for
             if (c.Mil.FreezeUntil > freezeMax) c.Mil.FreezeUntil = freezeMax;
-            ulong suppliesMax = now + (ulong)Math.Max(1, ScConfig.MilitaryClockSupplies) * TicksPerDay;
+            Clamp(c, ScMilDrops.KindSupplies, now + (ulong)Math.Max(1, ScConfig.MilitaryClockSupplies) * TicksPerDay);
+            Clamp(c, ScMilDrops.KindWeapons, now + (ulong)Math.Max(1, ScConfig.MilitaryClockWeapons) * TicksPerDay);    // round MIL3
+            Clamp(c, ScMilDrops.KindVehicle, now + (ulong)Math.Max(1, ScConfig.MilitaryClockVehicles) * TicksPerDay);
+        }
+
+        /// <summary>A clock set further out than its setting allows now (a shorter setting, the world clock set back) comes back to that.</summary>
+        private static void Clamp(Community c, string kind, ulong max)
+        {
             ulong t;
-            if (c.Mil.Clocks.TryGetValue(ScMilDrops.KindSupplies, out t) && t > suppliesMax) c.Mil.Clocks[ScMilDrops.KindSupplies] = suppliesMax;
+            if (c.Mil.Clocks.TryGetValue(kind, out t) && t > max) c.Mil.Clocks[kind] = max;
         }
 
         // ------------------------------------------------------------------ the save ----
@@ -404,7 +416,9 @@ namespace SurvivorCommunity
             }
             if (!forClients && m.Calls.Count > 0)
             {
-                // kind:pick:due:chargecid:charge:clockbefore:clockset:payer, ';' between calls (the payer %-escaped as infl= escapes ids)
+                // kind:pick:due:chargecid:charge:clockbefore:clockset:payer, ';' between calls (the payer %-escaped as infl= escapes ids);
+                // round MIL3: a vehicle drop adds :item (escaped the same way) - only the new kinds carry it, so an older build reads
+                // std/res calls as before and skips (logs) the wpn/veh ones it does not know
                 var s = new StringBuilder();
                 foreach (ScMilCall k in m.Calls)
                 {
@@ -412,6 +426,7 @@ namespace SurvivorCommunity
                     s.Append(k.Kind).Append(':').Append(Num(k.Pick)).Append(':').Append(k.Due.ToString(CultureInfo.InvariantCulture)).Append(':')
                      .Append(Num(k.ChargeCid)).Append(':').Append(Num(k.Charge)).Append(':').Append(k.ClockBefore.ToString(CultureInfo.InvariantCulture)).Append(':')
                      .Append(k.ClockSet.ToString(CultureInfo.InvariantCulture)).Append(':').Append(ScInfluence.Esc(k.Payer ?? ""));
+                    if (!string.IsNullOrEmpty(k.Item)) s.Append(':').Append(ScInfluence.Esc(k.Item));      // round MIL3
                 }
                 sb.AppendLine("milcall=" + s);
             }
@@ -482,10 +497,10 @@ namespace SurvivorCommunity
                     foreach (string part in val.Split(';'))
                     {
                         if (part.Trim().Length == 0) continue;
-                        string[] f = part.Split(new[] { ':' }, 8);
+                        string[] f = part.Split(new[] { ':' }, 9);                 // round MIL3: a ninth field, the vehicle's item
                         int pick, ccid, charge;
                         ulong due, before, set;
-                        if (f.Length < 8 || (f[0] != ScMilDrops.KindStandard && f[0] != ScMilDrops.KindSupplies)
+                        if (f.Length < 8 || !ScMilDrops.IsKind(f[0])
                             || !int.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out pick)
                             || !ulong.TryParse(f[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out due)
                             || !int.TryParse(f[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out ccid)
@@ -497,7 +512,7 @@ namespace SurvivorCommunity
                             continue;
                         }
                         m.Calls.Add(new ScMilCall { Kind = f[0], Pick = pick, Due = due, ChargeCid = ccid, Charge = Math.Max(0, Math.Min(charge, ScInfluence.MaxBalance)),
-                                                    ClockBefore = before, ClockSet = set, Payer = ScInfluence.Unesc(f[7]) });
+                                                    ClockBefore = before, ClockSet = set, Payer = ScInfluence.Unesc(f[7]), Item = f.Length > 8 ? ScInfluence.Unesc(f[8]) : "" });
                     }
                     break;
             }
@@ -513,6 +528,8 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the console ----
 
         /// <summary>
+        /// Round MIL3: drop weapon &lt;1-3&gt; and drop vehicle &lt;item&gt; (a forced weapon or vehicle drop, any vehicle the rule
+        /// flies), and vehicles - every vehicle placeable with its verdict (ScMilVehicles.ConsoleLines).
         /// sc mil [rep &lt;n|+n|-n&gt; | freeze [days|off] | clocks reset | drop &lt;standard|supplies&gt; [resource] | fail] - the console
         /// community's standing (sc community use scoping), its clocks and the drops on their way. drop: a forced aimed drop to the
         /// typing player, free, no clock, any level; fail: every drop on its way fails now (its Influence and clock back).
@@ -558,7 +575,7 @@ namespace SurvivorCommunity
                     c.RadioNextDrop = 0UL;
                     c.Mil.Clocks.Clear();
                     ScRegistry.SaveAtomic();
-                    output("[SC] GRANITE's clocks reset: the standard drop and supply drops are ready");
+                    output("[SC] GRANITE's clocks reset: the standard drop, supply, weapon and vehicle drops are ready");
                     return;
                 case "drop":
                 {
@@ -571,9 +588,25 @@ namespace SurvivorCommunity
                         output("[SC] " + ScMilDrops.Forced(me, ScMilDrops.CatSupplies, (int)r));
                         return;
                     }
-                    output("[SC] usage: sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury]> - forced and free, lands by you");
+                    int tier;                                                       // round MIL3: weapons and vehicles
+                    if ((cat == "weapon" || cat == "weapons") && p.Count > 3 && int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out tier)
+                        && tier >= 1 && tier <= ScMilDrops.WeaponTiers)
+                    {
+                        output("[SC] " + ScMilDrops.Forced(me, ScMilDrops.CatWeapons, tier));
+                        return;
+                    }
+                    if (cat == "vehicle" && p.Count > 3)
+                    {
+                        output("[SC] " + ScMilDrops.Forced(me, ScMilDrops.CatVehicle, 0, p[3]));
+                        return;
+                    }
+                    output("[SC] usage: sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury] | weapon <1-" + ScMilDrops.WeaponTiers
+                           + "> | vehicle <placeable item>> - forced and free, lands by you (sc mil vehicles lists the vehicles)");
                     return;
                 }
+                case "vehicles":                                                    // round MIL3
+                    foreach (string line in ScMilVehicles.ConsoleLines()) output("[SC] " + line);
+                    return;
                 case "fail":
                     output("[SC] " + ScMilDrops.FailAll("sc mil fail") + " drop(s) on their way failed (their Influence and clocks back)");
                     return;
@@ -588,7 +621,7 @@ namespace SurvivorCommunity
                     ScMilIntro.ConsoleCmd(p, output, me);
                     return;
                 default:
-                    output("[SC] usage: sc mil [rep <n|+n|-n> | freeze [days|off] | clocks reset | drop <standard | supplies [resource]> | fail"
+                    output("[SC] usage: sc mil [rep <n|+n|-n> | freeze [days|off] | clocks reset | drop <standard | supplies [resource] | weapon <1-3> | vehicle <item>> | fail | vehicles"
                            + " | voice [say <moment> [force] | contact reset] | contract [list | roll | done <slot> | fail <slot> | spawn <slot>]"
                            + " | intro [start [here] | skip | reset | granite]]");
                     return;
@@ -607,7 +640,8 @@ namespace SurvivorCommunity
             o.Add("passive today (day " + ScEncRequests.Now + "): +" + (c.Mil.PassDay == ScEncRequests.Now ? c.Mil.PassGained : 0) + " of " + ScConfig.MilitaryPassiveCap);
             int fh = FrozenHours(c);
             o.Add("freeze: " + (fh > 0 ? fh + " h left" : "none"));
-            o.Add("clocks: standard drop " + ClockWords(c.RadioNextDrop) + ", supplies " + ClockWords(Clock(c, ScMilDrops.KindSupplies)));
+            o.Add("clocks: standard drop " + ClockWords(c.RadioNextDrop) + ", supplies " + ClockWords(Clock(c, ScMilDrops.KindSupplies))
+                  + ", weapons " + ClockWords(Clock(c, ScMilDrops.KindWeapons)) + ", vehicles " + ClockWords(Clock(c, ScMilDrops.KindVehicle)));   // round MIL3
             o.Add("on their way: " + (c.Mil.Calls.Count == 0 ? "none" : ""));
             foreach (ScMilCall k in c.Mil.Calls) o.Add("  " + ScMilDrops.Describe(k));
             var st = new StringBuilder();

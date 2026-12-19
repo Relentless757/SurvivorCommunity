@@ -3452,7 +3452,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: home visit FV2 " + VisitLine());   // round FV2 (ScConfigVisit.cs)
                 ScLog.Out("config: favors FV3 " + FavorLine());       // round FV3 (ScConfigFavor.cs)
                 ScLog.Out("config: N352 " + N352Line());               // round N352 (ScConfigN352.cs)
-                ScLog.Out("config: military MIL1-MIL2 " + MilitaryLine());   // rounds MIL1, MIL2 (ScConfigMilitary.cs)
+                ScLog.Out("config: military MIL1-MIL3 " + MilitaryLine());   // rounds MIL1-MIL3 (ScConfigMilitary.cs)
                 ScLog.Out("config: messages PT2 " + MessagesLine());          // round PT2 (ScConfigMessages.cs)
             }
             catch (Exception e)

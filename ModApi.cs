@@ -93,6 +93,7 @@ namespace SurvivorCommunity
                 ScEncSiege.Reset();
                 ScEncCalls.Reset();
                 ScMilDrops.Reset();                    // round MIL1: GRANITE's drops - each community's tick, the callers this session
+                ScMilVehicles.Reset();                 // round MIL3: the vehicles GRANITE flies - built again from this world's configs
                 ScMilVoice.Reset();                    // round MILv: GRANITE's voice - the bags, the refusals' gap, the counters
                 ScMilContracts.Reset();                // round MIL2: GRANITE's contracts - the ticks, the quests sent, the map's biomes, the journal hook
                 ScMilIntro.Reset();                    // round MILi: the military intro's session state (zombies, timers, the host's marker)

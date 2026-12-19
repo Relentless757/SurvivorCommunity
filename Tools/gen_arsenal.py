@@ -312,15 +312,20 @@ def enclave_drop_classes():
 
 # MIL1 (the military design, 3.3.1): GRANITE's aimed crates - the standard drop (vanilla's own airDrop loot) and the seven
 # supply drops (ScMilDrops.CrateClass names them; Config/loot.xml holds the supply drops' containers: two Large bundles of
-# the resource). Hand-written like E9's above, emitted after them.
+# the resource). Hand-written like E9's above, emitted after them. MIL3 (3.3.2-3.3.3): the weapon and vehicle crates -
+# their containers in Config/loot.xml are empty: the DLL fills them at the spawn (a rolled gun and its ammo; a vehicle's
+# placeable, gas and repair kits).
 MILITARY_DROP_RESOURCES = ["Food", "Water", "Meds", "Ammo", "Materials", "Fuel", "Luxury"]
+MILITARY_DROP_FILLED = ["Weapon", "Vehicle"]
 MILITARY_DROP_HEAD = """
 \t<!-- HAND-WRITTEN BLOCK, emitted verbatim by Tools/gen_arsenal.py (MILITARY_DROP_CLASSES): edit it there, not here.
 
 \t     MIL1's crates (the military design, 3.3.1): GRANITE's aimed drops, called from the radio's Military tab, land by
 \t     the player who called them (ScMilDrops.CrateClass). Each is vanilla's air drop crate again (%(base)s) with its own
 \t     LootList: the standard drop vanilla's own airDrop loot; a supply drop the container of the same name in
-\t     Config/loot.xml, two Large bundles of its resource. The DLL spawns and registers them as E9's crates (ScDropCrates). -->
+\t     Config/loot.xml, two Large bundles of its resource. The DLL spawns and registers them as E9's crates (ScDropCrates).
+\t     MIL3's weapon and vehicle crates have empty containers of their own: the DLL puts in what was called at the spawn
+\t     (a weapon drop's gun and its ammo, a vehicle drop's placeable, gas and repair kits). -->
 \t<append xpath="/entity_classes">
 """
 MILITARY_DROP_XML = """\t\t<entity_class name="%(name)s" extends="%(base)s">
@@ -332,7 +337,7 @@ MILITARY_DROP_XML = """\t\t<entity_class name="%(name)s" extends="%(base)s">
 def military_drop_classes():
     out = [MILITARY_DROP_HEAD % {"base": VANILLA_CRATE}]
     out.append(MILITARY_DROP_XML % {"name": "scMilDropStandard", "base": VANILLA_CRATE, "loot": "airDrop"})
-    for k in MILITARY_DROP_RESOURCES:
+    for k in MILITARY_DROP_RESOURCES + MILITARY_DROP_FILLED:
         out.append(MILITARY_DROP_XML % {"name": "scMilDrop" + k, "base": VANILLA_CRATE, "loot": "scMilDrop" + k})
     out.append("\t</append>\n")
     return "".join(out)

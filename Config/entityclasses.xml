@@ -481,7 +481,9 @@
 	     MIL1's crates (the military design, 3.3.1): GRANITE's aimed drops, called from the radio's Military tab, land by
 	     the player who called them (ScMilDrops.CrateClass). Each is vanilla's air drop crate again (sc_General) with its own
 	     LootList: the standard drop vanilla's own airDrop loot; a supply drop the container of the same name in
-	     Config/loot.xml, two Large bundles of its resource. The DLL spawns and registers them as E9's crates (ScDropCrates). -->
+	     Config/loot.xml, two Large bundles of its resource. The DLL spawns and registers them as E9's crates (ScDropCrates).
+	     MIL3's weapon and vehicle crates have empty containers of their own: the DLL puts in what was called at the spawn
+	     (a weapon drop's gun and its ammo, a vehicle drop's placeable, gas and repair kits). -->
 	<append xpath="/entity_classes">
 		<entity_class name="scMilDropStandard" extends="sc_General">
 			<property name="LootList" value="airDrop"/>
@@ -506,6 +508,12 @@
 		</entity_class>
 		<entity_class name="scMilDropLuxury" extends="sc_General">
 			<property name="LootList" value="scMilDropLuxury"/>
+		</entity_class>
+		<entity_class name="scMilDropWeapon" extends="sc_General">
+			<property name="LootList" value="scMilDropWeapon"/>
+		</entity_class>
+		<entity_class name="scMilDropVehicle" extends="sc_General">
+			<property name="LootList" value="scMilDropVehicle"/>
 		</entity_class>
 	</append>
 </configs>

@@ -4,15 +4,18 @@ namespace SurvivorCommunity
     /// Round MIL1: the radio's Military tab as ScActions requests (the military design, section 4) - GRANITE's drops, and the tab's
     /// part of the radio's view. Like every radio op the ints start with mode, x, y, z (ScActionsRadio.Radio checks the radio
     /// they name; the drop acts through the station, so over a handheld radio it needs the home station's power).
-    ///   radio.mil.drop  m x y z, category (ScMilDrops.Cat*), pick (a supply drop's resource number; 0 for the standard drop)
+    ///   radio.mil.drop  m x y z, category (ScMilDrops.Cat*), pick (a supply drop's resource number; 0 for the standard drop;
+    ///                   round MIL3: a weapon drop's tier, 1-3; a vehicle drop's vehicle tier), string 0 (round MIL3: a vehicle drop's
+    ///                   placeable item name - the server checks it against its own list, ScMilVehicles, and takes the tier from it)
     ///                   ScMilDrops.Request: the standard drop by vanilla's plane while Unknown (radio.drop's own checks and charge),
     ///                   else an aimed crate - refused with the server's words, or Done with them (the call made)
-    ///   radio.view      (extended) ints 10 and 11: the category and pick the client's tab shows - View's hints below
+    ///   radio.view      (extended) ints 10 and 11: the category and pick the client's tab shows (round MIL3: string 0 the vehicle)
+    ///                   - View's hints below
     ///   radio.mil.contract  (round MIL2) m x y z, slot (1-4), action (ScMilContracts.ActAccept 1, ActAbandon 2, ActJournal 3: the
     ///                   journal quest removed - no radio checked), the contract's id (the row the client saw: another one there now
     ///                   is refused). Not a station control: a handheld radio takes and gives up contracts with the home station off
     /// No new NetPackage: all ride NetPackageScAction / NetPackageScResult (protocol 35 since round MIL2: the board is new
-    /// registry data and the op is new).
+    /// registry data and the op is new; 38 since round MIL3: the drop's and the view's string, hint mv, the new call kinds).
     /// </summary>
     public static class ScActionsMilitary
     {
@@ -24,7 +27,7 @@ namespace SurvivorCommunity
         private static void Drop(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
         {
             if (!ScActionsRadio.Radio(sender, args, true, reply)) return;
-            ScMilDrops.Request(sender, args.Int(4, -1), args.Int(5, 0), reply);
+            ScMilDrops.Request(sender, args.Int(4, -1), args.Int(5, 0), args.Str(0, ""), reply);     // round MIL3: string 0, the vehicle
         }
 
         /// <summary>
@@ -45,13 +48,15 @@ namespace SurvivorCommunity
         /// mo (GRANITE on), mr (reputation), mb (round MIL2: the level, 1-based; MIL1: the band), mz (freeze hours), mq/mp (what was
         /// answered), mpr/mpw/mpc (the pick ready, why not, cost), mk (the clocks line), mn (the drops on their way); round MIL2: ko
         /// (contracts on), kr/kw (a contract can be taken now, why not), km (a mask of the slots the sender holds: bit slot-1);
-        /// round MILi: mc (GRANITE's contact made: 0 while the military intro is not done - the tab says nobody answers yet).
+        /// round MILi: mc (GRANITE's contact made: 0 while the military intro is not done - the tab says nobody answers yet); round
+        /// MIL3: mv (the vehicle answered, the view's string 0 - its readiness and cost are that vehicle's, by the server's list).
         /// powered: the station the sender acts through has power (the drop grays with scRadioNoPower otherwise, as radio.drop's).
         /// </summary>
         internal static void View(EntityPlayer sender, ScActionArgs args, ScActionReply reply, bool powered)
         {
             int cat = args.Int(10, ScMilDrops.CatStandard), pick = args.Int(11, 0);
             if (cat < 0 || cat >= ScMilDrops.CatCount) cat = ScMilDrops.CatStandard;
+            string item = cat == ScMilDrops.CatVehicle ? args.Str(0, "") : "";      // round MIL3
             int rep = ScMilitary.Rep();
             reply.SetHint("mo", ScConfig.Military ? 1 : 0);
             reply.SetHint("mc", ScMilIntro.Contacted() ? 1 : 0);              // round MILi
@@ -60,10 +65,11 @@ namespace SurvivorCommunity
             reply.SetHint("mz", ScMilitary.FrozenHours());
             reply.SetHint("mq", cat);
             reply.SetHint("mp", pick);
-            string why = ScMilDrops.WhyNot(cat, pick);
+            if (item.Length > 0) reply.SetHint("mv", ScActionsRadio.Esc(item));
+            string why = ScMilDrops.WhyNot(cat, pick, item);
             bool ok = why == null && powered;
             ScActionsRadio.Put(reply, "mpr", ok, "mpw", ok ? "" : powered ? why : Localization.Get("scRadioNoPower"));
-            reply.SetHint("mpc", ScMilDrops.Cost(cat, pick));
+            reply.SetHint("mpc", ScMilDrops.Cost(cat, pick, item));
             reply.SetHint("mk", ScActionsRadio.Esc(ScMilDrops.ClocksText()));
             string pending = ScMilDrops.PendingText();
             if (pending.Length > 0) reply.SetHint("mn", ScActionsRadio.Esc(pending));

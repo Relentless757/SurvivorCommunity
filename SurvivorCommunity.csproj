@@ -810,4 +810,10 @@
     <Compile Include="ScFightMarkers.cs" />
   </ItemGroup>
 
+  <!-- round MIL3 (2026-12-18): GRANITE's weapon and vehicle drops - the vehicles it flies, found at runtime in each machine's
+       own item, entity and vehicle data (ScMilVehicles) -->
+  <ItemGroup>
+    <Compile Include="ScMilVehicles.cs" />
+  </ItemGroup>
+
 </Project>

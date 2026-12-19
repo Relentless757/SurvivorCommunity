@@ -1773,11 +1773,12 @@ Spending:
   and its Influence back to you. Taking a bundle and depositing it again always loses Influence. A bundle that never
   reaches you (in multiplayer, you disconnect before it lands in the box) is lost with its Influence.
 - Radio calls: an air drop 100, scouting 25, an ally's fighter 50, an ally's supply drop 50, a GRANITE supply drop 250
-  (Medical or Ammo 300; section 10). A GRANITE contract you took and finished earns you 20 (section 10). You pay only
-  when the call goes through (a GRANITE drop that can't come is given back), and scouting that finds nothing to mark is
-  free (it still uses the day's scouting). An ally's call is charged when the ally answers and given back if it falls
-  through before it arrives (it is canceled, or their fighter or crate can't reach you). A call still waiting for its
-  time says so, as before.
+  (Medical or Ammo 300; section 10), a GRANITE weapon drop 200 to 450 by tier, a vehicle drop 300 to 800 by the
+  vehicle's tier. A GRANITE contract you took and finished earns you 20 (section 10). You pay only when the call goes
+  through (a GRANITE drop that can't come is given back), and scouting that finds nothing to mark is free (it still uses
+  the day's scouting). An ally's call is charged when the ally answers and given back if it falls through before it
+  arrives (it is canceled, or their fighter or crate can't reach you). A call still waiting for its time says so, as
+  before.
 - A member's own gear (section 15): what a member wore and carried when they joined (weapons and armor, not tools) is
   theirs. Swapping it for something as good or better is free, and so is anything on a slot they joined without. A
   change that leaves them worse equipped than when they joined costs twice what their gear score drops (a weapon scores
@@ -2471,9 +2472,9 @@ is the third one.
   version too), and its level from it:
 
   | Level | Reputation | What it opens | |---|---|---| | 1 Unknown | 0-99 | The air drop as before (vanilla's plane) | |
-  2 Recognized | 100-299 | The aimed air drop, a day sooner; supply drops | | 3 Trusted | 300-499 | Weapons, vehicles,
-  recon and Overwatch (later updates) | | 4 Honored | 500 | The aimed air drop two days sooner; top-tier weapons and the
-  mortar (later updates) |
+  2 Recognized | 100-299 | The aimed air drop, a day sooner; supply drops; tier 1 weapons | | 3 Trusted | 300-499 | Tier
+  2 weapons; vehicles up to tier 2; recon and Overwatch (later updates) | | 4 Honored | 500 | The aimed air drop two
+  days sooner; tier 3 weapons; tier 3 and 4 vehicles; the mortar (a later update) |
 
   The tab's header shows the level ("Level 2 - Recognized"), the reputation against the next level ("140 / 300"), a bar,
   and under it what the next level opens. Reputation stops at 500. A loss can drop a level, but never below 0. A game
@@ -2497,18 +2498,35 @@ is the third one.
     through Food, Water, Medical, Ammo, Materials, Fuel and Luxury. Food, Water, Materials, Fuel and Luxury cost 250
     Influence, Medical and Ammo 300. One supply drop per community a day, whichever resource. It lands like the aimed
     air drop. Off while the sandbox's air drops are off.
-  - By plane. When an aimed air drop or a supply drop is due, the game's own supply plane flies over the spot from a
-    random direction, at the height the game's air drops fly, and the crate falls by parachute from under it as it
-    passes. GRANITE tells you it is down when it touches the ground. Saving or quitting while the plane is in the air is
-    safe: when you load, the drop comes again with a new plane. "MilitaryDropPlane" false (section 20): the crate
-    appears in the sky above the spot with no plane. An ally enclave's supply drop has no plane.
-  - Weapons and Vehicle are not on GRANITE's list yet: a later update adds them.
+  - By plane. When an aimed air drop or a supply, weapon or vehicle drop is due, the game's own supply plane flies over
+    the spot from a random direction, at the height the game's air drops fly, and the crate falls by parachute from
+    under it as it passes. GRANITE tells you it is down when it touches the ground. Saving or quitting while the plane
+    is in the air is safe: when you load, the drop comes again with a new plane. "MilitaryDropPlane" false (section 20):
+    the crate appears in the sky above the spot with no plane. An ally enclave's supply drop has no plane.
+  - Weapons (tier 1 from level 2, tier 2 from level 3, tier 3 from level 4): a crate with one gun and its ammo. Pick a
+    tier with its button; each button shows what it costs (200, 300 or 450 Influence), the level it opens at while it is
+    locked, or how long until the next weapon drop. The gun is one the game gives as a quest reward of that tier (other
+    mods' guns too, when they add theirs to those rewards), and the higher your community's level, the better its
+    quality. Its ammo: three magazines' worth (at least 30 rounds; a launcher gets only a few rockets) and a smaller
+    second batch. With Locked and Loaded installed, an empty magazine for the gun comes too. If GRANITE finds no gun for
+    the tier, the drop is called off and the Influence goes back. One weapon drop per community every 2 days, whichever
+    tier.
+  - Vehicle (from level 3): a crate with a vehicle from one of your vehicle mods, ready to place like any vehicle you
+    craft, with a full tank of gas and two vehicle repair kits. Press the pick to go through the vehicles your level
+    opens (right-click goes back), each with its tier and cost: tiers 0 and 1 cost 300 Influence, tier 2 450 (from level
+    3), tier 3 600 and tier 4 800 (from level 4). One vehicle drop per community every 7 days. The game's own vehicles
+    are never on GRANITE's list, so with no vehicle mod installed the list is empty.
+  - Vehicle mods. GRANITE finds the vehicles of any vehicle mod by itself: an item that places a vehicle, the vehicle
+    not one of the game's own, with an engine (no bicycles, carts or trailers). A vehicle mod, or you, can decide with
+    tags on the vehicle's item: "scMilDrop" puts it on the list, engine or not; "scMilNoDrop" keeps it off; "scMilTier0"
+    to "scMilTier4" set its tier. Section 20 has the whole rule and an example. The console's "sc mil vehicles" lists
+    what GRANITE makes of each vehicle, and why.
   - When a crate can't come. If the player who called it dies or leaves the game, or no open ground is found near them
     in 5 minutes after it is due, GRANITE calls the drop off: the Influence goes back to that player and the wait is
     undone, so it can be called again. Once GRANITE's plane is on its way, the crate comes down at the spot even if the
     player who called it leaves or dies.
-  - With the sandbox's loot turned off (loot abundance 0) the radio refuses the air drop and supply drops. Before this
-    version it took the Influence and started the wait, but no crate came.
+  - With the sandbox's loot turned off (loot abundance 0) the radio refuses the air drop and GRANITE's drops. Before
+    this version it took the Influence and started the wait, but no crate came.
 - Support: a recon flyover, Overwatch and a mortar show locked; they come in later updates.
 - Contracts. GRANITE posts a board of 4 contracts for each community at the start of every day (midnight), on the tab's
   Contracts section. One of them is High Priority (a gold star): it pays 1.5 times the reputation, +23 instead of +15.
@@ -3861,7 +3879,8 @@ Community
   stockpile: food, water, materials and fuel; medical and ammo; luxuries. A Take hands out one small bundle and costs
   this for each of its units (3 by default, 2 for luxuries). 0 = free
 - InfluenceRadio = true: The radio's air drop, scouting and an ally's fighter or supply drop cost Influence (the next
-  four), and so do GRANITE's supply drops ("MilitaryCostSupplies*"). false: all free
+  four), and so do GRANITE's supply, weapon and vehicle drops ("MilitaryCostSupplies*", "MilitaryCostWeapons",
+  "MilitaryCostVehicles"). false: all free
 - InfluenceRadioDrop / InfluenceRadioScout / InfluenceRadioFighter / InfluenceRadioAllyDrop = 100 / 25 / 50 / 50: What
   each radio call costs the player who makes it, charged only when it goes through: scouting only when it marks a site,
   an ally's call when the ally answers (given back if it falls through before it arrives). 0 = that one free
@@ -4165,8 +4184,8 @@ Supply runs and radio
 The military (GRANITE)
 ~~~~~~~~~~~~~~~~~~~~~~
 
-- Military = true: GRANITE answers on the radio's Military tab: reputation, the aimed air drop, supply drops, contracts.
-  false: the air drop works as before (vanilla's plane) and reputation stands still
+- Military = true: GRANITE answers on the radio's Military tab: reputation, the aimed air drop, supply, weapon and
+  vehicle drops, contracts. false: the air drop works as before (vanilla's plane) and reputation stands still
 - MilitaryRepStart = 0: The reputation a community starts with, a game saved before this version too (0 to the top of
   "MilitaryLevels")
 - MilitaryLevels = 100,300,500: Where each level after the first begins (rising numbers): levels 2 Recognized, 3 Trusted
@@ -4185,8 +4204,8 @@ The military (GRANITE)
 - MilitaryClockSupplies = 1: Days between supply drops, per community (every resource shares the wait; 1-30)
 - MilitaryDropMinutes = 20,40: An aimed crate lands this many game minutes after the call (rolled each time), 20 to 50 m
   from the caller like an ally's supply drop ("EnclaveDropRangeMin" / "EnclaveDropRangeMax")
-- MilitaryDropsFollowSandboxOff = true: With the sandbox's air drop frequency off, supply drops are off too (the air
-  drop is off then either way)
+- MilitaryDropsFollowSandboxOff = true: With the sandbox's air drop frequency off, supply, weapon and vehicle drops are
+  off too (the air drop is off then either way)
 - MilitaryDropPlane = true: An aimed air drop or a supply drop comes by the game's own supply plane: it flies over the
   spot and the crate falls from under it. false: the crate appears in the sky above the spot with no plane
 - MilitaryVoice = true: GRANITE also speaks on the radio, in its own voice, beside its text messages (section 10). Its
@@ -4228,6 +4247,41 @@ The military (GRANITE)
   (1-48)
 - MilitaryIntroFollowRange = 20: He follows a player of the community who comes this close, in meters (5-100), or who
   comes into the building with him
+- MilitaryCostWeapons = 200,300,450: Influence for a weapon drop of tier 1, 2 and 3. 0 = free ("InfluenceRadio" false:
+  all free)
+- MilitaryLevelWeapons = 2,3,4: The level each weapon tier opens at (1-21)
+- MilitaryClockWeapons = 2: Days between weapon drops, per community (every tier shares the wait; 1-30)
+- MilitaryWeaponMagazines / MilitaryWeaponRoundsMin = 3 / 30: A weapon drop's ammo: this many magazines' worth of the
+  gun's first ammo (1-20), at least this many rounds (0-1000; a launcher's few rockets stay few), plus a second stack of
+  half as many
+- MilitaryCostVehicles = 300,300,450,600,800: Influence for a vehicle drop of tier 0, 1, 2, 3 and 4
+- MilitaryLevelVehicles = 3,3,3,4,4: The level each vehicle tier opens at (1-21)
+- MilitaryClockVehicles = 7: Days between vehicle drops, per community (1-30)
+- MilitaryVehicleExclude = (none): Vehicle items GRANITE never flies, by item name, separated by commas
+- MilitaryVehicleExcludeMods = (none): Mods whose vehicles GRANITE never flies, separated by commas: a mod's name (its
+  ModInfo.xml "Name") or its folder's name, not case-sensitive. Vehicle Additions' TFP module (the game's roadside cars
+  made drivable) counts as a vehicle mod: add "VehicleAdditionsTFP" here to leave its vehicles out
+- MilitaryVehicleDefaultTier = 2: The tier of a vehicle that says none (0-4)
+
+Which vehicles GRANITE flies. Each machine works it out by itself, from the vehicle mods it has installed, when a game
+starts: there is no list to keep. A vehicle item is on GRANITE's list when:
+
+1. it places a vehicle (its action is the game's "SpawnVehicle", as every placeable vehicle's is);
+2. the vehicle is not one of the game's own (the bicycle, minibike, motorcycle, 4x4, gyrocopter, helicopter and blimp,
+   and any other vehicle whose model comes from the game's own files);
+3. the vehicle has an engine (its "vehicles.xml" entry has an "engine" part), so bicycles, carts and trailers are out.
+
+Tags on the vehicle's item decide before rule 3: "scMilDrop" puts it on the list even without an engine (rules 1 and 2
+still hold); "scMilNoDrop" keeps it off. "MilitaryVehicleExclude" and "MilitaryVehicleExcludeMods" win over every tag. A
+vehicle's tier (its price and the level that opens it) is its "scMilTier0" to "scMilTier4" tag, else the item's own tier
+tag ("T0" to "T5", as on the game's vehicles; "T5" counts as tier 4), else "MilitaryVehicleDefaultTier". To add a tag, a
+mod (or a small modlet of your own) appends it to the item's "Tags":
+
+    <append xpath="/items/item[@name='X']/property[@name='Tags']/@value">,scMilDrop</append>
+
+("X" is the vehicle's item name; an item with no "Tags" line takes
+"<append xpath="/items/item[@name='X']"><property name="Tags" value="scMilDrop"/></append>" instead.) In multiplayer the
+host's list decides: GRANITE checks each request against it.
 
 Mining runs
 ~~~~~~~~~~~

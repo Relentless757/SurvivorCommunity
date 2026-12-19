@@ -2688,12 +2688,6 @@ scRunnerAttackedSite,UI,Tooltip,,,,at {0}
 scRunnerAttackedHome,UI,Tooltip,,,,on the way home from {0}
 scRunnerAttackedBack,UI,Tooltip,,,,near the base
 scRunnerAttackedMarker,UI,Menu,,,,{0} - under attack
-scRaiderMaleT1,entityclasses,Entity,,,,Raider
-scRaiderMaleT2,entityclasses,Entity,,,,Raider
-scRaiderMaleT3,entityclasses,Entity,,,,Raider
-scRaiderFemaleT1,entityclasses,Entity,,,,Raider
-scRaiderFemaleT2,entityclasses,Entity,,,,Raider
-scRaiderFemaleT3,entityclasses,Entity,,,,Raider
 scBondTerm,UI,Menu,,,,Bond {0}
 scNetMismatch,UI,Tooltip,,,,"Survivor Community: your version differs from the server's. Install the same version as the server, or some features will not work."
 scActionNoServer,UI,Tooltip,,,,"The server does not run Survivor Community, so this cannot be done here."
@@ -2750,9 +2744,12 @@ scMilLevelOff,UI,Menu,,,,Off
 scMilLevelLine,UI,Menu,,,,Level {0} - {1}
 scMilLevelNoName,UI,Menu,,,,Level {0}
 scMilRepOf,UI,Menu,,,,{0} / {1}
-scMilNextLevel2,UI,Menu,,,,"{0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops."
-scMilNextLevel3,UI,Menu,,,,"{0} at {1}: weapons, vehicles, recon and Overwatch - GRANITE adds them in later updates."
-scMilNextLevel4,UI,Menu,,,,"{0} at {1}: the air drop two days sooner, then top-tier weapons and the mortar in later updates."
+# round MIL3 - the row below changed (was: {0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops.) (AWAITING the user's approval)
+scMilNextLevel2,UI,Menu,,,,"{0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops and tier 1 weapons."
+# round MIL3 - the row below changed (was: {0} at {1}: weapons, vehicles, recon and Overwatch - GRANITE adds them in later updates.) (AWAITING the user's approval)
+scMilNextLevel3,UI,Menu,,,,{0} at {1}: tier 2 weapons and vehicles up to tier 2; recon and Overwatch come in later updates.
+# round MIL3 - the row below changed (was: {0} at {1}: the air drop two days sooner, then top-tier weapons and the mortar in later updates.) (AWAITING the user's approval)
+scMilNextLevel4,UI,Menu,,,,"{0} at {1}: the air drop two days sooner, tier 3 weapons and tier 3-4 vehicles; the mortar comes in a later update."
 scMilNextLevel,UI,Menu,,,,{0} at {1}.
 scMilNextTop,UI,Menu,,,,{0}: GRANITE flies everything they have for your community.
 scMilOff,UI,Menu,,,,GRANITE is switched off in this game's settings.
@@ -2762,13 +2759,11 @@ scMilCatWeapons,UI,Menu,,,,Weapons
 scMilCatVehicle,UI,Menu,,,,Vehicle
 scMilPickStandard,UI,Menu,,,,Air drop: the usual crate
 scMilPickSupplies,UI,Menu,,,,{1} x {0}
-scMilPickLater,UI,Menu,,,,Not on the list yet
 scMilCost,UI,Menu,,,,{0} Influence
 scMilCostFree,UI,Menu,,,,Free
 scMilRequest,UI,Menu,,,,Request
 scMilWhenStandard,UI,Menu,,,,"Lands {0}-{1} m from you, {2}-{3} minutes after the call. The next one after {4} day(s)."
 scMilWhenSupplies,UI,Menu,,,,"{0} units for the stockpile (two Large bundles). Lands {2}-{3} m from you, {4}-{5} minutes after the call. The next one after {6} day(s)."
-scMilLater,UI,Menu,,,,Not on GRANITE's list yet - a later update adds it.
 scMilClockStandard,UI,Menu,,,,Air drop: {0}.
 scMilClockSupplies,UI,Menu,,,,Supply drops: {0}.
 scMilInHours,UI,Menu,,,,in {0} h
@@ -2807,9 +2802,12 @@ scMilLedgerRefund,UI,Tooltip,,,,"GRANITE: {0} called off, {1} Influence refunded
 scMilLedgerRep,UI,Tooltip,,,,"GRANITE: reputation {0} ({1}, {2})"
 scMilRepUp,UI,Tooltip,,,,GRANITE: {0} reputation for {1}. Now {2}.
 scMilRepDown,UI,Tooltip,,,,GRANITE: {0} reputation ({1}). Now {2}.
-scMilLevelUp2,UI,Tooltip,,,,GRANITE recognizes your community: level 2 (reputation {0}). Aimed air drops and supply drops are open on the radio's Military tab.
-scMilLevelUp3,UI,Tooltip,,,,GRANITE trusts your community now: level 3 (reputation {0}). More of their help comes in later updates.
-scMilLevelUp4,UI,Tooltip,,,,GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner.
+# round MIL3 - the row below changed (was: GRANITE recognizes your community: level 2 (reputation {0}). Aimed air drops and supply drops are open on the radio's Military tab.) (AWAITING the user's approval)
+scMilLevelUp2,UI,Tooltip,,,,"GRANITE recognizes your community: level 2 (reputation {0}). Aimed air drops, supply drops and tier 1 weapon drops are open on the radio's Military tab."
+# round MIL3 - the row below changed (was: GRANITE trusts your community now: level 3 (reputation {0}). More of their help comes in later updates.) (AWAITING the user's approval)
+scMilLevelUp3,UI,Tooltip,,,,GRANITE trusts your community now: level 3 (reputation {0}). Tier 2 weapon drops and vehicle drops are open on the radio's Military tab.
+# round MIL3 - the row below changed (was: GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner.) (AWAITING the user's approval)
+scMilLevelUp4,UI,Tooltip,,,,"GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner, and tier 3 weapons and tier 3-4 vehicles are open."
 scMilLevelUp,UI,Tooltip,,,,"GRANITE: your community reached level {0}, {1} (reputation {2})."
 scMilLevelDown,UI,Tooltip,,,,"GRANITE: your community is back to level {0}, {1} (reputation {2})."
 scMilFrozen,UI,Tooltip,,,,GRANITE has closed the channel to your community for {0} days.
@@ -2990,6 +2988,29 @@ scMiliCleared_1Said,UI,Tooltip,,,,That's the last of them. I think we're clear.
 scMiliThanks_1Said,UI,Tooltip,,,,"You didn't have to come for me. Most wouldn't have. My team is gone. I was the only one who made it out. I won't forget what you did today. When I get back, I'll put in a good word for you."
 scMiliGoodbye_1Said,UI,Tooltip,,,,Long walk home. I know the way. Stay safe out here. You'll hear from us soon.
 scMilFirstContactIntro_1Said,UI,Tooltip,,,,"Station, this is GRANITE. One of our scouts made it back. Says you went in after them when nobody else would. That earns you a channel. Here's how this works. We can drop supplies, and we'll have work for you. Weapons, vehicles, our people in the field: those stay off the table until you prove you're reliable. Do the work, and we'll talk again. GRANITE out."
+# round MIL3 - GRANITE's weapon and vehicle drops: the Military tab's tiers and vehicle picker, the tells, the refusals, the crates (AWAITING the user's approval)
+scMilTier,UI,Menu,,,,Tier {0}
+scMilTierLevel,UI,Menu,,,,Level {0}
+scMilPickVehicle,UI,Menu,,,,{0} (tier {1})
+scMilPickVehicleLocked,UI,Menu,,,,Vehicles open at {0}
+scMilPickVehicleNone,UI,Menu,,,,No vehicles: they come from vehicle mods
+scMilWhenWeapons,UI,Menu,,,,"A tier {0} gun and its ammo. Lands {1}-{2} m from you, {3}-{4} minutes after the call. The next one after {5} day(s), any tier."
+scMilWhenVehicle,UI,Menu,,,,"The vehicle in a crate, with a full tank of gas and two repair kits. Lands {0}-{1} m from you, {2}-{3} minutes after the call. The next one after {4} day(s)."
+scMilClockWeapons,UI,Menu,,,,Weapon drops: {0}.
+scMilClockVehicles,UI,Menu,,,,Vehicle drops: {0}.
+scMilWhatWeapons1,UI,Menu,,,,a tier 1 weapon drop
+scMilWhatWeapons2,UI,Menu,,,,a tier 2 weapon drop
+scMilWhatWeapons3,UI,Menu,,,,a tier 3 weapon drop
+scMilWhatVehicle,UI,Menu,,,,a vehicle drop
+scMilWeaponsWait,UI,Tooltip,,,,Weapon drops: GRANITE can fly again in {0} h.
+scMilVehiclesWait,UI,Tooltip,,,,Vehicle drops: GRANITE can fly again in {0} h.
+scMilDropsOff,UI,Tooltip,,,,GRANITE's drops are off: this game's air drops are turned off.
+scMilVehiclesNone,UI,Tooltip,,,,GRANITE has no vehicles to fly in this game: they come from vehicle mods.
+scMilVehicleNot,UI,Tooltip,,,,GRANITE does not fly that vehicle. Pick another one.
+scMilDropCalledVehicle,UI,Tooltip,,,,GRANITE: copy - your {0} lands by you in a crate in about {1} minutes ({2} Influence).
+scMilDropCalledVehicleFree,UI,Tooltip,,,,GRANITE: copy - your {0} lands by you in a crate in about {1} minutes.
+scMilDropWeapon,entityclasses,Entity,,,,GRANITE Weapons Crate
+scMilDropVehicle,entityclasses,Entity,,,,GRANITE Vehicle Crate
 # round MP6 (part relations) - grudges between communities
 scRelGrudgeHitter,UI,Tooltip,,,,{0}'s people won't forget that - they're hostile to you now.
 scRelGrudgeHit,UI,Tooltip,,,,{0} attacked {1} - our people will fight them on sight.
@@ -3978,3 +3999,9 @@ scByeEnclaveNeutral_2Said,UI,Tooltip,,,,"Move along, then."
 scByeEnclaveFriendly_1Said,UI,Tooltip,,,,"Safe travels, friend."
 scByeEnclaveFriendly_2Said,UI,Tooltip,,,,Come by anytime.
 scVoiceNoHireStranger,Dialog,Statement,,,,"*shakes head* I don't work for pay. Earn my trust, and maybe I'll join you."
+scRaiderMaleT1,entityclasses,Entity,,,,Raider
+scRaiderMaleT2,entityclasses,Entity,,,,Raider
+scRaiderMaleT3,entityclasses,Entity,,,,Raider
+scRaiderFemaleT1,entityclasses,Entity,,,,Raider
+scRaiderFemaleT2,entityclasses,Entity,,,,Raider
+scRaiderFemaleT3,entityclasses,Entity,,,,Raider
