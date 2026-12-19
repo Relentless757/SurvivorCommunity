@@ -12039,7 +12039,7 @@ refuses every military request, the plane's air drop too, but not the passive ga
 requests); in MIL1 only `sc mil freeze` sets one.
 
 **2. The catalog and the checks** (`ScMilDrops`). Categories `CatStandard`, `CatSupplies`, `CatWeapons`, `CatVehicle`
-(the last two answer `scMilLater`). A supply pick is the resource's number (not a list index), so the server checks the
+(the last two answer `scMilLater` until MIL3). A supply pick is the resource's number (not a list index), so the server checks the
 real thing. `WhyNot(cat, pick)` in order: host and registry; the standard drop by plane (`ByPlane`: Military off or the
 band Unknown) - the freeze, then `ScRadio.CanDrop`; else Military on, the category, the band (`scMilNeedBand`), the
 freeze, the clock (the standard drop's `RadioNextDrop` via `ScRadio.DropWhy("scRadioDropWait")`; supplies' `milclock=res:`
@@ -13091,18 +13091,37 @@ back, clock undone), logged with why.
   a mod that appends its guns to these groups is in. The "quest tier" the template reads is the community's GRANITE
   level (1-7), not the caller's loot stage: vanilla's `questT1QualTemplate`..`questT3QualTemplate` give tier 1 quality
   2-3 at level 2 (3-5 above it), tier 2 quality 3-4 at level 3 and 4-6 at level 4, tier 3 quality 4-6 at level 4. Loot
-  abundance does not scale it (`GetRewardItem` ignores it).
+  abundance does not scale it (`GetRewardItem` ignores it). *Not a weapon:* mods add other things to these groups (an
+  EFTX add-on puts its three night-vision mods in `groupQuestWeaponsRangedT3`), so a roll must be a weapon (`IsWeapon`:
+  not an `ItemClassModifier`, with at least one `ItemActionAttack` action - ranged, launcher, catapult or melee, so a
+  ranged/melee hybrid passes; vanilla's junk turret and drone, real quest rewards in the T2/T3 groups, have a `Ranged`
+  action and pass). Anything else is rolled again, up to `WeaponRolls` (10) times, and logged once per item ("military:
+  groupQuestWeaponsRangedT3 rolled modArmorNightVision, which is no weapon ..."); no weapon in ten rolls fails the call
+  (refunded, as an empty roll).
 - *Its rounds* (`AddAmmo`): the gun's first `ItemActionRanged` with finite ammo and a `MagazineItemNames` entry (an
-  EFTX/KFLib gun's module action is one too); its first ammo item. The magazine: `EffectManager.GetValue(MagazineSize,
-  gun, BulletsPerMagazine)` (the gun's own mods count). First stack: `MilitaryWeaponMagazines` (3) magazines, at least
+  EFTX/KFLib gun's module action is one too); its first ammo item. *The magazine* is read without an entity:
+  `EffectManager.GetValue` with none reads `MinEventParams.CachedEventParam` as some earlier call left it, and KFLib's
+  `ActionIndexIs` requirement needs the action's data, so an EFTX gun read that way got 0, 1 or another action's size.
+  `ItemMagazine` reads the item's own `MagazineSize` `base_set` passives - in a group with no requirements, with none of
+  their own and no cvar values, whose tags fit the item's as `PassiveEffect.hasMatchingTag` matches them (vanilla's are
+  perk tags: `tags="perkMachineGunner"` on an item tagged `perkMachineGunner`) - at the gun's quality (`AtQuality`, the
+  game's straight line between levels; no seeded random); the last one wins. Every vanilla quest gun reads its real size
+  this way (the pistol 15, the AK 30, the M60 60, bows and the rocket launcher 1). An EFTX gun that gates its size by
+  the action's index (`REQ`) reads nothing; then the action's `Magazine_size` (`BulletsPerMagazine`); and when that is
+  under 2, the size is **assumed**: 30 (`AssumedMagazine`), or 1 for a launcher's ammo - an `ItemActionLauncher`'s
+  (crossbows, bows, launchers) or ammo stacking to at most 50 (`LauncherStackMax`: rockets 20, 40 mm grenades 10, a
+  modded HE shell 50; bullets, shells, arrows and bolts stack to 150 or more). The log says "(magazine 30, assumed)".
+  First stack: `MilitaryWeaponMagazines` (3) magazines, at least
   `MilitaryWeaponRoundsMin` (30) - that floor capped at a third of the ammo's stack, so a launcher's rockets stay few -
   within one stack; second stack: half the first. `Bag.AddItem` may merge the two into one stack of the sum; the total
   is what counts. With Locked and Loaded running (`ScMags.Loaded && Active`), one empty magazine the gun takes
   (`ScMags.StandardMagazine`).
 - *Vehicles* (`VehicleContents`): the placeable (`new ItemValue(id, true)`, as the game's give command makes one), gas
   for a full tank - the vehicle's `fuelTank` capacity times 25 (`EntityVehicle.cFuelItemScale`, what
-  `AddFuelFromInventory` takes per unit), capped at one `ammoGasCan` stack, one stack when the tank does not read - and
-  `VehicleRepairKits` (2) `resourceRepairKit`.
+  `AddFuelFromInventory` takes per unit), in as many `ammoGasCan` stacks as that takes (the user's "a full tank": a
+  650-unit tank is 16,250 cans, two stacks of 10,000; at most `GasStacksMax` 24 of the crate's 32 slots, logged once
+  if a tank wants more), one stack when the tank does not read - and `VehicleRepairKits` (2) `resourceRepairKit`, in
+  stacks of its size (`AddStacks`: a mod that makes the kit stack to 1 gets two stacks).
 
 **3. The vehicle rule** (`ScMilVehicles`, every machine, built on first use per world and again when `ItemClass.list` is
 a new array). SC keeps no list; each machine reads its own parsed configs, so any vehicle mod counts.
@@ -13124,10 +13143,28 @@ the first `scMilTier0`..`scMilTier4` tag, else the item's `T0`-`T5` tag (`T5` as
 (2). `Entry` keeps the verdict and why (the console's words), the tier and where it came from (`scMilTier`, `T`,
 `default`), the mod and the tank. `Flown()` is sorted by tier, then the localized name, then the item; `Open(level)` the
 ones a level opens; `FirstLevel()`/`NextLevel(level)` feed the tab's lines and the level-up rows. The build logs one
-line (how many placeables, how many flown, by tier) and the `vengine`-without-engine items; an exception is logged once
+line (how many it flies of how many vehicle placeables) and the `vengine`-without-engine items; an exception is logged once
 and the lists stay empty. An offline scan of a test install with several vehicle mods found 96 flown, 16 out for no
 engine (bicycles, trailers, carts, a rickshaw), 6 vanilla (a mod's seat block that places the bicycle among them), and no
-`vengine` item without an engine part; 26 had no tier tag (default 2).
+`vengine` item without an engine part; 26 had no tier tag (default 2) - all of them Bdub's Vehicles, which SC now tags
+(below), so with it 92 are flown, every one with a tier of its own.
+
+**Bdub's Vehicles' tiers** (the user's picks, 2026-12-18; `Config/items.xml`, inside `mod_loaded('Bdubs_Vehicles')` - its
+ModInfo `Name`; its folder is `BdubsVehicles`, which loads before `SurvivorCommunity`). `csv op="add"` puts `scMilTier1`
+on 5 vehicle items, `scMilTier2` on 17, `scMilTier3` on 8 and `scMilTier4` on 6 (each `...placeable`), and `scMilNoDrop`
+on its remakes of the game's own vehicles (`vehicleMinibikeOldBVPlaceable`, `...MotorcycleOldBV...`, `...Truck4x4OldBV...`,
+`...GyrocopterOldBV...`; its bicycle has no engine). Fourteen of its items (the box trucks, the three BRDM2s, GNX, LMTV,
+MRAP, Nova, OldSemi, Pickup, SHERP, Stallion, WorkTruck) have no `Tags` line and inherit the 4x4's through `Extends`; the
+game copies the parent's properties and then the child's over them (`ItemClassesFromXml.parseItem`), so a `Tags` line on
+the child replaces the inherited one rather than adding to it. They first get a copy of vanilla
+`vehicleTruck4x4Placeable`'s value (`T3,vehicle,vengine,vfuel,vlight,vplow,vseat,vstorage,canHaveCosmetic`) by an
+`append` whose xpath also requires `Extends` = the 4x4 and no `Tags` line yet, so a later Bdub's version that gives one
+its own line is skipped and still gets its tier. Verified with an lxml replay (vanilla, then Bdub's `items.xml`, then
+SC's, conditionals modeled, then each item's effective `Tags` by the `Extends` rule): every patch matched; the 36 carry
+their tier and the four remakes `scMilNoDrop`; every item keeps its own `vehicle`/`vengine`/`vfuel`/... tags; the 14
+inherited values are byte-identical to before plus the tier. Without the mod the block does nothing. `sc mil vehicles`
+shows their tier source as `scMilTier<N> tag`. A mod that changes the 4x4's own tags before SC loads is not copied (the
+copy is a literal).
 
 **4. The radio.** `radio.mil.drop` and `radio.view` carry string 0, the vehicle's item (`XUiC_ScRadio.Act(op, strs,
 done, ints)`); the view answers `mv` (that vehicle) beside `mq`/`mp`, so the client's `MilAnswered` matches it. The tab
@@ -13155,6 +13192,10 @@ their clips.
 **7. Console.** `sc mil drop weapon <1-3>` and `sc mil drop vehicle <item>` (forced, free, no clock, any level; the item
 must be flown), `sc mil vehicles` (every placeable with its verdict, `ScMilVehicles.ConsoleLines`); `sc mil` shows the
 two clocks and the settings (`MilitaryDropsLine`).
+
+**Review fixes** (the MIL3 review, DEPLOYABLE with fixes): the weapon re-roll and the magazine read (section 2,
+weapons), the full tank in stacks (section 2, vehicles), and `VehicleProps` keys `Vehicle.PropertyMap` with `ToLower()`,
+exactly as `VehiclesFromXml` and `Vehicle` do (it was `ToLowerInvariant()`; the same under every culture but Turkish's).
 
 **Not done.** The weapon tier buttons don't gray while locked (their state line says so; the request is refused with the
 level); a vehicle's own crafting tier is not compared to the community's level beyond `MilitaryLevelVehicles`. A client

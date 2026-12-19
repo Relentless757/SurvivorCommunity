@@ -66,11 +66,32 @@ namespace SurvivorCommunity
         /// <summary>Round MIL3: the weapon tiers (vanilla's quest reward groups groupQuestWeaponsRangedT1..T3).</summary>
         public const int WeaponTiers = 3;
         public const string WeaponGroup = "groupQuestWeaponsRangedT";
-        /// <summary>Round MIL3: what a vehicle crate holds besides the placeable - gas (a full tank, one stack at most) and repair kits.</summary>
+        /// <summary>Round MIL3: what a vehicle crate holds besides the placeable - gas (a full tank, in as many stacks as it takes) and repair kits.</summary>
         public const string GasItem = "ammoGasCan", RepairKitItem = "resourceRepairKit";
         public const int VehicleRepairKits = 2;
         /// <summary>Round MIL3: gas cans for one unit of a vehicle's fuel tank (EntityVehicle.AddFuelFromInventory: 25 a unit).</summary>
         private const float GasPerFuel = 25f;
+        /// <summary>
+        /// Round MIL3 (review): the most gas stacks a vehicle crate takes (its loot list is 8 x 4 = 32 slots; the placeable and the
+        /// kits need a few). 24 stacks of 10,000 cans fill a 9,600-unit tank - far past any vehicle known.
+        /// </summary>
+        private const int GasStacksMax = 24;
+        /// <summary>
+        /// Round MIL3 (review): rolls of a tier's group before the drop is called off - a mod may add a non-weapon to the quest weapon
+        /// groups (an EFTX add-on puts its night-vision mods in groupQuestWeaponsRangedT3), rolled again until a weapon comes.
+        /// </summary>
+        private const int WeaponRolls = 10;
+        /// <summary>
+        /// Round MIL3 (review): when no magazine size can be read for a gun (an EFTX/KFLib gun gates its MagazineSize by the action's
+        /// index, which needs the action's data), this many rounds a magazine - unless its ammo is a launcher's (below): then 1.
+        /// </summary>
+        private const int AssumedMagazine = 30;
+        /// <summary>
+        /// Round MIL3 (review): ammo that stacks to at most this many counts as a launcher's (vanilla's rockets 20, EFTX's 40 mm
+        /// grenades 10, a modded HE shell 50; bullets, shells, arrows and bolts stack to 150 or more), as does any ammo fired by an
+        /// ItemActionLauncher (crossbows, catapults - bows - and launchers): an assumed magazine is 1 round for it.
+        /// </summary>
+        private const int LauncherStackMax = 50;
         /// <summary>The supply drops in the tab's order (a pick is the resource's number).</summary>
         public static readonly Resource[] SupplyPicks = { Resource.Food, Resource.Water, Resource.Meds, Resource.Ammo, Resource.Materials, Resource.Fuel, Resource.Luxury };
         /// <summary>Two Large bundles in each supply crate (Config/loot.xml, scMilDrop&lt;Resource&gt;).</summary>
@@ -605,6 +626,8 @@ namespace SurvivorCommunity
         /// at most 7, the templates' top): vanilla's questT1-T3QualTemplate give tier 1 quality 2-3 at level 2 (3-5 above), tier 2
         /// quality 3-4 at level 3 and 4-6 at level 4, tier 3 quality 4-6 at level 4 - the design's table. Then its rounds (AddAmmo).
         /// Null with err when the group is missing or rolls nothing.
+        /// Round MIL3 (review): a roll that is no weapon (IsWeapon: a mod's night-vision mod in the T3 group) is rolled again, up to
+        /// WeaponRolls times, each such item logged once; none in all of them, and the call fails (refunded).
         /// </summary>
         private static ItemStack[] WeaponContents(Community c, int tier, out string err)
         {
@@ -612,8 +635,16 @@ namespace SurvivorCommunity
             string group = WeaponGroup + Math.Max(1, Math.Min(tier, WeaponTiers)).ToString(CultureInfo.InvariantCulture);
             if (!LootContainer.lootGroups.ContainsKey(group)) { err = "no loot group " + group; return null; }
             int level = Math.Max(1, Math.Min(7, ScMilitary.LevelOf(ScMilitary.Rep(c))));
-            ItemStack gun = LootContainer.GetRewardItem(group, level);
-            if (gun == null || gun.IsEmpty() || gun.itemValue == null || gun.itemValue.ItemClass == null) { err = "the roll of " + group + " gave nothing"; return null; }
+            ItemStack gun = null;
+            for (int i = 0; i < WeaponRolls && gun == null; i++)
+            {
+                ItemStack s = LootContainer.GetRewardItem(group, level);
+                if (s == null || s.IsEmpty() || s.itemValue == null || s.itemValue.ItemClass == null) continue;
+                if (IsWeapon(s.itemValue.ItemClass)) { gun = s; break; }
+                string n = s.itemValue.ItemClass.GetItemName();
+                ScLog.Once("mil-wpn-reject-" + n, "military: " + group + " rolled " + n + ", which is no weapon (a mod added it to the group) - GRANITE rolls again (round MIL3)");
+            }
+            if (gun == null) { err = "no weapon in " + WeaponRolls + " rolls of " + group; return null; }
             var o = new List<ItemStack> { gun };
             string ammo = AddAmmo(gun.itemValue, o);
             ScLog.Out("military: GRANITE's weapon crate rolled " + gun.itemValue.ItemClass.GetItemName() + " (quality " + gun.itemValue.Quality + ", " + group
@@ -622,11 +653,28 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round MIL3 (review): a weapon - not an item modifier (a mod, a cosmetic), and with an attack action (ItemActionAttack: ranged,
+        /// launcher, catapult, melee; a hybrid with a ranged and a melee action passes). Vanilla's T2/T3 junk turret and drone have a
+        /// Ranged action and are real quest rewards: they pass.
+        /// </summary>
+        private static bool IsWeapon(ItemClass ic)
+        {
+            if (ic == null || ic is ItemClassModifier || ic.Actions == null) return false;
+            foreach (ItemAction a in ic.Actions)
+                if (a is ItemActionAttack) return true;
+            return false;
+        }
+
+        /// <summary>
         /// Round MIL3: the gun's rounds into o - its first ranged action on finite ammo (any of its actions: an EFTX/KFLib gun's
-        /// module action is a ranged action too), that action's first ammo item: MilitaryWeaponMagazines magazines' worth (its
-        /// MagazineSize with the gun's own modifiers), at least MilitaryWeaponRoundsMin - but that floor at most a third of a stack,
-        /// so a launcher's few rockets stay few - within one stack; then a second stack of half as many. With Locked and Loaded
-        /// running, an empty magazine the gun takes (ScMags.StandardMagazine) goes in too. The log's words ("" with none).
+        /// module action is a ranged action too), that action's first ammo item: MilitaryWeaponMagazines magazines' worth, at
+        /// least MilitaryWeaponRoundsMin - but that floor at most a third of a stack, so a launcher's few rockets stay few - within
+        /// one stack; then a second stack of half as many. With Locked and Loaded running, an empty magazine the gun takes
+        /// (ScMags.StandardMagazine) goes in too. The log's words ("" with none).
+        /// Round MIL3 (review): the magazine is read without an entity (EffectManager.GetValue with none reads a stale cached event
+        /// and gets KFLib's per-action gates wrong): ItemMagazine (the item's own requirement-free MagazineSize), else the action's
+        /// Magazine_size; under 2 that way, assumed - AssumedMagazine (30), or 1 for a launcher's ammo (LauncherStackMax) - and the
+        /// log says "(magazine N, assumed)".
         /// </summary>
         private static string AddAmmo(ItemValue gun, List<ItemStack> o)
         {
@@ -642,17 +690,27 @@ namespace SurvivorCommunity
             string name = r.MagazineItemNames[0].Trim();
             ItemValue ammo = ItemClass.GetItem(name, false);
             if (ammo == null || ammo.IsEmpty() || ammo.ItemClass == null) { ScLog.Once("mil-ammo-" + name, "GRANITE: no ammo item " + name + " for " + ic.GetItemName() + " - its crate comes without rounds"); return ""; }
-            int mag = r.BulletsPerMagazine;
-            try { mag = (int)EffectManager.GetValue(PassiveEffects.MagazineSize, gun, r.BulletsPerMagazine, null); }
-            catch (Exception e) { ScLog.Once("mil-ammo-magsize", e); }
-            mag = Math.Max(1, mag);
             int stack = Math.Max(1, ammo.ItemClass.MaxCount);
+            bool assumed = false;
+            int mag = 0;
+            try { mag = ItemMagazine(gun); }
+            catch (Exception e) { ScLog.Once("mil-ammo-magsize", e); }
+            if (mag <= 0)
+            {
+                mag = r.BulletsPerMagazine;
+                if (mag <= 1)
+                {
+                    assumed = true;
+                    mag = r is ItemActionLauncher || stack <= LauncherStackMax ? 1 : AssumedMagazine;
+                }
+            }
+            mag = Math.Max(1, mag);
             int floor = Math.Min(Math.Max(0, ScConfig.MilitaryWeaponRoundsMin), Math.Max(1, stack / 3));
             int first = Math.Max(1, Math.Min(stack, Math.Max(mag * Math.Max(1, ScConfig.MilitaryWeaponMagazines), floor)));
             int second = Math.Max(1, Math.Min(stack, first / 2));
             o.Add(new ItemStack(ammo, first));
             o.Add(new ItemStack(ammo.Clone(), second));
-            string words = first + " + " + second + " " + name + " (magazine " + mag + ")";
+            string words = first + " + " + second + " " + name + " (magazine " + mag + (assumed ? ", assumed" : "") + ")";
             try
             {
                 if (ScMags.Loaded && ScMags.Active)
@@ -671,9 +729,63 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round MIL3 (review): the gun's own magazine size from its item's effect groups, read with no entity and no cached event:
+        /// MagazineSize base_set passives in a group with no requirements, with none of their own and no cvar values, whose tags
+        /// fit the item's as the game matches them (vanilla's are perk tags: tags="perkMachineGunner" on an item tagged
+        /// perkMachineGunner); the value at the gun's quality when the passive is tiered; the last one wins, as in the game. 0 when
+        /// none - an EFTX gun gates its own by the action's index (a requirement): skipped.
+        /// </summary>
+        private static int ItemMagazine(ItemValue gun)
+        {
+            ItemClass ic = gun != null ? gun.ItemClass : null;
+            MinEffectController fx = ic != null ? ic.Effects : null;
+            if (fx == null || fx.EffectGroups == null) return 0;
+            FastTags<TagGroup.Global> tags = ic.ItemTags;
+            float found = 0f;
+            foreach (MinEffectGroup g in fx.EffectGroups)
+            {
+                if (g == null || g.Requirements != null || g.PassiveEffects == null) continue;
+                foreach (PassiveEffect pe in g.PassiveEffects)
+                {
+                    if (pe == null || pe.Type != PassiveEffects.MagazineSize || pe.Modifier != PassiveEffect.ValueModifierTypes.base_set) continue;
+                    if (pe.Requirements != null || pe.CVarValues != null || pe.Values == null || pe.Values.Length == 0) continue;
+                    bool fits = pe.Tags.IsEmpty ? !pe.InvertTagCheck
+                              : (pe.MatchAnyTags ? tags.Test_AnySet(pe.Tags) : tags.Test_AllSet(pe.Tags)) != pe.InvertTagCheck;
+                    if (fits) found = AtQuality(pe, gun.Quality);
+                }
+            }
+            return Mathf.FloorToInt(found);
+        }
+
+        /// <summary>Round MIL3 (review): a passive's value at a quality - its levels' straight line (as the game's), else its first value.</summary>
+        private static float AtQuality(PassiveEffect pe, float q)
+        {
+            float[] v = pe.Values, l = pe.Levels;
+            if (l == null || l.Length < 2 || l.Length != v.Length) return v[0];
+            if (q <= l[0]) return v[0];
+            for (int i = 1; i < l.Length; i++)
+                if (q <= l[i]) return l[i] > l[i - 1] ? Mathf.Lerp(v[i - 1], v[i], (q - l[i - 1]) / (l[i] - l[i - 1])) : v[i];
+            return v[v.Length - 1];
+        }
+
+        /// <summary>Round MIL3 (review): count of an item into o, in stacks of its stack size (a mod may make a stack small).</summary>
+        private static void AddStacks(List<ItemStack> o, ItemValue iv, int count)
+        {
+            int max = Math.Max(1, iv.ItemClass != null ? iv.ItemClass.MaxCount : 1);
+            for (bool firstOne = true; count > 0; firstOne = false)
+            {
+                int n = Math.Min(count, max);
+                o.Add(new ItemStack(firstOne ? iv : iv.Clone(), n));
+                count -= n;
+            }
+        }
+
+        /// <summary>
         /// Round MIL3: a vehicle crate - the placeable (made as the game's give command makes one), a full tank of gas for its
-        /// vehicle (its fuel tank's capacity x 25 cans, as the game fills a tank; one stack at most, one stack when the tank does
-        /// not read) and VehicleRepairKits repair kits. Null with err when the placeable is gone (a mod removed since the call).
+        /// vehicle (its fuel tank's capacity x 25 cans, as the game fills a tank; one stack when the tank does not read) and
+        /// VehicleRepairKits repair kits. Null with err when the placeable is gone (a mod removed since the call).
+        /// Round MIL3 (review, the user's "a full tank"): the gas in as many stacks as the tank takes (a 650-unit tank is 16,250
+        /// cans, two stacks of 10,000), at most GasStacksMax; the kits in stacks of their size too.
         /// </summary>
         private static ItemStack[] VehicleContents(string item, out string err)
         {
@@ -685,12 +797,15 @@ namespace SurvivorCommunity
             if (gas != null && !gas.IsEmpty() && gas.ItemClass != null)
             {
                 ScMilVehicles.Entry e = ScMilVehicles.Find(item);
-                int max = Math.Max(1, gas.ItemClass.MaxCount);
-                int n = e != null && e.Tank > 0f ? Mathf.CeilToInt(e.Tank * GasPerFuel) : max;
-                o.Add(new ItemStack(gas, Math.Max(1, Math.Min(n, max))));
+                long max = Math.Max(1, gas.ItemClass.MaxCount);
+                long cans = e != null && e.Tank > 0f ? (long)Math.Ceiling(e.Tank * GasPerFuel) : max;
+                long cap = max * GasStacksMax;
+                if (cans > cap) ScLog.Once("mil-gas-cap-" + item, "military: " + item + "'s tank takes " + cans + " " + GasItem + ", more than a crate's "
+                                          + GasStacksMax + " stacks - it gets " + cap + " (round MIL3)");
+                AddStacks(o, gas, (int)Math.Max(1L, Math.Min(cans, cap)));
             }
             ItemValue kit = ItemClass.GetItem(RepairKitItem, false);
-            if (kit != null && !kit.IsEmpty() && kit.ItemClass != null) o.Add(new ItemStack(kit, VehicleRepairKits));
+            if (kit != null && !kit.IsEmpty() && kit.ItemClass != null) AddStacks(o, kit, VehicleRepairKits);
             return o.ToArray();
         }
 

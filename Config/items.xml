@@ -430,4 +430,27 @@
 			</conditional>
 		</if>
 	</conditional>
+	<!-- Round MIL3: GRANITE's tiers for Bdub's Vehicles (the user's picks, 2026-12-18), only while that mod is loaded (its
+	     ModInfo Name is Bdubs_Vehicles). GRANITE flies a vehicle mod's vehicles by itself (README, section 20); these tags set
+	     their tiers - the price and the level that opens each (scMilTier1-4) - and keep its remakes of the game's own
+	     minibike, motorcycle, 4x4 and gyrocopter (the OldBV set) off the list (scMilNoDrop; its bicycle has no engine and is
+	     off anyway).
+	     Fourteen of its vehicle items have no Tags line of their own and take the 4x4's (they extend
+	     vehicleTruck4x4Placeable). An item's own Tags line replaces the inherited one, so they get a copy of the 4x4's
+	     (vanilla's value) first, only where they still have none; then every item's Tags gets its tag added (csv add skips a
+	     tag already there). If a later version of the mod gives one of the fourteen a Tags line of its own, the copy skips it
+	     and its tag is still added; a vehicle item it renames gets no tag and falls back to GRANITE's own rule (a patch here
+	     that matches nothing at all logs "did not apply"). -->
+	<conditional>
+		<if cond="mod_loaded('Bdubs_Vehicles')">
+			<append xpath="/items/item[(@name='vehicleBoxTruckPlainplaceable' or @name='vehicleBoxTruckHostessplaceable' or @name='vehicleBRDM2placeable' or @name='vehicleBRDM2desertplaceable' or @name='vehicleBRDM2newplaceable' or @name='vehicleGNXplaceable' or @name='vehicleLMTVplaceable' or @name='vehicleMRAPplaceable' or @name='vehicleNovaplaceable' or @name='vehicleOldSemiplaceable' or @name='vehiclePickupplaceable' or @name='vehicleSHERPplaceable' or @name='vehicleStallionplaceable' or @name='vehicleWorkTruckplaceable') and property[@name='Extends' and @value='vehicleTruck4x4Placeable'] and not(property[@name='Tags'])]">
+				<property name="Tags" value="T3,vehicle,vengine,vfuel,vlight,vplow,vseat,vstorage,canHaveCosmetic"/>
+			</append>
+			<csv xpath="/items/item[@name='vehicleDirtBikeplaceable' or @name='vehicleCruiserplaceable' or @name='vehicleRatplaceable' or @name='vehicleJunkerplaceable' or @name='vehicleGolfCartplaceable']/property[@name='Tags']/@value" delim="," op="add">scMilTier1</csv>
+			<csv xpath="/items/item[@name='vehicleBuggyplaceable' or @name='vehicleBajaBugplaceable' or @name='vehiclePickupplaceable' or @name='vehicleWorkTruckplaceable' or @name='vehicleWillyJeepplaceable' or @name='vehicleUAZ452placeable' or @name='vehicleNovaplaceable' or @name='vehicleGNXplaceable' or @name='vehicleChargerNewplaceable' or @name='vehicleStallionplaceable' or @name='vehicleHotRod1placeable' or @name='vehicleHotRod2placeable' or @name='vehicleHotRod3placeable' or @name='vehicleHotRod4placeable' or @name='vehicleHotRod5placeable' or @name='vehicleHotRod6placeable' or @name='vehicleTrophyTruckplaceable']/property[@name='Tags']/@value" delim="," op="add">scMilTier2</csv>
+			<csv xpath="/items/item[@name='vehicleHumveeplaceable' or @name='vehicleMarauderplaceable' or @name='vehicleSHERPplaceable' or @name='vehicleBoxTruckPlainplaceable' or @name='vehicleBoxTruckHostessplaceable' or @name='vehicleLMTVplaceable' or @name='vehicleOldSemiplaceable' or @name='vehicleDusterplaceable']/property[@name='Tags']/@value" delim="," op="add">scMilTier3</csv>
+			<csv xpath="/items/item[@name='vehicleBRDM2placeable' or @name='vehicleBRDM2desertplaceable' or @name='vehicleBRDM2newplaceable' or @name='vehicleMRAPplaceable' or @name='vehicleUH60placeable' or @name='vehicleMD500placeable']/property[@name='Tags']/@value" delim="," op="add">scMilTier4</csv>
+			<csv xpath="/items/item[@name='vehicleMinibikeOldBVPlaceable' or @name='vehicleMotorcycleOldBVPlaceable' or @name='vehicleTruck4x4OldBVPlaceable' or @name='vehicleGyrocopterOldBVPlaceable']/property[@name='Tags']/@value" delim="," op="add">scMilNoDrop</csv>
+		</if>
+	</conditional>
 </configs>

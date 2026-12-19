@@ -2744,11 +2744,11 @@ scMilLevelOff,UI,Menu,,,,Off
 scMilLevelLine,UI,Menu,,,,Level {0} - {1}
 scMilLevelNoName,UI,Menu,,,,Level {0}
 scMilRepOf,UI,Menu,,,,{0} / {1}
-# round MIL3 - the row below changed (was: {0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops.) (AWAITING the user's approval)
+# round MIL3 - the row below changed (was: {0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops.) (approved 2026-12-18)
 scMilNextLevel2,UI,Menu,,,,"{0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops and tier 1 weapons."
-# round MIL3 - the row below changed (was: {0} at {1}: weapons, vehicles, recon and Overwatch - GRANITE adds them in later updates.) (AWAITING the user's approval)
+# round MIL3 - the row below changed (was: {0} at {1}: weapons, vehicles, recon and Overwatch - GRANITE adds them in later updates.) (approved 2026-12-18)
 scMilNextLevel3,UI,Menu,,,,{0} at {1}: tier 2 weapons and vehicles up to tier 2; recon and Overwatch come in later updates.
-# round MIL3 - the row below changed (was: {0} at {1}: the air drop two days sooner, then top-tier weapons and the mortar in later updates.) (AWAITING the user's approval)
+# round MIL3 - the row below changed (was: {0} at {1}: the air drop two days sooner, then top-tier weapons and the mortar in later updates.) (approved 2026-12-18)
 scMilNextLevel4,UI,Menu,,,,"{0} at {1}: the air drop two days sooner, tier 3 weapons and tier 3-4 vehicles; the mortar comes in a later update."
 scMilNextLevel,UI,Menu,,,,{0} at {1}.
 scMilNextTop,UI,Menu,,,,{0}: GRANITE flies everything they have for your community.
@@ -2802,11 +2802,11 @@ scMilLedgerRefund,UI,Tooltip,,,,"GRANITE: {0} called off, {1} Influence refunded
 scMilLedgerRep,UI,Tooltip,,,,"GRANITE: reputation {0} ({1}, {2})"
 scMilRepUp,UI,Tooltip,,,,GRANITE: {0} reputation for {1}. Now {2}.
 scMilRepDown,UI,Tooltip,,,,GRANITE: {0} reputation ({1}). Now {2}.
-# round MIL3 - the row below changed (was: GRANITE recognizes your community: level 2 (reputation {0}). Aimed air drops and supply drops are open on the radio's Military tab.) (AWAITING the user's approval)
+# round MIL3 - the row below changed (was: GRANITE recognizes your community: level 2 (reputation {0}). Aimed air drops and supply drops are open on the radio's Military tab.) (approved 2026-12-18)
 scMilLevelUp2,UI,Tooltip,,,,"GRANITE recognizes your community: level 2 (reputation {0}). Aimed air drops, supply drops and tier 1 weapon drops are open on the radio's Military tab."
-# round MIL3 - the row below changed (was: GRANITE trusts your community now: level 3 (reputation {0}). More of their help comes in later updates.) (AWAITING the user's approval)
+# round MIL3 - the row below changed (was: GRANITE trusts your community now: level 3 (reputation {0}). More of their help comes in later updates.) (approved 2026-12-18)
 scMilLevelUp3,UI,Tooltip,,,,GRANITE trusts your community now: level 3 (reputation {0}). Tier 2 weapon drops and vehicle drops are open on the radio's Military tab.
-# round MIL3 - the row below changed (was: GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner.) (AWAITING the user's approval)
+# round MIL3 - the row below changed (was: GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner.) (approved 2026-12-18)
 scMilLevelUp4,UI,Tooltip,,,,"GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner, and tier 3 weapons and tier 3-4 vehicles are open."
 scMilLevelUp,UI,Tooltip,,,,"GRANITE: your community reached level {0}, {1} (reputation {2})."
 scMilLevelDown,UI,Tooltip,,,,"GRANITE: your community is back to level {0}, {1} (reputation {2})."
@@ -2988,7 +2988,7 @@ scMiliCleared_1Said,UI,Tooltip,,,,That's the last of them. I think we're clear.
 scMiliThanks_1Said,UI,Tooltip,,,,"You didn't have to come for me. Most wouldn't have. My team is gone. I was the only one who made it out. I won't forget what you did today. When I get back, I'll put in a good word for you."
 scMiliGoodbye_1Said,UI,Tooltip,,,,Long walk home. I know the way. Stay safe out here. You'll hear from us soon.
 scMilFirstContactIntro_1Said,UI,Tooltip,,,,"Station, this is GRANITE. One of our scouts made it back. Says you went in after them when nobody else would. That earns you a channel. Here's how this works. We can drop supplies, and we'll have work for you. Weapons, vehicles, our people in the field: those stay off the table until you prove you're reliable. Do the work, and we'll talk again. GRANITE out."
-# round MIL3 - GRANITE's weapon and vehicle drops: the Military tab's tiers and vehicle picker, the tells, the refusals, the crates (AWAITING the user's approval)
+# round MIL3 - GRANITE's weapon and vehicle drops: the Military tab's tiers and vehicle picker, the tells, the refusals, the crates (approved 2026-12-18)
 scMilTier,UI,Menu,,,,Tier {0}
 scMilTierLevel,UI,Menu,,,,Level {0}
 scMilPickVehicle,UI,Menu,,,,{0} (tier {1})

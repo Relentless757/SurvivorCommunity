@@ -2701,12 +2701,14 @@
 			     per community every this many days, whatever the tier. 1-30. MilitaryWeaponMagazines: 1-20.
 			     MilitaryWeaponRoundsMin: 0-1000.
 			     Vehicles: vehicles from other mods only - never the game's own. A vehicle drop holds the vehicle's placeable
-			     item (place it as you would any vehicle), a full tank's worth of gas cans (one stack at most) and two vehicle
-			     repair kits. GRANITE finds the vehicles itself, on each machine, in every vehicle mod installed: a vehicle item
-			     counts when it places a vehicle, the vehicle is not one of the game's own, and it has an engine (so bicycles,
-			     carts and trailers are out). A vehicle mod can decide for itself with a tag on the item: scMilDrop - always
-			     flown, engine or not; scMilNoDrop - never. Its tier (the price and the level) is the item's scMilTier0 to
-			     scMilTier4 tag, else its own tier tag (T0 to T5; T5 counts as tier 4), else MilitaryVehicleDefaultTier. The
+			     item (place it as you would any vehicle), a full tank's worth of gas cans (in as many stacks as it takes) and
+			     two vehicle repair kits. GRANITE finds the vehicles itself, on each machine, in every vehicle mod installed: a
+			     vehicle item counts when it places a vehicle, the vehicle is not one of the game's own, and it has an engine
+			     (so bicycles, carts and trailers are out). A vehicle mod can decide for itself with a tag on the item:
+			     scMilDrop - always flown, engine or not; scMilNoDrop - never. Its tier (the price and the level) is the item's
+			     scMilTier0 to scMilTier4 tag, else its own tier tag (T0 to T5; T5 counts as tier 4), else
+			     MilitaryVehicleDefaultTier. SC sets the tiers of Bdub's Vehicles itself while that mod is installed, and keeps
+			     its remakes of the game's own minibike, motorcycle, 4x4 and gyrocopter off the list (Config/items.xml). The
 			     console's "sc mil vehicles" lists every vehicle item with what GRANITE makes of it and why.
 			     MilitaryCostVehicles: "t0,t1,t2,t3,t4" - each tier's Influence. MilitaryLevelVehicles: "t0,t1,t2,t3,t4" - the
 			     level each tier opens at, 1-21. MilitaryClockVehicles: one vehicle drop per community every this many days.

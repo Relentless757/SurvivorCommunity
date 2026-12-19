@@ -3928,9 +3928,13 @@ else the item's own tier tag (`T0` to `T5`, as on the game's vehicles; `T5` coun
 <append xpath="/items/item[@name='X']/property[@name='Tags']/@value">,scMilDrop</append>
 ```
 
-(`X` is the vehicle's item name; an item with no `Tags` line takes `<append xpath="/items/item[@name='X']"><property
-name="Tags" value="scMilDrop"/></append>` instead.) In multiplayer the host's list decides: GRANITE checks each request
-against it.
+(`X` is the vehicle's item name. An item with no `Tags` line takes the tags of the item it extends, and a `Tags` line
+added to it replaces them, so copy that item's `Tags` value and add the tag: `<append
+xpath="/items/item[@name='X']"><property name="Tags" value="<that item's tags>,scMilDrop"/></append>`.) In multiplayer
+the host's list decides: GRANITE checks each request against it.
+
+SC sets the tiers of Bdub's Vehicles itself while that mod is installed, and keeps its remakes of the game's own
+minibike, motorcycle, 4x4 and gyrocopter off the list.
 
 ### Mining runs
 

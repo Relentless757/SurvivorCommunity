@@ -3,8 +3,6 @@ Unreleased
 
 Changes since pre-release 6.
 
-<!-- AWAITING the user's approval (round MIL3) -->
-
 
 GRANITE's weapon and vehicle drops (round MIL3; sections 10 and 20)
 -------------------------------------------------------------------

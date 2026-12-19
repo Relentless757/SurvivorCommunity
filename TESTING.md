@@ -210,7 +210,10 @@ machine from its own mods (an item that places a vehicle, not one of the game's 
 `scMilDrop`, `scMilNoDrop`, `scMilTier0`-`scMilTier4`; settings `MilitaryVehicleExclude`, `MilitaryVehicleExcludeMods`,
 `MilitaryVehicleDefaultTier`). Both land like a supply drop (aimed, by plane), with GRANITE's voice. An empty weapon
 roll is called off and refunded. **Protocol 38.** No new Harmony target (321), no new save key (`milcall=` gains a field).
-All new wording waits for the user's approval (`research/mil/MIL3_WORDING.md`). **Not deployed yet.**
+The wording is approved (the user, 2026-12-18; `research/mil/MIL3_WORDING.md`) but for one README sentence on Bdub's
+Vehicles. After the review: a roll that is no weapon is rolled again, a full tank of gas comes in as many stacks as it
+takes, an EFTX gun's magazine is read without guessing from another action, and SC sets the tiers of Bdub's Vehicles
+(the user's picks). **Not deployed yet.**
 
 Useful: `sc mil`, `sc mil rep <n>`, `sc mil clocks reset`, `sc mil drop weapon <1-3>`, `sc mil drop vehicle <item>`,
 `sc mil vehicles`, `sc influence <player> add <n>`, `sc mil fail`, the game's `settime`.
@@ -236,19 +239,33 @@ Useful: `sc mil`, `sc mil rep <n>`, `sc mil clocks reset`, `sc mil drop weapon <
 2. Request again: refused ("Weapon drops: GRANITE can fly again in N h"), "in N h" on the buttons; tier 2 or 3 too
    (one clock for all tiers). `sc mil clocks reset`.
 3. Tier 3 at level 4: quality 4-6. A launcher (if one rolls): only a few rockets.
-4. EFTX installed: a gun from EFTX's quest rewards may roll; its rounds are its own caliber.
+4. EFTX installed: a gun from EFTX's quest rewards may roll; its rounds are its own caliber. An EFTX rifle that sets its
+   magazine per action (the M4A1, the AK-74N, the MP5): the log line ends "(magazine 30, assumed)" and the ammo is 90
+   rounds plus 45. A vanilla gun says its own size with no "assumed" (the AK-47 30, the pistol 15); a bow or the rocket
+   launcher 1 (so 30 arrows plus 15, a few rockets).
 5. `sc mil drop weapon 2`: free, at once, any level.
+6. **Not a weapon in the group.** With EFTX's night-vision add-on (`Z1_EFTX_NightVision_Lights`, which puts its three
+   night-vision mods in the tier 3 group): `sc mil drop weapon 3` about 20 times. Every crate holds a gun, never a
+   night-vision mod; when one rolled, the log says once per item "military: groupQuestWeaponsRangedT3 rolled
+   modArmorNightVision..., which is no weapon (a mod added it to the group) - GRANITE rolls again (round MIL3)". Vanilla's
+   junk turret (tier 2) and junk drone (tier 3) still come now and then: they are real quest rewards.
 
 **C. A vehicle drop.**
 
 1. `sc mil vehicles`: the vehicles GRANITE flies, by tier, each with where its tier came from, price and level; then the
    rest with why (vanilla, no engine part, excluded, tagged out). The game's own vehicles are all "vanilla"; bicycles
    and trailers of vehicle mods "no engine part".
-2. **A mod vehicle with no tier tag** (most of Bdub's Vehicles have none: the Humvee, the MD500): `sc mil vehicles`
-   lists it at tier 2 "default"; it costs 450 and opens at level 3. `MilitaryVehicleDefaultTier` 4 (restart): tier 4,
-   800, level 4.
+2. **A mod vehicle with no tier tag.** In the test install every flown vehicle now has one (SC tags Bdub's Vehicles,
+   step 9), so make one: a small modlet that loads after Vehicle Additions (a folder name after `VehicleAdditions...`,
+   e.g. `zzTestNoTier`) with `<configs><csv xpath="/items/item[@name='vehicleVASedanPlaceable']/property[@name='Tags']/@value"
+   delim="," op="remove">T2</csv></configs>` in its `Config/items.xml`. `sc mil vehicles` lists the sedan at tier 2
+   "default (MilitaryVehicleDefaultTier)"; it costs 450 and opens at level 3. `MilitaryVehicleDefaultTier` 4 (restart):
+   tier 4, 800, level 4. Remove the modlet afterward.
 3. Level 3, enough Influence: pick a vehicle, Request. The crate (GRANITE Vehicle Crate) lands; inside: the vehicle's
-   placeable, gas cans and two repair kits. Place it: it drives; fill it from the gas cans: the cans fill it about full.
+   placeable, gas cans and two repair kits. Place it: it drives; fill it from the gas cans: the cans fill it full.
+   **A big tank:** `sc mil drop vehicle vehicleBoxTruckPlainplaceable` (Bdub's box truck; its LMTV, MRAP, old semi and
+   BRDM2s too - 650-unit tanks): two gas stacks, 10,000 and 6,250 cans; place it and fill it: the tank is full and no can
+   is left. A Vehicle Additions car with a 400 tank: one stack of exactly 10,000.
 4. Request again: refused ("Vehicle drops: GRANITE can fly again in N h", about 168 h); `sc mil clocks reset`.
 5. `MilitaryVehicleExclude` with one item, `MilitaryVehicleExcludeMods` with one mod's name or folder (restart): `sc mil
    vehicles` says "excluded by ..."; the picker skips them.
@@ -257,6 +274,15 @@ Useful: `sc mil`, `sc mil rep <n>`, `sc mil clocks reset`, `sc mil drop weapon <
 7. No vehicle mod installed: the picker says "No vehicles: they come from vehicle mods"; Request refuses; the clocks
    line has no vehicles clock.
 8. `sc mil drop vehicle <item>`: free, at once; an item GRANITE does not fly is refused with why.
+9. **Bdub's Vehicles' tiers** (with Bdub's Vehicles installed). `sc mil vehicles`: its vehicles show "(scMilTier<N> tag)"
+   with the user's tiers - tier 1 (300, level 3): DirtBike, Cruiser, Rat, Junker, GolfCart; tier 2 (450, level 3):
+   Buggy, BajaBug, Pickup, WorkTruck, WillyJeep, UAZ452, Nova, GNX, ChargerNew, Stallion, HotRod1-6, TrophyTruck; tier 3
+   (600, level 4): Humvee, Marauder, SHERP, BoxTruckPlain, BoxTruckHostess, LMTV, OldSemi, Duster; tier 4 (800, level
+   4): BRDM2, BRDM2desert, BRDM2new, MRAP, UH60, MD500 (each `vehicle<Name>placeable`). Its remakes of the game's
+   own vehicles (`vehicleMinibikeOldBVPlaceable`, `...MotorcycleOldBV...`, `...Truck4x4OldBV...`, `...GyrocopterOldBV...`)
+   are "tagged out (scMilNoDrop)"; its bicycle "no engine part". The log has no "did not apply" line from
+   SurvivorCommunity's `items.xml`. The box trucks, LMTV and the others with no Tags line of their own still take the
+   vehicle mods they took before (the 4x4's). Without Bdub's Vehicles nothing changes.
 
 **D. Failures and saves.**
 

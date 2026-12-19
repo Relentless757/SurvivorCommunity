@@ -259,11 +259,11 @@ namespace SurvivorCommunity
             return p != null && p.Values.TryGetValue(key, out v) && v != null ? v.Trim() : "";
         }
 
-        /// <summary>The vehicle's vehicles.xml properties (Vehicle.PropertyMap, keyed by the name lowercased - Vehicle's own read), or null.</summary>
+        /// <summary>The vehicle's vehicles.xml properties (Vehicle.PropertyMap, keyed by the name lowercased with ToLower() - exactly as VehiclesFromXml and Vehicle key it), or null.</summary>
         private static DynamicProperties VehicleProps(string vehicle)
         {
             DynamicProperties p;
-            return Vehicle.PropertyMap != null && Vehicle.PropertyMap.TryGetValue(vehicle.ToLowerInvariant(), out p) ? p : null;
+            return Vehicle.PropertyMap != null && Vehicle.PropertyMap.TryGetValue(vehicle.ToLower(), out p) ? p : null;
         }
 
         /// <summary>The vehicle has a part of this tag with a part class (Vehicle.CreateParts makes those only).</summary>

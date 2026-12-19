@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING the user's approval (round MIL3) -->
 ## GRANITE's weapon and vehicle drops (round MIL3; sections 10 and 20)
 
 - **Weapon drops.** The Military tab's **Weapons** has three tiers: tier 1 from level 2 (**200 Influence**), tier 2 from
