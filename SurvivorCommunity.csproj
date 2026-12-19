@@ -816,4 +816,12 @@
     <Compile Include="ScMilVehicles.cs" />
   </ItemGroup>
 
+  <!-- round VS1 (2026-12-19): GRANITE's vehicle lineup (ScMilLineup), the radio's Select Vehicle window (XUiC_ScRadioVehicles)
+       and its live 3D previews (ScVehiclePreview, adapted from AshfallUI's 3D view) -->
+  <ItemGroup>
+    <Compile Include="ScMilLineup.cs" />
+    <Compile Include="ScVehiclePreview.cs" />
+    <Compile Include="XUiC_ScRadioVehicles.cs" />
+  </ItemGroup>
+
 </Project>

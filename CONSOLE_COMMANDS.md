@@ -103,7 +103,8 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc radio enc <moment> [id]` | Hear an enclave's or a drifter band's line now, by the radio rule (fighter, drop, demand, join, thanks, hurry ...). [CHEAT] |
 | `sc mil` / `sc mil rep <n>` | GRANITE (the military): your community's level and reputation, freeze, clocks, drops on their way and the day's contracts; set the reputation. [HOST] [READ; rep: CHEAT] |
 | `sc mil drop <standard\|supplies [res]\|weapon <1-3>\|vehicle <item>>` / `sc mil clocks reset` | A free aimed GRANITE drop by you now, at any level; make the air drop and GRANITE's drops ready again. [HOST] [CHEAT] |
-| `sc mil vehicles` | Every vehicle item and what GRANITE makes of it: flown (its tier, where the tier came from, its price and level) or not, and why. [HOST] [READ] |
+| `sc mil vehicles` | The vehicles on offer now and the day they change, then every vehicle item and what GRANITE makes of it: flown (its tier, where the tier came from, its price and level) or not, and why. [HOST] [READ] |
+| `sc mil lineup [next\|reset]` | The vehicles on offer now, by tier, and the day they change; `next` moves them on a period (until the world is left), `reset` puts them back. [HOST] [READ; next, reset: CHEAT] |
 | `sc mil voice` / `sc mil voice say <moment> [force]` | GRANITE's voice: the switches, its clips, first contact; hear a moment's line now. [HOST] [READ; say: CHEAT] |
 | `sc mil contract [list\|roll\|done <slot>\|fail <slot>\|spawn <slot> [here]]` | GRANITE's contract board: list it, post a new one now, finish or fail a taken contract, make a hunt's zombie now. [HOST] [READ; the rest: CHEAT] |
 | `sc mil intro [start [here]\|skip\|reset\|granite]` | GRANITE's first contact, the stranded soldier: where your community is; send the distress call now (`here`: the building you are in); skip it; start it over; GRANITE's call now. [HOST] [READ; the rest: CHEAT] |
@@ -811,8 +812,20 @@ not: `vanilla` (one of the game's own), `no engine part in vehicles.xml`, `tagge
 item` or `excluded by mod <name>` (the two settings), or a missing vehicle or `vehicles.xml` entry. It lists the
 server's vehicles, which decide what is flown (each player's tab builds the same list from the same mods). Run it after
 installing a vehicle mod to see where its vehicles landed. The game's log also says once per game how many vehicles GRANITE can fly, and names any vehicle item
-tagged `vengine` whose vehicle has no engine part.
+tagged `vengine` whose vehicle has no engine part. Round VS1: it starts with the vehicles on offer now (`sc mil
+lineup`'s lines).
 Example: `sc mil vehicles`
+
+### `sc mil lineup [next | reset]` [READ; next, reset: CHEAT] [HOST] (round VS1)
+The vehicles GRANITE offers now (README section 20: `MilitaryVehicleLineup` of each tier's, new every
+`MilitaryVehicleRotationDays` days, the same for the whole world): a line with the settings, the period (the game day
+less one, divided by the days), the test offset and the day they change, then a line per tier with its level, its
+price, how many of its vehicles GRANITE flies and the ones on offer (item names). `next` moves the offer on one period
+now, as if the days had passed (the offset lasts until the world is left; the clocks and the day are untouched), and
+`reset` takes the offset away. Each player's radio shows the server's offer. A player whose vehicle is no longer on
+offer is refused with "GRANITE's vehicle lineup has changed. Select a vehicle again." and their pick is dropped. `sc mil
+drop vehicle <item>` ignores the offer.
+Example: `sc mil lineup`, `sc mil lineup next`
 
 ### `sc mil fail` [CHEAT] [HOST]
 Every drop on its way for your community fails now, as when no ground is found: the Influence goes back to whoever paid

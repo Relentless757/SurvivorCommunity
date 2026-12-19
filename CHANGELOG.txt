@@ -4,6 +4,25 @@ Unreleased
 Changes since pre-release 6.
 
 
+Select Vehicle: GRANITE's vehicles on offer (round VS1; sections 10 and 20)
+---------------------------------------------------------------------------
+
+- A few vehicles at a time. GRANITE no longer offers every vehicle at once: each tier offers 2 of its vehicles, the same
+  for the whole world, and they change every 7 days (on days 8, 15, 22 and so on), working through each tier's vehicles
+  in turn.
+- Select Vehicle. On the Military tab, Vehicle has a Select Vehicle button where you used to go through the vehicles one
+  by one. It opens a window over the radio with a page per tier, each vehicle turning in a live 3D view (drag one to
+  turn it). The mouse wheel turns the pages (down for the next tier, up for the one before), and so do the arrows. Tiers
+  your community's level hasn't opened show their vehicles locked. Click a vehicle to select it: the window closes and
+  the radio shows it with its tier and cost. Then press Request. Close or Esc changes nothing.
+- If the vehicles change after you select one, GRANITE says so and you select again.
+- New settings (section 20): "MilitaryVehicleLineup" and "MilitaryVehicleRotationDays".
+- New console command: "sc mil lineup [next | reset]" (the vehicles on offer; "next" moves them on, for testing).
+  "sc mil vehicles" now starts with the vehicles on offer and the day they change.
+- Multiplayer: host and players need this version together (protocol 39). The host's vehicles on offer are everyone's:
+  one your game doesn't have shows "Not installed here" in place of its view, and you can still select it.
+
+
 GRANITE's weapon and vehicle drops (round MIL3; sections 10 and 20)
 -------------------------------------------------------------------
 

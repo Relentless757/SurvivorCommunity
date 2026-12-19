@@ -362,8 +362,20 @@ namespace SurvivorCommunity
             }
             else if (cat == CatVehicle)                                         // round MIL3: the vehicle, checked again here
             {
+                if (string.IsNullOrEmpty(item))                                 // round VS1: none selected yet (Select, then Request)
+                {
+                    if (ScMilVehicles.Flown().Count == 0) return L("scMilVehiclesNone");
+                    int first = ScMilVehicles.FirstLevel();
+                    if (ScMilitary.Level() < first)
+                    {
+                        refusal = ScMilVoice.RefuseBand;
+                        return string.Format(L("scMilNeedLevel"), ScMilitary.LevelLine(first), ScMilitary.LevelStart(first));
+                    }
+                    return L("scMilVehicleNoPick");
+                }
                 ScMilVehicles.Entry e = ScMilVehicles.Find(item);
                 if (e == null || !e.Ok) return L(ScMilVehicles.Flown().Count == 0 ? "scMilVehiclesNone" : "scMilVehicleNot");
+                if (!ScMilLineup.Has(e.Item)) return L("scMilVehicleRotated");  // round VS1: not in this period's lineup (it rotated since the pick)
             }
             else if (cat != CatStandard && (cat != CatSupplies || !IsSupply(pick))) return L("scActionChanged");
             int need = NeedLevel(cat, pick, item);

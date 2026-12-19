@@ -260,10 +260,23 @@ namespace SurvivorCommunity
         }
 
         /// <summary>The vehicle's vehicles.xml properties (Vehicle.PropertyMap, keyed by the name lowercased with ToLower() - exactly as VehiclesFromXml and Vehicle key it), or null.</summary>
-        private static DynamicProperties VehicleProps(string vehicle)
+        internal static DynamicProperties VehicleProps(string vehicle)
         {
             DynamicProperties p;
-            return Vehicle.PropertyMap != null && Vehicle.PropertyMap.TryGetValue(vehicle.ToLower(), out p) ? p : null;
+            return !string.IsNullOrEmpty(vehicle) && Vehicle.PropertyMap != null && Vehicle.PropertyMap.TryGetValue(vehicle.ToLower(), out p) ? p : null;
+        }
+
+        /// <summary>
+        /// Round VS1: the vehicle entity class a placeable item spawns on this machine (its ItemActionSpawnVehicle's Vehicle), any
+        /// verdict - the Select Vehicle window's preview; "" when this machine has no such item or it spawns nothing.
+        /// </summary>
+        internal static string VehicleOf(string item)
+        {
+            Entry e = Find(item);
+            if (e != null) return e.Vehicle;
+            ItemClass ic = string.IsNullOrEmpty(item) ? null : ItemClass.GetItemClass(item, true);
+            string veh;
+            return ic != null && SpawnsVehicle(ic, out veh) ? veh ?? "" : "";
         }
 
         /// <summary>The vehicle has a part of this tag with a part class (Vehicle.CreateParts makes those only).</summary>

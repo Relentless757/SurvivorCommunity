@@ -3011,6 +3011,18 @@ scMilDropCalledVehicle,UI,Tooltip,,,,GRANITE: copy - your {0} lands by you in a 
 scMilDropCalledVehicleFree,UI,Tooltip,,,,GRANITE: copy - your {0} lands by you in a crate in about {1} minutes.
 scMilDropWeapon,entityclasses,Entity,,,,GRANITE Weapons Crate
 scMilDropVehicle,entityclasses,Entity,,,,GRANITE Vehicle Crate
+# round VS1 - GRANITE's vehicle lineup and the Select Vehicle window (AWAITING approval)
+scMilVehSelect,UI,Menu,,,,Select Vehicle
+scMilPickVehicleEmpty,UI,Menu,,,,No vehicle selected
+scMilVehOpensAt,UI,Menu,,,,Opens at {0}
+scMilVehOpen,UI,Menu,,,,Open
+scMilVehSelected,UI,Menu,,,,Selected
+scMilVehNotInstalled,UI,Menu,,,,Not installed here
+scMilVehPage,UI,Menu,,,,Tier {0} - {1} of {2}
+scMilVehRotate,UI,Menu,,,,"These vehicles change on day {0}, in {1} day(s)."
+scMilVehHint,UI,Menu,,,,Scroll to change tier. Drag a vehicle to turn it. Click one to select it.
+scMilVehicleNoPick,UI,Tooltip,,,,Select a vehicle first.
+scMilVehicleRotated,UI,Tooltip,,,,GRANITE's vehicle lineup has changed. Select a vehicle again.
 # round MP6 (part relations) - grudges between communities
 scRelGrudgeHitter,UI,Tooltip,,,,{0}'s people won't forget that - they're hostile to you now.
 scRelGrudgeHit,UI,Tooltip,,,,{0} attacked {1} - our people will fight them on sight.

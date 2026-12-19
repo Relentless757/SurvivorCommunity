@@ -116,6 +116,29 @@ splits in two rects over the same room (left of Request, which stays where it wa
     {milw<n>color} (the level that opens it while locked, the weapons clock while it runs, else its cost).
 New icons: none.
 
+VS1 (2026-12-19, the user's ask: cycling through every vehicle was tedious): Vehicle's pick row is a rect of its own,
+{milvehrow} ({milpickrow} is Standard and Supplies only now): btnMilVehSelect ("Select Vehicle", grayed by {milvehready}:
+GRANITE on and in contact, a lineup known) and beside it the pick ({milvehpick}: "Humvee (tier 3)", or why none) over its
+cost ({milcost}). btnMilVehSelect opens the Select Vehicle window over the whole radio (milVehSelect, a depth-30 rect shown by
+{milvsopen}, last in the window so it draws over every tab):
+  - a veil over the window and a catcher rect (milVehWheel: on_scroll and on_press, so the wheel pages from anywhere over
+    the window and nothing under it takes a click), then the panel (84-876, the content band and the strip's room):
+  - its heading band: the 4x4 icon, "SELECT VEHICLE" and btnMilVehClose (the x icon);
+  - the tier's header row: {milvstier} ("Tier 2"), {milvscost} (gold) and {milvslock} in {milvslockcolor} at the right
+    ("Opens at Level 4 - Honored" in red, else "Open" in green);
+  - the cards, in one of three layouts over the same room, each shown by {milvslayout<k>}: VS_LAYOUTS - one big card
+    (slot 1), two stacked (slots 2-3), or a grid of two columns and three rows (slots 4-9). A card is btnMilVeh<n>
+    (on_drag: the turntable turns by hand; on_scroll: the wheel pages over it too), a scui_tab_selected plate while it is
+    the pick ({milvs<n>sel}), the 3D preview (texture milVehTex<n>: the controller hands it a RenderTexture and an opaque
+    material) over a stage-dark backing, the 4x4 symbol while there is no preview ({milvs<n>placeholder}: loading, not
+    installed here, no prefab), a veil and a lock while the tier is locked ({milvs<n>locked}), and a line with the name
+    ({milvs<n>name}) and its state at the right ({milvs<n>state} in {milvs<n>statecolor}: Selected, Not installed here,
+    "Level 4"); each card's parts in a rect shown by {milvs<n>visible};
+  - the pager: btnMilVehPrev and btnMilVehNext (arrows, grayed by {milvsprevready} / {milvsnextready}) around {milvspage}
+    ("Tier 2 - 2 of 4"); {milvsrotate} (when the lineup changes) and the hint (scMilVehHint) under it.
+Every button of the window carries on_scroll (NGUI sends the wheel to the hovered collider only).
+New icons: none outside vanilla's atlas (ui_game_symbol_4x4, ui_game_symbol_arrow_left, ui_game_symbol_lock).
+
 RULES THAT MATTER (the community window's, unchanged):
 - Buttons are <button> views: XUiC_ScRadio hooks each control's own OnPress (GetChildById), which a
   simplebutton's clickable child never raises. Each is a scui_btn plate with a label (and icon) over it.
@@ -130,7 +153,8 @@ RULES THAT MATTER (the community window's, unchanged):
   btnAlert2A, btnAlert2B and btnTabStation, btnTabPeople, btnTabEnclaves, btnTabAllies, btnTabMilitary, btnTabMilitaryAlt;
   MIL1's btnMilCatStandard, btnMilCatSupplies, btnMilCatWeapons, btnMilCatVehicle, btnMilPick and btnMilRequest;
   MIL2's btnMilContract1, btnMilContract2, btnMilContract3 and btnMilContract4; MIL3's btnMilWeapon1, btnMilWeapon2 and
-  btnMilWeapon3.
+  btnMilWeapon3; VS1's btnMilVehSelect, btnMilVehClose, btnMilVehPrev, btnMilVehNext and btnMilVeh1 to btnMilVeh9. The
+  texture views milVehTex1 to milVehTex9 and the catcher milVehWheel are the controller's too (GetChildById).
 - E6's rows are bound by index: enc<1..ENC_ROWS><name|standing|standingcolor|benefit|benefitcolor|where|visible>
   and req<1..REQ_ROWS><enc|what|due|duecolor|visible> - XUiC_ScRadio's EncRows / ReqRows must equal ENC_ROWS /
   REQ_ROWS. Bound colours are numeric "r,g,b,a" strings.
@@ -150,7 +174,10 @@ RULES THAT MATTER (the community window's, unchanged):
   millevel and millevelcolor (in place of MIL1's milband and milbandcolor), milkhead, milknone and, per board slot n (1-4),
   milk<n>visible, milk<n>hp, milk<n>what, milk<n>reward, milk<n>state, milk<n>statecolor, milk<n>btn, milk<n>btnready
   and milk<n>btnlabel; MIL3 binds milpickrow, milweaponsrow and, per weapon tier n (1-3), milw<n>sel, milw<n>label,
-  milw<n>state and milw<n>color.
+  milw<n>state and milw<n>color; VS1 binds milvehrow, milvehready, milvehpick, milvsopen, milvslayout1-3, milvstier,
+  milvscost, milvslock, milvslockcolor, milvspage, milvsprevready, milvsnextready, milvsrotate and, per card slot n (1-9),
+  milvs<n>visible, milvs<n>sel, milvs<n>tex, milvs<n>placeholder, milvs<n>locked, milvs<n>name, milvs<n>state and
+  milvs<n>statecolor.
 - Round 32b (U32): two looks in one <conditional> - the window above when AshfallUI is loaded, vanilla's look otherwise
   (Tools/vanilla_look.py: vanilla's message box for the window, a header bar under the title, [darkGrey] sections with
   black rims, vanilla's buttons - a control that cannot act keeps its rest color under the pointer - and white text).
@@ -188,7 +215,8 @@ HOOKED = ("btnClose", "btnCall",
           "btnTabStation", "btnTabPeople", "btnTabEnclaves", "btnTabAllies", "btnTabMilitary", "btnTabMilitaryAlt",
           "btnMilCatStandard", "btnMilCatSupplies", "btnMilCatWeapons", "btnMilCatVehicle", "btnMilPick", "btnMilRequest",
           "btnMilContract1", "btnMilContract2", "btnMilContract3", "btnMilContract4",
-          "btnMilWeapon1", "btnMilWeapon2", "btnMilWeapon3")
+          "btnMilWeapon1", "btnMilWeapon2", "btnMilWeapon3",
+          "btnMilVehSelect", "btnMilVehClose", "btnMilVehPrev", "btnMilVehNext") + tuple("btnMilVeh%d" % n for n in range(1, 10))
 # MIL0: retired into the alert strip's btnAlert<n>A / B - none may come back. MIL1: btnDrop, into the Military tab's btnMilRequest
 RETIRED = ("btnDemandPay", "btnDemandRefuse", "btnSiegeGo", "btnSiegeCant", "btnDrop")
 
@@ -258,6 +286,26 @@ MIL_PICK_W, MIL_COST_W, MIL_REQ_W = 300, 150, 200
 MIL_WPN_TIERS = 3                     # MIL3: the weapon tiers (ScMilDrops.WeaponTiers)
 MIL_WPN_W = (MIL_PICK_W + 12 + MIL_COST_W - (MIL_WPN_TIERS - 1) * MIL_GAP) // MIL_WPN_TIERS   # their buttons in the pick and cost's room (148)
 MIL_SUP_W = (CW - 2 * 10) // 3        # three support plates (220)
+MIL_VEH_W = 210                       # VS1: Select Vehicle, in the pick's place; the pick and its cost beside it
+# VS1: the Select Vehicle window - its panel over the strip and the content band; its bands from the top
+VS_Y, VS_H = ALERT_Y, CONTENT_END - ALERT_Y          # 84-876
+VS_HEAD_Y = VS_Y + HEAD_H + 6                         # the tier's header row (128)
+VS_HEAD_H = 36
+VS_CARDS_Y = VS_HEAD_Y + VS_HEAD_H + 10               # the cards (174)
+VS_CARDS_H = 600
+VS_PAGER_Y = VS_CARDS_Y + VS_CARDS_H + 8              # the pager row (782)
+VS_PAGER_H = 36
+VS_ROT_Y = VS_PAGER_Y + VS_PAGER_H + 4                # {milvsrotate} (822)
+VS_HINT_Y = VS_ROT_Y + 20                             # the hint (842)
+VS_ARROW_W = 44
+VS_CLOSE_W = 44
+VS_GAP = 8                                            # between cards
+VS_INSET = 8                                          # a card's preview inside its plate
+VS_NAME_H = 32                                        # a card's name line under the preview
+VS_DEPTH = 30                                         # the window over everything (XUi depth is cumulative)
+# VS1: (first slot, columns, rows) - one card, two stacked, a grid of six (XUiC_ScRadioVehicles.VehLayouts)
+VS_LAYOUTS = ((1, 1, 1), (2, 1, 2), (4, 2, 3))
+VS_SLOTS = 9
 # (button, its selected binding, label key)
 MIL_CATS = (("btnMilCatStandard", "milcatstandard", "scMilCatStandard"),
             ("btnMilCatSupplies", "milcatsupplies", "scMilCatSupplies"),
@@ -313,13 +361,13 @@ def centred(x, py, w, ph, size, color, text=None, key=None, extra=""):
     return label(x, py - (ph - size) // 2, w, size + 6, size, color, text=text, key=key, extra=extra)
 
 
-def button(name, x, y, w, h, ready=None, sprite="scui_btn", hover="scui_btn_hover"):
-    """A <button> plate. With `ready` (a binding) it loses its hover plate while that is false."""
+def button(name, x, y, w, h, ready=None, sprite="scui_btn", hover="scui_btn_hover", extra=""):
+    """A <button> plate. With `ready` (a binding) it loses its hover plate while that is false. VS1: extra attributes (on_scroll ...)."""
     if ready:
         hover = "{# %s ? '%s' : '%s' }" % (ready, hover, sprite)
     return ('<button depth="2" name="%s" pos="%d,%d" width="%d" height="%d" sprite="%s" hoversprite="%s" '
-            'defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>'
-            % (name, x, y, w, h, sprite, hover))
+            'defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"%s/>'
+            % (name, x, y, w, h, sprite, hover, (" " + extra) if extra else ""))
 
 
 def tone(ready):
@@ -641,7 +689,8 @@ def mil_drops():
     inside the category: its arrow while there is another; the cost; btnMilRequest, grayed with the reason in {milwhen}),
     {milwhen} (what the drop is and when it lands, or why not) and {milclocks} (the clocks, the drops on their way).
     MIL3: the pick and the cost in a rect shown by {milpickrow}; Weapons' three tier buttons in a rect over the same room
-    shown by {milweaponsrow} (a hidden rect hides its buttons' colliders); Request in a rect of its own, always there."""
+    shown by {milweaponsrow} (a hidden rect hides its buttons' colliders); Request in a rect of its own, always there.
+    VS1: Vehicle's own rect over the same room ({milvehrow}): Select Vehicle, and beside it the pick over its cost."""
     x0 = M + PAD
     cy = MILDROP_Y + HEAD_H + 4           # the categories
     py = cy + MIL_ROW + MIL_GAP           # the pick row
@@ -663,6 +712,14 @@ def mil_drops():
           "	" + centred(38, 0, MIL_PICK_W - 38 - 30, MIL_ROW, 15, BODY, text="{milpick}", extra=ELLIPSIS),
           "	" + icon("ui_game_symbol_arrow_right", MIL_PICK_W - 20, -(MIL_ROW // 2), 18, depth=4, extra='visible="{milpickready}"'),
           "	" + centred(cost_x, 0, MIL_COST_W, MIL_ROW, 15, GOLD, text="{milcost}", extra=ELLIPSIS),
+          "</rect>",
+          '<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{milvehrow}">' % (x0, -py, req_x, MIL_ROW),   # VS1
+          "	" + button("btnMilVehSelect", 0, 0, MIL_VEH_W, MIL_ROW, ready="milvehready"),
+          "	" + icon("ui_game_symbol_4x4", 22, -(MIL_ROW // 2), 20, depth=4),
+          "	" + centred(38, 0, MIL_VEH_W - 44, MIL_ROW, 15, tone("milvehready"), key="scMilVehSelect",
+                         extra='justify="center" upper_case="true" ' + ELLIPSIS),
+          "	" + label(MIL_VEH_W + 12, -1, req_x - MIL_VEH_W - 20, 19, 15, BODY, text="{milvehpick}", extra=ELLIPSIS),
+          "	" + label(MIL_VEH_W + 12, -19, req_x - MIL_VEH_W - 20, 17, 13, GOLD, text="{milcost}", extra=ELLIPSIS),
           "</rect>",
           '<rect depth="1" pos="%d,%d" width="%d" height="%d" visible="{milweaponsrow}">' % (x0, -py, req_x, MIL_ROW)]
     for n in range(1, MIL_WPN_TIERS + 1):                 # MIL3: the weapon tiers - "Tier 1" and its state under it
@@ -760,6 +817,78 @@ def footer():
             label(M + 4, -MSG_Y, PW - 8, MSG_H, 15, GOLD, text="{message}", extra=ELLIPSIS)]
 
 
+def vs_cards(first, cols, rows):
+    """VS1: a layout's card boxes (slot, x, y, w, h) inside the content's width, the cards' band."""
+    w = (CW - (cols - 1) * VS_GAP) // cols
+    h = (VS_CARDS_H - (rows - 1) * VS_GAP) // rows
+    o = []
+    for r in range(rows):
+        for c in range(cols):
+            o.append((first + r * cols + c, M + PAD + c * (w + VS_GAP), VS_CARDS_Y + r * (h + VS_GAP), w, h))
+    return o
+
+
+def vs_card(slot, x, y, w, h):
+    """VS1: one card - its button (drag turns the preview, the wheel pages), the pick's plate, the preview over a stage-dark
+    backing, the symbol while there is no preview, the lock's veil, the name and the state."""
+    k = "milvs%d" % slot
+    tx, ty, tw, th = x + VS_INSET, y + VS_INSET, w - 2 * VS_INSET, h - VS_INSET - VS_NAME_H
+    big = h >= 260
+    ph = 96 if big else 56
+    o = ['<rect depth="0" pos="0,0" width="%d" height="%d" visible="{%svisible}">' % (WIN_W, WIN_H, k),
+         "	" + button("btnMilVeh%d" % slot, x, -y, w, h, sprite="scui_row", hover="scui_row_hover", extra='on_drag="true" on_scroll="true"'),
+         '	<rect depth="0" pos="0,0" width="%d" height="%d" visible="{%ssel}">' % (WIN_W, WIN_H, k),
+         "		" + plate("scui_tab_selected", x, -y, w, h, depth=3),
+         "	</rect>",
+         '	<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="%d,%d" width="%d" height="%d"/>' % (tx, -ty, tw, th),
+         '	<texture depth="5" name="milVehTex%d" pos="%d,%d" width="%d" height="%d" material="Materials/Transparent Colored" globalopacitymod="0" visible="{%stex}"/>'
+         % (slot, tx, -ty, tw, th, k),
+         "	" + icon("ui_game_symbol_4x4", tx + tw // 2, -(ty + th // 2), ph, depth=6, extra='visible="{%splaceholder}"' % k).replace('color="[white]"', 'color="%s"' % OFF, 1),
+         '	<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="%d,%d" width="%d" height="%d" visible="{%slocked}"/>' % (tx, -ty, tw, th, k),
+         "	" + icon("ui_game_symbol_lock", tx + tw - 22, -(ty + 22), 24, depth=8, extra='visible="{%slocked}"' % k),
+         "	" + centred(x + 12, -(y + h - VS_NAME_H), w - 24 - 150, VS_NAME_H, 16 if big else 15, BODY, text="{%sname}" % k, extra=ELLIPSIS),
+         "	" + centred(x + w - 12 - 146, -(y + h - VS_NAME_H), 146, VS_NAME_H, 13, "{%sstatecolor}" % k, text="{%sstate}" % k,
+                       extra='justify="right" ' + ELLIPSIS),
+         "</rect>"]
+    return o
+
+
+def mil_vehicles():
+    """VS1: the Select Vehicle window over the radio - see the module's VS1 paragraph."""
+    x0 = M + PAD
+    top = '<rect depth="%d" name="milVehSelect" pos="0,0" width="%d" height="%d" visible="{milvsopen}">' % (VS_DEPTH, WIN_W, WIN_H)
+    o = ['<sprite depth="0" sprite="menu_empty" type="sliced" color="0,0,0,170" pos="0,0" width="%d" height="%d"/>' % (WIN_W, WIN_H),
+         '<rect depth="1" name="milVehWheel" pos="0,0" width="%d" height="%d" on_scroll="true" on_press="true" gamepad_selectable="false"/>' % (WIN_W, WIN_H)]
+    p = [plate("scui_window", M, -VS_Y, PW, VS_H),
+         icon("ui_game_symbol_4x4", x0 + 11, -(VS_Y + 19), 22),
+         label(x0 + 30, -(VS_Y + 9), CW - 30 - VS_CLOSE_W - 8, 24, 18, TITLE, key="scMilVehSelect", extra='upper_case="true"'),
+         button("btnMilVehClose", x0 + CW - VS_CLOSE_W, -(VS_Y + 3), VS_CLOSE_W, HEAD_H - 10, extra='on_scroll="true"'),
+         icon("ui_game_symbol_x", x0 + CW - VS_CLOSE_W // 2, -(VS_Y + 3 + (HEAD_H - 10) // 2), 18, depth=4),
+         plate("scui_divider", x0, -(VS_Y + HEAD_H - 4), CW, 3, depth=1),
+         centred(x0, -VS_HEAD_Y, 220, VS_HEAD_H, 20, TITLE, text="{milvstier}", extra='upper_case="true" ' + ELLIPSIS),
+         centred(x0 + 230, -VS_HEAD_Y, 170, VS_HEAD_H, 16, GOLD, text="{milvscost}", extra=ELLIPSIS),
+         centred(x0 + CW - 270, -VS_HEAD_Y, 270, VS_HEAD_H, 16, "{milvslockcolor}", text="{milvslock}", extra='justify="right" ' + ELLIPSIS),
+         plate("scui_divider", x0, -(VS_HEAD_Y + VS_HEAD_H + 2), CW, 3, depth=1)]
+    for n, (first, cols, rows) in enumerate(VS_LAYOUTS, 1):
+        cards = []
+        for (slot, x, y, w, h) in vs_cards(first, cols, rows):
+            cards += vs_card(slot, x, y, w, h)
+        p += ['<rect depth="0" pos="0,0" width="%d" height="%d" visible="{milvslayout%d}">' % (WIN_W, WIN_H, n)] + ["	" + c for c in cards] + ["</rect>"]
+    ay = -(VS_PAGER_Y + VS_PAGER_H // 2)
+    p += [button("btnMilVehPrev", x0, -VS_PAGER_Y, VS_ARROW_W, VS_PAGER_H, ready="milvsprevready", extra='on_scroll="true"'),
+          icon("ui_game_symbol_arrow_left", x0 + VS_ARROW_W // 2, ay, 18, depth=4, extra='visible="{milvsprevready}"'),
+          centred(x0 + VS_ARROW_W + 8, -VS_PAGER_Y, CW - 2 * VS_ARROW_W - 16, VS_PAGER_H, 16, TITLE, text="{milvspage}",
+                  extra='justify="center" ' + ELLIPSIS),
+          button("btnMilVehNext", x0 + CW - VS_ARROW_W, -VS_PAGER_Y, VS_ARROW_W, VS_PAGER_H, ready="milvsnextready", extra='on_scroll="true"'),
+          icon("ui_game_symbol_arrow_right", x0 + CW - VS_ARROW_W // 2, ay, 18, depth=4, extra='visible="{milvsnextready}"'),
+          label(x0, -VS_ROT_Y, CW, 18, 14, DIM, text="{milvsrotate}", extra='justify="center" ' + ELLIPSIS),
+          label(x0, -VS_HINT_Y, CW, 18, 13, DIM, key="scMilVehHint", extra='justify="center" ' + ELLIPSIS)]
+    o.append('<rect depth="2" pos="0,0" width="%d" height="%d">' % (WIN_W, WIN_H))
+    o += ["	" + line for line in p]
+    o.append("</rect>")
+    return [top] + ["	" + line for line in o] + ["</rect>"]
+
+
 HEADER_H = ALERT_Y - 10               # the vanilla look's header bar: the title, the status line and Close on it
 
 
@@ -774,6 +903,7 @@ def window():
     inner += tabs()
     inner += content()
     inner += footer()                   # MIL0: on every tab
+    inner += mil_vehicles()             # VS1: the Select Vehicle window, over everything while it shows
     o += ["\t\t\t" + line for line in inner]
     o += ["\t\t</window>", "\t</append>"]
     return "\n".join(o).split("\n")
@@ -863,6 +993,40 @@ def check():
     for key in ("scMilTierLevel", "scMilCost", "scMilInHours"):
         assert len(loc[key].replace("{0}", "9999")) * 9 <= MIL_WPN_W - 8, "the weapon tier state %r does not fit" % loc[key]
     assert 3 * MIL_SUP_W + 2 * 10 <= CW, "the support plates run past the plate"
+    # VS1: Select Vehicle fits its button (15 points, upper case: about 10 units a letter) and leaves the pick and its cost
+    # 200 or more beside it, short of Request; the pick's two lines fit the row
+    for key in ("scMilVehSelect", "scMilPickVehicleEmpty", "scMilVehicleNoPick", "scMilVehicleRotated", "scMilVehOpensAt",
+                "scMilVehOpen", "scMilVehNotInstalled", "scMilVehSelected", "scMilVehPage", "scMilVehRotate", "scMilVehHint"):
+        assert key in loc, "no Localization row %s" % key
+    assert len(loc["scMilVehSelect"]) * 10 <= MIL_VEH_W - 44, "Select Vehicle %r does not fit its button" % loc["scMilVehSelect"]
+    assert (CW - MIL_REQ_W) - MIL_VEH_W - 20 >= 200, "the vehicle pick leaves too little room beside Select Vehicle"
+    assert 19 + 17 <= MIL_ROW, "the vehicle pick's two lines run past the row"
+    # VS1: the Select Vehicle window - its panel in the strip's and the content's room, its bands in order inside it; every
+    # layout's cards inside the cards' band and the content's width, none overlapping; a card's name and state fit beside
+    # each other (the longest state, 13 points: about 8 units a letter), its preview keeps some height
+    assert ALERT_Y <= VS_Y and VS_Y + VS_H <= CONTENT_END, "the Select Vehicle window runs past the strip and the content band"
+    assert VS_Y + HEAD_H <= VS_HEAD_Y and VS_HEAD_Y + VS_HEAD_H + 2 + 3 <= VS_CARDS_Y, "the tier's header row runs into the heading or the cards"
+    assert VS_CARDS_Y + VS_CARDS_H <= VS_PAGER_Y and VS_PAGER_Y + VS_PAGER_H <= VS_ROT_Y, "the cards run into the pager"
+    assert VS_ROT_Y + 18 <= VS_HINT_Y and VS_HINT_Y + 18 <= VS_Y + VS_H - 6, "the rotation line or the hint runs past the panel"
+    slots = []
+    for first, cols, rows in VS_LAYOUTS:
+        cards = vs_cards(first, cols, rows)
+        assert len(cards) == cols * rows and [c[0] for c in cards] == list(range(first, first + cols * rows)), "a layout's slots are off"
+        for (slot, x, y, w, h) in cards:
+            assert M + PAD <= x and x + w <= M + PAD + CW, "card %d runs past the content's width" % slot
+            assert VS_CARDS_Y <= y and y + h <= VS_CARDS_Y + VS_CARDS_H, "card %d runs past the cards' band" % slot
+            assert h - VS_INSET - VS_NAME_H >= 120, "card %d's preview is too low" % slot
+            assert w - 24 - 150 >= 150, "card %d's name has too little room" % slot
+        for a in cards:
+            for b in cards:
+                if a[0] < b[0]:
+                    assert a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1] or a[2] + a[4] <= b[2] or b[2] + b[4] <= a[2], "cards %d and %d overlap" % (a[0], b[0])
+        slots += [c[0] for c in cards]
+    assert slots == list(range(1, VS_SLOTS + 1)), "the layouts do not use slots 1-%d once each" % VS_SLOTS
+    assert max(cols * rows for _f, cols, rows in VS_LAYOUTS) == 6, "the grid is not MilitaryVehicleLineup's top (6)"
+    for key in ("scMilVehSelected", "scMilVehNotInstalled", "scMilTierLevel"):
+        assert len(loc[key].replace("{0}", "9")) * 8 <= 146, "the card state %r does not fit" % loc[key]
+    assert len(loc["scMilVehOpensAt"].replace("{0}", "Level 4 - Honored")) * 10 <= 270, "the lock line %r does not fit" % loc["scMilVehOpensAt"]
     assert HEAD_H + 4 + MIL_ROW + 6 + 2 * LINE + 2 <= MILSUP_H, "the support's hint runs past its plate"
     for _b, _s, key in MIL_CATS:
         assert key in loc, "no Localization row %s" % key
@@ -908,6 +1072,10 @@ def check():
         assert set(buttons) <= set(HOOKED), "%s look: buttons nobody hooks: %s" % (look, sorted(set(buttons) - set(HOOKED)))
         dup = sorted(set(n for n in found if found.count(n) > 1))
         assert not dup, "%s look: names used twice: %s" % (look, dup)
+    for look, lines in zip(("AshfallUI", "vanilla"), looks()):         # VS1: the controller's views by name
+        found = names(lines)
+        for n in ["milVehSelect", "milVehWheel"] + ["milVehTex%d" % k for k in range(1, VS_SLOTS + 1)]:
+            assert found.count(n) == 1, "%s look: %s appears %d times" % (look, n, found.count(n))
     per_tab = [set(names(make())) for (_n, _b, make, _s) in TAB_CONTENT]
     for i in range(len(per_tab)):
         for j in range(i + 1, len(per_tab)):
@@ -934,7 +1102,8 @@ def main():
     with io.open(TARGET, "w", encoding="utf-8", newline="") as f:
         f.write(text)
     print("generate_radio_ui: wrote windowScRadio %dx%d - five tabs (Station, Our people, Enclaves: %d enclave rows and %d "
-          "request rows, Allies, Military: reputation, drops, support, contracts), the alert strip (two slots), the footer" % (WIN_W, WIN_H, ENC_ROWS, REQ_ROWS))
+          "request rows, Allies, Military: reputation, drops, support, contracts), the alert strip (two slots), the footer, "
+          "the Select Vehicle window (%d card slots)" % (WIN_W, WIN_H, ENC_ROWS, REQ_ROWS, VS_SLOTS))
 
 
 if __name__ == "__main__":

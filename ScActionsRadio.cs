@@ -47,6 +47,13 @@ namespace SurvivorCommunity
         public bool MilContact = true;
         /// <summary>Round MIL3: the vehicle (its placeable's item name) this answer was made for (mv; "" for any other pick).</summary>
         public string MilVehicle = "";
+        /// <summary>
+        /// Round VS1: the server's vehicle lineup (vl, ScMilLineup.Encode; sent with the Vehicle category only: VehHas), the day it
+        /// changes (vd) and its period (vp).
+        /// </summary>
+        public bool VehHas;
+        public string VehLineup = "";
+        public int VehChangeDay, VehPeriod = -1;
 
         public void Clear()
         {
@@ -64,6 +71,10 @@ namespace SurvivorCommunity
             ContractWhy = "";
             MilContact = true;                              // round MILi
             MilVehicle = "";                                // round MIL3
+            VehHas = false;                                 // round VS1
+            VehLineup = "";
+            VehChangeDay = 0;
+            VehPeriod = -1;
         }
 
         /// <summary>The view an answer carries (hint v=1), into this; false when the answer has none (a refusal).</summary>
@@ -128,6 +139,9 @@ namespace SurvivorCommunity
                     case "mn": MilPending = v; break;
                     case "mc": MilContact = v == "1"; break;     // round MILi: GRANITE's contact
                     case "mv": MilVehicle = v; break;            // round MIL3: the vehicle answered
+                    case "vl": VehLineup = v; VehHas = true; break;   // round VS1: the vehicle lineup
+                    case "vd": VehChangeDay = Num(v); break;
+                    case "vp": VehPeriod = Num(v, -1); break;
                     // round MIL2: the contracts
                     case "ko": ContractsOn = v == "1"; break;
                     case "kr": ContractReady = v == "1"; break;
@@ -182,7 +196,8 @@ namespace SurvivorCommunity
     /// sc (its clock), sa (answered "on our way"); ri the runner answered, rr/rw (recall). Round MIL1 (ScActionsMilitary.View, for
     /// the category and pick in ints 10 and 11): mo (GRANITE on), mr/mb/mz (reputation, band, freeze hours), mq/mp (the category
     /// and pick answered), mpr/mpw/mpc (the pick ready, why, cost), mk (the clocks line), mn (the drops on their way); round MIL3:
-    /// mv (the vehicle answered: the view's string 0, a vehicle placeable's item name).
+    /// mv (the vehicle answered: the view's string 0, a vehicle placeable's item name); round VS1 (the Vehicle category only): vl,
+    /// vd, vp (the vehicle lineup, the day it changes, its period: ScMilLineup).
     /// Nothing here moves an item: every trade is the stockpile's (MP3's no-loss rules have nothing to hold).
     /// Round IN3 (decision 9, InfluenceRadio on by default): radio.drop (100), radio.scout (25) and radio.allycall (a fighter 50, a supply
     /// drop 50) cost the sender Influence - checked once the act's own rules pass (a cooldown still answers with its own words), refused

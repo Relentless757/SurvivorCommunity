@@ -94,6 +94,7 @@ namespace SurvivorCommunity
                 ScEncCalls.Reset();
                 ScMilDrops.Reset();                    // round MIL1: GRANITE's drops - each community's tick, the callers this session
                 ScMilVehicles.Reset();                 // round MIL3: the vehicles GRANITE flies - built again from this world's configs
+                ScMilLineup.Reset();                   // round VS1: the vehicle lineup's cache and sc mil lineup's offset
                 ScMilVoice.Reset();                    // round MILv: GRANITE's voice - the bags, the refusals' gap, the counters
                 ScMilContracts.Reset();                // round MIL2: GRANITE's contracts - the ticks, the quests sent, the map's biomes, the journal hook
                 ScMilIntro.Reset();                    // round MILi: the military intro's session state (zombies, timers, the host's marker)
@@ -249,9 +250,11 @@ namespace SurvivorCommunity
                     try { ScSpawnProbe.WorldShuttingDown(); } catch (Exception e) { ScLog.Once("spawnprobe-shutdown", e); }
                     // round PT1 (review L2): the home zones' walls and the block-change hook go with the world (its own try)
                     try { ScWalls.Reset(); } catch (Exception e) { ScLog.Once("walls-shutdown", e); }
+                    // round VS1: the Select Vehicle window's previews - the rig, the copies, the loaded vehicle prefabs (never throws)
+                    ScVehiclePreview.Reset();
                     ScPortraits.Reset(); ScHomeLink.Reset(); ScHomeHold.Reset(); ScWeaponWarm.Reset(); ScRegistry.FlushAndReset();
                 });
-                ModEvents.GameShutdown.RegisterHandler((ref ModEvents.SGameShutdownData _d) => { ScPortraits.Reset(); ScRegistry.FlushAndReset(); });
+                ModEvents.GameShutdown.RegisterHandler((ref ModEvents.SGameShutdownData _d) => { ScVehiclePreview.Reset(); ScPortraits.Reset(); ScRegistry.FlushAndReset(); });   // round VS1: the previews
                 ModEvents.EntityKilled.RegisterHandler((ref ModEvents.SEntityKilledData _d) =>
                 {
                     // round MP6 (part G): in the killer's community's scope (a member's skill tells go to her community)

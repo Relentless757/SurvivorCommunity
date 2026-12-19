@@ -15,7 +15,8 @@ namespace SurvivorCommunity
     ///                   journal quest removed - no radio checked), the contract's id (the row the client saw: another one there now
     ///                   is refused). Not a station control: a handheld radio takes and gives up contracts with the home station off
     /// No new NetPackage: all ride NetPackageScAction / NetPackageScResult (protocol 35 since round MIL2: the board is new
-    /// registry data and the op is new; 38 since round MIL3: the drop's and the view's string, hint mv, the new call kinds).
+    /// registry data and the op is new; 38 since round MIL3: the drop's and the view's string, hint mv, the new call kinds;
+    /// 39 since round VS1: the view's vehicle lineup, hints vl, vd and vp, and the server's lineup check on a vehicle drop).
     /// </summary>
     public static class ScActionsMilitary
     {
@@ -49,7 +50,9 @@ namespace SurvivorCommunity
         /// answered), mpr/mpw/mpc (the pick ready, why not, cost), mk (the clocks line), mn (the drops on their way); round MIL2: ko
         /// (contracts on), kr/kw (a contract can be taken now, why not), km (a mask of the slots the sender holds: bit slot-1);
         /// round MILi: mc (GRANITE's contact made: 0 while the military intro is not done - the tab says nobody answers yet); round
-        /// MIL3: mv (the vehicle answered, the view's string 0 - its readiness and cost are that vehicle's, by the server's list).
+        /// MIL3: mv (the vehicle answered, the view's string 0 - its readiness and cost are that vehicle's, by the server's list);
+        /// round VS1, for the Vehicle category only: vl (the vehicle lineup, ScMilLineup.Encode: the server's roll, which the client
+        /// shows whatever its own list says), vd (the day it changes) and vp (its period: a new one is a new lineup).
         /// powered: the station the sender acts through has power (the drop grays with scRadioNoPower otherwise, as radio.drop's).
         /// </summary>
         internal static void View(EntityPlayer sender, ScActionArgs args, ScActionReply reply, bool powered)
@@ -77,6 +80,12 @@ namespace SurvivorCommunity
             string kw = ScMilContracts.WhyNotHere();
             ScActionsRadio.Put(reply, "kr", kw == null, "kw", kw ?? "");
             reply.SetHint("km", ScMilContracts.MineMask(sender));
+            if (cat == ScMilDrops.CatVehicle)                                   // round VS1: the vehicle lineup (the Select Vehicle window)
+            {
+                reply.SetHint("vl", ScActionsRadio.Esc(ScMilLineup.Encode(ScMilLineup.Current())));
+                reply.SetHint("vd", ScMilLineup.ChangeDay());
+                reply.SetHint("vp", ScMilLineup.Period());
+            }
         }
     }
 }

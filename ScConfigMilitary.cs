@@ -109,6 +109,8 @@ namespace SurvivorCommunity
         public static readonly HashSet<string> MilitaryVehicleExcludeMods = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>The tier of a vehicle with no scMilTier or T0-T5 tag (0-4).</summary>
         public static int MilitaryVehicleDefaultTier = 2;
+        /// <summary>Round VS1: the vehicle lineup (ScMilLineup) - new vehicles every this many game days (1-30), this many per tier (1-6).</summary>
+        public static int MilitaryVehicleRotationDays = 7, MilitaryVehicleLineup = 2;
 
         private static void ResetMilitary()
         {
@@ -171,6 +173,8 @@ namespace SurvivorCommunity
             MilitaryVehicleExclude.Clear();
             MilitaryVehicleExcludeMods.Clear();
             MilitaryVehicleDefaultTier = 2;
+            MilitaryVehicleRotationDays = 7;                   // round VS1
+            MilitaryVehicleLineup = 2;
         }
 
         private static void ParseMilitary(DynamicProperties p)
@@ -241,6 +245,8 @@ namespace SurvivorCommunity
             if (p.Values.TryGetValue("MilitaryVehicleExclude", out v)) ParseNameSet(v, MilitaryVehicleExclude);
             if (p.Values.TryGetValue("MilitaryVehicleExcludeMods", out v)) ParseNameSet(v, MilitaryVehicleExcludeMods);
             ParseInt(p, "MilitaryVehicleDefaultTier", ref MilitaryVehicleDefaultTier, 0, ScMilVehicles.TopTier);
+            ParseInt(p, "MilitaryVehicleRotationDays", ref MilitaryVehicleRotationDays, 1, 30);     // round VS1: the vehicle lineup
+            ParseInt(p, "MilitaryVehicleLineup", ref MilitaryVehicleLineup, 1, 6);
         }
 
         /// <summary>
@@ -284,7 +290,8 @@ namespace SurvivorCommunity
                    + MilitaryWeaponMagazines + " mags, at least " + MilitaryWeaponRoundsMin + " vehicles=" + ListText(MilitaryCostVehicles) + " at levels "
                    + ListText(MilitaryLevelVehicles) + " every " + MilitaryClockVehicles + "d defaultTier=" + MilitaryVehicleDefaultTier + " exclude="
                    + (MilitaryVehicleExclude.Count > 0 ? string.Join(",", new List<string>(MilitaryVehicleExclude).ToArray()) : "none") + " excludeMods="
-                   + (MilitaryVehicleExcludeMods.Count > 0 ? string.Join(",", new List<string>(MilitaryVehicleExcludeMods).ToArray()) : "none");
+                   + (MilitaryVehicleExcludeMods.Count > 0 ? string.Join(",", new List<string>(MilitaryVehicleExcludeMods).ToArray()) : "none")
+                   + " lineup=" + MilitaryVehicleLineup + " per tier, new every " + MilitaryVehicleRotationDays + "d";     // round VS1
         }
 
         /// <summary>

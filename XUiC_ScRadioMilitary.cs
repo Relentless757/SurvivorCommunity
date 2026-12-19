@@ -24,11 +24,11 @@ namespace SurvivorCommunity
     /// are this player's and whether one can be taken are the server's view on a client (hints km, kr, kw).
     /// Round MIL3: Weapons and Vehicle are on the list. Weapons shows three tier buttons in the pick row's place (btnMilWeapon1-3,
     /// the selected one under a tab plate; each says "Tier 1" and its state: its level while it is locked, the shared weapons
-    /// clock while it runs, else its cost); Request asks for the selected tier. Vehicle's pick cycles the vehicles the
-    /// community's level opens (ScMilVehicles.Open: this machine's own list, by tier, then name) - a click forward, a right click
-    /// back (supplies too) - each as its name and tier, the cost beside it; with none open yet it names the level that opens the
-    /// first, with none flown at all it says they come from vehicle mods. The request and the view carry the vehicle's item
-    /// name (string 0; the server checks it against its own list): a client's answer is for the vehicle it names (hint mv).
+    /// clock while it runs, else its cost); Request asks for the selected tier. The supply pick steps through the seven - a
+    /// click forward, a right click back. The request and the view carry a vehicle drop's vehicle (its item name, string 0;
+    /// the server checks it against its own list): a client's answer is for the vehicle it names (hint mv).
+    /// Round VS1: Vehicle shows Select Vehicle and the pick beside it in MIL3's cycling picker's place (XUiC_ScRadioVehicles:
+    /// the window with GRANITE's vehicle lineup); none is picked until the player picks one.
     /// </summary>
     public partial class XUiC_ScRadio
     {
@@ -54,7 +54,7 @@ namespace SurvivorCommunity
             Hook("btnMilCatWeapons", () => PickMilCat(ScMilDrops.CatWeapons));
             Hook("btnMilCatVehicle", () => PickMilCat(ScMilDrops.CatVehicle));
             Hook("btnMilPick", () => StepMilPick(1));
-            HookRight("btnMilPick", () => StepMilPick(-1));                 // round MIL3: a right click steps back
+            HookRight("btnMilPick", () => StepMilPick(-1));                 // round MIL3: a right click steps back (round VS1: Supplies only)
             for (int i = 1; i <= ScMilDrops.WeaponTiers; i++)               // round MIL3: the weapon tiers (a pick: not a station control)
             {
                 int tier = i;
@@ -189,13 +189,15 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The pick the request and the view carry: a supply drop's resource number; round MIL3: the weapon tier selected, the
-        /// picked vehicle's tier (MilItem's); else 0.
+        /// picked vehicle's tier (round VS1: the lineup's, so a vehicle this machine lacks has one too); else 0.
         /// </summary>
         private int MilPick()
         {
             if (milCat == ScMilDrops.CatWeapons) return Mathf.Clamp(milWeapon, 1, ScMilDrops.WeaponTiers);
             if (milCat == ScMilDrops.CatVehicle)
             {
+                ScMilLineup.Pick p = VehPick();
+                if (p != null) return p.Tier;
                 ScMilVehicles.Entry e = ScMilVehicles.Find(MilItem());
                 return e != null ? e.Tier : 0;
             }
@@ -208,61 +210,29 @@ namespace SurvivorCommunity
             return view.Has && view.MilCat == milCat && view.MilPick == MilPick() && (milCat != ScMilDrops.CatVehicle || view.MilVehicle == MilItem());
         }
 
-        /// <summary>Round MIL3: the picks the pick row cycles - Supplies' seven, the vehicles the level opens; one for the rest.</summary>
+        /// <summary>Round MIL3: the picks the pick row cycles - Supplies' seven; one for the rest (round VS1: Vehicle has its window).</summary>
         private int MilPickCount()
         {
-            if (milCat == ScMilDrops.CatVehicle) return MilVehicles().Count;
             return milCat == ScMilDrops.CatSupplies ? ScMilDrops.SupplyPicks.Length : 1;
         }
 
-        /// <summary>Round MIL3: the pick row's step, forward (1, a click) or back (-1, a right click), inside the category.</summary>
+        /// <summary>Round MIL3: the pick row's step, forward (1, a click) or back (-1, a right click), inside the category (Supplies).</summary>
         private void StepMilPick(int d)
         {
             int n = MilPickCount();
-            if (n <= 1) return;
-            if (milCat == ScMilDrops.CatSupplies) milSupply = ((milSupply + d) % n + n) % n;
-            else if (milCat == ScMilDrops.CatVehicle)
-            {
-                List<ScMilVehicles.Entry> open = MilVehicles();
-                int i = open.IndexOf(MilVehicle());
-                milVehicle = open[((i + d) % n + n) % n].Item;
-            }
-            else return;
+            if (n <= 1 || milCat != ScMilDrops.CatSupplies) return;
+            milSupply = ((milSupply + d) % n + n) % n;
             AskView(true);                  // a client asks for the new pick's view
             RefreshBindings();
         }
 
-        /// <summary>Round MIL3: the vehicles the level shown opens (this machine's list, by tier, then name).</summary>
-        private List<ScMilVehicles.Entry> MilVehicles() { return ScMilVehicles.Open(MilLevelNow()); }
-
-        /// <summary>Round MIL3: the vehicle the picker shows - the one picked while the level opens it, else the first it opens; null with none open.</summary>
-        private ScMilVehicles.Entry MilVehicle()
-        {
-            List<ScMilVehicles.Entry> open = MilVehicles();
-            if (open.Count == 0) return null;
-            foreach (ScMilVehicles.Entry e in open) if (string.Equals(e.Item, milVehicle, StringComparison.Ordinal)) return e;
-            milVehicle = open[0].Item;
-            return open[0];
-        }
-
         /// <summary>
-        /// Round MIL3: the vehicle the request and the view carry - the one picked; with none open at this level, the first one to
-        /// open (its level is the refusal's); "" with none flown at all, and for every other category.
+        /// Round MIL3: the vehicle the request and the view carry - round VS1: the one picked in the Select Vehicle window, "" until
+        /// one is (the server's refusal says to pick one), and for every other category.
         /// </summary>
         private string MilItem()
         {
-            if (milCat != ScMilDrops.CatVehicle) return "";
-            ScMilVehicles.Entry e = MilVehicle() ?? FirstVehicle();
-            return e != null ? e.Item : "";
-        }
-
-        /// <summary>Round MIL3: the flown vehicle the lowest level opens (the list's first of them), or null.</summary>
-        private static ScMilVehicles.Entry FirstVehicle()
-        {
-            ScMilVehicles.Entry best = null;
-            foreach (ScMilVehicles.Entry e in ScMilVehicles.Flown())
-                if (best == null || ScMilVehicles.LevelFor(e.Tier) < ScMilVehicles.LevelFor(best.Tier)) best = e;
-            return best;
+            return milCat == ScMilDrops.CatVehicle ? milVehicle ?? "" : "";
         }
 
         /// <summary>
@@ -422,6 +392,7 @@ namespace SurvivorCommunity
             if (!name.StartsWith("mil", StringComparison.Ordinal)) return false;
             if (ContractBinding(name, ref value)) return true;          // round MIL2: milk*
             if (WeaponBinding(name, ref value)) return true;            // round MIL3: milw<tier>*
+            if (VehBinding(name, ref value)) return true;               // round VS1: milveh* (the pick row), milvs* (the window)
             string why;
             switch (name)
             {
@@ -450,25 +421,18 @@ namespace SurvivorCommunity
                         var r = (Resource)MilPick();
                         value = string.Format(Localization.Get("scMilPickSupplies"), Localization.Get("scBundle" + r + "Large"), ScMilDrops.SupplyBundles);   // "2 x Large Food Bundle"
                     }
-                    else if (milCat == ScMilDrops.CatVehicle)                   // round MIL3: the vehicle, its tier
-                    {
-                        ScMilVehicles.Entry e = MilVehicle(), first;
-                        value = e != null ? string.Format(Localization.Get("scMilPickVehicle"), e.Name, e.Tier)
-                              : (first = FirstVehicle()) != null ? string.Format(Localization.Get("scMilPickVehicleLocked"), ScMilitary.LevelLine(ScMilVehicles.LevelFor(first.Tier)))
-                              : Localization.Get("scMilPickVehicleNone");
-                    }
-                    else value = milCat == ScMilDrops.CatStandard ? Localization.Get("scMilPickStandard") : "";   // Weapons: its tier buttons instead
+                    else value = milCat == ScMilDrops.CatStandard ? Localization.Get("scMilPickStandard") : "";   // Weapons: its tier buttons; Vehicle: milvehpick (round VS1)
                     return true;
                 case "milpickicon":
                     value = milCat == ScMilDrops.CatSupplies ? PickIcons[Mathf.Clamp(MilPick(), 0, PickIcons.Length - 1)]
                           : milCat == ScMilDrops.CatWeapons ? "ui_game_symbol_rifle" : milCat == ScMilDrops.CatVehicle ? "ui_game_symbol_4x4" : "ui_game_symbol_airdrop";
                     return true;
                 case "milpickready": value = (MilPickCount() > 1).ToString(); return true;
-                case "milpickrow": value = (milCat != ScMilDrops.CatWeapons).ToString(); return true;          // round MIL3
+                case "milpickrow": value = (milCat == ScMilDrops.CatStandard || milCat == ScMilDrops.CatSupplies).ToString(); return true;   // round MIL3; round VS1: Vehicle has milvehrow
                 case "milweaponsrow": value = (milCat == ScMilDrops.CatWeapons).ToString(); return true;
                 case "milcost":
                 {
-                    if (milCat == ScMilDrops.CatWeapons || (milCat == ScMilDrops.CatVehicle && MilVehicle() == null)) { value = ""; return true; }
+                    if (milCat == ScMilDrops.CatWeapons || (milCat == ScMilDrops.CatVehicle && VehPick() == null)) { value = ""; return true; }
                     int cost = MilCost();
                     value = cost > 0 ? string.Format(Localization.Get("scMilCost"), cost) : Localization.Get("scMilCostFree");
                     return true;

@@ -169,6 +169,7 @@ namespace SurvivorCommunity
                 // tells the drop's and the call's outcome itself, so their answers carry words only when the request was refused
                 // before the verb (a client too far from the station, a server that cannot answer)
                 HookMilitary();                 // round MIL1: the Military tab (btnDrop retired: the Standard category's Request is the air drop)
+                HookVehicles();                 // round VS1: Select Vehicle and its window
                 Hook("btnCall", () => Act(ScActionsRadio.OpCall, r => { Sound(r); message = r.Ok ? Localization.Get("scRadioCalled") : r.Text; RefreshBindings(); }));
                 Hook("btnScoutFood", () => DoScout(Resource.Food));
                 Hook("btnScoutMeds", () => DoScout(Resource.Meds));
@@ -253,6 +254,7 @@ namespace SurvivorCommunity
         internal static void NewWorld()
         {
             lastTab = RadioTab.Station;
+            VehNewWorld();                      // round VS1: the client's lineup copy and the vehicle picked
         }
 
         private void PickTab(RadioTab t)
@@ -687,6 +689,7 @@ namespace SurvivorCommunity
                             return;
                         }
                     }
+                    VehFromView();                              // round VS1: the vehicle lineup it brought
                     if (IsShowing()) RefreshBindings();
                     if (viewAgain) AskView(true);
                 }
@@ -977,6 +980,8 @@ namespace SurvivorCommunity
                 ResetView();
                 AskView(true);
                 BuildAlerts();                  // round MIL0: the strip
+                if (vehOpen) CloseVehSel(true); // round VS1: the Select Vehicle window starts closed
+                VehTick();
                 for (int i = 0; i < slotSince.Length; i++) slotSince[i] = float.NegativeInfinity;   // review M1: what shows at opening is settled
                 RefreshBindings();
             }
@@ -994,6 +999,7 @@ namespace SurvivorCommunity
             {
                 if (xui == null || xui.playerUI == null || xui.playerUI.windowManager == null || !xui.playerUI.windowManager.IsWindowOpen(ScRadio.WindowGroup)) return;
                 AskView(false);                 // round MP5 (part R): a client's view, every ViewSeconds (a time test; the host never asks)
+                VehFrame();                     // round VS1: the Select Vehicle window's Esc and previews, every frame
                 float now = Time.unscaledTime;
                 if (now < nextRefresh) return;
                 nextRefresh = now + RefreshSeconds;
@@ -1025,6 +1031,7 @@ namespace SurvivorCommunity
 #endif
                 BuildEnclaves();
                 BuildAlerts();                  // round MIL0: the strip
+                VehTick();                      // round VS1: the lineup turned over, the pick still in it
                 RefreshBindings();
             }
             catch (Exception e)

@@ -198,6 +198,94 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round VS1 (2026-12-19): Select Vehicle and GRANITE's vehicles on offer
+
+The user's ask: going through every vehicle one by one was tedious. Now each tier offers `MilitaryVehicleLineup` (2) of
+its vehicles at a time, the same for the whole world, new every `MilitaryVehicleRotationDays` (7) game days (period =
+(day - 1) / days; a seeded order per tier from the world's seed, no save key), and Vehicle's pick row is **Select
+Vehicle** with the pick and its cost beside it. Select Vehicle opens a window over the radio: a page per tier (wheel
+down: the next tier; up: the one before; arrows too), locked tiers grayed, each vehicle a live 3D preview turning on a
+turntable (drag to turn), built from the vehicle's prefab without spawning it (ScVehiclePreview, adapted from AshfallUI's
+3D view). Click: select and close; Request calls it. The server checks a vehicle drop's vehicle against its lineup (a pick
+that rotated out is refused with new words and dropped). Clients get the host's lineup in the radio's view; a vehicle
+the client lacks shows "Not installed here" and can still be selected. **Protocol 39.** No new Harmony target (321), no
+new save key. The wording is **awaiting approval** (`research/mil/VS1_WORDING.md`). Built only: not deployed.
+
+Useful: `sc mil lineup`, `sc mil lineup next`, `sc mil lineup reset`, `sc mil vehicles`, `sc mil rep <n>`,
+`sc mil clocks reset`, `sc influence <player> add <n>`, the game's `settime`.
+
+**A. The lineup (console).**
+
+1. `sc mil lineup`: "vehicle lineup (round VS1): 2 per tier, new every 7 day(s); period P; day D, changes on day C (in N
+   day(s))", then a line per tier with vehicles: its level, price, how many it flies, and the ones on offer (item and
+   name). A tier with more than 2 lists 2; one with 1 or 2 lists them all; a tier with none has no line.
+2. `sc mil lineup next`: the log says "military: sc mil lineup next - the vehicle lineup is period P+1 now (offset 1)";
+   each tier with more than 2 vehicles shows the next ones. Again and again: every vehicle of the tier comes up before
+   the first ones come back. `sc mil lineup reset`: the day's again.
+3. `settime` to day 8 (from a day 1-7): period 1, "changes on day 15", other vehicles. Save, quit and load: the same
+   ones (nothing saved: the world's seed and the day decide).
+4. `MilitaryVehicleLineup` 1 and `MilitaryVehicleRotationDays` 1 (restart): one per tier, new every day. `MilitaryVehicleLineup`
+   6: up to six per tier (the window's grid, C.8).
+5. `sc mil vehicles` starts with the same lines, then lists every vehicle as before.
+6. `sc mil drop vehicle <item>` of a vehicle not on offer: still comes (the console ignores the offer).
+
+**B. The tab.**
+
+1. Vehicle: **Select Vehicle** (the 4x4 icon) in the pick's place; beside it "No vehicle selected" (level 3 and up),
+   "Vehicles open at Level 3 - Trusted" (below level 3) or "No vehicles: they come from vehicle mods" (no vehicle mod).
+   Request is gray, "Select a vehicle first." under it (level 3 and up; below, the level's refusal).
+2. Military off, or before GRANITE's contact: Select Vehicle is gray and does nothing.
+3. Supplies' pick still steps (click forward, right-click back); Standard and Weapons are as before.
+4. Both looks of the radio (with and without AshfallUI): the row fits; nothing overlaps Request.
+
+**C. The window.**
+
+1. Select Vehicle: the window opens over the radio on the lowest open tier's page (later: the selected vehicle's). The
+   header: "TIER 1", "300 Influence", "Open" in green. Two stacked cards, each a vehicle turning slowly on a dark stage,
+   its name under it. Under the cards "Tier 1 - 1 of 4" (with vehicles in 4 tiers), "These vehicles change on day 8,
+   in N day(s).", and the hint line.
+2. **The wheel.** Over a card, the header, the empty panel or an arrow: down - the next tier's page; up - the one
+   before; a page a notch; nothing past the ends. The arrows do the same, the left one gray on the first page and the
+   right one on the last.
+3. **Locked tiers** (level 3: tiers 3 and 4 from level 4): the page shows its vehicles darkened with a lock, "Level 4"
+   on each card, the header "Opens at Level 4 - Honored" in red. Clicking one: the denied sound, nothing selected.
+4. **Drag** a card sideways: it turns with the mouse (up and down tilts it a little); let go: it spins on from there.
+   A drag never selects it.
+5. **Select.** Click an open vehicle: the window closes; beside Select Vehicle "Name (tier N)" with the cost under it;
+   Request is ready with the vehicle line under it. Request: the crate comes with that vehicle.
+6. Open again: the selected vehicle's page; its card says "Selected" in gold with the selected plate. **Esc** closes the
+   window and leaves the radio open with the pick unchanged; Esc again closes the radio. The window's x does the same as
+   Esc. Clicks outside the window's panel (on the dark veil) do nothing.
+7. **Previews.** A page's first opening may show the 4x4 symbol a moment while the vehicle loads, then the vehicle.
+   Textures sharp after a second (not blurry). Wheels on both sides, no headlight beams, damage or mod parts (the vehicle
+   as it comes). Paging back is at once. The log once: "vehicle preview: first render WxH of <vehicle>, N texture(s)
+   held at full resolution (mip streaming on)". A big vehicle mod's first page may hitch once (its bundle file opens).
+   A vehicle with no preview keeps the symbol, and the log says why once ("vehicle preview: no 3D preview of ...").
+8. `MilitaryVehicleLineup` 6 (restart): a tier with 3 or more vehicles shows a grid of two columns; 1 vehicle one big card.
+9. **Cost.** FPS with the window open and closed, two cards and six: about one small render a frame (each card at most
+   30 times a second, all together at most 60).
+10. Closing the radio (Esc twice) with the window open, then opening it again: the window starts closed. After quitting
+    to the menu and loading again the previews still work (the log has no error).
+11. With AshfallUI's own 3D view open in another window (its vehicle mod screen) at the same time: both draw their own.
+
+**D. A pick that's gone.**
+
+1. Select a vehicle, then `sc mil lineup next` until it is off offer: within a second the row says "No vehicle selected"
+   and the footer "GRANITE's vehicle lineup has changed. Select a vehicle again."; the log "radio window: the vehicle
+   picked, <item>, is not in GRANITE's lineup any more - the pick is dropped".
+
+**E. Multiplayer** (host and client on this version).
+
+1. The client's window shows the host's vehicles (the same as the host's `sc mil lineup`), the day they change and the
+   locks by the community's level; `sc mil lineup next` on the host changes the client's window within two seconds.
+2. A vehicle only the host has: the client's card shows its name with "Not installed here" in gray and the 4x4 symbol;
+   it can be selected and requested (the host flies it).
+3. The client selects a vehicle and the host runs `sc mil lineup next` (it leaves the offer): the client's pick drops as
+   in D.1; a Request sent in between is refused with the same words.
+4. A client on protocol 38 is refused at join (39).
+
+MIL3's steps below that used the vehicle picker (A.2, C.3, C.5, C.7, E) say Select Vehicle now.
+
 ## Round MIL3 (2026-12-18): GRANITE's weapon and vehicle drops
 
 GRANITE's Military tab gets **Weapons** and **Vehicle**. Weapons: three tier buttons (tier 1 from level 2, tier 2 from
@@ -227,8 +315,8 @@ Useful: `sc mil`, `sc mil rep <n>`, `sc mil clocks reset`, `sc mil drop weapon <
    vehicle mod).
    The clocks line shows the weapons and vehicles at their levels.
 2. `sc mil rep 100` (level 2): tier 1 shows 200 in gold; tiers 2 and 3 still their levels. `sc mil rep 300`: tier 2
-   300; the vehicle picker shows the first vehicle of tier 0-2, "Name (tier N)", with its cost. Click: the next one;
-   right-click: back. `sc mil rep 500`: tier 3 450; tier 3 and 4 vehicles join the picker.
+   300; Select Vehicle (round VS1) opens tiers 0-2; a selected vehicle shows as "Name (tier N)", with its cost.
+   `sc mil rep 500`: tier 3 450; tiers 3 and 4 open in the window.
 3. Both looks of the radio (switch the look): the weapons row and the picker fit, nothing overlaps the Request row.
 4. The line under Request names the tier (or the vehicle), when it lands and its clock.
 
@@ -263,17 +351,17 @@ Useful: `sc mil`, `sc mil rep <n>`, `sc mil clocks reset`, `sc mil drop weapon <
    delim="," op="remove">T2</csv></configs>` in its `Config/items.xml`. `sc mil vehicles` lists the sedan at tier 2
    "default (MilitaryVehicleDefaultTier)"; it costs 450 and opens at level 3. `MilitaryVehicleDefaultTier` 4 (restart):
    tier 4, 800, level 4. Remove the modlet afterward.
-3. Level 3, enough Influence: pick a vehicle, Request. The crate (GRANITE Vehicle Crate) lands; inside: the vehicle's
+3. Level 3, enough Influence: select a vehicle (Select Vehicle), Request. The crate (GRANITE Vehicle Crate) lands; inside: the vehicle's
    placeable, gas cans and two repair kits. Place it: it drives; fill it from the gas cans: the cans fill it full.
    **A big tank:** `sc mil drop vehicle vehicleBoxTruckPlainplaceable` (Bdub's box truck; its LMTV, MRAP, old semi and
    BRDM2s too - 650-unit tanks): two gas stacks, 10,000 and 6,250 cans; place it and fill it (about seven refuels: one takes at most 2,500 cans): the tank is full and no can
    is left. A Vehicle Additions car with a 400 tank: one stack of exactly 10,000.
 4. Request again: refused ("Vehicle drops: GRANITE can fly again in N h", about 168 h); `sc mil clocks reset`.
 5. `MilitaryVehicleExclude` with one item, `MilitaryVehicleExcludeMods` with one mod's name or folder (restart): `sc mil
-   vehicles` says "excluded by ..."; the picker skips them.
+   vehicles` says "excluded by ..."; the Select Vehicle window never shows them.
 6. A small modlet that appends `,scMilDrop` to a trailer's `Tags`: `sc mil vehicles` lists it as "tagged in (scMilDrop),
    no engine part"; `,scMilNoDrop` on a car: "tagged out"; `,scMilTier0` on a tier 3 car: tier 0, 300, level 3.
-7. No vehicle mod installed: the picker says "No vehicles: they come from vehicle mods"; Request refuses; the clocks
+7. No vehicle mod installed: beside Select Vehicle "No vehicles: they come from vehicle mods"; Request refuses; the clocks
    line has no vehicles clock.
 8. `sc mil drop vehicle <item>`: free, at once; an item GRANITE does not fly is refused with why.
 9. **Bdub's Vehicles' tiers** (with Bdub's Vehicles installed). `sc mil vehicles`: its vehicles show "(scMilTier<N> tag)"
@@ -295,7 +383,7 @@ Useful: `sc mil`, `sc mil rep <n>`, `sc mil clocks reset`, `sc mil drop weapon <
    abundance 0: refused.
 
 **E. Multiplayer** (host + client, both on this version, the same vehicle mods). The client's tab shows the same
-buttons and picker; its requests land by the client; the host's `sc mil vehicles` decides. A client on the old
+buttons and Select Vehicle; its requests land by the client; the host's `sc mil vehicles` decides. A client on the old
 protocol is refused at join (38).
 
 ## Round PT2 (2026-12-17): play-test fixes, part 2

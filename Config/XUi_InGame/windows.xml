@@ -4231,6 +4231,13 @@
 							<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="280,-18" width="18" height="18" pivot="center" color="[white]" visible="{milpickready}"/>
 							<label depth="4" pos="312,-10" width="150" height="21" font_size="15" text="{milcost}" color="206,178,120,255" overflow="ClampContent" overflow_ellipsis="true"/>
 						</rect>
+						<rect depth="1" pos="40,-442" width="480" height="36" visible="{milvehrow}">
+							<button depth="2" name="btnMilVehSelect" pos="0,0" width="210" height="36" sprite="scui_btn" hoversprite="{# milvehready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<sprite depth="4" sprite="ui_game_symbol_4x4" pos="22,-18" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="38,-10" width="166" height="21" font_size="15" text_key="scMilVehSelect" color="{# milvehready ? '226,220,208,255' : '130,124,112,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="222,-1" width="250" height="19" font_size="15" text="{milvehpick}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="222,-19" width="250" height="17" font_size="13" text="{milcost}" color="206,178,120,255" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
 						<rect depth="1" pos="40,-442" width="480" height="36" visible="{milweaponsrow}">
 							<button depth="2" name="btnMilWeapon1" pos="0,0" width="148" height="36" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
 							<rect depth="0" pos="0,0" width="480" height="36" visible="{milw1sel}">
@@ -4321,6 +4328,152 @@
 					</rect>
 					<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-878" width="680" height="3"/>
 					<label depth="4" pos="28,-884" width="704" height="48" font_size="15" text="{message}" color="206,178,120,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="30" name="milVehSelect" pos="0,0" width="760" height="940" visible="{milvsopen}">
+						<sprite depth="0" sprite="menu_empty" type="sliced" color="0,0,0,170" pos="0,0" width="760" height="940"/>
+						<rect depth="1" name="milVehWheel" pos="0,0" width="760" height="940" on_scroll="true" on_press="true" gamepad_selectable="false"/>
+						<rect depth="2" pos="0,0" width="760" height="940">
+							<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-84" width="712" height="792"/>
+							<sprite depth="3" sprite="ui_game_symbol_4x4" pos="51,-103" width="22" height="22" pivot="center" color="[white]"/>
+							<label depth="4" pos="70,-93" width="598" height="24" font_size="18" text_key="scMilVehSelect" color="226,219,203,255" upper_case="true"/>
+							<button depth="2" name="btnMilVehClose" pos="676,-87" width="44" height="28" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
+							<sprite depth="4" sprite="ui_game_symbol_x" pos="698,-101" width="18" height="18" pivot="center" color="[white]"/>
+							<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-118" width="680" height="3"/>
+							<label depth="4" pos="40,-136" width="220" height="26" font_size="20" text="{milvstier}" color="226,219,203,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="270,-138" width="170" height="22" font_size="16" text="{milvscost}" color="206,178,120,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="450,-138" width="270" height="22" font_size="16" text="{milvslock}" color="{milvslockcolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+							<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-166" width="680" height="3"/>
+							<rect depth="0" pos="0,0" width="760" height="940" visible="{milvslayout1}">
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs1visible}">
+									<button depth="2" name="btnMilVeh1" pos="40,-174" width="680" height="600" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs1sel}">
+										<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="40,-174" width="680" height="600"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-182" width="664" height="560"/>
+									<texture depth="5" name="milVehTex1" pos="48,-182" width="664" height="560" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs1tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="380,-462" width="96" height="96" pivot="center" color="130,124,112,255" visible="{milvs1placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-182" width="664" height="560" visible="{milvs1locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-204" width="24" height="24" pivot="center" color="[white]" visible="{milvs1locked}"/>
+									<label depth="4" pos="52,-750" width="506" height="22" font_size="16" text="{milvs1name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-751" width="146" height="19" font_size="13" text="{milvs1state}" color="{milvs1statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+							</rect>
+							<rect depth="0" pos="0,0" width="760" height="940" visible="{milvslayout2}">
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs2visible}">
+									<button depth="2" name="btnMilVeh2" pos="40,-174" width="680" height="296" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs2sel}">
+										<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="40,-174" width="680" height="296"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-182" width="664" height="256"/>
+									<texture depth="5" name="milVehTex2" pos="48,-182" width="664" height="256" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs2tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="380,-310" width="96" height="96" pivot="center" color="130,124,112,255" visible="{milvs2placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-182" width="664" height="256" visible="{milvs2locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-204" width="24" height="24" pivot="center" color="[white]" visible="{milvs2locked}"/>
+									<label depth="4" pos="52,-446" width="506" height="22" font_size="16" text="{milvs2name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-447" width="146" height="19" font_size="13" text="{milvs2state}" color="{milvs2statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs3visible}">
+									<button depth="2" name="btnMilVeh3" pos="40,-478" width="680" height="296" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs3sel}">
+										<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="40,-478" width="680" height="296"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-486" width="664" height="256"/>
+									<texture depth="5" name="milVehTex3" pos="48,-486" width="664" height="256" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs3tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="380,-614" width="96" height="96" pivot="center" color="130,124,112,255" visible="{milvs3placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-486" width="664" height="256" visible="{milvs3locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-508" width="24" height="24" pivot="center" color="[white]" visible="{milvs3locked}"/>
+									<label depth="4" pos="52,-750" width="506" height="22" font_size="16" text="{milvs3name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-751" width="146" height="19" font_size="13" text="{milvs3state}" color="{milvs3statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+							</rect>
+							<rect depth="0" pos="0,0" width="760" height="940" visible="{milvslayout3}">
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs4visible}">
+									<button depth="2" name="btnMilVeh4" pos="40,-174" width="336" height="194" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs4sel}">
+										<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="40,-174" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-182" width="320" height="154"/>
+									<texture depth="5" name="milVehTex4" pos="48,-182" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs4tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="208,-259" width="56" height="56" pivot="center" color="130,124,112,255" visible="{milvs4placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-182" width="320" height="154" visible="{milvs4locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="346,-204" width="24" height="24" pivot="center" color="[white]" visible="{milvs4locked}"/>
+									<label depth="4" pos="52,-344" width="162" height="21" font_size="15" text="{milvs4name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="218,-345" width="146" height="19" font_size="13" text="{milvs4state}" color="{milvs4statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs5visible}">
+									<button depth="2" name="btnMilVeh5" pos="384,-174" width="336" height="194" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs5sel}">
+										<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="384,-174" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="392,-182" width="320" height="154"/>
+									<texture depth="5" name="milVehTex5" pos="392,-182" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs5tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="552,-259" width="56" height="56" pivot="center" color="130,124,112,255" visible="{milvs5placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="392,-182" width="320" height="154" visible="{milvs5locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-204" width="24" height="24" pivot="center" color="[white]" visible="{milvs5locked}"/>
+									<label depth="4" pos="396,-344" width="162" height="21" font_size="15" text="{milvs5name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-345" width="146" height="19" font_size="13" text="{milvs5state}" color="{milvs5statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs6visible}">
+									<button depth="2" name="btnMilVeh6" pos="40,-376" width="336" height="194" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs6sel}">
+										<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="40,-376" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-384" width="320" height="154"/>
+									<texture depth="5" name="milVehTex6" pos="48,-384" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs6tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="208,-461" width="56" height="56" pivot="center" color="130,124,112,255" visible="{milvs6placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-384" width="320" height="154" visible="{milvs6locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="346,-406" width="24" height="24" pivot="center" color="[white]" visible="{milvs6locked}"/>
+									<label depth="4" pos="52,-546" width="162" height="21" font_size="15" text="{milvs6name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="218,-547" width="146" height="19" font_size="13" text="{milvs6state}" color="{milvs6statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs7visible}">
+									<button depth="2" name="btnMilVeh7" pos="384,-376" width="336" height="194" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs7sel}">
+										<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="384,-376" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="392,-384" width="320" height="154"/>
+									<texture depth="5" name="milVehTex7" pos="392,-384" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs7tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="552,-461" width="56" height="56" pivot="center" color="130,124,112,255" visible="{milvs7placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="392,-384" width="320" height="154" visible="{milvs7locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-406" width="24" height="24" pivot="center" color="[white]" visible="{milvs7locked}"/>
+									<label depth="4" pos="396,-546" width="162" height="21" font_size="15" text="{milvs7name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-547" width="146" height="19" font_size="13" text="{milvs7state}" color="{milvs7statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs8visible}">
+									<button depth="2" name="btnMilVeh8" pos="40,-578" width="336" height="194" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs8sel}">
+										<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="40,-578" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-586" width="320" height="154"/>
+									<texture depth="5" name="milVehTex8" pos="48,-586" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs8tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="208,-663" width="56" height="56" pivot="center" color="130,124,112,255" visible="{milvs8placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-586" width="320" height="154" visible="{milvs8locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="346,-608" width="24" height="24" pivot="center" color="[white]" visible="{milvs8locked}"/>
+									<label depth="4" pos="52,-748" width="162" height="21" font_size="15" text="{milvs8name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="218,-749" width="146" height="19" font_size="13" text="{milvs8state}" color="{milvs8statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs9visible}">
+									<button depth="2" name="btnMilVeh9" pos="384,-578" width="336" height="194" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs9sel}">
+										<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="384,-578" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="392,-586" width="320" height="154"/>
+									<texture depth="5" name="milVehTex9" pos="392,-586" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs9tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="552,-663" width="56" height="56" pivot="center" color="130,124,112,255" visible="{milvs9placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="392,-586" width="320" height="154" visible="{milvs9locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-608" width="24" height="24" pivot="center" color="[white]" visible="{milvs9locked}"/>
+									<label depth="4" pos="396,-748" width="162" height="21" font_size="15" text="{milvs9name}" color="226,220,208,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-749" width="146" height="19" font_size="13" text="{milvs9state}" color="{milvs9statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+							</rect>
+							<button depth="2" name="btnMilVehPrev" pos="40,-782" width="44" height="36" sprite="scui_btn" hoversprite="{# milvsprevready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
+							<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="62,-800" width="18" height="18" pivot="center" color="[white]" visible="{milvsprevready}"/>
+							<label depth="4" pos="92,-792" width="576" height="22" font_size="16" text="{milvspage}" color="226,219,203,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+							<button depth="2" name="btnMilVehNext" pos="676,-782" width="44" height="36" sprite="scui_btn" hoversprite="{# milvsnextready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
+							<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="698,-800" width="18" height="18" pivot="center" color="[white]" visible="{milvsnextready}"/>
+							<label depth="4" pos="40,-822" width="680" height="18" font_size="14" text="{milvsrotate}" color="190,182,166,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="40,-842" width="680" height="18" font_size="13" text_key="scMilVehHint" color="190,182,166,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
+					</rect>
 				</window>
 			</append>
 		</if>
@@ -4712,6 +4865,14 @@
 							<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="280,-18" width="18" height="18" pivot="center" color="[white]" visible="{milpickready}"/>
 							<label depth="4" pos="312,-10" width="150" height="21" font_size="15" text="{milcost}" color="222,206,163,255" overflow="ClampContent" overflow_ellipsis="true"/>
 						</rect>
+						<rect depth="1" pos="40,-442" width="480" height="36" visible="{milvehrow}">
+							<button depth="2" name="btnMilVehSelect" pos="0,0" width="210" height="36" sprite="menu_empty" hoversprite="{# milvehready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# milvehready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="210" height="36"/>
+							<sprite depth="4" sprite="ui_game_symbol_4x4" pos="22,-18" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="38,-10" width="166" height="21" font_size="15" text_key="scMilVehSelect" color="{# milvehready ? '255,255,255,255' : '128,128,128,255' }" justify="center" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="222,-1" width="250" height="19" font_size="15" text="{milvehpick}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="222,-19" width="250" height="17" font_size="13" text="{milcost}" color="222,206,163,255" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
 						<rect depth="1" pos="40,-442" width="480" height="36" visible="{milweaponsrow}">
 							<button depth="2" name="btnMilWeapon1" pos="0,0" width="148" height="36" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
 							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="148" height="36"/>
@@ -4815,6 +4976,165 @@
 					</rect>
 					<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-878" width="680" height="3"/>
 					<label depth="4" pos="28,-884" width="704" height="48" font_size="15" text="{message}" color="222,206,163,255" overflow="ClampContent" overflow_ellipsis="true"/>
+					<rect depth="30" name="milVehSelect" pos="0,0" width="760" height="940" visible="{milvsopen}">
+						<sprite depth="0" sprite="menu_empty" type="sliced" color="0,0,0,170" pos="0,0" width="760" height="940"/>
+						<rect depth="1" name="milVehWheel" pos="0,0" width="760" height="940" on_scroll="true" on_press="true" gamepad_selectable="false"/>
+						<rect depth="2" pos="0,0" width="760" height="940">
+							<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-84" width="712" height="792" globalopacitymod="0"/>
+							<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-84" width="712" height="792" globalopacitymod="0"/>
+							<sprite depth="3" sprite="ui_game_symbol_4x4" pos="51,-103" width="22" height="22" pivot="center" color="[white]"/>
+							<label depth="4" pos="70,-93" width="598" height="24" font_size="18" text_key="scMilVehSelect" color="255,255,255,255" upper_case="true"/>
+							<button depth="2" name="btnMilVehClose" pos="676,-87" width="44" height="28" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="676,-87" width="44" height="28"/>
+							<sprite depth="4" sprite="ui_game_symbol_x" pos="698,-101" width="18" height="18" pivot="center" color="[white]"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-118" width="680" height="3"/>
+							<label depth="4" pos="40,-136" width="220" height="26" font_size="20" text="{milvstier}" color="255,255,255,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="270,-138" width="170" height="22" font_size="16" text="{milvscost}" color="222,206,163,255" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="450,-138" width="270" height="22" font_size="16" text="{milvslock}" color="{milvslockcolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-166" width="680" height="3"/>
+							<rect depth="0" pos="0,0" width="760" height="940" visible="{milvslayout1}">
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs1visible}">
+									<button depth="2" name="btnMilVeh1" pos="40,-174" width="680" height="600" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-174" width="680" height="600"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs1sel}">
+										<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="40,-174" width="680" height="600"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-182" width="664" height="560"/>
+									<texture depth="5" name="milVehTex1" pos="48,-182" width="664" height="560" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs1tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="380,-462" width="96" height="96" pivot="center" color="128,128,128,255" visible="{milvs1placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-182" width="664" height="560" visible="{milvs1locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-204" width="24" height="24" pivot="center" color="[white]" visible="{milvs1locked}"/>
+									<label depth="4" pos="52,-750" width="506" height="22" font_size="16" text="{milvs1name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-751" width="146" height="19" font_size="13" text="{milvs1state}" color="{milvs1statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+							</rect>
+							<rect depth="0" pos="0,0" width="760" height="940" visible="{milvslayout2}">
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs2visible}">
+									<button depth="2" name="btnMilVeh2" pos="40,-174" width="680" height="296" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-174" width="680" height="296"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs2sel}">
+										<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="40,-174" width="680" height="296"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-182" width="664" height="256"/>
+									<texture depth="5" name="milVehTex2" pos="48,-182" width="664" height="256" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs2tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="380,-310" width="96" height="96" pivot="center" color="128,128,128,255" visible="{milvs2placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-182" width="664" height="256" visible="{milvs2locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-204" width="24" height="24" pivot="center" color="[white]" visible="{milvs2locked}"/>
+									<label depth="4" pos="52,-446" width="506" height="22" font_size="16" text="{milvs2name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-447" width="146" height="19" font_size="13" text="{milvs2state}" color="{milvs2statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs3visible}">
+									<button depth="2" name="btnMilVeh3" pos="40,-478" width="680" height="296" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-478" width="680" height="296"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs3sel}">
+										<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="40,-478" width="680" height="296"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-486" width="664" height="256"/>
+									<texture depth="5" name="milVehTex3" pos="48,-486" width="664" height="256" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs3tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="380,-614" width="96" height="96" pivot="center" color="128,128,128,255" visible="{milvs3placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-486" width="664" height="256" visible="{milvs3locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-508" width="24" height="24" pivot="center" color="[white]" visible="{milvs3locked}"/>
+									<label depth="4" pos="52,-750" width="506" height="22" font_size="16" text="{milvs3name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-751" width="146" height="19" font_size="13" text="{milvs3state}" color="{milvs3statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+							</rect>
+							<rect depth="0" pos="0,0" width="760" height="940" visible="{milvslayout3}">
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs4visible}">
+									<button depth="2" name="btnMilVeh4" pos="40,-174" width="336" height="194" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-174" width="336" height="194"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs4sel}">
+										<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="40,-174" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-182" width="320" height="154"/>
+									<texture depth="5" name="milVehTex4" pos="48,-182" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs4tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="208,-259" width="56" height="56" pivot="center" color="128,128,128,255" visible="{milvs4placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-182" width="320" height="154" visible="{milvs4locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="346,-204" width="24" height="24" pivot="center" color="[white]" visible="{milvs4locked}"/>
+									<label depth="4" pos="52,-344" width="162" height="21" font_size="15" text="{milvs4name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="218,-345" width="146" height="19" font_size="13" text="{milvs4state}" color="{milvs4statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs5visible}">
+									<button depth="2" name="btnMilVeh5" pos="384,-174" width="336" height="194" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="384,-174" width="336" height="194"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs5sel}">
+										<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="384,-174" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="392,-182" width="320" height="154"/>
+									<texture depth="5" name="milVehTex5" pos="392,-182" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs5tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="552,-259" width="56" height="56" pivot="center" color="128,128,128,255" visible="{milvs5placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="392,-182" width="320" height="154" visible="{milvs5locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-204" width="24" height="24" pivot="center" color="[white]" visible="{milvs5locked}"/>
+									<label depth="4" pos="396,-344" width="162" height="21" font_size="15" text="{milvs5name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-345" width="146" height="19" font_size="13" text="{milvs5state}" color="{milvs5statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs6visible}">
+									<button depth="2" name="btnMilVeh6" pos="40,-376" width="336" height="194" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-376" width="336" height="194"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs6sel}">
+										<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="40,-376" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-384" width="320" height="154"/>
+									<texture depth="5" name="milVehTex6" pos="48,-384" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs6tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="208,-461" width="56" height="56" pivot="center" color="128,128,128,255" visible="{milvs6placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-384" width="320" height="154" visible="{milvs6locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="346,-406" width="24" height="24" pivot="center" color="[white]" visible="{milvs6locked}"/>
+									<label depth="4" pos="52,-546" width="162" height="21" font_size="15" text="{milvs6name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="218,-547" width="146" height="19" font_size="13" text="{milvs6state}" color="{milvs6statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs7visible}">
+									<button depth="2" name="btnMilVeh7" pos="384,-376" width="336" height="194" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="384,-376" width="336" height="194"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs7sel}">
+										<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="384,-376" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="392,-384" width="320" height="154"/>
+									<texture depth="5" name="milVehTex7" pos="392,-384" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs7tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="552,-461" width="56" height="56" pivot="center" color="128,128,128,255" visible="{milvs7placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="392,-384" width="320" height="154" visible="{milvs7locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-406" width="24" height="24" pivot="center" color="[white]" visible="{milvs7locked}"/>
+									<label depth="4" pos="396,-546" width="162" height="21" font_size="15" text="{milvs7name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-547" width="146" height="19" font_size="13" text="{milvs7state}" color="{milvs7statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs8visible}">
+									<button depth="2" name="btnMilVeh8" pos="40,-578" width="336" height="194" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-578" width="336" height="194"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs8sel}">
+										<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="40,-578" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="48,-586" width="320" height="154"/>
+									<texture depth="5" name="milVehTex8" pos="48,-586" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs8tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="208,-663" width="56" height="56" pivot="center" color="128,128,128,255" visible="{milvs8placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="48,-586" width="320" height="154" visible="{milvs8locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="346,-608" width="24" height="24" pivot="center" color="[white]" visible="{milvs8locked}"/>
+									<label depth="4" pos="52,-748" width="162" height="21" font_size="15" text="{milvs8name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="218,-749" width="146" height="19" font_size="13" text="{milvs8state}" color="{milvs8statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+								<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs9visible}">
+									<button depth="2" name="btnMilVeh9" pos="384,-578" width="336" height="194" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_drag="true" on_scroll="true"/>
+									<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="384,-578" width="336" height="194"/>
+									<rect depth="0" pos="0,0" width="760" height="940" visible="{milvs9sel}">
+										<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="384,-578" width="336" height="194"/>
+									</rect>
+									<sprite depth="4" sprite="menu_empty" type="sliced" color="12,11,10,255" pos="392,-586" width="320" height="154"/>
+									<texture depth="5" name="milVehTex9" pos="392,-586" width="320" height="154" material="Materials/Transparent Colored" globalopacitymod="0" visible="{milvs9tex}"/>
+									<sprite depth="6" sprite="ui_game_symbol_4x4" pos="552,-663" width="56" height="56" pivot="center" color="128,128,128,255" visible="{milvs9placeholder}"/>
+									<sprite depth="7" sprite="menu_empty" type="sliced" color="0,0,0,150" pos="392,-586" width="320" height="154" visible="{milvs9locked}"/>
+									<sprite depth="8" sprite="ui_game_symbol_lock" pos="690,-608" width="24" height="24" pivot="center" color="[white]" visible="{milvs9locked}"/>
+									<label depth="4" pos="396,-748" width="162" height="21" font_size="15" text="{milvs9name}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+									<label depth="4" pos="562,-749" width="146" height="19" font_size="13" text="{milvs9state}" color="{milvs9statecolor}" justify="right" overflow="ClampContent" overflow_ellipsis="true"/>
+								</rect>
+							</rect>
+							<button depth="2" name="btnMilVehPrev" pos="40,-782" width="44" height="36" sprite="menu_empty" hoversprite="{# milvsprevready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# milvsprevready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-782" width="44" height="36"/>
+							<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="62,-800" width="18" height="18" pivot="center" color="[white]" visible="{milvsprevready}"/>
+							<label depth="4" pos="92,-792" width="576" height="22" font_size="16" text="{milvspage}" color="255,255,255,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+							<button depth="2" name="btnMilVehNext" pos="676,-782" width="44" height="36" sprite="menu_empty" hoversprite="{# milvsnextready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# milvsnextready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="676,-782" width="44" height="36"/>
+							<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="698,-800" width="18" height="18" pivot="center" color="[white]" visible="{milvsnextready}"/>
+							<label depth="4" pos="40,-822" width="680" height="18" font_size="14" text="{milvsrotate}" color="180,180,180,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+							<label depth="4" pos="40,-842" width="680" height="18" font_size="13" text_key="scMilVehHint" color="180,180,180,255" justify="center" overflow="ClampContent" overflow_ellipsis="true"/>
+						</rect>
+					</rect>
 				</window>
 			</append>
 		</else>

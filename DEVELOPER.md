@@ -13202,6 +13202,89 @@ exactly as `VehiclesFromXml` and `Vehicle` do (it was `ToLowerInvariant()`; the 
 level); a vehicle's own crafting tier is not compared to the community's level beyond `MilitaryLevelVehicles`. A client
 whose vehicle mods differ from the server's sees its own list; the server's decides.
 
+## Select Vehicle and the vehicle lineup (round VS1)
+
+The user's request of 2026-12-19: going through every vehicle one by one with the pick was tedious. Instead a few
+vehicles per tier at a time (2, new every 7 game days, both settings), and a **Select Vehicle** window over the radio
+with live 3D previews, a page per tier, the wheel to page. The user's picks: one lineup for the whole world; locked
+tiers shown grayed; select, then Request; AshfallUI's 3D view code may be copied into SC (credited). **Protocol 39**
+(the view's hints `vl`, `vd`, `vp`; the server's lineup check). **No new Harmony or reflection target** (321 stays):
+everything is public API - `LoadManager.LoadAsset`, `EntityClass.prefabPath`, `Vehicle.PropertyMap`, the XUi
+controller's `OnScroll` and `OnDrag` events, `GUIWindowManager.GetModalWindow` and `GUIWindow.isEscClosable`,
+`XUiV_Texture.Texture`/`Material`. No save key. The new text waits for the user's approval
+(`research/mil/VS1_WORDING.md`).
+
+**Files.** New: `ScMilLineup.cs` (the lineup, its wire form, `sc mil lineup`), `XUiC_ScRadioVehicles.cs` (the pick row's
+Vehicle part and the window: a partial of `XUiC_ScRadio`), `ScVehiclePreview.cs` (the 3D previews). Changed:
+`ScConfigMilitary.cs` (two settings), `ScMilVehicles.cs` (`VehicleProps` internal, `VehicleOf`), `ScMilDrops.cs` (`WhyNot`:
+no vehicle picked, not in the lineup), `ScActionsMilitary.cs` (the hints), `ScActionsRadio.cs` (`ScRadioView`'s
+`VehHas`, `VehLineup`, `VehChangeDay`, `VehPeriod`), `XUiC_ScRadioMilitary.cs` (no vehicle cycling: `MilItem` is the pick,
+`MilPick` its lineup tier; `milpickrow` is Standard and Supplies only), `XUiC_ScRadio.cs` (the hooks, the per-frame call
+before the 1 Hz gate, the view's answer, `NewWorld`, `OnOpen`), `ScMilitary.cs` (`sc mil lineup`, `sc mil vehicles`),
+`ConsoleCmdSc.cs` (help), `ScNet.cs` (39), `ModApi.cs` (`ScMilLineup.Reset` at game start; `ScVehiclePreview.Reset` at the
+world's and the game's shutdown), `SurvivorCommunity.csproj`, `Tools/generate_radio_ui.py`, `Config/blocks.xml`,
+`Config/Localization.csv`, `Config/XUi_InGame/windows.xml`.
+
+**1. The lineup** (`ScMilLineup`). Per tier, the flown vehicles (`ScMilVehicles.Flown`, this machine's - the server's on a
+server) sorted by item name, shuffled by a seeded Fisher-Yates (mulberry32 from the world's seed and the tier: the same on
+every load, no save key), and period p offers entries `k*p .. k*p+k-1` (mod n) of that order: every vehicle once before
+any comes back; with n < 2k a vehicle can be on offer two periods running. A tier with n <= k offers all; a tier with
+none has no page. The period is `(day - 1) / MilitaryVehicleRotationDays` (it changes on days 8, 15, 22 at 7) plus the
+console's in-memory offset (`sc mil lineup next | reset`; `Reset` at game start). Cached by (period, k, seed, the flown
+list's reference). Sorted for show by the localized name. `Encode`/`Decode`: `tier:item:name|...`, each part
+%-escaped (`%`, `|`, `:`), then `ScActionsRadio.Esc` for the hint.
+
+**2. The server.** `ScMilDrops.WhyNot` for a vehicle: no item (none picked) answers `scMilVehiclesNone` with nothing
+flown, the first vehicle level's refusal below it, else `scMilVehicleNoPick`; an item not in the lineup (`ScMilLineup.Has`,
+case ignored) answers `scMilVehicleRotated`. `Forced` (`sc mil drop vehicle`) ignores the lineup. `radio.view` for the
+Vehicle category adds `vl` (the lineup), `vd` (the day it changes) and `vp` (the period).
+
+**3. The pick row** (`XUiC_ScRadioMilitary`, `XUiC_ScRadioVehicles`). Vehicle's row is `{milvehrow}`: `btnMilVehSelect`
+(`{milvehready}`: Military on, contact made, a lineup known with something in it) and beside it `{milvehpick}` (the pick
+as "Name (tier N)", else none flown, the first level, or "No vehicle selected") over `{milcost}`. The pick is the static
+`milVehicle` (the session's; `NewWorld` clears it), no longer auto-picked. The lineup the client shows is the last one its
+view brought (statics, for the session); the host's is `ScMilLineup.Current()`. `VehCheckPick` drops a pick the lineup no
+longer has (host: at the 1 Hz refresh and the opening; client: on each answer with `vl`), with `scMilVehicleRotated` in
+the footer. The supply pick keeps MIL3's click and right click.
+
+**4. The window** (generator: `mil_vehicles`). A depth-30 rect last in `windowScRadio` (XUi depth is cumulative: over every
+tab): a veil, the catcher `milVehWheel` (on_scroll and on_press: the wheel anywhere, no click through), the panel. Opening
+a second modal window would close the radio (`GUIWindowManager.openInternal`), hence a part of the radio's own window.
+Pages are the lineup's tiers in order; it opens on the pick's tier, else the lowest open one. Three layouts over the same
+card band (one card, two stacked, a 2 x 3 grid: slots 1, 2-3, 4-9); a page uses the smallest that holds its vehicles.
+The wheel: a notch a page (down: the next tier), 0.15 s apart; every button of the window carries on_scroll. Esc: while
+the window shows, the modal window's `isEscClosable` is false (vanilla's `XUiC_CamPositionAdd` way) and the per-frame
+update closes the window on `GUIActions.Cancel` or `PermanentActions.Cancel`; the flag comes back a frame later (so the
+same press can't close the radio) and in `OnClose`. A card click selects (an open tier) or plays the denied sound
+(locked); a drag (`on_drag`) turns its preview, and NGUI sends no click after a drag.
+
+**5. The previews** (`ScVehiclePreview`, adapted from AshfallUI's `ModelStage`, `VehicleBuilder` and `ModelView`; the
+credit is in the file). The vehicle's entity class's `prefabPath` is loaded as `EntityInstanceAssets` loads it to spawn one
+(`LoadManager.LoadAsset<GameObject>`, async; the bundle file itself opens synchronously, so a big mod's first page can
+hitch once), and the asset is **never instantiated**: its renderers are read and copied flat (MeshFilter and MeshRenderer
+with the shared mesh and materials; a skinned mesh's `sharedMesh`, unposed; LOD0 only; the transforms read one by one so
+the mirrored right-hand wheels stay mirrored; colliders, particles, lights and audio left behind), so no script of the
+prefab runs. The model is the prefab's `GameObject` child (else the prefab), the meshes its `Mesh` child (else the
+model), as `EntityFactory` and `Vehicle` take them; `vehicles.xml`'s mod parts as the vehicle comes (a part's `modT`
+hidden unless it only turns, `modRot`; its `modHideT` shown); a renderer shows when every node up to the mesh root is
+`activeSelf` (an asset is in no scene, so `activeInHierarchy` is false). The rig: layer 27 (ScPortraits' stage layer, no
+game camera draws it), at (3000, -1800, 0), named `scVehiclePreviewStage` (AshfallUI's stage is at y -1400, ScPortraits'
+and RE Inventory's at -1000), inactive except while it builds or renders (deferred lighting ignores a light's culling
+mask); one holder per vehicle under the turntable, only the rendered one active. A render: the sun and moon off, flat
+ambient, fog off, a gray reflection cubemap (all put back after), a deferred perspective camera at FOV 20 framed by the
+turntable's circle across and the height up and down, an unlit backdrop quad. The texture-streaming hold (mip 0 asked
+for each texture while its vehicle is on the rig, given back in `Clear`) is AshfallUI's. RenderTextures are the cards'
+(1.5 times the view's size, at most 1280; mips, trilinear), dropped on close; the window's close clears the rig and the
+copies (`Clear`), the world's end also gives back the loads (`Reset`). The loaded prefabs stay for the session.
+
+**6. The cost.** Only the shown page renders: each card at most 30 times a second, all of them together at most 60 (six
+cards: 10 each), so about one small offscreen deferred render a frame while the window is open, nothing while it is
+closed. A drag renders its card at once.
+
+**Not done.** The client shows the host's names for vehicles it lacks (no preview); a card's preview has no lights of the
+vehicle's own (headlights). The lineup has no save key, so changing `MilitaryVehicleLineup` or the days mid-game
+reshuffles what is on offer.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

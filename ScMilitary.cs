@@ -529,7 +529,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round MIL3: drop weapon &lt;1-3&gt; and drop vehicle &lt;item&gt; (a forced weapon or vehicle drop, any vehicle the rule
-        /// flies), and vehicles - every vehicle placeable with its verdict (ScMilVehicles.ConsoleLines).
+        /// flies), and vehicles - every vehicle placeable with its verdict (ScMilVehicles.ConsoleLines). Round VS1: vehicles starts
+        /// with the vehicle lineup and the day it changes; lineup [next | reset] shows it, moves it on a period or back (ScMilLineup).
         /// sc mil [rep &lt;n|+n|-n&gt; | freeze [days|off] | clocks reset | drop &lt;standard|supplies&gt; [resource] | fail] - the console
         /// community's standing (sc community use scoping), its clocks and the drops on their way. drop: a forced aimed drop to the
         /// typing player, free, no clock, any level; fail: every drop on its way fails now (its Influence and clock back).
@@ -605,8 +606,19 @@ namespace SurvivorCommunity
                     return;
                 }
                 case "vehicles":                                                    // round MIL3
+                    foreach (string line in ScMilLineup.ConsoleLines()) output("[SC] " + line);       // round VS1: the lineup first
                     foreach (string line in ScMilVehicles.ConsoleLines()) output("[SC] " + line);
                     return;
+                case "lineup":                                                      // round VS1: the vehicle lineup
+                {
+                    string a = p.Count > 2 ? p[2].ToLowerInvariant() : "";
+                    if (a == "next") ScMilLineup.Next();
+                    else if (a == "reset") ScMilLineup.ResetOffset();
+                    else if (a.Length > 0) { output("[SC] usage: sc mil lineup [next | reset] - next: the next period's vehicles now (until the world is left); reset: the day's again"); return; }
+                    if (a.Length > 0) ScLog.Out("military: sc mil lineup " + a + " - the vehicle lineup is period " + ScMilLineup.Period() + " now (offset " + ScMilLineup.Offset + ")");
+                    foreach (string line in ScMilLineup.ConsoleLines()) output("[SC] " + line);
+                    return;
+                }
                 case "fail":
                     output("[SC] " + ScMilDrops.FailAll("sc mil fail") + " drop(s) on their way failed (their Influence and clocks back)");
                     return;
@@ -621,7 +633,7 @@ namespace SurvivorCommunity
                     ScMilIntro.ConsoleCmd(p, output, me);
                     return;
                 default:
-                    output("[SC] usage: sc mil [rep <n|+n|-n> | freeze [days|off] | clocks reset | drop <standard | supplies [resource] | weapon <1-3> | vehicle <item>> | fail | vehicles"
+                    output("[SC] usage: sc mil [rep <n|+n|-n> | freeze [days|off] | clocks reset | drop <standard | supplies [resource] | weapon <1-3> | vehicle <item>> | fail | vehicles | lineup [next | reset]"
                            + " | voice [say <moment> [force] | contact reset] | contract [list | roll | done <slot> | fail <slot> | spawn <slot>]"
                            + " | intro [start [here] | skip | reset | granite]]");
                     return;

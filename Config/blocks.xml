@@ -2726,6 +2726,16 @@
 			<property name="MilitaryVehicleExclude" value="" />
 			<property name="MilitaryVehicleExcludeMods" value="" />
 			<property name="MilitaryVehicleDefaultTier" value="2" />
+			<!-- GRANITE's vehicle lineup (round VS1). GRANITE doesn't offer every vehicle at once: each tier offers
+			     MilitaryVehicleLineup of its vehicles at a time (a tier with that many or fewer offers them all), the same for
+			     the whole world, and the lineup changes every MilitaryVehicleRotationDays days (at 7: on days 8, 15, 22 and so
+			     on), working through each tier's vehicles in turn. On the radio's Military tab, Vehicle's Select Vehicle opens a
+			     window with a page per tier (the mouse wheel turns them), each vehicle turning in a live 3D view: click one to
+			     pick it, then Request. Tiers your community's level hasn't opened show their vehicles locked. The console's
+			     "sc mil vehicles" shows the lineup and the day it changes. MilitaryVehicleLineup: 1-6.
+			     MilitaryVehicleRotationDays: 1-30. -->
+			<property name="MilitaryVehicleLineup" value="2" />
+			<property name="MilitaryVehicleRotationDays" value="7" />
 			<!-- Influence for killing special zombies (round IN5). Each kill pays the player who made it, into their balance
 			     with their community (a player with no community holds it until they start or join one), with the leadership
 			     bonus (InfluenceLeadership) and InfluenceDailyCap as for every earn.

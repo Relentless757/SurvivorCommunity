@@ -2435,15 +2435,23 @@ tab is the third one.
     GRANITE finds no gun for the tier, the drop is called off and the Influence goes back. One weapon drop per
     community every **2 days**, whichever tier.
   - **Vehicle** (from level 3): a crate with a vehicle from one of your vehicle mods, ready to place like any vehicle
-    you craft, with a full tank of gas and two vehicle repair kits. Press the pick to go through the vehicles your
-    level opens (right-click goes back), each with its tier and cost: tiers 0 and 1 cost **300 Influence**, tier 2
+    you craft, with a full tank of gas and two vehicle repair kits. Tiers 0 and 1 cost **300 Influence**, tier 2
     **450** (from level 3), tier 3 **600** and tier 4 **800** (from level 4). One vehicle drop per community every
     **7 days**. The game's own vehicles are never on GRANITE's list, so with no vehicle mod installed the list is empty.
+  - **Select Vehicle.** GRANITE doesn't offer every vehicle at once: each tier offers **2** of its vehicles, the same
+    for the whole world, and they change every **7 days** (on days 8, 15, 22 and so on), working through each tier's
+    vehicles in turn. Press **Select Vehicle** to see them: a window over the radio with a page per tier, each vehicle
+    turning in a live 3D view (drag one to turn it). The mouse wheel turns the pages (down for the next tier, up for the
+    one before), and so do the arrows at the bottom. A tier your community's level hasn't opened shows its vehicles
+    locked, with the level that opens it. Click a vehicle to select it: the window closes and the radio shows it beside
+    the button, with its tier and cost. Then press **Request**. Close or Esc closes the window and changes nothing. If
+    the vehicles change before you call, GRANITE says so and you select again. In multiplayer the host's vehicles are
+    everyone's: one your game doesn't have shows "Not installed here" in place of its view, and you can still select it.
   - **Vehicle mods.** GRANITE finds the vehicles of any vehicle mod by itself: an item that places a vehicle, the
     vehicle not one of the game's own, with an engine (no bicycles, carts or trailers). A vehicle mod, or you, can
     decide with tags on the vehicle's item: `scMilDrop` puts it on the list, engine or not; `scMilNoDrop` keeps it off;
     `scMilTier0` to `scMilTier4` set its tier. Section 20 has the whole rule and an example. The console's
-    `sc mil vehicles` lists what GRANITE makes of each vehicle, and why.
+    `sc mil vehicles` lists what GRANITE makes of each vehicle, and why, after the vehicles on offer now.
   - **When a crate can't come.** If the player who called it dies or leaves the game, or no open ground is found near
     them in 5 minutes after it is due, GRANITE calls the drop off: the Influence goes back to that player and the wait
     is undone, so it can be called again. Once GRANITE's plane is on its way, the crate comes down at the spot even if
@@ -3909,6 +3917,8 @@ These are the ones you are most likely to change. The file has many more.
 | `MilitaryVehicleExclude` | (none) | Vehicle items GRANITE never flies, by item name, separated by commas |
 | `MilitaryVehicleExcludeMods` | (none) | Mods whose vehicles GRANITE never flies, separated by commas: a mod's name (its ModInfo.xml `Name`) or its folder's name, not case-sensitive. Vehicle Additions' TFP module (the game's roadside cars made drivable) counts as a vehicle mod: add `VehicleAdditionsTFP` here to leave its vehicles out |
 | `MilitaryVehicleDefaultTier` | 2 | The tier of a vehicle that says none (0-4) |
+| `MilitaryVehicleLineup` | 2 | How many vehicles each tier offers at a time (1-6). A tier with that many or fewer offers them all |
+| `MilitaryVehicleRotationDays` | 7 | The vehicles on offer change every this many days, the same for the whole world (1-30) |
 
 **Which vehicles GRANITE flies.** Each machine works it out by itself, from the vehicle mods it has installed, when a
 game starts: there is no list to keep. A vehicle item is on GRANITE's list when:
@@ -3935,6 +3945,13 @@ the host's list decides: GRANITE checks each request against it.
 
 SC sets the tiers of Bdub's Vehicles itself while that mod is installed, and keeps its remakes of the game's own
 minibike, motorcycle, 4x4 and gyrocopter off the list.
+
+**Which vehicles are on offer.** Of the vehicles on GRANITE's list, each tier offers `MilitaryVehicleLineup` at a time,
+the same for every community, and they change every `MilitaryVehicleRotationDays` days (at 7: on days 8, 15, 22 and so
+on), working through each tier's vehicles in turn; a tier with that many vehicles or fewer offers them all. The radio's
+**Select Vehicle** window shows them (section 10). In multiplayer the host's vehicles on offer decide: GRANITE checks
+each request against them. The console's `sc mil vehicles` shows the vehicles on offer and the day they change, and
+`sc mil lineup next` moves them on, for testing.
 
 ### Mining runs
 
