@@ -209,7 +209,8 @@ turntable (drag to turn), built from the vehicle's prefab without spawning it (S
 3D view). Click: select and close; Request calls it. The server checks a vehicle drop's vehicle against its lineup (a pick
 that rotated out is refused with new words and dropped). Clients get the host's lineup in the radio's view; a vehicle
 the client lacks shows "Not installed here" and can still be selected. **Protocol 39.** No new Harmony target (321), no
-new save key. The wording is **awaiting approval** (`research/mil/VS1_WORDING.md`). Built only: not deployed.
+new save key. The wording is **approved** (2026-12-19, `research/mil/VS1_WORDING.md`); the user kept right-click back on
+the Supplies pick. Built only: not deployed.
 
 Useful: `sc mil lineup`, `sc mil lineup next`, `sc mil lineup reset`, `sc mil vehicles`, `sc mil rep <n>`,
 `sc mil clocks reset`, `sc influence <player> add <n>`, the game's `settime`.
@@ -257,16 +258,34 @@ Useful: `sc mil lineup`, `sc mil lineup next`, `sc mil lineup reset`, `sc mil ve
    window and leaves the radio open with the pick unchanged; Esc again closes the radio. The window's x does the same as
    Esc. Clicks outside the window's panel (on the dark veil) do nothing.
 7. **Previews.** A page's first opening may show the 4x4 symbol a moment while the vehicle loads, then the vehicle.
-   Textures sharp after a second (not blurry). Wheels on both sides, no headlight beams, damage or mod parts (the vehicle
-   as it comes). Paging back is at once. The log once: "vehicle preview: first render WxH of <vehicle>, N texture(s)
-   held at full resolution (mip streaming on)". A big vehicle mod's first page may hitch once (its bundle file opens).
-   A vehicle with no preview keeps the symbol, and the log says why once ("vehicle preview: no 3D preview of ...").
+   Textures sharp after a second (not blurry). Wheels on both sides, no damage or mod parts (the vehicle as it comes).
+   **Lights off:** no headlight beams or light cones in front of it and the headlight lenses not glowing (in the game
+   the 4x4, the minibike, the motorcycle and the gyrocopter have Headlight parts, and so do most mod vehicles). Paging
+   back is quick: no loading wait, the cards come one after another within a tenth of a second (a copy is rebuilt from
+   the loaded prefab; the 4x4 symbol shows until a card's first frame). The log once: "vehicle preview: first render WxH
+   of <vehicle>, N texture(s) held at full resolution (mip streaming on)". A big vehicle mod's first page may hitch once
+   (its bundle file opens). A vehicle with no preview keeps the symbol, and the log says why once ("vehicle preview: no
+   3D preview of ..."); a vehicle whose mod's bundle is missing says "(its asset bundle did not load: ...)", with no
+   stack trace.
 8. `MilitaryVehicleLineup` 6 (restart): a tier with 3 or more vehicles shows a grid of two columns; 1 vehicle one big card.
 9. **Cost.** FPS with the window open and closed, two cards and six: about one small render a frame (each card at most
-   30 times a second, all together at most 60).
+   30 times a second, all together at most 60). Opening a page of six: the cards appear one after another within about
+   a tenth of a second, not all in the same frame, and no stutter when they do.
+9a. **Memory.** `MilitaryVehicleLineup` 6, a mod with many vehicles: page through every tier with the wheel, back and
+   forth a few times, with the game's memory or VRAM in view (Task Manager's GPU memory, or the game's `mem` console
+   command): it rises on a page and falls back when you leave it; it doesn't climb page after page. Closing the window
+   frees the rest.
 10. Closing the radio (Esc twice) with the window open, then opening it again: the window starts closed. After quitting
     to the menu and loading again the previews still work (the log has no error).
 11. With AshfallUI's own 3D view open in another window (its vehicle mod screen) at the same time: both draw their own.
+12. **A controller** (a gamepad, the game in controller mode). On the Military tab's Vehicle row, move to Select Vehicle
+    and press A: the window opens with the first card selected (the selection box on it). The d-pad or stick moves
+    between the cards, the arrows and the x only; it never reaches the radio's buttons under the dark veil. A on an
+    open vehicle selects it and closes the window, with Select Vehicle selected again; A on the right arrow pages; B
+    closes the window (the radio stays open); B again closes the radio. If the cursor-mode stick is used instead: a
+    press on the veil does nothing.
+13. Disconnecting (a client: the host quits) with the window open, then loading a world again: the previews work and
+    the log has no error (the textures a window was left holding go at the world's end).
 
 **D. A pick that's gone.**
 

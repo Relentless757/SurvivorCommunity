@@ -3011,7 +3011,7 @@ scMilDropCalledVehicle,UI,Tooltip,,,,GRANITE: copy - your {0} lands by you in a 
 scMilDropCalledVehicleFree,UI,Tooltip,,,,GRANITE: copy - your {0} lands by you in a crate in about {1} minutes.
 scMilDropWeapon,entityclasses,Entity,,,,GRANITE Weapons Crate
 scMilDropVehicle,entityclasses,Entity,,,,GRANITE Vehicle Crate
-# round VS1 - GRANITE's vehicle lineup and the Select Vehicle window (AWAITING approval)
+# round VS1 - GRANITE's vehicle lineup and the Select Vehicle window (approved 2026-12-19)
 scMilVehSelect,UI,Menu,,,,Select Vehicle
 scMilPickVehicleEmpty,UI,Menu,,,,No vehicle selected
 scMilVehOpensAt,UI,Menu,,,,Opens at {0}

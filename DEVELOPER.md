@@ -13211,8 +13211,8 @@ tiers shown grayed; select, then Request; AshfallUI's 3D view code may be copied
 (the view's hints `vl`, `vd`, `vp`; the server's lineup check). **No new Harmony or reflection target** (321 stays):
 everything is public API - `LoadManager.LoadAsset`, `EntityClass.prefabPath`, `Vehicle.PropertyMap`, the XUi
 controller's `OnScroll` and `OnDrag` events, `GUIWindowManager.GetModalWindow` and `GUIWindow.isEscClosable`,
-`XUiV_Texture.Texture`/`Material`. No save key. The new text waits for the user's approval
-(`research/mil/VS1_WORDING.md`).
+`XUiV_Texture.Texture`/`Material`, `CursorControllerAbs.SetNavigationLockView`. No save key. The new text is approved
+(2026-12-19, `research/mil/VS1_WORDING.md`), and the user kept right-click back on the Supplies pick.
 
 **Files.** New: `ScMilLineup.cs` (the lineup, its wire form, `sc mil lineup`), `XUiC_ScRadioVehicles.cs` (the pick row's
 Vehicle part and the window: a partial of `XUiC_ScRadio`), `ScVehiclePreview.cs` (the 3D previews). Changed:
@@ -13258,32 +13258,57 @@ update closes the window on `GUIActions.Cancel` or `PermanentActions.Cancel`; th
 same press can't close the radio) and in `OnClose`. A card click selects (an open tier) or plays the denied sound
 (locked); a drag (`on_drag`) turns its preview, and NGUI sends no click after a drag.
 
+**A controller.** The radio works with one the way vanilla's windows do: the game's soft cursor answers NGUI's mouse
+button queries with the controller's Submit and Inspect (`CursorControllerAbs.GetMouseButtonDown`, installed over
+`UICamera.GetMouseButtonDown`), so Submit is a left click at the cursor, touch id -1, and `Hook`'s `m == -1` test passes
+(NGUI's own controller path, touch id -100, is the submit key's, which the game turns off: `submitKey1 = None`). The
+veil's catcher is `gamepad_selectable="false"`, and while the window shows the cursor's navigation is locked to it
+(`SetNavigationLockView(milVehSelect, the first card)` once the window's view is visible, `XUiC_ConfirmationPrompt`'s
+way), so the controller can't select the radio's buttons under the veil; closing gives the lock back (only if it is
+still SC's) and selects Select Vehicle again. The wheel's paging has the window's arrows for a controller; a drag has no
+controller form (the turntable turns by itself). Untested with a controller.
+
 **5. The previews** (`ScVehiclePreview`, adapted from AshfallUI's `ModelStage`, `VehicleBuilder` and `ModelView`; the
-credit is in the file). The vehicle's entity class's `prefabPath` is loaded as `EntityInstanceAssets` loads it to spawn one
-(`LoadManager.LoadAsset<GameObject>`, async; the bundle file itself opens synchronously, so a big mod's first page can
-hitch once), and the asset is **never instantiated**: its renderers are read and copied flat (MeshFilter and MeshRenderer
-with the shared mesh and materials; a skinned mesh's `sharedMesh`, unposed; LOD0 only; the transforms read one by one so
-the mirrored right-hand wheels stay mirrored; colliders, particles, lights and audio left behind), so no script of the
-prefab runs. The model is the prefab's `GameObject` child (else the prefab), the meshes its `Mesh` child (else the
-model), as `EntityFactory` and `Vehicle` take them; `vehicles.xml`'s mod parts as the vehicle comes (a part's `modT`
-hidden unless it only turns, `modRot`; its `modHideT` shown); a renderer shows when every node up to the mesh root is
-`activeSelf` (an asset is in no scene, so `activeInHierarchy` is false). The rig: layer 27 (ScPortraits' stage layer, no
-game camera draws it), at (3000, -1800, 0), named `scVehiclePreviewStage` (AshfallUI's stage is at y -1400, ScPortraits'
-and RE Inventory's at -1000), inactive except while it builds or renders (deferred lighting ignores a light's culling
-mask); one holder per vehicle under the turntable, only the rendered one active. A render: the sun and moon off, flat
-ambient, fog off, a gray reflection cubemap (all put back after), a deferred perspective camera at FOV 20 framed by the
-turntable's circle across and the height up and down, an unlit backdrop quad. The texture-streaming hold (mip 0 asked
-for each texture while its vehicle is on the rig, given back in `Clear`) is AshfallUI's. RenderTextures are the cards'
-(1.5 times the view's size, at most 1280; mips, trilinear), dropped on close; the window's close clears the rig and the
-copies (`Clear`), the world's end also gives back the loads (`Reset`). The loaded prefabs stay for the session.
+credit is in the file). The vehicle's entity class's `prefabPath` is loaded as `EntityInstanceAssets` loads it to spawn
+one (`LoadManager.LoadAsset<GameObject>`, async; the bundle file itself opens synchronously, so a big mod's first page
+can hitch once), and the asset is **never instantiated**: its renderers are read and copied flat (MeshFilter and
+MeshRenderer with the shared mesh and materials; a skinned mesh's `sharedMesh`, unposed; LOD0 only; the transforms read
+one by one so the mirrored right-hand wheels stay mirrored; colliders, particles, lights and audio left behind), so no
+script of the prefab runs. The model is the prefab's `GameObject` child (else the prefab), the meshes its `Mesh` child
+(else the model), as `EntityFactory` and `Vehicle` take them; `vehicles.xml`'s mod parts as the vehicle comes (a part's
+`modT` hidden unless it only turns, `modRot`; its `modHideT` shown); a renderer shows when every node up to the mesh
+root is `activeSelf` (an asset is in no scene, so `activeInHierarchy` is false). The headlights are off, as the game
+spawns a vehicle (`VPHeadlight.SetMods` -> `UpdateOn`: `headlightT` inactive, the lens material's `_EmissionColor`
+black): every `class="Headlight"` part's `transform` (the beams) and `modOnT` are left out, and the lens - the first
+mesh under its `matT` that shows, the renderer the game takes the material from - gets a `MaterialPropertyBlock` with
+`_EmissionColor` black on its first material (the shared material is untouched). Tail lights stay as the paint material
+has them (the game sets them only when the lights are switched). A prefab whose bundle is missing (a mod's vehicle this
+machine lacks the bundle of) makes `LoadAsset` throw (`AssetBundleManager.GetAsync` gives null and the task's `Complete`
+runs at once): caught, the card shows the vehicle symbol, and the log gets the one "no 3D preview" line, not a stack
+trace. The rig: layer 27 (ScPortraits' stage layer, no game camera draws it), at (3000, -1800, 0), named
+`scVehiclePreviewStage` (AshfallUI's stage is at y -1400, ScPortraits' and RE Inventory's at -1000), inactive except
+while it builds or renders (deferred lighting ignores a light's culling mask); one holder per vehicle under the
+turntable, only the rendered one active. A render: the sun and moon off, flat ambient, fog off, a gray reflection
+cubemap (all put back after), a deferred perspective camera at FOV 20 framed by the turntable's circle across and the
+height up and down, an unlit backdrop quad. The texture-streaming hold (mip 0 asked for each texture while its vehicle
+is on the rig) is AshfallUI's; a texture two copies share is counted, and its request cleared when the last lets go.
+**Leaving a page** drops that page's copies and their requests (`Drop`: the vehicles not on the new page), so at most
+one page (six vehicles) is held at full resolution; the loaded prefabs stay, and going back rebuilds a copy in a frame.
+RenderTextures are the cards' (1.5 times the view's size, at most 1280; mips, trilinear), dropped on close and also
+tracked by `ScVehiclePreview`, so the world's end (`Reset`, at the world's and the game's shutdown) destroys any a
+window left behind (an `OnClose` that never came, as on a disconnect); the window's close clears the rig and the copies
+(`Clear`), the world's end also gives back the loads. The loaded prefabs stay for the session.
 
 **6. The cost.** Only the shown page renders: each card at most 30 times a second, all of them together at most 60 (six
 cards: 10 each), so about one small offscreen deferred render a frame while the window is open, nothing while it is
-closed. A drag renders its card at once.
+closed. A new page's first renders are spread over the first interval (card i at i x interval / n), and each frame
+renders at most what 60 a second allows for its length (`round(60 x dt)`, at least one: one at 60 fps, two at 30), so
+cards whose loads finish together still come one a frame. A dragged card goes first in its frame. `VehFrame` has its own
+try (`radio-vehicles-frame`), so a preview's error can't skip the radio's 1 Hz refresh after it.
 
-**Not done.** The client shows the host's names for vehicles it lacks (no preview); a card's preview has no lights of the
-vehicle's own (headlights). The lineup has no save key, so changing `MilitaryVehicleLineup` or the days mid-game
-reshuffles what is on offer.
+**Not done.** The client shows the host's names for vehicles it lacks (no preview); a card's preview shows the vehicle
+with its lights off (no light of its own lights it; the rig's three lights do). The lineup has no save key, so changing
+`MilitaryVehicleLineup` or the days mid-game reshuffles what is on offer.
 
 ## How it hangs together (for modders)
 

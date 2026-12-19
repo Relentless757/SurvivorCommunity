@@ -23,15 +23,21 @@ namespace SurvivorCommunity
     /// prefabPath, asynchronously) and never instantiated - the asset itself is walked, so none of its scripts' Awake or Start
     /// runs. Only renderers come across (MeshFilter meshes; a skinned mesh's sharedMesh, unposed): colliders, particles,
     /// lights and audio are left behind. vehicles.xml's mod parts are shown as the vehicle comes, without mods: a part's modT
-    /// hidden (unless it only turns, modRot), its modHideT shown. Several vehicles live on the rig at once, each under its own
+    /// hidden (unless it only turns, modRot), its modHideT shown. Its headlights are off, as the game spawns one
+    /// (VPHeadlight.SetMods -> UpdateOn): every Headlight part's transform (the beams) and modOnT left out, and its lens (the
+    /// first mesh under its matT, the material whose emission the game blackens) drawn with a black _EmissionColor (a property
+    /// block on the copy; the shared material is untouched). Tail lights are left as the paint material has them (the game
+    /// only sets them when the lights are switched). Several vehicles live on the rig at once, each under its own
     /// holder, and a render shows only its own. Layer 27 (ScPortraits' stage layer: no game camera draws it) at (3000, -1800,
     /// 0), a place of its own (ScPortraits' stage is at y -1000, AshfallUI's at -1400, RE Inventory's at -1000), named
     /// scVehiclePreviewStage, so all of them can run at once. A wide card is framed by the turntable's circle across and the
     /// vehicle's height up and down, not by a sphere (which leaves a long, low vehicle small in a wide frame).
     ///
-    /// LIFETIME. The loaded prefabs are kept for the session (a second opening shows them at once); the rig, the copies and
-    /// the textures' mip requests go when the window closes (Clear); the prefabs' handles too when the world ends (Reset).
-    /// Main thread only.
+    /// LIFETIME. The loaded prefabs are kept for the session (a second opening shows them at once). A page's copies and their
+    /// textures' mip requests go when the window leaves that page (Drop: a copy is rebuilt from its loaded prefab in a frame),
+    /// so at most one page's vehicles (six) are held at full resolution; the rig, the rest of the copies and their requests
+    /// when the window closes (Clear); the prefabs' handles and every preview texture still alive (a window whose OnClose
+    /// never came, as on a disconnect) when the world ends (Reset). Main thread only.
     /// </summary>
     internal static class ScVehiclePreview
     {
@@ -66,6 +72,8 @@ namespace SurvivorCommunity
         /// <summary>How many models want each texture at full resolution (two vehicles can share one).</summary>
         private static readonly Dictionary<Texture2D, int> wanted = new Dictionary<Texture2D, int>();
         private static readonly HashSet<string> told = new HashSet<string>(StringComparer.Ordinal);
+        /// <summary>Every preview texture made and not yet dropped (Reset destroys what a window left behind).</summary>
+        private static readonly HashSet<RenderTexture> textures = new HashSet<RenderTexture>();
 
         private static GameObject root;
         private static Transform turn;
@@ -107,7 +115,19 @@ namespace SurvivorCommunity
                         l.Failed = true;
                         l.Why = "its entity class names no prefab";
                     }
-                    else l.Task = LoadManager.LoadAsset<GameObject>(ec.prefabPath, (Action<GameObject>)null, null, false, false);   // as EntityInstanceAssets.Load, async
+                    else
+                    {
+                        try { l.Task = LoadManager.LoadAsset<GameObject>(ec.prefabPath, (Action<GameObject>)null, null, false, false); }   // as EntityInstanceAssets.Load, async
+                        catch (Exception)
+                        {
+                            // A bundle that isn't there (a mod's vehicle whose bundle this machine lacks): AssetBundleManager.GetAsync
+                            // gives null, and the task's Complete, run at once, throws a NullReferenceException out of LoadAsset.
+                            // The card shows the vehicle symbol and the log one line, not a stack trace.
+                            l.Task = null;
+                            l.Failed = true;
+                            l.Why = "its asset bundle did not load: " + ec.prefabPath;
+                        }
+                    }
                 }
                 if (l.Failed) return Fail(vehicle, l.Why);
                 if (l.Task == null) return Fail(vehicle, "no load");
@@ -186,7 +206,8 @@ namespace SurvivorCommunity
 
             var hide = new HashSet<Transform>();
             var show = new HashSet<Transform>();
-            ModParts(vehicle, source, hide, show);
+            var dark = new HashSet<Renderer>();
+            ModParts(vehicle, source, hide, show, dark);
             HashSet<Renderer> lower = LowerLods(source);
             Vector3 rootScale = source.lossyScale;
             if (Mathf.Abs(rootScale.x) < 1e-6f || Mathf.Abs(rootScale.y) < 1e-6f || Mathf.Abs(rootScale.z) < 1e-6f) rootScale = Vector3.one;
@@ -227,6 +248,13 @@ namespace SurvivorCommunity
                 copy.sharedMaterials = r.sharedMaterials;
                 copy.shadowCastingMode = ShadowCastingMode.Off;
                 copy.receiveShadows = false;
+                if (dark.Contains(r))
+                {
+                    // a headlight's lens, off: its first material's emission black, as VPHeadlight.UpdateOn sets it
+                    var block = new MaterialPropertyBlock();
+                    block.SetColor(EmissionColor, Color.black);
+                    copy.SetPropertyBlock(block, 0);
+                }
                 copied++;
             }
             if (copied == 0)
@@ -238,11 +266,22 @@ namespace SurvivorCommunity
             return copyRoot.transform;
         }
 
-        /// <summary>vehicles.xml's mod parts as the vehicle comes: a part's modT hidden (unless it only turns: modRot), its modHideT shown (VehiclePart.SetMods).</summary>
-        private static void ModParts(string vehicle, Transform source, HashSet<Transform> hide, HashSet<Transform> show)
+        private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+
+        /// <summary>
+        /// vehicles.xml's parts as the vehicle comes: a mod part's modT hidden (unless it only turns: modRot), its modHideT shown
+        /// (VehiclePart.SetMods); a Headlight part off (VPHeadlight.UpdateOn at spawn): its transform and modOnT hidden, its
+        /// lens (the first mesh under matT that shows) into dark.
+        /// </summary>
+        private static void ModParts(string vehicle, Transform source, HashSet<Transform> hide, HashSet<Transform> show, HashSet<Renderer> dark)
         {
             DynamicProperties vp = ScMilVehicles.VehicleProps(vehicle);
             if (vp == null || vp.Classes == null) return;
+            foreach (KeyValuePair<string, DynamicProperties> kv in vp.Classes)
+            {
+                DynamicProperties part = kv.Value;
+                if (part != null && string.Equals(Prop(part, "class"), "Headlight", StringComparison.OrdinalIgnoreCase)) Headlight(part, source, hide, dark);
+            }
             foreach (KeyValuePair<string, DynamicProperties> kv in vp.Classes)
             {
                 DynamicProperties part = kv.Value;
@@ -258,6 +297,31 @@ namespace SurvivorCommunity
                     Transform t = source.Find(modHideT);
                     if (t != null) show.Add(t);
                 }
+            }
+        }
+
+        /// <summary>A headlight off: its beams (transform) and its light mod's (modOnT) hidden, its lens's renderer into dark.</summary>
+        private static void Headlight(DynamicProperties part, Transform source, HashSet<Transform> hide, HashSet<Renderer> dark)
+        {
+            foreach (string key in new[] { "transform", "modOnT" })
+            {
+                string path = Prop(part, key);
+                Transform t = path.Length > 0 ? source.Find(path) : null;
+                if (t != null) hide.Add(t);
+            }
+            string mat = Prop(part, "matT");
+            Transform m = mat.Length > 0 ? source.Find(mat) : null;
+            if (m == null) return;
+            // the game takes matT's first active MeshRenderer (GetComponentInChildren): the asset is in no scene, so "active" is
+            // walked by hand (Shown) below matT (matT itself may be a mod's modHideT, shown whatever its flag), with this part's
+            // own beams already hidden
+            var top = new HashSet<Transform> { m };
+            MeshRenderer[] rs = m.GetComponentsInChildren<MeshRenderer>(true);
+            for (int i = 0; i < rs.Length; i++)
+            {
+                if (rs[i] == null || !Shown(rs[i].transform, m, hide, top)) continue;
+                dark.Add(rs[i]);
+                return;
             }
         }
 
@@ -320,7 +384,7 @@ namespace SurvivorCommunity
             return any && b.size.sqrMagnitude > 0f;
         }
 
-        /// <summary>Each texture the copy draws with is asked for mip 0 while it is on the rig (ModelStage.FullDetail; given back in Clear).</summary>
+        /// <summary>Each texture the copy draws with is asked for mip 0 while it is on the rig (ModelStage.FullDetail; given back in Drop and Clear).</summary>
         private static void FullDetail(Transform copy, Model m)
         {
             m.Streamed.Clear();
@@ -473,14 +537,19 @@ namespace SurvivorCommunity
                 anisoLevel = 4
             };
             rt.Create();
+            textures.Add(rt);
         }
 
         /// <summary>A window's preview texture, released and destroyed.</summary>
         public static void DropTexture(ref RenderTexture rt)
         {
-            if (rt == null) return;
-            rt.Release();
-            UnityEngine.Object.Destroy(rt);
+            if (ReferenceEquals(rt, null)) return;
+            textures.Remove(rt);
+            if (rt != null)                                              // not already destroyed (Reset at a world's end)
+            {
+                rt.Release();
+                UnityEngine.Object.Destroy(rt);
+            }
             rt = null;
         }
 
@@ -594,6 +663,46 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------ cleanup
 
         /// <summary>
+        /// The window left a page: these vehicles' copies go, with their textures' mip requests (a texture another copy still
+        /// draws with keeps its request); their loaded prefabs stay, so going back rebuilds them in a frame. A vehicle with no
+        /// preview stays as it is (nothing held, and not tried again). Never throws.
+        /// </summary>
+        public static void Drop(IEnumerable<string> vehicles)
+        {
+            if (vehicles == null) return;
+            try
+            {
+                foreach (string v in vehicles)
+                {
+                    Model m;
+                    if (string.IsNullOrEmpty(v) || !models.TryGetValue(v, out m) || m.Failed) continue;
+                    GiveBack(m);
+                    if (m.Holder != null) UnityEngine.Object.Destroy(m.Holder.gameObject);
+                    m.Holder = null;
+                    models.Remove(v);
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("vehicle-preview-drop", e);
+            }
+        }
+
+        /// <summary>A model's full-resolution requests given back: a texture's is cleared when no other model wants it.</summary>
+        private static void GiveBack(Model m)
+        {
+            foreach (Texture2D t in m.Streamed)
+            {
+                if (t == null) continue;
+                int n;
+                if (wanted.TryGetValue(t, out n) && n > 1) { wanted[t] = n - 1; continue; }
+                wanted.Remove(t);
+                t.ClearRequestedMipmapLevel();
+            }
+            m.Streamed.Clear();
+        }
+
+        /// <summary>
         /// The window closed: the copies, the rig (its camera, lights and backdrop) and the textures' mip requests go; the loaded
         /// prefabs stay for the session. Never throws.
         /// </summary>
@@ -601,17 +710,7 @@ namespace SurvivorCommunity
         {
             try
             {
-                foreach (KeyValuePair<string, Model> kv in models)
-                {
-                    foreach (Texture2D t in kv.Value.Streamed)
-                    {
-                        if (t == null) continue;
-                        int n;
-                        if (wanted.TryGetValue(t, out n) && n > 1) { wanted[t] = n - 1; continue; }
-                        wanted.Remove(t);
-                        t.ClearRequestedMipmapLevel();
-                    }
-                }
+                foreach (KeyValuePair<string, Model> kv in models) GiveBack(kv.Value);
                 models.Clear();
                 wanted.Clear();
                 if (root != null) UnityEngine.Object.Destroy(root);       // the copies, the camera, the lights, the backdrop's object
@@ -634,7 +733,10 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>The world ends (or the game): Clear, and the prefabs' load handles are given back.</summary>
+        /// <summary>
+        /// The world ends (or the game): Clear, the prefabs' load handles given back, and any preview texture a window still
+        /// holds destroyed (its OnClose may never have come, as on a disconnect; the window's own field then reads as null).
+        /// </summary>
         public static void Reset()
         {
             Clear();
@@ -647,6 +749,20 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("vehicle-preview-reset", e);
             }
+            try
+            {
+                foreach (RenderTexture rt in textures)
+                {
+                    if (rt == null) continue;
+                    rt.Release();
+                    UnityEngine.Object.Destroy(rt);
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("vehicle-preview-reset-textures", e);
+            }
+            textures.Clear();
             loads.Clear();
             told.Clear();
             probed = false;

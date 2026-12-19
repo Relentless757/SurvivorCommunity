@@ -26,8 +26,16 @@ namespace SurvivorCommunity
     /// Esc-closable meanwhile, vanilla's XUiC_CamPositionAdd way, given back a frame after it closes).
     ///
     /// Only the shown page's vehicles are loaded and rendered, each at most every 1/30 s and all of them together at most 60
-    /// times a second (a page of six turns at 10 frames a second each). The window's close takes the copies, the rig and the
-    /// textures (ScVehiclePreview.Clear); the loaded prefabs stay for the session.
+    /// times a second (a page of six turns at 10 frames a second each): a new page's first renders are spread over the first
+    /// interval, and a frame renders at most what 60 a second allows for its length (one at 60 fps), so cards that finish
+    /// loading together don't all render in one frame. Leaving a page drops its copies and their full-resolution requests
+    /// (ScVehiclePreview.Drop); the window's close takes the rest, the rig and the textures (ScVehiclePreview.Clear); the
+    /// loaded prefabs stay for the session.
+    ///
+    /// A CONTROLLER. The radio's buttons take a controller's Submit the way vanilla's windows do: the game's soft cursor turns
+    /// it into a left click (CursorControllerAbs.GetMouseButtonDown), touch id -1, so Hook's m == -1 test passes. While this
+    /// window shows, the cursor's navigation is locked to it (SetNavigationLockView, XUiC_ConfirmationPrompt's way) with the
+    /// first card selected, so the controller can't reach the radio's buttons under the veil; the lock goes when it closes.
     ///
     /// A pick the lineup no longer has (it turned over, or sc mil lineup next) is dropped, with scMilVehicleRotated in the footer.
     /// </summary>
@@ -70,6 +78,8 @@ namespace SurvivorCommunity
         private bool vehEscWas, vehEscHeld;
         private GUIWindow vehEscWindow;
         private int vehEscRestoreFrame = -1;
+        private bool vehNavWant;                                       // lock the controller's navigation to the window once it shows
+        private XUiView vehNavView;                                    // the window's view while the lock is SC's
 
         /// <summary>Init's part: Select Vehicle, the window's Close, arrows and cards (none a station control), the wheel and the texture views.</summary>
         private void HookVehicles()
@@ -212,6 +222,7 @@ namespace SurvivorCommunity
                 vehEscHeld = true;
             }
             vehEscRestoreFrame = -1;
+            vehNavWant = true;
             VehShowPage();
             RefreshBindings();
         }
@@ -221,6 +232,8 @@ namespace SurvivorCommunity
         {
             bool was = vehOpen;
             vehOpen = false;
+            vehNavWant = false;
+            VehNavUnlock(!now && was);
             for (int i = 1; i <= VehSlots; i++)
             {
                 VehCard c = vehCards[i];
@@ -239,6 +252,39 @@ namespace SurvivorCommunity
                 else vehEscRestoreFrame = Time.frameCount + 1;        // the Esc that closed it must not close the radio this frame too
             }
             if (was && !now) RefreshBindings();
+        }
+
+        /// <summary>The controller's navigation, locked to the window, given back (again: Select Vehicle selected).</summary>
+        private void VehNavUnlock(bool again)
+        {
+            XUiView v = vehNavView;
+            vehNavView = null;
+            if (v == null) return;
+            try
+            {
+                CursorControllerAbs cc = xui != null && xui.playerUI != null ? xui.playerUI.CursorController : null;
+                if (cc == null || !ReferenceEquals(cc.lockNavigationToView, v)) return;   // someone else's lock now: theirs
+                cc.SetNavigationLockView(null);
+                if (again)
+                {
+                    XUiController b = GetChildById("btnMilVehSelect");
+                    if (b != null) b.SelectCursorElement(true);
+                }
+            }
+            catch (Exception e) { ScLog.Once("radio-vehicles-nav-unlock", e); }
+        }
+
+        /// <summary>The window shows now (its binding came): the controller's navigation locked to it, the first card selected.</summary>
+        private void VehNavLock()
+        {
+            vehNavWant = false;
+            XUiController w = GetChildById("milVehSelect");
+            XUiView v = w != null ? w.ViewComponent : null;
+            CursorControllerAbs cc = xui != null && xui.playerUI != null ? xui.playerUI.CursorController : null;
+            if (v == null || cc == null) return;
+            XUiController first = vehLayout >= 0 ? GetChildById("btnMilVeh" + VehLayouts[vehLayout][0]) : null;
+            cc.SetNavigationLockView(v, first != null ? first.ViewComponent : null);
+            if (ReferenceEquals(cc.lockNavigationToView, v)) vehNavView = v;
         }
 
         private void VehGiveEscBack()
@@ -326,24 +372,36 @@ namespace SurvivorCommunity
             RefreshBindings();
         }
 
-        /// <summary>The shown page's vehicles into their layout's card slots (a new page starts each card at the start angles).</summary>
+        /// <summary>
+        /// The shown page's vehicles into their layout's card slots (a new page starts each card at the start angles, their first
+        /// renders spread over one interval); the page left behind gives its copies back (ScVehiclePreview.Drop).
+        /// </summary>
         private void VehShowPage()
         {
+            var left = new List<string>();
             for (int i = 1; i <= VehSlots; i++)
             {
                 VehCard c = vehCards[i];
                 if (c == null) continue;
+                if (c.Vehicle.Length > 0) left.Add(c.Vehicle);
                 if (c.View != null) c.View.Texture = null;
                 c.Item = c.Name = c.Vehicle = "";
                 c.Installed = c.Drawn = c.Dragging = false;
                 c.State = ScVehiclePreview.State.Missing;
             }
-            if (vehPage < 0 || vehPage >= vehPages.Count) { vehLayout = -1; return; }
+            if (vehPage < 0 || vehPage >= vehPages.Count)
+            {
+                vehLayout = -1;
+                ScVehiclePreview.Drop(left);
+                return;
+            }
             VehPage pg = vehPages[vehPage];
             int n = pg.Picks.Count;
             vehLayout = n <= 1 ? 0 : n == 2 ? 1 : 2;
             int[] slots = VehLayouts[vehLayout];
-            for (int i = 0; i < n && i < slots.Length; i++)
+            int shown = Mathf.Min(n, slots.Length);
+            float now = Time.unscaledTime, interval = Mathf.Max(VehMinInterval, shown / VehRendersPerSec);
+            for (int i = 0; i < shown; i++)
             {
                 VehCard c = vehCards[slots[i]];
                 if (c == null) continue;
@@ -354,16 +412,24 @@ namespace SurvivorCommunity
                 c.Installed = ItemClass.GetItemClass(p.Item, true) != null;
                 c.Yaw = 0f;
                 c.Pitch = VehStartPitch;
-                c.NextDraw = 0f;
-                c.Dirty = true;
+                c.NextDraw = now + i * interval / shown;              // spread: the first now, the rest over one interval
+                c.Dirty = false;
+                left.Remove(c.Vehicle);
             }
+            ScVehiclePreview.Drop(left);
         }
 
         /// <summary>
         /// Every frame the radio shows: Esc, the shown cards' loads and renders (the turntable), and Esc given back a frame after
-        /// the window closed.
+        /// the window closed. Its own try: a preview's error can't skip the radio's refresh after it.
         /// </summary>
         private void VehFrame()
+        {
+            try { VehFrameNow(); }
+            catch (Exception e) { ScLog.Once("radio-vehicles-frame", e); }
+        }
+
+        private void VehFrameNow()
         {
             if (!vehOpen)
             {
@@ -375,6 +441,11 @@ namespace SurvivorCommunity
             {
                 CloseVehSel(false);
                 return;
+            }
+            if (vehNavWant)
+            {
+                XUiController w = GetChildById("milVehSelect");
+                if (w != null && w.ViewComponent != null && w.ViewComponent.IsVisible) VehNavLock();
             }
             float now = Time.unscaledTime;
             float dt = Mathf.Clamp(now - vehLastFrame, 0f, 0.25f);
@@ -393,12 +464,22 @@ namespace SurvivorCommunity
                 if (s == ScVehiclePreview.State.Ready) ready++;
             }
             float interval = Mathf.Max(VehMinInterval, ready / VehRendersPerSec);
+            // This frame's renders: what 60 a second allows for its length (one at 60 fps, two at 30), at least one. A dragged
+            // card (Dirty) goes first; a card left over is due and renders next frame
+            int budget = Mathf.Max(1, Mathf.RoundToInt(VehRendersPerSec * dt));
             for (int i = 0; i < slots.Length; i++)
             {
                 VehCard c = vehCards[slots[i]];
+                if (c != null && c.Item.Length > 0 && c.Dragging && c.State == ScVehiclePreview.State.Ready)
+                    c.Yaw -= VehSpinDegPerSec * dt;                         // held by the hand: the turntable does not carry it
+            }
+            for (int k = 0; k < 2 * slots.Length && budget > 0; k++)
+            {
+                VehCard c = vehCards[slots[k % slots.Length]];
+                bool dirtyPass = k < slots.Length;
                 if (c == null || c.Item.Length == 0 || c.State != ScVehiclePreview.State.Ready || c.View == null) continue;
-                if (c.Dragging) c.Yaw -= VehSpinDegPerSec * dt;            // held by the hand: the turntable does not carry it
-                if (!c.Dirty && now < c.NextDraw) continue;
+                if (dirtyPass ? !c.Dirty : now < c.NextDraw) continue;
+                budget--;
                 c.Dirty = false;
                 c.NextDraw = now + interval;
                 Vector2i size = c.View.Size;
