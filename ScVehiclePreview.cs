@@ -677,7 +677,11 @@ namespace SurvivorCommunity
                     Model m;
                     if (string.IsNullOrEmpty(v) || !models.TryGetValue(v, out m) || m.Failed) continue;
                     GiveBack(m);
-                    if (m.Holder != null) UnityEngine.Object.Destroy(m.Holder.gameObject);
+                    if (m.Holder != null)
+                    {
+                        m.Holder.gameObject.SetActive(false);   // Destroy waits for the frame's end: hidden now, or the new page's first render shows it (VS1 delta review LOW 2)
+                        UnityEngine.Object.Destroy(m.Holder.gameObject);
+                    }
                     m.Holder = null;
                     models.Remove(v);
                 }

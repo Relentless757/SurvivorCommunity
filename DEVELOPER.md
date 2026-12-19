@@ -13302,8 +13302,12 @@ window left behind (an `OnClose` that never came, as on a disconnect); the windo
 **6. The cost.** Only the shown page renders: each card at most 30 times a second, all of them together at most 60 (six
 cards: 10 each), so about one small offscreen deferred render a frame while the window is open, nothing while it is
 closed. A new page's first renders are spread over the first interval (card i at i x interval / n), and each frame
-renders at most what 60 a second allows for its length (`round(60 x dt)`, at least one: one at 60 fps, two at 30), so
-cards whose loads finish together still come one a frame. A dragged card goes first in its frame. `VehFrame` has its own
+renders what 60 a second allows for its length, carried as a fraction from frame to frame (at most one render's worth
+left over: about one a frame at 60 fps, two at 30, one every other frame at 120), so cards whose loads finish together
+still come one a frame. A dragged card goes first in its frame; then the due cards, the longest-waiting first, so below
+60 fps no card is starved (the delta review's LOW 1: a whole number a frame, served in slot order, froze a six-card
+page's last card at 41-59 fps). A page's dropped copies are hidden before their `Destroy` (which waits for the frame's
+end), so the new page's first render can't show them (the delta review's LOW 2). `VehFrame` has its own
 try (`radio-vehicles-frame`), so a preview's error can't skip the radio's 1 Hz refresh after it.
 
 **Not done.** The client shows the host's names for vehicles it lacks (no preview); a card's preview shows the vehicle

@@ -74,7 +74,7 @@ namespace SurvivorCommunity
         private bool vehOpen;
         private int vehPage, vehLayout = -1;
         private string vehPagesKey = "";
-        private float vehSpin, vehWheelAt = -10f, vehLastFrame = -1f;
+        private float vehSpin, vehWheelAt = -10f, vehLastFrame = -1f, vehBudget;
         private bool vehEscWas, vehEscHeld;
         private GUIWindow vehEscWindow;
         private int vehEscRestoreFrame = -1;
@@ -464,22 +464,37 @@ namespace SurvivorCommunity
                 if (s == ScVehiclePreview.State.Ready) ready++;
             }
             float interval = Mathf.Max(VehMinInterval, ready / VehRendersPerSec);
-            // This frame's renders: what 60 a second allows for its length (one at 60 fps, two at 30), at least one. A dragged
-            // card (Dirty) goes first; a card left over is due and renders next frame
-            int budget = Mathf.Max(1, Mathf.RoundToInt(VehRendersPerSec * dt));
+            // This frame's renders: what 60 a second allows, carried over as a fraction (VS1 delta review LOW 1: a whole
+            // number a frame fell short below 60 fps), at most one render's worth left over so nothing bursts. A dragged card
+            // (Dirty) goes first; then the due cards, the longest-waiting first, so a short budget never starves the last one
+            vehBudget = Mathf.Min(vehBudget + VehRendersPerSec * dt, 1f + VehRendersPerSec * dt);
             for (int i = 0; i < slots.Length; i++)
             {
                 VehCard c = vehCards[slots[i]];
                 if (c != null && c.Item.Length > 0 && c.Dragging && c.State == ScVehiclePreview.State.Ready)
                     c.Yaw -= VehSpinDegPerSec * dt;                         // held by the hand: the turntable does not carry it
             }
-            for (int k = 0; k < 2 * slots.Length && budget > 0; k++)
+            for (int k = 0; k < 2 * slots.Length && vehBudget >= 1f; k++)
             {
-                VehCard c = vehCards[slots[k % slots.Length]];
+                VehCard c = null;
                 bool dirtyPass = k < slots.Length;
-                if (c == null || c.Item.Length == 0 || c.State != ScVehiclePreview.State.Ready || c.View == null) continue;
-                if (dirtyPass ? !c.Dirty : now < c.NextDraw) continue;
-                budget--;
+                if (dirtyPass)
+                {
+                    c = vehCards[slots[k]];
+                    if (c == null || c.Item.Length == 0 || c.State != ScVehiclePreview.State.Ready || c.View == null || !c.Dirty) continue;
+                }
+                else
+                {
+                    for (int j = 0; j < slots.Length; j++)                  // the longest-waiting due card
+                    {
+                        VehCard d = vehCards[slots[j]];
+                        if (d == null || d.Item.Length == 0 || d.State != ScVehiclePreview.State.Ready || d.View == null) continue;
+                        if (now < d.NextDraw) continue;
+                        if (c == null || d.NextDraw < c.NextDraw) c = d;
+                    }
+                    if (c == null) break;
+                }
+                vehBudget -= 1f;
                 c.Dirty = false;
                 c.NextDraw = now + interval;
                 Vector2i size = c.View.Size;
