@@ -213,7 +213,9 @@ roll is called off and refunded. **Protocol 38.** No new Harmony target (321), n
 The wording is approved (the user, 2026-12-18; `research/mil/MIL3_WORDING.md`) but for one README sentence on Bdub's
 Vehicles. After the review: a roll that is no weapon is rolled again, a full tank of gas comes in as many stacks as it
 takes, an EFTX gun's magazine is read without guessing from another action, and SC sets the tiers of Bdub's Vehicles
-(the user's picks). **Not deployed yet.**
+(the user's picks). The delta review's LOW (the junk drone) is fixed in d5f67228, and the user approved the README
+additions and a CHANGELOG line about Bdub's tiers. **Deployed to 3.5 on 2026-12-19 at 00:26** (d5f67228, DLL 94ef1514,
+protocol 38); untested in game (task t220).
 
 Useful: `sc mil`, `sc mil rep <n>`, `sc mil clocks reset`, `sc mil drop weapon <1-3>`, `sc mil drop vehicle <item>`,
 `sc mil vehicles`, `sc influence <player> add <n>`, `sc mil fail`, the game's `settime`.
