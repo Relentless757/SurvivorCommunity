@@ -205,8 +205,9 @@ From the user's play test ("Of all the tier 3 weapon drops, all were vanilla gun
 (`groupQuestWeaponsRangedT1`-`T3`) equally likely - the mods mark the guns they add there with the game's quest-tier
 probability templates, which are 0 at the community's levels for tier 3 - and makes it as the game makes a quest reward
 (same quality as before). A launcher's ammo is its magazines' worth only, and the stack-size option no longer moves the
-ammo's floor (a stack only caps it). No protocol change, no save key, no new Harmony target (321). One CHANGELOG bullet
-**awaits approval**. Built only: not deployed.
+ammo's floor (a stack only caps it). No protocol change, no save key, no new Harmony target (321). One CHANGELOG bullet,
+approved by the user (2026-12-19). Review DEPLOYABLE (its docs LOW fixed in cc740a4f). **Deployed to 3.5 on 2026-12-19 at
+22:40** (cc740a4f, DLL 716fd098); untested in game (task t222).
 
 Useful: `sc mil drop weapon <1-3>` (free, at once, any level - but the quality follows the community's level),
 `sc mil rep <n>`, the log.
