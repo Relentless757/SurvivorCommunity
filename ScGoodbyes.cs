@@ -309,11 +309,12 @@ namespace SurvivorCommunity
                 ScBarks.RemoteCaption(npc, name, words, ScVoice.WordsSeconds(words) + 1.5f, false);
                 return "words only (not recorded yet): " + key;
             }
-            string row = ScBarks.TalkRowOf(key);
+            string row = ScBarks.TalkRowOf(key), ck;
+            byte cap = ScBarks.CaptionFor(p, row, out ck);      // round MILVO: the Overwatch soldier's goodbye in the soldiers' words
             bool sent = ScVoice.SendTo(player, new NetPackageScVoice.Line
             {
                 Kind = NetPackageScVoice.KindTalk, Npc = npc.entityId, Key = key, Voice = recorded ? p.Voice ?? "" : "",
-                Caption = row != null ? NetPackageScVoice.CaptionLoc : NetPackageScVoice.CaptionWords, CaptionKey = row ?? "",
+                Caption = cap, CaptionKey = ck,
                 Name = name
             });
             if (!sent) return null;

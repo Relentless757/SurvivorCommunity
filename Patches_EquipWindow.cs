@@ -243,6 +243,7 @@ namespace SurvivorCommunity
                     {
                         Patches_Xnpc.Count("equip-window-refused-granite");
                         ScCommunity.TellKey(__0, "scMilGearStays", "ui_denied", ScCommunity.DisplayName(__1));
+                        ScVoiceRoutes.SayRefusalOf(__1, "sol.gearstays", "the equipment window (round MILVO)", false);   // round MILVO: and the soldier says so
                         return false;
                     }
                     // round MP6 (part G): another community's member is talk-only (the user's decision 4): neither SC's panel nor Voice
@@ -322,6 +323,7 @@ namespace SurvivorCommunity
                     if (!granite && !Redirects(__2)) return true;
                     Patches_Xnpc.Count(granite ? "n35-character-sheet-pick-refused-granite" : "n35-character-sheet-pick-refused");
                     if (__1 != null) ScCommunity.TellKey(__1, granite ? "scMilGearStays" : "scSheetViewOnly", "ui_denied", ScCommunity.DisplayName(__2));
+                    if (granite) ScVoiceRoutes.SayRefusalOf(__2, "sol.gearstays", "the character sheet's pick (round MILVO)", false);   // round MILVO
                     return false;
                 }
                 catch (Exception e)

@@ -103,6 +103,11 @@ namespace SurvivorCommunity
         /// (no race: a military voice is read without one) - his lines (mili.*), and nothing else; his body's only chain (Chain).
         /// </summary>
         public const string ScoutVoice = "male_Soldier_Scout";
+        /// <summary>
+        /// Round MILVO: the name a soldier's voice folder ends in (Resources/MilitaryVoices/&lt;male|female&gt;_&lt;Race&gt;_Soldier); a
+        /// soldier's chain with no folder of their sex names one so (SoldierChain), so its lines still read as a soldier's.
+        /// </summary>
+        public const string SoldierVoiceName = "Soldier";
         /// <summary>The same line from the same survivor is not spoken again within this many seconds.</summary>
         public const float RepeatSeconds = 30f;
         private const int RecentMax = 256;
@@ -572,6 +577,66 @@ namespace SurvivorCommunity
             return scoutChain;
         }
 
+        /// <summary>
+        /// Round MILVO: GRANITE's soldiers' voices - every military voice named &lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt; with one of the
+        /// four races but GRANITE's own (GraniteVoice); the stranded soldier's (ScoutVoice) has no race and is never one.
+        /// Tools/voice_lines.py's SOLDIER_TABLE: one per race and sex, &lt;sex&gt;_&lt;Race&gt;_Soldier. Cached per scan.
+        /// </summary>
+        private static List<Voice> soldierVoices;
+
+        private static List<Voice> SoldierVoices()
+        {
+            if (soldierVoices != null) return soldierVoices;
+            var list = new List<Voice>();
+            foreach (Voice v in MilitaryVoices())
+                if (v.Race != "" && !string.Equals(v.Name, GraniteVoice, StringComparison.OrdinalIgnoreCase)) list.Add(v);
+            soldierVoices = list;
+            return soldierVoices;
+        }
+
+        /// <summary>Round MILVO: a voice of GRANITE's or its soldiers' (a military folder, the stranded soldier's or a soldier's placeholder) - by name, on any machine.</summary>
+        internal static bool IsMilitaryVoice(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            if (string.Equals(name, ScoutVoice, StringComparison.OrdinalIgnoreCase) || string.Equals(name, GraniteVoice, StringComparison.OrdinalIgnoreCase)) return true;
+            foreach (Voice v in MilitaryVoices()) if (string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase)) return true;
+            Voice p = ParseName(name);
+            return p != null && p.Race != "" && name.EndsWith("_" + SoldierVoiceName, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Round MILVO: the stranded soldier's voice (his chain, ScoutChain) - he says only the soldiers' lines marked IS.</summary>
+        internal static bool IsScoutVoice(string name)
+        {
+            return string.Equals(name, ScoutVoice, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Round MILVO: the Overwatch soldier's chain (and the patrols' of a later round) - dealt from GRANITE's soldiers' voices
+        /// alone (SoldierVoices) by race and sex, the raiders' way (ChainFor: the soldier voice of their race and sex, then the
+        /// other recorded soldier voices of their sex, by their name), never a resident's, a raider's or GRANITE's. No soldier
+        /// voice of their sex on disk: a placeholder of the name the folder would have (&lt;sex&gt;_&lt;Race&gt;_Soldier, no clips), so
+        /// their lines stay a soldier's (no clip: Voice Control's own voice says its lines, SC's own moments wait for the
+        /// recording) and their captions the soldiers' words (ScBarks.Resolve). Cached per entity, as Chain's.
+        /// </summary>
+        private static List<Voice> SoldierChain(EntityAlive npc)
+        {
+            string race, from, skin, rule;
+            bool male;
+            int variant;
+            List<Voice> all = SoldierVoices();
+            string seed = Seed(npc, false);
+            RaceAndSex(npc, seed, out race, out male, out from, out skin, out variant, out rule);
+            string sig = "S|" + (male ? "M" : "F") + "|" + (race ?? "") + "|" + seed + "|" + ScConfig.VoiceByRace + "|" + all.Count;
+            KeyValuePair<string, List<Voice>> cached;
+            if (chains.TryGetValue(npc.entityId, out cached) && cached.Key == sig) return cached.Value;
+            List<Voice> chain = ChainFor(all, male, race, seed);
+            if (chain.Count == 0)
+                chain.Add(new Voice { Name = (male ? "male_" : "female_") + (race ?? "White") + "_" + SoldierVoiceName, Male = male, Race = race ?? "White", Military = true });
+            if (chains.Count > 512) chains.Clear();
+            chains[npc.entityId] = new KeyValuePair<string, List<Voice>>(sig, chain);
+            return chain;
+        }
+
         /// <summary>A voice from its folder name: &lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt;, or the old &lt;male|female&gt;_&lt;Name&gt; (raceless); null when it is neither.</summary>
         private static Voice ParseName(string name)
         {
@@ -648,7 +713,10 @@ namespace SurvivorCommunity
             {
                 if (sb.Length > 0) sb.Append(", ");
                 sb.Append(v.Name).Append(" (").Append(v.Lines.Count).Append(v.Lines.Count == 1 ? " line" : " lines")
-                  .Append(string.Equals(v.Name, GraniteVoice, StringComparison.OrdinalIgnoreCase) ? ", GRANITE's)" : ", not GRANITE's: unused)");
+                  .Append(string.Equals(v.Name, GraniteVoice, StringComparison.OrdinalIgnoreCase) ? ", GRANITE's)"
+                          : string.Equals(v.Name, ScoutVoice, StringComparison.OrdinalIgnoreCase) ? ", the stranded soldier's)"
+                          : v.Race != "" ? ", a soldier's: " + (v.Male ? "male " : "female ") + v.Race + ")"           // round MILVO
+                          : ", unused)");
             }
             return sb.ToString();
         }
@@ -789,6 +857,7 @@ namespace SurvivorCommunity
         {
             if (npc == null) return null;
             if (ScMilIntro.IsSoldierBody(npc)) return ScoutChain();      // round MILi: the stranded soldier speaks in his voice alone
+            if (ScMilOverwatch.IsSoldierBody(npc)) return SoldierChain(npc);   // round MILVO: the Overwatch soldier, a soldier's voice of their race and sex
             bool raider = ScXnpc.IsRaider(npc);
             if (!raider && !ScXnpc.IsSurvivorBody(npc)) return null;
             bool raiderSet = raider && !residentVoices;
@@ -1335,6 +1404,7 @@ namespace SurvivorCommunity
             raiderVoices = null;             // round RV1
             militaryVoices = null;           // round MILv
             scoutChain = null;               // round MILi
+            soldierVoices = null;            // round MILVO
             chains.Clear();
             unmappedSkins.Clear();   // round 31: the new world's config may map them
             barkUntil.Clear();
@@ -2965,7 +3035,8 @@ namespace SurvivorCommunity
                 switch (d.Caption)
                 {
                     case NetPackageScVoice.CaptionWords:
-                        return ScBarks.WordsOf(string.IsNullOrEmpty(d.CaptionKey) ? d.Key : d.CaptionKey);
+                        // round MILVO: a military voice's line in the soldiers' words (ScBarks.WordsFor), never the residents'
+                        return ScBarks.WordsFor(string.IsNullOrEmpty(d.CaptionKey) ? d.Key : d.CaptionKey, d.Voice);
                     case NetPackageScVoice.CaptionText:
                         return string.IsNullOrEmpty(d.CaptionKey) ? null : d.CaptionKey;
                     case NetPackageScVoice.CaptionLoc:
@@ -3100,6 +3171,7 @@ namespace SurvivorCommunity
             raiderVoices = null;             // round RV1
             militaryVoices = null;           // round MILv
             scoutChain = null;               // round MILi
+            soldierVoices = null;            // round MILVO
             chains.Clear();
             fileSeconds.Clear();             // round RV1 follow-up: a replaced file's length is read again
             int cleared = ScClipCache.Clear();
@@ -3194,7 +3266,10 @@ namespace SurvivorCommunity
             string seed = Seed(npc, raider);
             RaceAndSex(npc, RaceSeed(npc, raider, seed), out race, out male, out from, out skin, out variant, out rule);
             List<Voice> chain = Chain(npc);
-            o.Add(who + ", " + (raider ? "raider" : "survivor") + ": " + (race ?? "race unknown") + " " + (male ? "male" : "female") + " (from the "
+            // round MILVO: GRANITE's soldiers - the stranded soldier's voice alone, the Overwatch soldier's from the soldiers' voices
+            string kind = raider ? "raider" : ScMilOverwatch.IsSoldierBody(npc) ? "GRANITE's Overwatch soldier (the soldiers' voices only)"
+                        : ScMilIntro.IsSoldierBody(npc) ? "the stranded soldier (his own voice only)" : "survivor";
+            o.Add(who + ", " + kind + ": " + (race ?? "race unknown") + " " + (male ? "male" : "female") + " (from the "
                   + (from == "model" ? "body's archetype" : from == "look" ? "saved look" : "class name") + SkinNote(skin, variant, male, race, rule) + "), VoiceByRace "
                   + (ScConfig.VoiceByRace ? "on" : "off") + (raider ? ", dealt by name and id" : ", dealt by name"));
             if (chain == null || chain.Count == 0)

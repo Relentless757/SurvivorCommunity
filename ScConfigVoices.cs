@@ -143,6 +143,27 @@ namespace SurvivorCommunity
         /// <summary>Round RV1: below this share of their health, the player a raider is fighting hears it (once a fight).</summary>
         public static float RaiderTauntHurtHealth = 0.3f;
 
+        /// <summary>
+        /// Round MILVO: GRANITE's soldiers call out the fight in their own voices (ScTaunts' soldier branch, sol.*): contact, a
+        /// target down, reloading, cover, flanking, a hit, knocked down, badly hurt, the player they follow hurt, a follower down
+        /// or the player they follow dead, the fight over, and (the Overwatch soldier) now and then a quiet word - only lines
+        /// with a recording. Off: none of it (their order replies and the loan's moments stay).
+        /// </summary>
+        public static bool SoldierCallouts = true;
+        /// <summary>One soldier calls out at most this often (real seconds; a follower down passes it).</summary>
+        public static float SoldierCalloutCooldown = 12f;
+        /// <summary>Any two soldier callouts at least this far apart (real seconds).</summary>
+        public static float SoldierCalloutGlobalCooldown = 3f;
+        /// <summary>The chances an enemy's hit, a flank move, a new cover spot, a reload in a fight and a kill draw a callout.</summary>
+        public static float SoldierCalloutHitChance = 0.4f, SoldierCalloutFlankChance = 0.6f, SoldierCalloutCoverChance = 0.4f,
+                            SoldierCalloutReloadChance = 0.5f, SoldierCalloutKillChance = 0.5f;
+        /// <summary>A hit leaving a soldier under this share of their health: "hurt bad" (once a fight).</summary>
+        public static float SoldierCalloutWoundedHealth = 0.3f;
+        /// <summary>The player a soldier follows dropping under this share of their health in a fight: "you're hit" (once a fight).</summary>
+        public static float SoldierCalloutLeaderHurtHealth = 0.3f;
+        /// <summary>The Overwatch soldier's quiet word while following with nothing to fight: every this many minutes (real time), at random between the two.</summary>
+        public static float SoldierIdleMinMinutes = 5f, SoldierIdleMaxMinutes = 8f;
+
         // round vo12: a voice comes from where the speaker is (ScVoice's 3D voice, "round vo12: a voice comes from where the speaker is")
         /// <summary>Round vo12: SC's voice lines are at full volume within this many meters of the speaker, then fall off with distance.</summary>
         public static float VoiceMinDistance = 3f;
@@ -241,6 +262,18 @@ namespace SurvivorCommunity
             RaiderTauntCoverChance = 0.4f;
             RaiderTauntReloadChance = 0.5f;
             RaiderTauntHurtHealth = 0.3f;
+            SoldierCallouts = true;         // round MILVO
+            SoldierCalloutCooldown = 12f;
+            SoldierCalloutGlobalCooldown = 3f;
+            SoldierCalloutHitChance = 0.4f;
+            SoldierCalloutFlankChance = 0.6f;
+            SoldierCalloutCoverChance = 0.4f;
+            SoldierCalloutReloadChance = 0.5f;
+            SoldierCalloutKillChance = 0.5f;
+            SoldierCalloutWoundedHealth = 0.3f;
+            SoldierCalloutLeaderHurtHealth = 0.3f;
+            SoldierIdleMinMinutes = 5f;
+            SoldierIdleMaxMinutes = 8f;
             VoiceMinDistance = 3f;          // round vo12
             VoiceMaxDistance = 40f;
             TauntMinDistance = 0f;          // round vo13: 0 = the voice's own (a raider carries as a survivor does)
@@ -316,6 +349,19 @@ namespace SurvivorCommunity
             ParseFloat(p, "RaiderTauntCoverChance", ref RaiderTauntCoverChance, 0f, 1f);
             ParseFloat(p, "RaiderTauntReloadChance", ref RaiderTauntReloadChance, 0f, 1f);
             ParseFloat(p, "RaiderTauntHurtHealth", ref RaiderTauntHurtHealth, 0f, 0.9f);
+            ParseBoolKey(p, "SoldierCallouts", ref SoldierCallouts);                       // round MILVO
+            ParseFloat(p, "SoldierCalloutCooldown", ref SoldierCalloutCooldown, 2f, 300f);
+            ParseFloat(p, "SoldierCalloutGlobalCooldown", ref SoldierCalloutGlobalCooldown, 0f, 60f);
+            ParseFloat(p, "SoldierCalloutHitChance", ref SoldierCalloutHitChance, 0f, 1f);
+            ParseFloat(p, "SoldierCalloutFlankChance", ref SoldierCalloutFlankChance, 0f, 1f);
+            ParseFloat(p, "SoldierCalloutCoverChance", ref SoldierCalloutCoverChance, 0f, 1f);
+            ParseFloat(p, "SoldierCalloutReloadChance", ref SoldierCalloutReloadChance, 0f, 1f);
+            ParseFloat(p, "SoldierCalloutKillChance", ref SoldierCalloutKillChance, 0f, 1f);
+            ParseFloat(p, "SoldierCalloutWoundedHealth", ref SoldierCalloutWoundedHealth, 0f, 0.9f);
+            ParseFloat(p, "SoldierCalloutLeaderHurtHealth", ref SoldierCalloutLeaderHurtHealth, 0f, 0.9f);
+            ParseFloat(p, "SoldierIdleMinMinutes", ref SoldierIdleMinMinutes, 1f, 120f);
+            ParseFloat(p, "SoldierIdleMaxMinutes", ref SoldierIdleMaxMinutes, 1f, 120f);
+            if (SoldierIdleMaxMinutes < SoldierIdleMinMinutes) SoldierIdleMaxMinutes = SoldierIdleMinMinutes;
             // round vo12: the 3D voice. VoiceMaxDistance at least 40, well above ScRadioTalk.InPersonRange (30 m): a line handed to
             // the voice in person within that range must be heard (the review); each min is kept under half its max where it is
             // used (ScVoice.Range3D)
@@ -379,6 +425,13 @@ namespace SurvivorCommunity
                                                   + f(RaiderTauntReloadChance) + ", hurt below " + f(RaiderTauntHurtHealth) + ", within "
                                                   + f(TauntGateMeters) + "m" + (TauntGateMeters < RaiderTauntRange ? " (RaiderTauntRange " + f(RaiderTauntRange)
                                                   + "m, at most 3/4 of the taunt's range)" : "") : "off")   // round VO13 review
+                   // round MILVO: GRANITE's soldiers' callouts
+                   + " soldiers=" + (SoldierCallouts ? "cooldown " + f(SoldierCalloutCooldown) + "s/" + f(SoldierCalloutGlobalCooldown) + "s, hit "
+                                                       + f(SoldierCalloutHitChance) + ", flank " + f(SoldierCalloutFlankChance) + ", cover "
+                                                       + f(SoldierCalloutCoverChance) + ", reload " + f(SoldierCalloutReloadChance) + ", kill "
+                                                       + f(SoldierCalloutKillChance) + ", wounded below " + f(SoldierCalloutWoundedHealth)
+                                                       + ", leader hurt below " + f(SoldierCalloutLeaderHurtHealth) + ", idle "
+                                                       + f(SoldierIdleMinMinutes) + "-" + f(SoldierIdleMaxMinutes) + " min" : "off")
                    // round vo12: the 3D voice
                    + " voice3d=full within " + f(VoiceMinDistance) + "m, silent beyond " + f(VoiceMaxDistance) + "m (taunts "
                    + (TauntsAsVoice ? "as the voice" : f(tauntMin) + "m/" + f(tauntMax) + "m") + "), gameMixer " + VoiceGameMixer

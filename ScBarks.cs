@@ -81,6 +81,18 @@ namespace SurvivorCommunity
         /// <summary>Round TG1: each talk line's Localization row (ScVoiceLines.Talk: key -> sc&lt;Family&gt;_&lt;n&gt;Said), for the captions sent.</summary>
         private static Dictionary<string, string> talkRows;
         /// <summary>
+        /// Round MILVO: GRANITE's soldiers' lines (ScVoiceLines.Soldier) - each key's words (its caption row's in this machine's
+        /// language, else the English), the keys of each family in order, the caption row of the soldiers' own keys
+        /// (sc&lt;Moment&gt;_&lt;n&gt;Said), and who says each (OW, IS, IS4, PT). Apart from the residents' lines: most keys are theirs too,
+        /// and a resident never says a soldier's words, nor a soldier a resident's (Resolve).
+        /// </summary>
+        private static Dictionary<string, string> soldierWords, soldierRows, soldierWho;
+        private static Dictionary<string, List<string>> soldierFamilies;
+        private static List<string> soldierOrder;
+        /// <summary>Round MILVO: Resolve's soldier keys (SoldierKeys) - one call at a time, main thread.</summary>
+        private static readonly List<string> milKeys = new List<string>();
+        private static readonly HashSet<string> milFams = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>
         /// Round TG1 (ScGoodbyes): when Voice Control was last asked to say something on each NPC here (an order's ack, its
         /// speech: SubstituteAck, SubstituteSpeech) or SC said a bark or refusal on her - "she already answered".
         /// </summary>
@@ -118,7 +130,8 @@ namespace SurvivorCommunity
         internal static bool IsTalkFamily(string family)
         {
             return family != null && (family == ScOpeners.BackFamily || family.StartsWith("tour.", StringComparison.Ordinal)
-                                      || family.StartsWith("bye.", StringComparison.Ordinal));
+                                      || family.StartsWith("bye.", StringComparison.Ordinal)
+                                      || family == ScOpeners.SoldierFamily);                // round MILVO: the soldiers' talk opener
         }
 
         /// <summary>Round TG1: a talk line's Localization row (scOpenerBack_1Said), or null for any other key.</summary>
@@ -188,11 +201,12 @@ namespace SurvivorCommunity
                 how = "caption only (no recording yet)";
                 Count("talk caption " + family);
             }
-            string row = TalkRowOf(k);
+            string row = TalkRowOf(k), ck;
+            byte cap = CaptionFor(p, row, out ck);      // round MILVO: a soldier's line in the soldiers' words
             ScVoice.SendNear(npc.position, new NetPackageScVoice.Line
             {
                 Kind = NetPackageScVoice.KindBark, Npc = npc.entityId, Key = k, Voice = path != null ? p.Voice ?? "" : "",
-                Caption = row != null ? NetPackageScVoice.CaptionLoc : NetPackageScVoice.CaptionWords, CaptionKey = row ?? "",
+                Caption = cap, CaptionKey = ck,
                 Name = name, Flags = NetPackageScVoice.FlagLipSync
             }, ScVoice.EarshotRange);
             if (ScConfig.Verbose || ScConfig.VoiceBarkDebug)
@@ -241,6 +255,8 @@ namespace SurvivorCommunity
         {
             public string Key, Words, Path, Voice;
             public bool Fallback;          // not the NPC's own voice
+            /// <summary>Round MILVO: a military voice's line - the soldiers' key and words (CaptionFor sends them so).</summary>
+            public bool Military;
         }
 
         public static void Reset()
@@ -256,6 +272,9 @@ namespace SurvivorCommunity
             tagged = null;
             helloKeys = null;              // round vo11
             talkRows = null;               // round TG1
+            soldierWords = soldierRows = soldierWho = null;     // round MILVO
+            soldierFamilies = null;
+            soldierOrder = null;
             spokeAt.Clear();
             Generation++;
             bags.Clear();
@@ -346,16 +365,37 @@ namespace SurvivorCommunity
         private static void Relay(EntityAlive npc, string family, Pick p, bool lipSync, bool allowDead, EntityPlayer to)
         {
             if (npc == null || p == null || !ScCommunity.IsHost) return;
+            string ck;
             var line = new NetPackageScVoice.Line
             {
                 Kind = KindOf(family), Npc = npc.entityId, Key = p.Key ?? "", Voice = p.Path != null ? p.Voice ?? "" : "",
-                Caption = NetPackageScVoice.CaptionWords, Name = ScCommunity.DisplayName(npc),
+                Caption = CaptionFor(p, null, out ck), CaptionKey = ck, Name = ScCommunity.DisplayName(npc),
                 Flags = (byte)((lipSync ? NetPackageScVoice.FlagLipSync : 0) | (allowDead ? NetPackageScVoice.FlagAllowDead : 0))
             };
             if (to != null) ScVoice.SendTo(to, line);
             // round vo12: as far as the line carries on a client - a taunt to TauntMaxMeters (round vo13: the voice's own by
             // default), the rest to VoiceMaxDistance
             else ScVoice.SendNear(npc.position, line, line.Kind == NetPackageScVoice.KindTaunt ? ScVoice.TauntEarshotRange : ScVoice.EarshotRange);
+        }
+
+        /// <summary>
+        /// Round MP4 / MILVO: how a line SC says is captioned on the other machines - a soldier's (Pick.Military) by its caption
+        /// row (CaptionLoc: the soldiers' own keys, in each machine's language), else by its words here (CaptionText: the
+        /// soldiers' words, never the residents' for the same key); anyone else's by row (a talk line's: CaptionLoc) or by key
+        /// (CaptionWords: each machine's words for it). key: the caption's key or words for the package.
+        /// </summary>
+        internal static byte CaptionFor(Pick p, string row, out string key)
+        {
+            key = "";
+            if (p != null && p.Military)
+            {
+                string sr = SoldierRowOf(p.Key);
+                if (sr != null) { key = sr; return NetPackageScVoice.CaptionLoc; }
+                if (!string.IsNullOrEmpty(p.Words)) { key = p.Words; return NetPackageScVoice.CaptionText; }
+                return NetPackageScVoice.CaptionWords;
+            }
+            if (row != null) { key = row; return NetPackageScVoice.CaptionLoc; }
+            return NetPackageScVoice.CaptionWords;
         }
 
         /// <summary>
@@ -543,6 +583,53 @@ namespace SurvivorCommunity
                 if (!f.TryGetValue(fam, out list)) f[fam] = list = new List<string>();
                 list.Add(key);
             }
+            // round MILVO: GRANITE's soldiers' lines (ScVoiceLines.Soldier: key, Localization row, who, English) - apart from the
+            // residents' (most keys are theirs too). The words: the row's (each machine captions in its own language) where a key
+            // has one, else the English. Only the two refusals Voice Control says for SC (sol.nodismiss: a spoken dismiss;
+            // sol.nojob: a spoken job order - SC hands it their words) join the words index; every other soldier line is found
+            // by its key, as the residents' are
+            var sw = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var sr = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var swho = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var sf = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            var so = new List<string>();
+            string[] sol = ScVoiceLines.Soldier;
+            for (int i = 0; i + 3 < sol.Length; i += 4)
+            {
+                string key = sol[i], row = sol[i + 1], who = sol[i + 2], words = sol[i + 3];
+                if (string.IsNullOrEmpty(key) || sw.ContainsKey(key)) continue;
+                if (!string.IsNullOrEmpty(row))
+                {
+                    try
+                    {
+                        string loc = Localization.Get(row);
+                        if (!string.IsNullOrEmpty(loc) && loc != row && loc.IndexOf('{') < 0) words = loc;
+                    }
+                    catch (Exception e)
+                    {
+                        ScLog.Once("voice-soldier-loc", e);    // the English stands
+                    }
+                    if (row.EndsWith("Said", StringComparison.Ordinal)) sr[key] = row;
+                }
+                sw[key] = words;
+                swho[key] = who ?? "";
+                so.Add(key);
+                string fam = FamilyOf(key);
+                List<string> list;
+                if (!sf.TryGetValue(fam, out list)) sf[fam] = list = new List<string>();
+                list.Add(key);
+                if (fam == SoldierNoDismiss || fam == SoldierNoJob)
+                {
+                    string n = Norm(words);
+                    if (!w.TryGetValue(n, out list)) w[n] = list = new List<string>();
+                    list.Add(key);
+                }
+            }
+            soldierWords = sw;
+            soldierRows = sr;
+            soldierWho = swho;
+            soldierFamilies = sf;
+            soldierOrder = so;
             // round vo11: the V2 greet lines' tags (ScVoiceLines.GreetTags: key, tags), the same vocabulary
             string[] greetTags = ScVoiceLines.GreetTags;
             for (int i = 0; i + 1 < greetTags.Length; i += 2)
@@ -668,20 +755,87 @@ namespace SurvivorCommunity
             return key.Substring(0, dot);
         }
 
-        /// <summary>The words a key says (the caption), or null.</summary>
+        /// <summary>The words a key says (the caption), or null. Round MILVO: a key of the soldiers' alone (sol.spot.1) the soldiers' words.</summary>
         public static string WordsOf(string key)
         {
             Build();
             string s;
-            return key != null && textOf.TryGetValue(key, out s) ? s : null;
+            if (key == null) return null;
+            if (textOf.TryGetValue(key, out s)) return s;
+            return soldierWords != null && soldierWords.TryGetValue(key, out s) ? s : null;
         }
 
-        /// <summary>The keys of a family (empty when none).</summary>
+        /// <summary>
+        /// Round MILVO: the words a key says in this voice - a military voice's (ScVoice.IsMilitaryVoice: GRANITE's soldiers' or
+        /// the stranded soldier's) the soldiers' words, any other voice's (or none) WordsOf's. A client's caption of a line the
+        /// server sent (ScVoice.CaptionOf).
+        /// </summary>
+        public static string WordsFor(string key, string voice)
+        {
+            Build();
+            string s;
+            if (key != null && soldierWords != null && ScVoice.IsMilitaryVoice(voice) && soldierWords.TryGetValue(key, out s)) return s;
+            return WordsOf(key);
+        }
+
+        /// <summary>The keys of a family (empty when none). Round MILVO: a family of the soldiers' alone (sol.spot, opener.soldier) their keys.</summary>
         public static List<string> KeysOf(string family)
         {
             Build();
             List<string> list;
-            return family != null && families.TryGetValue(family, out list) ? list : NoKeys;
+            if (family == null) return NoKeys;
+            if (families.TryGetValue(family, out list)) return list;
+            return soldierFamilies != null && soldierFamilies.TryGetValue(family, out list) ? list : NoKeys;
+        }
+
+        /// <summary>Round MILVO: the soldiers' refusals that Voice Control says for SC (a spoken dismiss, a spoken job order).</summary>
+        internal const string SoldierNoDismiss = "sol.nodismiss", SoldierNoJob = "sol.nojob";
+
+        /// <summary>Round MILVO: a soldiers' line's caption row (sc&lt;Moment&gt;_&lt;n&gt;Said: the soldiers' own keys), or null.</summary>
+        internal static string SoldierRowOf(string key)
+        {
+            Build();
+            string row;
+            return key != null && soldierRows != null && soldierRows.TryGetValue(key, out row) ? row : null;
+        }
+
+        /// <summary>
+        /// Round MILVO: the words of one of a family's soldier lines in this machine's language, picked at random - what SC hands
+        /// Voice Control to say for a soldier (sol.nodismiss, sol.nojob); null with none.
+        /// </summary>
+        internal static string SoldierWordsOf(string family)
+        {
+            List<string> keys = KeysOf(family);
+            if (keys.Count == 0) return null;
+            return WordsOf(keys[rnd.Next(keys.Count)]);
+        }
+
+        /// <summary>Round MILVO: the stranded soldier says this soldier line (who names IS or IS4).</summary>
+        private static bool ScoutSays(string key)
+        {
+            string who;
+            return soldierWho != null && soldierWho.TryGetValue(key, out who) && (" " + who + " ").IndexOf(" IS", StringComparison.Ordinal) >= 0;
+        }
+
+        /// <summary>
+        /// Round MILVO: a military chain's keys for these - every soldier line of their families (a family's more or fewer
+        /// variants: vc.leaderless's six sentences of Voice Control's are the soldiers' three; xn.ammo.dry gains .2), the
+        /// stranded soldier's only those marked IS; the keys as they are when the soldiers have none of those families.
+        /// </summary>
+        private static IList<string> SoldierKeys(IList<string> keys, bool scout)
+        {
+            Build();
+            if (soldierFamilies == null || keys == null) return keys;
+            milKeys.Clear();
+            milFams.Clear();
+            for (int i = 0; i < keys.Count; i++)
+            {
+                string fam = FamilyOf(keys[i]);
+                List<string> list;
+                if (!milFams.Add(fam) || !soldierFamilies.TryGetValue(fam, out list)) continue;
+                for (int j = 0; j < list.Count; j++) if (!scout || ScoutSays(list[j])) milKeys.Add(list[j]);
+            }
+            return milKeys.Count > 0 ? (IList<string>)milKeys : keys;
         }
 
         /// <summary>
@@ -756,17 +910,22 @@ namespace SurvivorCommunity
             if (npc == null || keys == null || keys.Count == 0) return null;
             List<ScVoice.Voice> chain = ScVoice.Chain(npc);
             if (chain == null) return null;
+            // round MILVO: a military chain (GRANITE's soldiers', the stranded soldier's) says the soldiers' lines of these keys'
+            // families, in their words - never a resident's line or words
+            bool mil = chain.Count > 0 && chain[0].Military;
+            if (mil) keys = SoldierKeys(keys, ScVoice.IsScoutVoice(chain[0].Name));
             ScVoice.Voice v = ScVoice.FirstWith(chain, keys, scratch);
             string fam = FamilyOf(keys[0]);
             if (v == null)
             {
                 string k = RandomOf(keys, fam);
-                return new Pick { Key = k, Words = WordsOf(k), Voice = chain.Count > 0 ? chain[0].Name : null };
+                return new Pick { Key = k, Words = mil ? WordsFor(k, chain[0].Name) : WordsOf(k), Voice = chain.Count > 0 ? chain[0].Name : null, Military = mil };
             }
             string key = RandomOf(scratch, fam);
             string path;
             ScVoice.HasClip(v, key, out path);
-            return new Pick { Key = key, Words = WordsOf(key), Path = path, Voice = v.Name, Fallback = chain.Count > 0 && v != chain[0] };
+            return new Pick { Key = key, Words = mil ? WordsFor(key, chain[0].Name) : WordsOf(key), Path = path, Voice = v.Name, Fallback = chain.Count > 0 && v != chain[0],
+                              Military = mil };
         }
 
         private static string RandomOf(IList<string> keys, string family)
@@ -816,7 +975,9 @@ namespace SurvivorCommunity
         internal static bool HasAnyClip(EntityAlive npc, IList<string> keys)
         {
             if (keys == null || keys.Count == 0) return false;
-            return ScVoice.FirstWith(ScVoice.Chain(npc), keys, scratch) != null;
+            List<ScVoice.Voice> chain = ScVoice.Chain(npc);
+            if (chain != null && chain.Count > 0 && chain[0].Military) keys = SoldierKeys(keys, ScVoice.IsScoutVoice(chain[0].Name));   // round MILVO
+            return ScVoice.FirstWith(chain, keys, scratch) != null;
         }
 
         // ------------------------------------------------------------------ saying ----
@@ -898,7 +1059,9 @@ namespace SurvivorCommunity
         internal static bool SayOwn(EntityAlive npc, string key, string why, Entity faceTo)
         {
             if (ScVoicePause.Now) { Count("paused " + key); ScVoicePause.NoteRefused(key); return false; }   // round vo13
-            Pick p = Resolve(npc, KeysOf(key));
+            List<string> own1 = KeysOf(key);
+            if (own1.Count == 0) own1 = KeysOf(FamilyOf(key));      // round MILVO: a line of a family (sol.gearstays.1): any of that family
+            Pick p = Resolve(npc, own1);
             if (p == null) return false;
             string who = ScCommunity.DisplayName(npc) + " (" + npc.entityId + ")";
             if (p.Path == null)
@@ -1049,6 +1212,9 @@ namespace SurvivorCommunity
             return false;
         }
 
+        /// <summary>Round MILVO: 0-XNPCCore's downed say-line, kept off the stranded soldier (TakeAck).</summary>
+        private const string IntroDownFamily = "xn.downed.down";
+
         private static bool TakeAck(EntityAlive npc, object trigger, string fallbackText, string localizedSubtitle, string lineId)
         {
             // round m1w (P6), review fix 1: of the acks only the order wheel's label - trigger-less, id-less - is a second line;
@@ -1083,7 +1249,8 @@ namespace SurvivorCommunity
                 List<string> said = KeysForWords(fallbackText);
                 foreach (string k in said)
                 {
-                    if (!k.StartsWith("vc.", StringComparison.Ordinal) && !IsOwn(k)) continue;
+                    // round MILVO: and a soldier's refusal SC handed it (sol.nojob, sol.nodismiss)
+                    if (!k.StartsWith("vc.", StringComparison.Ordinal) && !IsOwn(k) && !k.StartsWith("sol.", StringComparison.Ordinal)) continue;
                     keys = said;
                     what = "ack " + fam + " answered \"" + fallbackText + "\"";
                     break;
@@ -1137,6 +1304,14 @@ namespace SurvivorCommunity
             {
                 Unvoiced(npc, true, fallbackText, what, lineId, localizedSubtitle, "SC has no line with this id or these words");
                 return false;
+            }
+            // round MILVO (the user's question 4): the stranded soldier's own down line says that moment (ScMilIntro: mili.down) -
+            // 0-XNPCCore's generic one stays off while the intro runs, so he never says two lines for it
+            if (FamilyOf(keys[0]) == IntroDownFamily && ScMilIntro.IsSoldierBody(npc))
+            {
+                Count("vc intro down kept off");
+                ScLog.Verbose("voice barks: " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") " + what + ": the stranded soldier's own down line says it - kept off");
+                return true;
             }
             Pick p = Resolve(npc, keys);
             if (p == null || p.Path == null)
@@ -1263,12 +1438,14 @@ namespace SurvivorCommunity
             // said it" (true), or Voice Control would speak too and both callbacks could run
             try
             {
-                // the caller showed its own words already; a generic ack says other words
+                // the caller showed its own words already; a generic ack says other words - round MILVO: and so does a soldier
+                // (the soldiers' words for Voice Control's line)
+                bool other = generic || (p.Military && !string.IsNullOrEmpty(p.Words) && Norm(p.Words) != Norm(Emote.Replace(text, "")));
                 bool shown = ShowsText(npc);
-                if (generic && shown) Subtitle(npc.EntityName, p.Words, 8f);
-                RelayVc(npc, p, generic ? p.Words : text, null, text);  // round MP4 (D_npc 4.9 point 5): Voice Control's relay, restored
+                if (other && shown) Subtitle(npc.EntityName, p.Words, 8f);
+                RelayVc(npc, p, other ? p.Words : text, null, text);    // round MP4 (D_npc 4.9 point 5): Voice Control's relay, restored
                 lastKey[FamilyOf(p.Key)] = p.Key;
-                MarkSaid(npc, npc.EntityName, shown ? (generic ? p.Words : text) : null);    // round m1w (P6)
+                MarkSaid(npc, npc.EntityName, shown ? (other ? p.Words : text) : null);    // round m1w (P6)
                 Count("vc swapped " + Group(p.Key));
                 ScLog.Verbose("voice barks: " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") \"" + text + "\": SC's " + p.Key + " in " + p.Voice
                               + " instead of Voice Control's speech");
@@ -1524,6 +1701,27 @@ namespace SurvivorCommunity
         internal static string FamilyReport(EntityAlive npc, List<ScVoice.Voice> chain, bool raider)
         {
             Build();
+            if (chain != null && chain.Count > 0 && chain[0].Military && soldierOrder != null)
+            {
+                // round MILVO: GRANITE's soldiers say the soldiers' lines alone (the stranded soldier those marked IS)
+                bool scout = ScVoice.IsScoutVoice(chain[0].Name);
+                var groups = new List<string>();
+                var total = new Dictionary<string, int>(StringComparer.Ordinal);
+                var have = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (string k in soldierOrder)
+                {
+                    if (scout && !ScoutSays(k)) continue;
+                    int dot = k.IndexOf('.');
+                    string g = dot > 0 ? k.Substring(0, dot) : "own";
+                    if (!total.ContainsKey(g)) { groups.Add(g); total[g] = 0; have[g] = 0; }
+                    total[g]++;
+                    string path;
+                    foreach (ScVoice.Voice v in chain) if (ScVoice.HasClip(v, k, out path)) { have[g]++; break; }
+                }
+                var mb = new StringBuilder("the soldiers' lines (round MILVO" + (scout ? ", his marked IS" : "") + "): ");
+                for (int i = 0; i < groups.Count; i++) mb.Append(i > 0 ? ", " : "").Append(groups[i]).Append(' ').Append(have[groups[i]]).Append('/').Append(total[groups[i]]);
+                return mb.ToString();
+            }
             // round RV1: every taunt moment, the seven new ones too (ScTaunts.Events)
             string[] fams = raider
                 ? Array.ConvertAll(ScTaunts.Events, ev => "taunt." + ev)

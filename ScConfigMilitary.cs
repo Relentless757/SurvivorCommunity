@@ -145,6 +145,12 @@ namespace SurvivorCommunity
         public static bool MilitaryOverwatchInfiniteAmmo = true;
         /// <summary>Downed this many minutes of play without a revive: GRANITE counts him lost - this much reputation - and the loan ends.</summary>
         public static int MilitaryOverwatchDownMinutes = 3, MilitaryOverwatchLostRep = 5;
+        /// <summary>
+        /// Round MILVO (the user's decision of 2026-12-20): the chance each loan's soldier is a woman (0-1; 0.5, a fair coin) - SC's
+        /// top-tier survivor class of that sex, a face and a first name of it, and a soldier's voice of that sex and race
+        /// (ScVoice.SoldierChain). The armor and the weapons are the same either way.
+        /// </summary>
+        public static float MilitaryOverwatchFemaleChance = 0.5f;
         /// <summary>The armor sets of GRANITE's other soldiers (ScArmorSets): the patrols of a later round. Nothing reads it yet.</summary>
         public static string MilitarySoldierArmor = "ArmyCombat,Ghillie|Commando,Nomad";
 
@@ -230,6 +236,7 @@ namespace SurvivorCommunity
             MilitaryOverwatchInfiniteAmmo = true;
             MilitaryOverwatchDownMinutes = 3;
             MilitaryOverwatchLostRep = 5;
+            MilitaryOverwatchFemaleChance = 0.5f;   // round MILVO
             MilitarySoldierArmor = "ArmyCombat,Ghillie|Commando,Nomad";
         }
 
@@ -324,6 +331,7 @@ namespace SurvivorCommunity
             ParseBoolKey(p, "MilitaryOverwatchInfiniteAmmo", ref MilitaryOverwatchInfiniteAmmo);     // round MIL4a
             ParseInt(p, "MilitaryOverwatchDownMinutes", ref MilitaryOverwatchDownMinutes, 1, 60);
             ParseInt(p, "MilitaryOverwatchLostRep", ref MilitaryOverwatchLostRep, 0, 1000);
+            ParseFloat(p, "MilitaryOverwatchFemaleChance", ref MilitaryOverwatchFemaleChance, 0f, 1f);    // round MILVO
             if (p.Values.TryGetValue("MilitarySoldierArmor", out v)) MilitarySoldierArmor = (v ?? "").Trim();
         }
 
@@ -488,7 +496,9 @@ namespace SurvivorCommunity
                    + " overwatch=" + MilitaryCostOverwatch + "/" + MilitaryClockOverwatch + "d/L" + MilitaryLevelOverwatch + " " + MilitaryOverwatchHours + "h armor="
                    + (MilitaryOverwatchArmor.Length > 0 ? MilitaryOverwatchArmor : "(rolled)") + " gun=" + (MilitaryOverwatchGunTag.Length > 0 ? MilitaryOverwatchGunTag : "-")
                    + ">=T" + MilitaryOverwatchGunTier + " else " + MilitaryOverwatchGun + " melee>=T" + MilitaryOverwatchMeleeTier + " ammo=" + MilitaryOverwatchAmmo + (MilitaryOverwatchInfiniteAmmo ? " (kept up)" : "")
-                   + " down=" + MilitaryOverwatchDownMinutes + "min lost=-" + MilitaryOverwatchLostRep + " soldiers=" + (MilitarySoldierArmor.Length > 0 ? MilitarySoldierArmor : "(rolled)");
+                   + " down=" + MilitaryOverwatchDownMinutes + "min lost=-" + MilitaryOverwatchLostRep
+                   + " women=" + MilitaryOverwatchFemaleChance.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)   // round MILVO
+                   + " soldiers=" + (MilitarySoldierArmor.Length > 0 ? MilitarySoldierArmor : "(rolled)");
         }
 
         /// <summary>Round MILi: the intro's settings in one line (sc mil intro).</summary>

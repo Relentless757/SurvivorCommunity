@@ -247,6 +247,15 @@ namespace SurvivorCommunity
             {
                 try
                 {
+                    // round MILVO (the user's question 2): GRANITE's Overwatch soldier takes no job - refused, in the soldiers' words
+                    // (sol.nojob). Their ring and talk hide jobs; this is any other door to it
+                    if (ScMilOverwatch.IsSoldierBody(__0))
+                    {
+                        Count("job-refused-soldier");
+                        ScVoiceRoutes.SayRefusalOf(__0, ScBarks.SoldierNoJob, "a job order (round MILVO)");
+                        ScLog.Out(ScCommunity.DisplayName(__0) + " (GRANITE's Overwatch soldier) was given a job order - refused (round MILVO)");
+                        return false;
+                    }
                     int mode = ModeOfArg(__1);
                     // round AS1: a resident in a gym session or a range assignment takes no job order at all (stop her training
                     // first); round LT1: nor does the one cleaning the latrines
@@ -300,6 +309,86 @@ namespace SurvivorCommunity
                 catch (Exception e)
                 {
                     ScLog.Once("jobs-field-voice", e);
+                    return true;
+                }
+            }
+        }
+
+        // ================================================================== round MILVO: no jobs for GRANITE's soldier ====
+        //
+        // The user's question 2 (2026-12-20): GRANITE's Overwatch soldier refuses a spoken job order - loot, loot here, harvest, mine
+        // (each ore), clay, butcher, pick, the three repairs, remember base, and a role but medic and driver (they carry first aid
+        // and drive: their lines are recorded) - with sol.nojob ("Negative. I'm here to shoot, not to scavenge."): SC hands Voice
+        // Control those words as the phrase's answer, and ScBarks.SubstituteSpeech plays them in the soldier's voice once recorded.
+        // Their ring and talk hide every job already; the order wheel's door is Patch_FieldJobOrder's. Each counted.
+
+        /// <summary>Voice Control's job phrases (PhraseTriggerHandler, private string X(EntityAlive npc, EntityPlayer player, ...)).</summary>
+        private static readonly string[] SoldierNoJobPhrases =
+        {
+            "Loot", "LootHere", "HarvestHere", "MineHere", "DigClayHere", "ButcherHere", "BaseRepairHere", "CombatRepairHere",
+            "RepairHere", "RememberBase", "RoleOn", "PickHere"
+        };
+
+        private static List<MethodBase> soldierJobTargets;
+
+        private static List<MethodBase> SoldierJobTargets()
+        {
+            if (soldierJobTargets != null) return soldierJobTargets;
+            var list = new List<MethodBase>();
+            Type t = Patches_VoiceControl.TriggerType;
+            if (t != null)
+            {
+                foreach (string name in SoldierNoJobPhrases)
+                {
+                    MethodInfo found = null;
+                    foreach (MethodInfo m in t.GetMethods(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly))
+                    {
+                        if (m.Name != name || m.ReturnType != typeof(string)) continue;
+                        ParameterInfo[] ps = m.GetParameters();
+                        if (ps.Length < 4 || !typeof(EntityAlive).IsAssignableFrom(ps[0].ParameterType)) continue;
+                        found = m;
+                        break;
+                    }
+                    if (found != null) list.Add(found);
+                    else ScLog.Warn("Voice Control phrase PhraseTriggerHandler." + name + " not found - GRANITE's soldier takes that spoken job (round MILVO; Voice Control update?)");
+                }
+            }
+            soldierJobTargets = list;
+            return list;
+        }
+
+        [HarmonyPatch]
+        public static class Patch_SoldierNoJobVoice
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return SoldierJobTargets().Count > 0; }
+
+            [HarmonyTargetMethods]
+            public static IEnumerable<MethodBase> TargetMethods() { return SoldierJobTargets(); }
+
+            /// <summary>__args[0] the NPC; RoleOn's fifth the role (medic and driver go on).</summary>
+            [HarmonyPrefix]
+            public static bool Prefix(MethodBase __originalMethod, object[] __args, ref string __result)
+            {
+                try
+                {
+                    EntityAlive npc = __args != null && __args.Length > 0 ? __args[0] as EntityAlive : null;
+                    if (npc == null || !ScMilOverwatch.IsSoldierBody(npc)) return true;
+                    string name = __originalMethod != null ? __originalMethod.Name : "?";
+                    if (name == "RoleOn" && __args.Length > 4)
+                    {
+                        string role = (__args[4] as string ?? "").ToLowerInvariant();
+                        if (role.Contains("medic") || role.Contains("driv")) return true;
+                    }
+                    Count("job-refused-soldier-voice");
+                    string w = ScBarks.SoldierWordsOf(ScBarks.SoldierNoJob);
+                    __result = !string.IsNullOrEmpty(w) ? w : Localization.Get("scSolNoJob_1Said");
+                    ScLog.Out(ScCommunity.DisplayName(npc) + " (GRANITE's Overwatch soldier) was told " + name + " by voice - refused (round MILVO)");
+                    return false;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("jobs-soldier-voice", e);
                     return true;
                 }
             }

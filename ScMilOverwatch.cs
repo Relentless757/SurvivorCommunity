@@ -116,6 +116,8 @@ namespace SurvivorCommunity
             public int AmmoBody = -1, MagMax;
             public bool AmmoTold;
             public Vector3 AwayTo;
+            /// <summary>Round MILVO: when the soldier says the loan's goodbye (sol.depart: a moment after GRANITE's recall); -1 none.</summary>
+            public float DepartLineAt = -1f;
         }
 
         private static readonly Dictionary<int, Run> runs = new Dictionary<int, Run>();
@@ -508,17 +510,26 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The man: SC's top-tier male survivor class, a rolled face, MilitaryOverwatchArmor's armor, the sniper rifle and a melee
-        /// weapon (Loadout); a new first name (never LastName); pinned (Persist, StaticSpawner), marked (sc_milow). Null and why.
+        /// The soldier: round MILVO (the user's decision of 2026-12-20), a woman with MilitaryOverwatchFemaleChance, else a man -
+        /// SC's top-tier survivor class of that sex (its Names: a first name of that sex), a rolled face of it (its race is the
+        /// one ScVoice.SoldierChain reads, so the voice matches), MilitaryOverwatchArmor's armor, the sniper rifle and a melee
+        /// weapon (Loadout), the same either way; a new first name (never LastName); pinned (Persist, StaticSpawner), marked
+        /// (sc_milow). Null and why.
         /// </summary>
         private static EntityAlive Make(World w, CommunityState cs, ScMilOwState s, Vector3 at, EntityPlayer p, out string why)
         {
             why = null;
-            string clsName = ScXnpc.ClassFor(true, 2);
-            int cls = string.IsNullOrEmpty(clsName) ? 0 : EntityClass.FromString(clsName);
-            if (cls == 0 || !ScCommunity.ClassExists(cls)) { why = "no survivor class to make him of"; return null; }
             GameRandom rnd = w.GetGameRandom();
-            Look look = ScLooks.Roll(true, rnd, true);
+            bool male = rnd.RandomFloat >= Mathf.Clamp01(ScConfig.MilitaryOverwatchFemaleChance);    // round MILVO: the coin
+            string clsName = ScXnpc.ClassFor(male, 2);
+            if (string.IsNullOrEmpty(clsName) && !male)
+            {
+                male = true;                                    // no female survivor class in this game: a man, as before MILVO
+                clsName = ScXnpc.ClassFor(true, 2);
+            }
+            int cls = string.IsNullOrEmpty(clsName) ? 0 : EntityClass.FromString(clsName);
+            if (cls == 0 || !ScCommunity.ClassExists(cls)) { why = "no survivor class to make the soldier of"; return null; }
+            Look look = ScLooks.Roll(male, rnd, true);
             string set;
             string[] armor = ScArmorSets.Pick(ScConfig.MilitaryOverwatchArmor, rnd, out set);
             if (armor != null)
@@ -550,7 +561,7 @@ namespace SurvivorCommunity
             ScCommunity.SetSynced(npc, Cvar, cs.Id + 1);
             npc.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
             ScDoors.Enable(npc, true);
-            ScLog.Verbose("military: the Overwatch soldier wears " + (armor != null ? set + " (" + string.Join(", ", armor) + ")" : "the rolled gear")
+            ScLog.Verbose("military: the Overwatch soldier (" + (male ? "a man" : "a woman") + ", " + clsName + ") wears " + (armor != null ? set + " (" + string.Join(", ", armor) + ")" : "the rolled gear")
                           + ", carries " + (gun ?? "a rolled gun") + " and " + (melee ?? "a rolled melee weapon"));
             return npc;
         }
@@ -603,11 +614,13 @@ namespace SurvivorCommunity
             s.Stage = StageWith;
             Hire(npc, p);
             run.SearchSince = run.LostSince = run.DownSince = run.BusySince = -1f;
+            run.DepartLineAt = -1f;                      // round MILVO
             run.DownTold = false;
             if (!resume) came++;
             ScRegistry.SaveAtomic();
             string where = ScEnclaves.Where(p.position, npc.position);
             ScCommunity.TellKey(p, resume ? "scMilOwBack" : "scMilOwArrived", "", s.Name, where);
+            if (!resume) Says(npc, "arrive", p);         // round MILVO: reporting in (the loan's first coming, not a reload)
             ScLog.Out("military: GRANITE's Overwatch soldier " + s.Name + " (entity " + npc.entityId + ", " + ScCommunity.ClassName(npc) + ") "
                       + (resume ? "is back with " : "came to ") + p.PlayerDisplayName + " - spawned " + Mathf.RoundToInt(ScRunners.XZ(npc.position, p.position))
                       + " m away at " + World.worldToBlockPos(npc.position) + "; with them until " + ClockText(s.Until) + " (round MIL4)");
@@ -647,6 +660,7 @@ namespace SurvivorCommunity
             ScPlayers.TellCommunityKey("scMilOwEnd", "", s.Name);
             Depart(w, cs, s, run, npc, "his " + Math.Max(1, ScConfig.MilitaryOverwatchHours) + " hours are up"
                    + (run.BusySince >= 0f ? " (the fight went on " + Mathf.RoundToInt(now - run.BusySince) + " s)" : ""), false);
+            run.DepartLineAt = now + DepartLineSeconds;   // round MILVO: the goodbye, once GRANITE's recall has been heard (TickLeaving)
         }
 
         /// <summary>A target of his alive: he is in a fight (the loan's end waits for it).</summary>
@@ -666,7 +680,11 @@ namespace SurvivorCommunity
         {
             if (!down)
             {
-                if (run.DownSince >= 0f) ScLog.Out("military: the Overwatch soldier " + s.Name + " (entity " + npc.entityId + ") is up again");
+                if (run.DownSince >= 0f)
+                {
+                    ScLog.Out("military: the Overwatch soldier " + s.Name + " (entity " + npc.entityId + ") is up again");
+                    Says(npc, "revived", NearestPlayer(ScCommunity.World, npc.position));    // round MILVO: thanks for the revive
+                }
                 run.DownSince = -1f;
                 run.DownTold = false;
                 return false;
@@ -783,6 +801,11 @@ namespace SurvivorCommunity
             if (run.DepartAt < 0f || now < run.DepartAt) { run.DepartAt = now; run.AwayTo = npc.position + Vector3.forward * AwayDistance; }
             if (ScCommunity.HiredBy(npc) > 0) Unhire(npc);
             bool down = ScDowned.IsDown(npc);
+            if (run.DepartLineAt >= 0f && now >= run.DepartLineAt)
+            {
+                run.DepartLineAt = -1f;
+                if (!down) Says(npc, "depart", NearestPlayer(w, npc.position));    // round MILVO: "That's my time. Heading back."
+            }
             if (!down && now >= run.NextStep)
             {
                 run.NextStep = now + StepSeconds;
@@ -812,6 +835,7 @@ namespace SurvivorCommunity
             s.Clear();
             s.LastName = last ?? "";
             run.DepartAt = run.DownSince = run.BusySince = run.LostSince = run.SearchSince = -1f;
+            run.DepartLineAt = -1f;             // round MILVO
             run.DownTold = false;
             run.NextAmmo = 0f;                  // round MIL4a: the next loan starts its own count and its own first-refill line
             run.AmmoBody = -1;
@@ -1131,18 +1155,49 @@ namespace SurvivorCommunity
             {
                 ScCommunity.TellKey(sender, key, "ui_denied", s != null && !string.IsNullOrEmpty(s.Name) ? s.Name : npc != null ? ScCommunity.DisplayName(npc) : "");
                 ScLog.Out("military: a Head back for the Overwatch soldier (entity " + id + ") from " + who + " refused - " + why);
+                // round MILVO: the soldier says it too - "Only the one who called me in can send me back." - to that player
+                if (key == "scMilOwHeadBackNotYours") Refuses(npc, "notyours", "Head back from a player who did not call them", sender);
                 reply.Done();
                 return;
             }
             using (ScRegistry.Use(cs.Id))
             {
                 headedBack++;
+                Refuses(npc, "headback", "Head back", sender);  // round MILVO: "Copy. Heading back." (a talk line to the player who chose it)
                 ScMilVoice.ToCaller(sender, ScMilVoice.OverwatchEnd, 1);
                 ScPlayers.TellCommunityKey("scMilOwHeadedBack", "", s.Name, who);
                 if (ScPlayers.CommunityOf(sender) != cs.Id) ScCommunity.TellKey(sender, "scMilOwHeadedBack", "", s.Name, who);   // a caller who left since
                 Depart(w, cs, s, RunOf(cs.Id), npc, who + " sent him back early (Head back: no refund, the clock stands)", false);
             }
             reply.Done();
+        }
+
+        // ------------------------------------------------------------------ round MILVO: the soldier's own moments ----
+
+        /// <summary>Round MILVO: the goodbye (sol.depart) this long after GRANITE's recall on the radio (Time.time seconds).</summary>
+        private const float DepartLineSeconds = 3f;
+
+        /// <summary>
+        /// Round MILVO: one of the soldier's own moments (sol.&lt;moment&gt;: arrive, revived, depart) in a soldier's voice, for
+        /// everyone in earshot (ScBarks.Say); they turn to faceTo. Clip-only: not recorded yet, nothing is said. Server.
+        /// </summary>
+        private static void Says(EntityAlive npc, string moment, Entity faceTo)
+        {
+            try
+            {
+                if (npc == null || npc.IsDead() || !ScConfig.VoiceLines) return;
+                ScBarks.Say(npc, "sol." + moment, "the Overwatch soldier's " + moment + " (round MILVO)", true, false, faceTo);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("mil-ow-says-" + moment, e);
+            }
+        }
+
+        /// <summary>Round MILVO: the soldier's answer to a talk's choice (sol.&lt;moment&gt;: headback, notyours), as SC's refusals are said (ScVoiceRoutes.SayRefusalOf).</summary>
+        private static void Refuses(EntityAlive npc, string moment, string why, EntityPlayer talker)
+        {
+            ScVoiceRoutes.SayRefusalOf(npc, "sol." + moment, why + " (round MILVO)", false, talker);
         }
 
         // ------------------------------------------------------------------ the radio's line ----

@@ -431,6 +431,17 @@ namespace SurvivorCommunity
                         SetActionSubtitle(__instance, __result);   // round m1p: SC's answer is the subtitle too
                         return false;
                     }
+                    // round MILVO (the user's question 1): GRANITE's Overwatch soldier is nobody's to dismiss - the loan ends by its clock
+                    // or the talk's "Head back" (the caller only). SCore's Dismiss would leave them nobody's follower: refused, in the
+                    // soldiers' words (sol.nodismiss: Voice Control says them, ScBarks.SubstituteSpeech plays the soldier's clip)
+                    if (ScMilOverwatch.IsSoldierBody(npc))
+                    {
+                        Count("dismiss-refused-soldier");
+                        string w = ScBarks.SoldierWordsOf(ScBarks.SoldierNoDismiss);
+                        __result = !string.IsNullOrEmpty(w) ? w : Localization.Get("scSolNoDismiss_1Said");
+                        SetActionSubtitle(__instance, __result);
+                        return false;
+                    }
                     if (!IsCommunityNpc(npc)) return true;
                     Count("dismiss-to-home");
                     StripContract(npc);

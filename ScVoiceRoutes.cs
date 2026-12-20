@@ -638,6 +638,25 @@ namespace SurvivorCommunity
         /// false for a refusal with no order behind it (a work shift taking a field job back), which must not make the next
         /// reply on her look refused.
         /// </summary>
+        /// <summary>
+        /// Round MILVO: SayRefusal with one line of a family, picked in the NPC's voice (a soldier's: the soldiers' lines of it,
+        /// ScBarks.Resolve) - GRANITE's soldiers' sol.gearstays, sol.notyours, sol.headback, sol.nojob. A talk's line needs the
+        /// clip's own key (SayAfterTalk), so the key is picked here.
+        /// </summary>
+        internal static void SayRefusalOf(EntityAlive npc, string family, string why, bool markOrder = true, EntityPlayer talker = null)
+        {
+            try
+            {
+                if (npc == null || string.IsNullOrEmpty(family)) return;
+                ScBarks.Pick p = ScBarks.Resolve(npc, ScBarks.KeysOf(family));
+                SayRefusal(npc, p != null && !string.IsNullOrEmpty(p.Key) ? p.Key : family, why, markOrder, talker);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("voice-refusal-of-" + family, e);
+            }
+        }
+
         internal static void SayRefusal(EntityAlive npc, string key, string why, bool markOrder = true, EntityPlayer talker = null)
         {
             try

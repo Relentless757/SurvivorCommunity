@@ -100,6 +100,7 @@ namespace SurvivorCommunity
         public static void RefuseGranite(EntityPlayerLocal player, SCoreLootContainer te, EntityAlive npc)
         {
             Refuse(player, te, npc, "scMilGearStays", "one of GRANITE's soldiers");
+            ScVoiceRoutes.SayRefusalOf(npc, "sol.gearstays", "their inventory opened (round MILVO)", false);   // round MILVO: and the soldier says so
         }
 
         private static void Refuse(EntityPlayerLocal player, SCoreLootContainer te, EntityAlive npc, string key, string why)

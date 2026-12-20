@@ -29,6 +29,8 @@ namespace SurvivorCommunity
     ///     home keeps the prospect lines; ScMetAwayHours 0: as before.
     ///  6. Round TG1: a trusted band's own opener (the statement scBandGreetTrusted, "You again. We owe you..."): met lately,
     ///     a quick-return line in its place (BandOpener, once per talk); otherwise the statement as it is.
+    ///  0. Round MILVO: GRANITE's Overwatch soldier opens every talk with an opener.soldier line in a soldier's voice, shown in
+    ///     its words while it has no recording (QuickPick) - before any step above, never the stock line.
     ///  A missed chance, or no recording in any of her voices: the stock line.
     /// Clip-only, as every bark: a pick with no recording in her chain falls through (VoiceBarkDebug: the silent pick shows,
     /// unvoiced). The pools are ScGreetings.Pool's; each family is a shuffle bag (ScBarks.IsBagged). GreetMoodLines false: the
@@ -51,6 +53,8 @@ namespace SurvivorCommunity
         private static string talkKey, talkWords;
         /// <summary>Round TG1: the quick-return lines (ScVoiceLines.Talk, opener.back.1-4).</summary>
         public const string BackFamily = "opener.back";
+        /// <summary>Round MILVO: the Overwatch soldier's talk openers (ScVoiceLines.Soldier, opener.soldier.1-4), in a soldier's voice.</summary>
+        public const string SoldierFamily = "opener.soldier";
         /// <summary>Round TG1: a trusted band's opener statement (dialogs.xml, phase scBandTrusted).</summary>
         internal const string BandTrustedStatement = "scBandGreetTrusted";
         /// <summary>Round TG1: the band opener's own once-per-talk memory (on a client 0-XNPCCore's start shows first and rolls the other).</summary>
@@ -70,14 +74,14 @@ namespace SurvivorCommunity
         /// <summary>By person (PersonKey): the quiet re-talk's memory.</summary>
         private static readonly Dictionary<string, Last> last = new Dictionary<string, Last>(StringComparer.Ordinal);
         private static readonly List<string> stale = new List<string>();
-        private static int nMember, nStranger, nRecruit, nVisitor, nQuiet, nStock, nNoClip, nBack, nKnown, nBand;
+        private static int nMember, nStranger, nRecruit, nVisitor, nQuiet, nStock, nNoClip, nBack, nKnown, nBand, nSoldier;
 
         /// <summary>Per world (ScVoice.Reset): no talk, no quiet windows, the counters start over.</summary>
         public static void Reset()
         {
             last.Clear();
             TalkClosed();
-            nMember = nStranger = nRecruit = nVisitor = nQuiet = nStock = nNoClip = nBack = nKnown = nBand = 0;
+            nMember = nStranger = nRecruit = nVisitor = nQuiet = nStock = nNoClip = nBack = nKnown = nBand = nSoldier = 0;
         }
 
         /// <summary>The talk closed (XUiC_ScDialogLine.OnClose): the next talk decides its opener again (the quiet windows and cooldowns stay).</summary>
@@ -157,6 +161,13 @@ namespace SurvivorCommunity
             silent = false;
             string mk, mw;
             bool recorded;
+            // round MILVO: GRANITE's Overwatch soldier opens a talk with a soldier's line (opener.soldier) - in a soldier's voice
+            // once recorded, shown in its words until then (QuickPick) - never with the stock "Hello friend, how can I help you?"
+            if (ScMilOverwatch.IsSoldierBody(npc))
+            {
+                if (!(ScConfig.VoiceLines || ScConfig.VoiceBarkDebug)) return false;
+                return QuickPick(npc, ScBarks.KeysOf(SoldierFamily), "GRANITE's Overwatch soldier", ref nSoldier, out key, out words, out silent);
+            }
             if (!ScConfig.GreetMoodLines)
             {
                 // GreetMoodLines off: vo10's morale opener alone
@@ -252,11 +263,16 @@ namespace SurvivorCommunity
         /// </summary>
         private static bool QuickPick(EntityAlive npc, string why, ref int counter, out string key, out string words, out bool silent)
         {
+            return QuickPick(npc, BackKeys(), why, ref counter, out key, out words, out silent);
+        }
+
+        /// <summary>Round MILVO: QuickPick from these keys (the Overwatch soldier's openers).</summary>
+        private static bool QuickPick(EntityAlive npc, List<string> keys, string why, ref int counter, out string key, out string words, out bool silent)
+        {
             key = null;
             words = null;
             silent = false;
-            List<string> keys = BackKeys();
-            if (keys.Count == 0) return false;
+            if (keys == null || keys.Count == 0) return false;
             ScBarks.Pick p = ScBarks.Resolve(npc, keys);
             string k = p != null ? p.Key : keys[rnd.Next(keys.Count)];
             string w = p != null ? p.Words : ScBarks.WordsOf(k);
@@ -449,6 +465,7 @@ namespace SurvivorCommunity
             if (!ScConfig.GreetMoodLines) return "talk openers: vo10's morale opener only (GreetMoodLines off)";
             return "talk openers here: " + nMember + " member, " + nStranger + " stranger, " + nRecruit + " prospect, " + nVisitor + " visitor, "
                    + nBack + " quick return, " + nKnown + " back after a while, " + nBand + " band quick return (round TG1), "
+                   + nSoldier + " GRANITE soldier (round MILVO), "
                    + nQuiet + " quiet re-talks, " + nStock + " kept the stock line by chance, " + nNoClip + " with no recording (member "
                    + (ScConfig.MemberOpeners ? ScConfig.MemberOpenerChance.ToString("0.##") : "off") + ", stranger "
                    + (ScConfig.StrangerOpeners ? ScConfig.StrangerOpenerChance.ToString("0.##") : "off") + ", quiet " + ScConfig.OpenerQuietSeconds.ToString("0") + " s)";

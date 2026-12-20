@@ -68,6 +68,9 @@ namespace SurvivorCommunity
     /// voice's own range, ScConfig.TauntMinMeters / TauntMaxMeters) - vo12's 10 m / 80 m made a raider 20 m off sound beside you.
     /// Round VO13 review: a raider taunts only with a player within ScConfig.TauntGateMeters - RaiderTauntRange, at most three
     /// quarters of the taunt's range (30 m by default), since a taunt fades to silence over its last quarter.
+    /// Round MILVO: GRANITE's soldiers (ScMilitary.IsGraniteBody: the Overwatch soldier, the stranded soldier) call out their
+    /// fight with the same hooks, keys sol.&lt;event&gt;.&lt;n&gt; in a soldier's voice (SoldierEvents; SoldierCallouts and its pacing
+    /// settings) - see the soldiers' part below.
     /// </summary>
     public static class ScTaunts
     {
@@ -156,6 +159,10 @@ namespace SurvivorCommunity
 
         public static void Reset()
         {
+            solStates.Clear();         // round MILVO
+            solPending.Clear();
+            solFired.Clear();
+            solNextTick = solGlobalNext = 0f;
             states.Clear();
             fired.Clear();
             nextTick = 0f;
@@ -201,6 +208,7 @@ namespace SurvivorCommunity
         /// <summary>EntityAlive.SetAttackTarget's postfix, when the target changed: spot (killed is AwardKill's: OnKilledPlayer).</summary>
         public static void OnTargetChanged(EntityAlive self, EntityAlive was, EntityAlive now)
         {
+            if (SoldierReady(self)) { SoldierTarget(self, now); return; }     // round MILVO
             if (!ScConfig.RaiderTaunts || self == null || !ScXnpc.IsRaider(self) || self.IsDead()) return;
             State s = Get(self);
             float t = Time.unscaledTime;
@@ -271,6 +279,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static void OnStaggered(EntityAlive self)
         {
+            if (SoldierReady(self)) { SoldierMark(self).StaggerPending = true; return; }    // round MILVO
             if (!Ready(self)) return;
             Mark(self).StaggerPending = true;
         }
@@ -288,6 +297,7 @@ namespace SurvivorCommunity
         /// <summary>Round RV1: 0-XNPCCore's flank move is under way on this raider (Patches_Voices): flank, by its chance.</summary>
         public static void OnFlank(EntityAlive self)
         {
+            if (SoldierReady(self)) { SoldierChance(self, SolFlank, ScConfig.SoldierCalloutFlankChance); return; }   // round MILVO
             if (!Ready(self) || PlayerTarget(self) == null) return;
             if (rnd.NextDouble() < ScConfig.RaiderTauntFlankChance) Fire(self, Flank, Get(self), false, false);
         }
@@ -295,6 +305,7 @@ namespace SurvivorCommunity
         /// <summary>Round RV1: 0-XNPCCore's take-cover move took a new spot on this raider (Patches_Voices): cover, by its chance.</summary>
         public static void OnCover(EntityAlive self)
         {
+            if (SoldierReady(self)) { SoldierChance(self, SolCover, ScConfig.SoldierCalloutCoverChance); return; }   // round MILVO
             if (!Ready(self) || PlayerTarget(self) == null) return;
             if (rnd.NextDouble() < ScConfig.RaiderTauntCoverChance) Fire(self, Cover, Get(self), false, false);
         }
@@ -302,6 +313,7 @@ namespace SurvivorCommunity
         /// <summary>Round RV1: this raider's gun starts a reload (EntityAlive.OnReloadStart, Patches_Voices): reload, in a fight, by its chance.</summary>
         public static void OnReload(EntityAlive self)
         {
+            if (SoldierReady(self)) { SoldierChance(self, SolReload, ScConfig.SoldierCalloutReloadChance); return; }   // round MILVO
             if (!Ready(self)) return;
             EntityAlive t = self.GetAttackTarget();
             if (t == null || t.IsDead()) return;
@@ -356,6 +368,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static void Tick()
         {
+            if (ScConfig.SoldierCallouts) SoldierTick();     // round MILVO
             if (!ScConfig.RaiderTaunts) return;
             float now = Time.unscaledTime;
             if (pendingHits.Count > 0 || allyWaits.Count > 0) PendingTick(now);
@@ -681,8 +694,320 @@ namespace SurvivorCommunity
                 int n;
                 if (fired.TryGetValue(ev, out n)) parts.Add(ev + "=" + n);
             }
+            var sol = new List<string>();      // round MILVO
+            foreach (string ev in SoldierEvents)
+            {
+                int n;
+                if (solFired.TryGetValue(ev, out n)) sol.Add(ev + "=" + n);
+            }
             return "taunts " + (ScConfig.RaiderTaunts ? "on" : "off") + " (" + (parts.Count > 0 ? string.Join(", ", parts.ToArray()) : "none yet") + ", "
-                   + states.Count + " raider(s) tracked)";
+                   + states.Count + " raider(s) tracked); soldiers' callouts " + (ScConfig.SoldierCallouts ? "on" : "off") + " ("
+                   + (sol.Count > 0 ? string.Join(", ", sol.ToArray()) : "none yet") + ", " + solStates.Count + " soldier(s) tracked)";
+        }
+
+        // ================================================================== round MILVO: GRANITE's soldiers' callouts ====
+        //
+        // The user's MILVO lines (2026-12-20), spec 1.3. GRANITE's soldiers - the Overwatch soldier and the stranded soldier
+        // (ScMilitary.IsGraniteBody) - call out their fight in a soldier's voice (ScVoice.Chain: the soldiers' voices; the stranded
+        // soldier's his own, only the lines marked IS), keys sol.<event>.<n>, clip-only (no recording: nothing is said). The server
+        // only, near a player (PlayerNear, as the taunts), never while down (ScBarks.SayFrom). SoldierCallouts; pacing: one soldier
+        // at most every SoldierCalloutCooldown seconds, any two callouts SoldierCalloutGlobalCooldown apart (the leader's death,
+        // allydown and wounded pass the soldier's own; nothing passes the gap between two), never over a line of theirs:
+        //  - spot: a living attack target after none for SpotForgetSeconds (SetAttackTarget's hook, as the raiders');
+        //  - targetdown: the soldier killed anything but a player (EntityAlive.AwardKill: the server's every kill), by its chance;
+        //  - reload, cover, flank: the raiders' hooks, in a fight (a living attack target), by their chances;
+        //  - hit: an enemy's (not a player's) landed hit (Patches_Trust), by its chance; stagger instead of it when the hit put
+        //    them on a knee or flat (a frame later, as the raiders'); wounded instead of both, once a fight, when the hit leaves
+        //    them under SoldierCalloutWoundedHealth of their health;
+        //  - leaderhurt: the player they follow (ScCommunity.HiredBy) drops under SoldierCalloutLeaderHurtHealth of their health
+        //    during a fight - only a drop (they were at or above it this fight), once a fight;
+        //  - allydown: another follower of that player goes down within AllyDownMeters of the soldier, or that player dies;
+        //  - clear: no living target for SoldierClearSeconds after a fight (never the stranded soldier while his intro runs: the
+        //    user's question 4 - his own lines say his moments);
+        //  - idle: the Overwatch soldier following their player with nothing to fight, every SoldierIdleMinMinutes to
+        //    SoldierIdleMaxMinutes (real time), with that player near.
+        // Their down line is 0-XNPCCore's own (xn.downed.down, ScBarks.TakeAck) and revived ScMilOverwatch's (sol.revived).
+
+        public const string SolSpot = "spot", SolTargetDown = "targetdown", SolReload = "reload", SolCover = "cover", SolFlank = "flank",
+                            SolHit = "hit", SolStagger = "stagger", SolWounded = "wounded", SolLeaderHurt = "leaderhurt",
+                            SolAllyDown = "allydown", SolClear = "clear", SolIdle = "idle";
+        public static readonly string[] SoldierEvents = { SolSpot, SolTargetDown, SolReload, SolCover, SolFlank, SolHit, SolStagger, SolWounded,
+                                                          SolLeaderHurt, SolAllyDown, SolClear, SolIdle };
+        /// <summary>Round MILVO: the fight is over (clear) after this long with no living target.</summary>
+        private const float SoldierClearSeconds = 8f;
+
+        private sealed class SolState
+        {
+            public float Next;                         // its own cooldown
+            public bool Engaged;                       // in a fight: a living target since the last clear
+            public float LastHadTarget = -999f;
+            public bool WoundedSaid, LeaderHurtSaid, LeaderWasAbove;
+            public bool HitPending, StaggerPending;
+            public int MarkFrame = -1;
+            public float MarkAt;
+            public int Leader;                         // the player they follow, last tick (0 none)
+            public bool LeaderDead;
+            public float NextIdle = -1f;
+            public readonly HashSet<int> AlliesDown = new HashSet<int>();
+            public bool AlliesSeen;                    // the first look after a new leader only notes who is down already
+        }
+
+        private static readonly Dictionary<int, SolState> solStates = new Dictionary<int, SolState>();
+        private static readonly List<int> solPending = new List<int>();
+        private static readonly Dictionary<string, int> solFired = new Dictionary<string, int>(StringComparer.Ordinal);
+        private static readonly List<int> solGone = new List<int>();
+        private static readonly List<int> solDownNow = new List<int>();
+        private static float solNextTick, solGlobalNext;
+
+        /// <summary>Round MILVO: a soldiers' callout hook or a raider's taunt hook may say something (Patches_Voices' gates).</summary>
+        public static bool Any { get { return ScConfig.RaiderTaunts || ScConfig.SoldierCallouts; } }
+
+        /// <summary>Round MILVO: callouts on, the server, one of GRANITE's living soldiers, not down.</summary>
+        private static bool SoldierReady(EntityAlive self)
+        {
+            return ScConfig.SoldierCallouts && ScCommunity.IsHost && self != null && !self.IsDead() && ScMilitary.IsGraniteBody(self) && !ScDowned.IsDown(self);
+        }
+
+        private static SolState SolGet(EntityAlive soldier)
+        {
+            SolState s;
+            if (!solStates.TryGetValue(soldier.entityId, out s)) solStates[soldier.entityId] = s = new SolState();
+            return s;
+        }
+
+        /// <summary>Round MILVO: its attack target, when that is alive (a zombie, a raider, a hostile animal).</summary>
+        private static EntityAlive LivingTarget(EntityAlive self)
+        {
+            EntityAlive t = self.GetAttackTarget();
+            return t != null && !t.IsDead() ? t : null;
+        }
+
+        /// <summary>Round MILVO, SetAttackTarget's hook: a living target after none for SpotForgetSeconds - spot.</summary>
+        private static void SoldierTarget(EntityAlive self, EntityAlive now)
+        {
+            if (now == null || now.IsDead() || now is EntityPlayer) return;
+            SolState s = SolGet(self);
+            float t = Time.unscaledTime;
+            bool fresh = t - s.LastHadTarget > SpotForgetSeconds;
+            s.Engaged = true;
+            s.LastHadTarget = t;
+            if (fresh) SoldierFire(self, SolSpot, s, false);
+        }
+
+        /// <summary>Round MILVO: a fight's callout by its chance (reload, cover, flank) - only with a living target.</summary>
+        private static void SoldierChance(EntityAlive self, string ev, float chance)
+        {
+            if (LivingTarget(self) == null) return;
+            if (rnd.NextDouble() < chance) SoldierFire(self, ev, SolGet(self), false);
+        }
+
+        /// <summary>Round MILVO, EntityAlive.AwardKill's postfix (Patches_Voices): a soldier killed this - targetdown, by its chance.</summary>
+        public static void OnSoldierKill(EntityAlive killer, EntityAlive victim)
+        {
+            if (victim == null || victim is EntityPlayer || !SoldierReady(killer)) return;
+            if (rnd.NextDouble() < ScConfig.SoldierCalloutKillChance) SoldierFire(killer, SolTargetDown, SolGet(killer), false);
+        }
+
+        /// <summary>Round MILVO, Patches_Trust: an enemy's landed, non-fatal hit on a soldier - hit, stagger or wounded, a frame later.</summary>
+        public static void OnSoldierHit(EntityAlive self, EntityAlive by)
+        {
+            if (by == null || by is EntityPlayer || by == self || !SoldierReady(self)) return;
+            SoldierMark(self).HitPending = true;
+        }
+
+        private static SolState SoldierMark(EntityAlive self)
+        {
+            SolState s = SolGet(self);
+            if (!s.HitPending && !s.StaggerPending) solPending.Add(self.entityId);
+            s.MarkFrame = Time.frameCount;
+            s.MarkAt = Time.unscaledTime;
+            return s;
+        }
+
+        /// <summary>Round MILVO: every frame the soldiers' hits to decide, then once a second their fights, leaders and idle words.</summary>
+        private static void SoldierTick()
+        {
+            float now = Time.unscaledTime;
+            try
+            {
+                if (!ScCommunity.IsHost) { solPending.Clear(); return; }
+                World w = ScCommunity.World;
+                if (solPending.Count > 0) SoldierPending(w, now);
+                if (now < solNextTick) return;
+                solNextTick = now + Interval;
+                if (w == null || !AnyListener()) return;
+                List<Entity> list = w.Entities.list;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    EntityAlive e = list[i] as EntityAliveSDXV4;
+                    if (e == null || !ScMilitary.IsGraniteBody(e)) continue;
+                    if (e.IsDead()) { solStates.Remove(e.entityId); continue; }
+                    SoldierTickOne(w, e, SolGet(e), now);
+                }
+                // the state of soldiers gone
+                solGone.Clear();
+                foreach (int id in solStates.Keys)
+                {
+                    EntityAlive e = w.GetEntity(id) as EntityAlive;
+                    if (e == null || e.IsDead() || !ScMilitary.IsGraniteBody(e)) solGone.Add(id);
+                }
+                foreach (int id in solGone) solStates.Remove(id);
+            }
+            catch (Exception e)
+            {
+                solPending.Clear();
+                ScLog.Once("voice-soldier-callouts", e);
+            }
+        }
+
+        /// <summary>Round MILVO: each hit noted in an earlier frame - wounded (once a fight), else stagger, else hit by its chance.</summary>
+        private static void SoldierPending(World w, float now)
+        {
+            int frame = Time.frameCount;
+            for (int i = solPending.Count - 1; i >= 0; i--)
+            {
+                SolState s;
+                if (!solStates.TryGetValue(solPending[i], out s)) { solPending.RemoveAt(i); continue; }
+                if (frame <= s.MarkFrame) continue;
+                int id = solPending[i];
+                solPending.RemoveAt(i);
+                bool hit = s.HitPending, stagger = s.StaggerPending;
+                s.HitPending = s.StaggerPending = false;
+                if (now - s.MarkAt > HitStaleSeconds) continue;
+                EntityAlive e = w != null ? w.GetEntity(id) as EntityAlive : null;
+                if (!SoldierReady(e)) continue;
+                if (hit && !s.WoundedSaid && HealthShare(e) < ScConfig.SoldierCalloutWoundedHealth)
+                {
+                    if (SoldierFire(e, SolWounded, s, true)) s.WoundedSaid = true;
+                    continue;
+                }
+                if (stagger) { SoldierFire(e, SolStagger, s, false); continue; }       // instead of the hit line, said or not
+                if (hit && rnd.NextDouble() < ScConfig.SoldierCalloutHitChance) SoldierFire(e, SolHit, s, false);
+            }
+        }
+
+        /// <summary>Round MILVO, once a second: one soldier's fight (clear), their leader (leaderhurt, allydown) and their idle word.</summary>
+        private static void SoldierTickOne(World w, EntityAlive e, SolState s, float now)
+        {
+            bool down = ScDowned.IsDown(e);
+            EntityAlive t = LivingTarget(e);
+            if (t != null && !(t is EntityPlayer))
+            {
+                if (!s.Engaged) { s.WoundedSaid = false; s.LeaderHurtSaid = false; s.LeaderWasAbove = false; }   // a fight the hook missed
+                s.Engaged = true;
+                s.LastHadTarget = now;
+            }
+            else if (s.Engaged && now - s.LastHadTarget >= SoldierClearSeconds)
+            {
+                s.Engaged = false;
+                s.WoundedSaid = s.LeaderHurtSaid = s.LeaderWasAbove = false;
+                s.NextIdle = -1f;
+                // the user's question 4: never the stranded soldier while his intro runs
+                if (!down && !ScMilIntro.IsSoldierBody(e) && PlayerNear(e.position, false)) SoldierFire(e, SolClear, s, false);
+            }
+            // the player they follow
+            int leaderId = ScCommunity.HiredBy(e);
+            EntityPlayer leader = leaderId > 0 ? w.GetEntity(leaderId) as EntityPlayer : null;
+            if (leaderId != s.Leader) { s.Leader = leaderId; s.LeaderDead = leader != null && leader.IsDead(); s.AlliesDown.Clear(); s.AlliesSeen = false; }
+            if (leader == null) return;
+            bool leaderDead = leader.IsDead();
+            if (leaderDead && !s.LeaderDead && !down && (leader.position - e.position).sqrMagnitude <= AllyDownMeters * AllyDownMeters * 4f)
+                SoldierFire(e, SolAllyDown, s, true);           // the player they follow died (within 40 m)
+            s.LeaderDead = leaderDead;
+            if (leaderDead || down) return;
+            // leaderhurt: a drop during a fight, once a fight
+            if (s.Engaged && !s.LeaderHurtSaid && leader.Health > 0)
+            {
+                if (HealthShare(leader) >= ScConfig.SoldierCalloutLeaderHurtHealth) s.LeaderWasAbove = true;
+                else if (s.LeaderWasAbove && SoldierFire(e, SolLeaderHurt, s, false)) s.LeaderHurtSaid = true;
+            }
+            // allydown: another follower of that player went down near the soldier
+            solDownNow.Clear();
+            float r2 = AllyDownMeters * AllyDownMeters;
+            List<Entity> list = w.Entities.list;
+            for (int i = 0; i < list.Count; i++)
+            {
+                EntityAlive a = list[i] as EntityAliveSDXV4;
+                if (a == null || a == e || a.IsDead() || (a.position - e.position).sqrMagnitude > r2) continue;
+                if (ScCommunity.HiredBy(a) != leaderId || !ScDowned.IsDown(a)) continue;
+                solDownNow.Add(a.entityId);
+            }
+            bool fresh = false;
+            if (s.AlliesSeen) foreach (int id in solDownNow) if (!s.AlliesDown.Contains(id)) fresh = true;
+            s.AlliesSeen = true;
+            s.AlliesDown.Clear();
+            foreach (int id in solDownNow) s.AlliesDown.Add(id);
+            if (fresh) SoldierFire(e, SolAllyDown, s, true);
+            // idle: the Overwatch soldier with nothing to fight, their player near
+            if (s.Engaged || !ScMilOverwatch.IsSoldierBody(e)) { s.NextIdle = -1f; return; }
+            if (s.NextIdle < 0f) { s.NextIdle = now + SoldierIdleGap(); return; }
+            if (now < s.NextIdle) return;
+            s.NextIdle = now + SoldierIdleGap();
+            if ((leader.position - e.position).sqrMagnitude <= r2 && e.GetRevengeTarget() == null) SoldierFire(e, SolIdle, s, false);
+        }
+
+        private static float SoldierIdleGap()
+        {
+            float min = Mathf.Max(1f, ScConfig.SoldierIdleMinMinutes), max = Mathf.Max(min, ScConfig.SoldierIdleMaxMinutes);
+            return 60f * (min + (float)rnd.NextDouble() * (max - min));
+        }
+
+        /// <summary>Round MILVO: a callout on this soldier when a player is near and the pacing allows; true when something was said.</summary>
+        private static bool SoldierFire(EntityAlive soldier, string ev, SolState s, bool passOwn)
+        {
+            try
+            {
+                if (!ScCommunity.IsHost || soldier == null || !ScConfig.VoiceLines) return false;
+                if (!PlayerNear(soldier.position, true)) return false;
+                float now = Time.unscaledTime;
+                if (!passOwn && now < s.Next) return false;
+                if (now < solGlobalNext) return false;
+                if (ScVoice.Busy(soldier)) return false;
+                if (!ScBarks.Say(soldier, "sol." + ev, "soldier callout (" + ev + ")", true, false, null)) return false;
+                s.Next = now + ScConfig.SoldierCalloutCooldown;
+                solGlobalNext = now + ScConfig.SoldierCalloutGlobalCooldown;
+                int n;
+                solFired.TryGetValue(ev, out n);
+                solFired[ev] = n + 1;
+                return true;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("voice-soldier-" + ev, e);
+                return false;
+            }
+        }
+
+        /// <summary>sc voice callout &lt;event&gt;: this soldier calls it out now, pacing and range aside; what was said, or why not.</summary>
+        public static string CalloutNow(EntityAlive soldier, string ev)
+        {
+            if (soldier == null) return "no soldier";
+            string who = ScCommunity.DisplayName(soldier) + " (" + soldier.entityId + ")";
+            if (!ScMilitary.IsGraniteBody(soldier)) return who + " is not one of GRANITE's soldiers";
+            if (Array.IndexOf(SoldierEvents, ev) < 0) return "no callout " + ev + " (" + string.Join(", ", SoldierEvents) + ")";
+            ScBarks.Pick p = ScBarks.Resolve(soldier, ScBarks.KeysOf("sol." + ev));
+            if (p == null) return who + " has no voice";
+            if (!ScBarks.Say(soldier, "sol." + ev, "soldier callout (" + ev + ", console)", true, false, null))
+                return who + ": sol." + ev + " has no recording in " + (p.Voice ?? "any voice") + " - silent (VoiceBarkDebug shows a silent one)";
+            return who + " says " + p.Key + (p.Path != null ? " in " + p.Voice : " (silent: no recording, VoiceBarkDebug)") + ": \"" + p.Words + "\"";
+        }
+
+        /// <summary>The nearest living GRANITE soldier within r meters of a point, or null (sc voice callout).</summary>
+        public static EntityAlive NearestSoldier(Vector3 at, float r)
+        {
+            World w = ScCommunity.World;
+            if (w == null) return null;
+            EntityAlive best = null;
+            float bestSq = r * r;
+            List<Entity> list = w.Entities.list;
+            for (int i = 0; i < list.Count; i++)
+            {
+                EntityAlive e = list[i] as EntityAliveSDXV4;
+                if (e == null || e.IsDead() || !ScMilitary.IsGraniteBody(e)) continue;
+                float sq = (e.position - at).sqrMagnitude;
+                if (sq < bestSq) { best = e; bestSq = sq; }
+            }
+            return best;
         }
     }
 }

@@ -105,7 +105,10 @@ namespace SurvivorCommunity
                     // a turret's or a dart trap's hit names its owner as the attacker, with the turret as the creator
                     if (src.CreatorEntityId != -1 && src.CreatorEntityId != src.getEntityId()) return;
                     World w = ScCommunity.World;
-                    EntityPlayer p = w != null ? w.GetEntity(src.getEntityId()) as EntityPlayer : null;
+                    Entity by = w != null ? w.GetEntity(src.getEntityId()) : null;
+                    // round MILVO: an enemy's hit on one of GRANITE's soldiers - their hit, stagger or wounded callout (ScTaunts)
+                    if (ScConfig.SoldierCallouts && by is EntityAlive && !(by is EntityPlayer)) ScTaunts.OnSoldierHit(__instance, (EntityAlive)by);
+                    EntityPlayer p = by as EntityPlayer;
                     if (p == null) return;
                     // V2: a raider's hit or retreat taunt (ScTaunts; raiders only, never stops the rules below)
                     if (ScXnpc.IsRaider(__instance)) ScTaunts.OnHitBy(__instance, p);

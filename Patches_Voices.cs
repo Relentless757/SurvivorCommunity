@@ -74,7 +74,7 @@ namespace SurvivorCommunity
             {
                 // hot: the same target refreshed is the common case - one reference compare, no Unity null test
                 if ((object)__instance == null || (object)__state == (object)__instance.attackTarget) return;
-                if (!(__instance is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
+                if (!(__instance is EntityAliveSDXV4) || !ScTaunts.Any) return;      // round MILVO: the soldiers' spot too
                 try { ScTaunts.OnTargetChanged(__instance, __state, __instance.attackTarget); }
                 catch (Exception e) { ScLog.Once("voice-taunt-target", e); }
             }
@@ -97,7 +97,17 @@ namespace SurvivorCommunity
             [HarmonyPostfix]
             public static void Postfix(EntityAlive __instance, EntityAlive killer)
             {
-                if (!(__instance is EntityPlayerLocal) || !(killer is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
+                if (!(killer is EntityAliveSDXV4)) return;
+                // round MILVO: anything but a player killed by one of GRANITE's soldiers - their targetdown (the server: AwardKill runs
+                // where the dead one is owned, the server for every zombie and NPC)
+                if (!(__instance is EntityPlayer))
+                {
+                    if (!ScConfig.SoldierCallouts) return;
+                    try { ScTaunts.OnSoldierKill(killer, __instance); }
+                    catch (Exception e) { ScLog.Once("voice-soldier-kill", e); }
+                    return;
+                }
+                if (!(__instance is EntityPlayerLocal) || !ScConfig.RaiderTaunts) return;
                 try { ScTaunts.OnKilledPlayer(killer, (EntityPlayer)__instance); }
                 catch (Exception e) { ScLog.Once("voice-taunt-kill", e); }
             }
@@ -253,7 +263,7 @@ namespace SurvivorCommunity
             public static void Postfix(UAI.Context _context)
             {
                 EntityAlive self = _context != null ? _context.Self : null;
-                if (!(self is EntityAliveSDXV4) || !ScConfig.RaiderTaunts || !_context.ActionData.Executing) return;
+                if (!(self is EntityAliveSDXV4) || !ScTaunts.Any || !_context.ActionData.Executing) return;   // round MILVO: the soldiers' too
                 try { ScTaunts.OnFlank(self); }
                 catch (Exception e) { ScLog.Once("voice-taunt-flank", e); }
             }
@@ -351,7 +361,7 @@ namespace SurvivorCommunity
             public static void Postfix(UAI.Context _context, bool __state)
             {
                 EntityAlive self = _context != null ? _context.Self : null;
-                if (__state || !(self is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
+                if (__state || !(self is EntityAliveSDXV4) || !ScTaunts.Any) return;      // round MILVO: the soldiers' too
                 try { if (coverStates.Contains(self.entityId)) ScTaunts.OnCover(self); }
                 catch (Exception e) { ScLog.Once("voice-taunt-cover", e); }
             }
@@ -377,7 +387,7 @@ namespace SurvivorCommunity
             public static void Prefix(EntityAlive __instance, out EnumEntityStunType __state)
             {
                 __state = EnumEntityStunType.None;
-                try { if (ScConfig.RaiderTaunts && __instance is EntityAliveSDXV4) __state = __instance.bodyDamage.CurrentStun; }
+                try { if (ScTaunts.Any && __instance is EntityAliveSDXV4) __state = __instance.bodyDamage.CurrentStun; }   // round MILVO: the soldiers' too
                 catch (Exception e) { ScLog.Once("voice-taunt-stagger-pre", e); }
             }
 
@@ -385,7 +395,7 @@ namespace SurvivorCommunity
             [HarmonyPriority(Priority.Last)]
             public static void Postfix(EntityAlive __instance, EnumEntityStunType __state)
             {
-                if (__state != EnumEntityStunType.None || !(__instance is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
+                if (__state != EnumEntityStunType.None || !(__instance is EntityAliveSDXV4) || !ScTaunts.Any) return;
                 try
                 {
                     EnumEntityStunType now = __instance.bodyDamage.CurrentStun;
@@ -450,7 +460,7 @@ namespace SurvivorCommunity
             [HarmonyPostfix]
             public static void Postfix(EntityAlive __instance)
             {
-                if (!(__instance is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
+                if (!(__instance is EntityAliveSDXV4) || !ScTaunts.Any) return;      // round MILVO: the soldiers' too
                 try { ScTaunts.OnReload(__instance); }
                 catch (Exception e) { ScLog.Once("voice-taunt-reload", e); }
             }

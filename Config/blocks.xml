@@ -2222,6 +2222,31 @@
 			<property name="RaiderTauntCoverChance" value="0.4" />
 			<property name="RaiderTauntReloadChance" value="0.5" />
 			<property name="RaiderTauntHurtHealth" value="0.3" />
+			<!-- AWAITING APPROVAL (round MILVO): the comment below -->
+			<!-- Round MILVO: GRANITE's soldiers speak in voices of their own (Resources/MilitaryVoices, a man and a woman for
+			     each race), never in a survivor's. SoldierCallouts: they call out the fight - contact, a target down
+			     (SoldierCalloutKillChance), reloading (SoldierCalloutReloadChance), taking cover (SoldierCalloutCoverChance),
+			     flanking (SoldierCalloutFlankChance), an enemy's hit (SoldierCalloutHitChance), knocked to a knee or flat (said
+			     instead of the hit line), once a fight when a hit leaves them under SoldierCalloutWoundedHealth of their health,
+			     once a fight when the player they follow drops under SoldierCalloutLeaderHurtHealth of theirs, another follower
+			     of that player going down near them or that player dying, and the fight over. The Overwatch soldier also says a
+			     quiet word now and then while following you with nothing to fight, every SoldierIdleMinMinutes to
+			     SoldierIdleMaxMinutes minutes (real time). Only lines with a recording, only within RaiderTauntRange meters of a
+			     player (as the raiders' taunts). One soldier at most every SoldierCalloutCooldown seconds, any two callouts
+			     SoldierCalloutGlobalCooldown seconds apart. The chances are shares of the time, 0 to 1. False: no callouts (the
+			     soldiers' order replies, greetings and the loan's moments stay). -->
+			<property name="SoldierCallouts" value="true" />
+			<property name="SoldierCalloutCooldown" value="12" />
+			<property name="SoldierCalloutGlobalCooldown" value="3" />
+			<property name="SoldierCalloutHitChance" value="0.4" />
+			<property name="SoldierCalloutFlankChance" value="0.6" />
+			<property name="SoldierCalloutCoverChance" value="0.4" />
+			<property name="SoldierCalloutReloadChance" value="0.5" />
+			<property name="SoldierCalloutKillChance" value="0.5" />
+			<property name="SoldierCalloutWoundedHealth" value="0.3" />
+			<property name="SoldierCalloutLeaderHurtHealth" value="0.3" />
+			<property name="SoldierIdleMinMinutes" value="5" />
+			<property name="SoldierIdleMaxMinutes" value="8" />
 			<!-- Round vo12: every survivor, member, enclave, band and raider line comes from where the speaker is, on every
 			     machine, whether SC plays it itself or through Voice Control's player (lip sync); the radio stays a radio.
 			     VoiceMinDistance: full volume within this many meters of the speaker (0.5 to 15), then quieter with distance.
@@ -2736,6 +2761,7 @@
 			     MilitaryVehicleRotationDays: 1-30. -->
 			<property name="MilitaryVehicleLineup" value="2" />
 			<property name="MilitaryVehicleRotationDays" value="7" />
+			<!-- AWAITING APPROVAL (round MILVO): in the comment below, the Overwatch paragraphs (no he/his/him: the sniper may be a woman) and MilitaryOverwatchFemaleChance -->
 			<!-- GRANITE's recon flyover and Overwatch soldier (round MIL4), on the radio's Military tab (Support). Both open at
 			     level 3 (Trusted); each has a price in Influence and a wait (game days) per community, as the drops do.
 			     Recon: no sound and nothing to pick. For MilitaryReconMinutes minutes (real time; a paused single-player game
@@ -2744,26 +2770,29 @@
 			     any survivor or group hostile to the community. The circle moves with the caller, and anything hostile that comes
 			     into it is marked too (a sleeper once it wakes). A mark goes when the flyover ends or its target dies or unloads.
 			     One flyover per community at a time. MilitaryReconMinutes: 1-60. MilitaryReconRadius: 25-500 m.
-			     Overwatch: a GRANITE sniper comes on foot from out of sight and follows the player who called him for
-			     MilitaryOverwatchHours game hours (1-168), as a follower: he takes one of their follower places (refused when they
-			     have none free), obeys follow, stay and guard, and fights. Nobody can trade with him, take his gear or recruit
-			     him. He is never killed: he goes down and anybody can revive him, as often as needed - left down
-			     MilitaryOverwatchDownMinutes minutes (1-60), GRANITE counts him lost (MilitaryOverwatchLostRep reputation,
-			     0-1000) and the loan ends; killed outright all the same (torn apart by an explosion, say), he is lost too, the
-			     same reputation, whoever did it. When his time is up he finishes the fight he is in (3 minutes at most), then
-			     walks off. "Head back" on his talk (the caller only, not while he is down) sends him off at once: no Influence
-			     back, and the wait for the next one stays as it was.
+			     Overwatch: a GRANITE sniper comes on foot from out of sight and follows the player who called them for
+			     MilitaryOverwatchHours game hours (1-168), as a follower: the sniper takes one of their follower places
+			     (refused when they have none free), obeys follow, stay and guard, and fights. Nobody can trade with the
+			     sniper, take the sniper's gear or recruit them. The sniper is never killed: they go down and anybody can revive
+			     them, as often as needed - left down MilitaryOverwatchDownMinutes minutes (1-60), GRANITE counts the sniper
+			     lost (MilitaryOverwatchLostRep reputation, 0-1000) and the loan ends; killed outright all the same (torn apart
+			     by an explosion, say), the sniper is lost too, the same reputation, whoever did it. When the time is up the
+			     sniper finishes the fight they are in (3 minutes at most), then walks off. "Head back" on the sniper's talk
+			     (the caller only, not while the sniper is down) sends them off at once: no Influence back, and the wait for
+			     the next one stays as it was.
 			     No spot out of sight near the caller within 5 minutes (time with the caller offline counts too), or the caller
-			     leaves the community before he comes: the call is called off and its Influence and wait go back.
-			     Each loan is a different man with a different name. His gear: the armor of MilitaryOverwatchArmor (the armor-set
-			     rule below); a rifle of the NPC weapons list (XnpcWeapons) carrying the tag MilitaryOverwatchGunTag at trader tier
-			     MilitaryOverwatchGunTier or above, at random each loan (eftBoltAction 3: EFTX's bolt-action rifles of tier 3 and up
-			     when EFTX is installed), else MilitaryOverwatchGun (the game's sniper rifle); a melee weapon of the list of tier
-			     MilitaryOverwatchMeleeTier or above (0-6); MilitaryOverwatchAmmo loose rounds (0-1000: what he spawns with is
-			     cut or topped up to it; with Locked and Loaded's magazines his rounds are its own).
-			     MilitaryOverwatchInfiniteAmmo (true/false): he never runs out while he is out - his Locked and Loaded magazines
-			     are refilled as they run low, else his loose rounds are kept at MilitaryOverwatchAmmo; nothing of it can be
-			     taken from him. False: only what he spawns with.
+			     leaves the community before the sniper comes: the call is called off and its Influence and wait go back.
+			     Each loan is a different person with a different name: a woman with the chance MilitaryOverwatchFemaleChance
+			     (0-1; 0.5 by default), else a man, with a soldier's voice of their sex and race. The gear, the same either way:
+			     the armor of MilitaryOverwatchArmor (the armor-set rule below); a rifle of the NPC weapons list (XnpcWeapons)
+			     carrying the tag MilitaryOverwatchGunTag at trader tier MilitaryOverwatchGunTier or above, at random each loan
+			     (eftBoltAction 3: EFTX's bolt-action rifles of tier 3 and up when EFTX is installed), else
+			     MilitaryOverwatchGun (the game's sniper rifle); a melee weapon of the list of tier MilitaryOverwatchMeleeTier
+			     or above (0-6); MilitaryOverwatchAmmo loose rounds (0-1000: what the sniper spawns with is cut or topped up to
+			     it; with Locked and Loaded's magazines the rounds are its own).
+			     MilitaryOverwatchInfiniteAmmo (true/false): the sniper never runs out while out - their Locked and Loaded
+			     magazines are refilled as they run low, else their loose rounds are kept at MilitaryOverwatchAmmo; nothing of
+			     it can be taken from them. False: only what the sniper spawns with.
 			     The armor-set rule (MilitaryIntroArmor, MilitaryOverwatchArmor, MilitarySoldierArmor): set names separated by
 			     commas, and tiers separated by "|" - the first tier with a set installed is used, one of its sets at random
 			     ("Ghillie|Nomad": Ghillie when installed, else Nomad). A set X is every armor piece whose ArmorGroup names groupX
@@ -2790,6 +2819,7 @@
 			<property name="MilitaryOverwatchInfiniteAmmo" value="true" />
 			<property name="MilitaryOverwatchDownMinutes" value="3" />
 			<property name="MilitaryOverwatchLostRep" value="5" />
+			<property name="MilitaryOverwatchFemaleChance" value="0.5" />
 			<property name="MilitarySoldierArmor" value="ArmyCombat,Ghillie|Commando,Nomad" />
 			<!-- Influence for killing special zombies (round IN5). Each kill pays the player who made it, into their balance
 			     with their community (a player with no community holds it until they start or join one), with the leadership
