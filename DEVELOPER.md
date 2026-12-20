@@ -13560,8 +13560,10 @@ body leaves through `Gone` -> `RemoveBody` -> `ScRuns.RemoveEntity` (`World.Remo
 **Log**: one `ScLog.Out` line at a loan's first refill (`Run.AmmoTold`, reset by `ClearState`); the rest are counted
 (`refills`, `refillRounds`) on `sc mil overwatch`'s new ammo line. **Protocol 40** unchanged (host-only; no new op, view
 hint or synced value). **No new Harmony or reflection target** (321): `ScMags` binds nothing new. Files:
-`ScMilOverwatch.cs`, `ScConfigMilitary.cs`, `Config/blocks.xml`. The new text awaits the user's approval
-(`research/mil/MIL4a_WORDING.md`).
+`ScMilOverwatch.cs`, `ScConfigMilitary.cs`, `Config/blocks.xml`. The new text is approved (2026-12-20;
+`research/mil/MIL4a_WORDING.md`). The review's L2: L&L's count also refills when he has no loaded spare left (the
+rounds outside the gun he holds), so a body that loads low (the most seen starts at what he has) is not left to run to 0.
+L&L's NPC reload takes only from the bag, and the KFLib rifles reload through `KFLibBridge.SwapInsteadOfLoose`.
 
 ## How it hangs together (for modders)
 

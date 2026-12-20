@@ -927,7 +927,11 @@ namespace SurvivorCommunity
                     int have;
                     if (!ScMags.TryRounds(npc, gunName, out have)) return;
                     if (have > run.MagMax) run.MagMax = have;
-                    if (have * 2 >= Math.Max(1, run.MagMax)) return;
+                    // Below half of the most seen, or no loaded spare left (the rounds outside the gun he holds): after a
+                    // load the most seen starts at what he has, so a low start would otherwise wait for 0 (the review's L2).
+                    ItemValue held = ScMags.GunValue(npc, gun);
+                    int spare = have - (held != null ? held.Meta : 0);
+                    if (have * 2 >= Math.Max(1, run.MagMax) && spare > 0) return;
                     foreach (string ammo in r.MagazineItemNames) added += ScMags.Refill(npc, gunName, ammo, RefillAsk);
                     int after;
                     if (added > 0 && ScMags.TryRounds(npc, gunName, out after) && after > run.MagMax) run.MagMax = after;
