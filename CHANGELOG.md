@@ -27,6 +27,9 @@ Changes since pre-release 6.
   community's level, with three magazines' worth of its ammo (at least 30 rounds) and a smaller second batch; with
   Locked and Loaded, an empty magazine too. One weapon drop per community every **2 days**. If GRANITE finds no gun, the
   drop is called off and the Influence goes back.
+- Every gun among a tier's quest rewards is as likely to come, other mods' guns included. A launcher's ammo is its three
+  magazines' worth only (the game's rocket launcher: 3 rockets and 1 more), whatever the stack size setting.
+  <!-- AWAITING the user's approval (round MIL3f): the bullet above -->
 - **Vehicle drops.** From level 3, **Vehicle** picks among your vehicle mods' vehicles: tiers 0 to 2 from level 3, tiers 3
   and 4 from level 4, for **300**, **300**, **450**, **600** and **800 Influence**. The crate holds the vehicle, ready to
   place, gas for a full tank and two repair kits. One vehicle drop per community every **7 days**. The game's own

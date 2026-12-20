@@ -13086,19 +13086,20 @@ restores the kind's own clock).
 `MILITARY_DROP_FILLED`) have empty loot lists of their own name (`Config/loot.xml`, `count="0"`): SC fills the bag
 before the crate spawns (vanilla rolls only an untouched empty bag). Nothing to put in fails the call (`Fail`: Influence
 back, clock undone), logged with why.
-- *Weapons* (`WeaponContents`): one item from `groupQuestWeaponsRangedT<tier>` by `LootContainer.GetRewardItem(group,
-  level)` - a quest reward's roll: one item, the group's `loot_quality_template`, uniform among the group's entries, so
-  a mod that appends its guns to these groups is in. The "quest tier" the template reads is the community's GRANITE
-  level (1-7), not the caller's loot stage: vanilla's `questT1QualTemplate`..`questT3QualTemplate` give tier 1 quality
-  2-3 at level 2 (3-5 above it), tier 2 quality 3-4 at level 3 and 4-6 at level 4, tier 3 quality 4-6 at level 4. Loot
-  abundance does not scale it (`GetRewardItem` ignores it). *Not a weapon:* mods add other things to these groups (an
-  EFTX add-on puts its three night-vision mods in `groupQuestWeaponsRangedT3`), so a roll must be a weapon (`IsWeapon`:
-  not an `ItemClassModifier`, with at least one `ItemActionAttack` action - ranged, launcher or catapult, so a hybrid
-  with a ranged action passes; 3.x melee is `ItemActionDynamicMelee`, not an attack action, so a melee-only item is
-  refused - or an `ItemActionSpawnTurret`: vanilla's junk drone, a real quest reward in the T3 group whose ranged action
-  is commented out in 3.5, comes with no rounds; the T2 junk turret has a `Ranged` action. The delta review's LOW 1). Anything else is rolled again, up to `WeaponRolls` (10) times, and logged once per item ("military:
-  groupQuestWeaponsRangedT3 rolled modArmorNightVision, which is no weapon ..."); no weapon in ten rolls fails the call
-  (refunded, as an empty roll).
+- *Weapons* (`WeaponContents`): one item from `groupQuestWeaponsRangedT<tier>` - **round MIL3f: picked by SC, every
+  weapon of the group equally likely (`WeaponPool`), then made by `LootContainer.SpawnItem`; see "Round MIL3f" below.**
+  MIL3 rolled it by `LootContainer.GetRewardItem(group, level)`, which was thought uniform among the group's entries and
+  is not. The quality is the group's `loot_quality_template`, as before. The "quest tier" the template reads is the
+  community's GRANITE level (1-7), not the caller's loot stage: vanilla's `questT1QualTemplate`..`questT3QualTemplate`
+  give tier 1 quality 2-3 at level 2 (3-5 above it), tier 2 quality 3-4 at level 3 and 4-6 at level 4, tier 3 quality
+  4-6 at level 4. Loot abundance does not scale it (`GetRewardItem` ignores it). *Not a weapon:* mods add other things
+  to these groups (an EFTX add-on puts its three night-vision mods in `groupQuestWeaponsRangedT3`), so a roll must be a
+  weapon (`IsWeapon`: not an `ItemClassModifier`, with at least one `ItemActionAttack` action - ranged, launcher or
+  catapult, so a hybrid with a ranged action passes; 3.x melee is `ItemActionDynamicMelee`, not an attack action, so a
+  melee-only item is refused - or an `ItemActionSpawnTurret`: vanilla's junk drone, a real quest reward in the T3 group
+  whose ranged action is commented out in 3.5, comes with no rounds; the T2 junk turret has a `Ranged` action. The delta
+  review's LOW 1). Since MIL3f anything else is left out of the pool before the pick (named in the pool's log line); a
+  tier with no weapon fails the call (refunded).
 - *Its rounds* (`AddAmmo`): the gun's first `ItemActionRanged` with finite ammo and a `MagazineItemNames` entry (an
   EFTX/KFLib gun's module action is one too); its first ammo item. *The magazine* is read without an entity:
   `EffectManager.GetValue` with none reads `MinEventParams.CachedEventParam` as some earlier call left it, and KFLib's
@@ -13112,11 +13113,11 @@ back, clock undone), logged with why.
   under 2, the size is **assumed**: 30 (`AssumedMagazine`), or 1 for a launcher's ammo - an `ItemActionLauncher`'s
   (crossbows, bows, launchers) or ammo stacking to at most 50 (`LauncherStackMax`: rockets 20, 40 mm grenades 10, a
   modded HE shell 50; bullets, shells, arrows and bolts stack to 150 or more). The log says "(magazine 30, assumed)".
-  First stack: `MilitaryWeaponMagazines` (3) magazines, at least
-  `MilitaryWeaponRoundsMin` (30) - that floor capped at a third of the ammo's stack, so a launcher's rockets stay few -
-  within one stack; second stack: half the first. `Bag.AddItem` may merge the two into one stack of the sum; the total
-  is what counts. With Locked and Loaded running (`ScMags.Loaded && Active`), one empty magazine the gun takes
-  (`ScMags.StandardMagazine`).
+  First stack: `MilitaryWeaponMagazines` (3) magazines, at least `MilitaryWeaponRoundsMin` (30) - that floor capped at a
+  third of the ammo's stack, so a launcher's rockets stay few - within one stack; second stack: half the first. Since
+  MIL3f "the stack" is the ammo's own `Stacknumber`, and launcher ammo (that stack at most 50) gets no floor; see "Round
+  MIL3f" below. `Bag.AddItem` may merge the two into one stack of the sum; the total is what counts. With Locked and
+  Loaded running (`ScMags.Loaded && Active`), one empty magazine the gun takes (`ScMags.StandardMagazine`).
 - *Vehicles* (`VehicleContents`): the placeable (`new ItemValue(id, true)`, as the game's give command makes one), gas
   for a full tank - the vehicle's `fuelTank` capacity times 25 (`EntityVehicle.cFuelItemScale`, what
   `AddFuelFromInventory` takes per unit), in as many `ammoGasCan` stacks as that takes (the user's "a full tank": a
@@ -13201,6 +13202,51 @@ exactly as `VehiclesFromXml` and `Vehicle` do (it was `ToLowerInvariant()`; the 
 **Not done.** The weapon tier buttons don't gray while locked (their state line says so; the request is refused with the
 level); a vehicle's own crafting tier is not compared to the community's level beyond `MilitaryLevelVehicles`. A client
 whose vehicle mods differ from the server's sees its own list; the server's decides.
+
+### Round MIL3f (2026-12-19): every quest gun of a tier as likely; launcher ammo by the item's own stack
+
+The user's play test: "Of all the tier 3 weapon drops, all were vanilla guns" (by the end of the log 19 tier 3 rolls, 18
+of the game's 7 guns; the 19th, `metroGunValve`, is the one mod gun in the group without a template), and a rocket
+launcher came with 30 + 15 rockets. Two causes, both fixed in `ScMilDrops`. No protocol change, no save key, no new
+Harmony or reflection target (`LootContainer.SpawnItem` is called directly: the shipped assembly is publicized), no new
+player-facing text but one CHANGELOG bullet in MIL3's section (awaiting the user's approval).
+
+**1. The probability-template trap** (worth knowing for any reward roll). `LootContainer.GetRewardItem(group,
+questDifficulty)` passes `ignoreLootProb: true`, but that only skips the player's `LootProb` passive effect.
+`getProbability` (3.5 `LootContainer.cs` ~735) still applies an entry's `loot_prob_template` at the quest tier: the
+template's entry whose level range holds `questDifficulty` gives the probability. Vanilla's own entries in
+`groupQuestWeaponsRangedT1`-`T3` have no template (probability 1), but the mods that append their guns there tag each
+one with vanilla's tier templates (`Data/Config/loot.xml`): `QuestT1Prob` 0.05 / 0.25 / 0.65 at tiers 1 / 2 / 3, 0 from
+4; `QuestT2Prob` 0 at 1-2, 0.35 at 3, 0.65 at 4, 0 from 5; `QuestT3Prob` 0 at 1-4, 0.75 at 5, 0.25 at 6-7. A quest's
+tier is 1-6; SC passed the community's level (1-4), so every templated mod gun in T3 had probability 0 and T1/T2's were
+rare (T1's 0 at level 4). Counted offline from the user's 3.5 save's `ConfigsDump/loot.xml` (2026-12-19): T1 22 entries
+(6 the game's, 16 mods', 13 of them `QuestT1Prob`), T2 40 (7 and 33, 27 `QuestT2Prob`), T3 89 (7 and 82, 80
+`QuestT3Prob`, one item twice, three night-vision mods). `GetRewardItem` with a raised tier would change the quality too
+(the same number reads the quality template), so SC now picks the gun itself:
+
+- `WeaponPool` gathers the group's item entries (sub-groups' too, each group once), each item once by name (a mod adds
+  `gunKaboomstick` twice), weapons only (`IsWeapon`); probability templates, probabilities and requirements are not
+  read. Logged once per tier: "military: GRANITE's tier 3 weapons: 85 (7 from the game, 78 from mods), from
+  groupQuestWeaponsRangedT3, each as likely; left out, not weapons: modArmorNightVision, ... (round MIL3f)". "From the
+  game" is `GameQuestGuns`, 3.5's 20 names, used only for that count.
+- A uniform pick (`GameManager.Instance.lootManager.Random`, as `GetRewardItem` uses) is made by
+  `LootContainer.SpawnItem(random, entry, item, 1, list, ref slots, level, group.lootQualityTemplate, null, none,
+  false)` - the call `GetRewardItem` ends in, so the quality template at the community's level, the sandbox's loot tier
+  cap and tech type, default mods and random durability are the game's, unchanged. A pick it won't make (it returns
+  false: `LootMaxTier` 0, a tech type the sandbox removes) is picked again, up to `WeaponRolls` (10).
+- The crate's log line adds "1 of N".
+
+**2. The stack-size trap.** `ItemClass.MaxCount` is `Stacknumber` times `ItemClass.MaxStackSizeModifier`, the sandbox's
+stack-size option (`ItemClass.cs` ~509-517; not for items with quality or that don't stack; at most 30,000). The user's
+game runs it at 500%: vanilla's `ammoRocketHE` (`Stacknumber` 20) read 100, so "a third of a stack" let the 30-round
+floor through, and "stacks to at most 50" did not find a launcher. `AddAmmo` now reads `Stacknumber.Value` for both
+(`launcherAmmo` = that stack at most `LauncherStackMax`, 50) and keeps `MaxCount` only as each stack's cap. Launcher
+ammo gets **no** `MilitaryWeaponRoundsMin` floor: its magazines' worth, `MilitaryWeaponMagazines` x its magazine.
+Vanilla's rocket launcher reads magazine 1 from its item (not assumed), so it comes with **3 + 1** rockets at any stack
+size (MIL3 gave 6 + 3 at 100% - the floor, 20 / 3 - and 30 + 15 at 500%). Bows and crossbows are `ItemActionLauncher`s
+too (`Catapult` derives from `Launcher`), but their arrows and bolts stack to 150, so they keep the floor (30 + 15), as
+MIL3 meant ("a launcher's few rockets stay few"); the test is the ammo's stack, not the action. Other guns: unchanged at
+100%; at a scaled stack size the same as at 100%.
 
 ## Select Vehicle and the vehicle lineup (round VS1)
 

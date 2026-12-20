@@ -44,11 +44,12 @@ namespace SurvivorCommunity
     /// plane. The plane is vanilla's entity and replicates as vanilla's does (NetEntityDistribution: 1200 m, its motion sent).
     /// Round MIL3 (the military design, 3.3.2-3.3.4): Weapons and Vehicle are on the list. A weapon drop (tiers 1-3, levels
     /// MilitaryLevelWeapons - 2, 3, 4 - for MilitaryCostWeapons, one a community every MilitaryClockWeapons days, every tier
-    /// sharing the clock, milclock=wpn:) is a scMilDropWeapon crate holding one gun rolled at the landing from vanilla's quest
-    /// reward group groupQuestWeaponsRangedT&lt;tier&gt; (LootContainer.GetRewardItem, as a quest's reward rolls it: the group's quality
-    /// template, the community's level as the quest tier - see WeaponContents), its rounds (AddAmmo: the gun's ranged action's
-    /// first ammo item, MilitaryWeaponMagazines magazines' worth, at least MilitaryWeaponRoundsMin, and a second stack of half
-    /// that) and, with Locked and Loaded, an empty magazine it takes. A roll that gives nothing fails the call (refunded). A
+    /// sharing the clock, milclock=wpn:) is a scMilDropWeapon crate holding one gun picked at the landing from vanilla's quest
+    /// reward group groupQuestWeaponsRangedT&lt;tier&gt; - round MIL3f: every weapon in it equally likely (WeaponPool), made as the
+    /// game makes a loot item (LootContainer.SpawnItem: the group's quality template, the community's level as the quest tier -
+    /// see WeaponContents), its rounds (AddAmmo: the gun's ranged action's first ammo item, MilitaryWeaponMagazines magazines'
+    /// worth, at least MilitaryWeaponRoundsMin except a launcher's, and a second stack of half that) and, with Locked and
+    /// Loaded, an empty magazine it takes. A tier with no weapon, or a pick that gives nothing, fails the call (refunded). A
     /// vehicle drop (ScMilVehicles: the mod vehicles the rule flies; their tier's level, MilitaryLevelVehicles, and price,
     /// MilitaryCostVehicles; one every MilitaryClockVehicles days, milclock=veh:) names its placeable item (the request's string,
     /// checked again here) and lands a scMilDropVehicle crate holding the placeable, a full tank of gas (one stack at most) and
@@ -77,10 +78,22 @@ namespace SurvivorCommunity
         /// </summary>
         private const int GasStacksMax = 24;
         /// <summary>
-        /// Round MIL3 (review): rolls of a tier's group before the drop is called off - a mod may add a non-weapon to the quest weapon
-        /// groups (an EFTX add-on puts its night-vision mods in groupQuestWeaponsRangedT3), rolled again until a weapon comes.
+        /// Round MIL3f: picks from a tier's weapons before the drop is called off - a pick the game won't make (LootContainer.SpawnItem
+        /// gives nothing: the sandbox's loot tier or tech settings) is picked again.
         /// </summary>
         private const int WeaponRolls = 10;
+        /// <summary>
+        /// Round MIL3f: the game's own guns in groupQuestWeaponsRangedT1-T3 (3.5's Data/Config/loot.xml) - only for the log's
+        /// "from the game / from mods" count; the pick doesn't read it.
+        /// </summary>
+        private static readonly HashSet<string> GameQuestGuns = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "gunRifleT1HuntingRifle", "gunShotgunT1DoubleBarrel", "gunMGT1AK47", "gunBowT1WoodenBow", "gunBowT1IronCrossbow", "gunHandgunT1Pistol",
+            "gunRifleT2LeverActionRifle", "gunMGT2TacticalAR", "gunShotgunT2PumpShotgun", "gunHandgunT2Magnum44", "gunBotT2JunkTurret",
+            "gunBowT3CompoundBow", "gunBowT3CompoundCrossbow",
+            "gunRifleT3SniperRifle", "gunExplosivesT3RocketLauncher", "gunShotgunT3AutoShotgun", "gunMGT3M60", "gunHandgunT3SMG5",
+            "gunHandgunT3DesertVulture", "gunBotT3JunkDrone"
+        };
         /// <summary>
         /// Round MIL3 (review): when no magazine size can be read for a gun (an EFTX/KFLib gun gates its MagazineSize by the action's
         /// index, which needs the action's data), this many rounds a magazine - unless its ammo is a launcher's (below): then 1.
@@ -90,6 +103,9 @@ namespace SurvivorCommunity
         /// Round MIL3 (review): ammo that stacks to at most this many counts as a launcher's (vanilla's rockets 20, EFTX's 40 mm
         /// grenades 10, a modded HE shell 50; bullets, shells, arrows and bolts stack to 150 or more), as does any ammo fired by an
         /// ItemActionLauncher (crossbows, catapults - bows - and launchers): an assumed magazine is 1 round for it.
+        /// Round MIL3f: the stack read is the item's own (Stacknumber), not MaxCount, which the sandbox's stack-size option scales
+        /// (500% made vanilla's rockets 100 and the floor gave 30). Launcher ammo by this stack gets no MilitaryWeaponRoundsMin
+        /// floor: its magazines' worth only (vanilla's rocket launcher 3 + 1).
         /// </summary>
         private const int LauncherStackMax = 50;
         /// <summary>The supply drops in the tab's order (a pick is the resource's number).</summary>
@@ -632,36 +648,87 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round MIL3: a weapon crate - one gun from vanilla's quest reward group of the tier (WeaponGroup + tier), rolled as a quest
-        /// reward rolls it (LootContainer.GetRewardItem: one item, the group's loot_quality_template, uniform picks; mods that add
-        /// their guns to these groups are in). The "quest tier" the template's levels read is the community's GRANITE level (2-4;
-        /// at most 7, the templates' top): vanilla's questT1-T3QualTemplate give tier 1 quality 2-3 at level 2 (3-5 above), tier 2
-        /// quality 3-4 at level 3 and 4-6 at level 4, tier 3 quality 4-6 at level 4 - the design's table. Then its rounds (AddAmmo).
-        /// Null with err when the group is missing or rolls nothing.
-        /// Round MIL3 (review): a roll that is no weapon (IsWeapon: a mod's night-vision mod in the T3 group) is rolled again, up to
-        /// WeaponRolls times, each such item logged once; none in all of them, and the call fails (refunded).
+        /// Round MIL3: a weapon crate - one gun from vanilla's quest reward group of the tier (WeaponGroup + tier); mods that add
+        /// their guns to these groups are in. Its quality as a quest reward's: the group's loot_quality_template, with the
+        /// community's GRANITE level (2-4; at most 7, the templates' top) as the quest tier the template's levels read - vanilla's
+        /// questT1-T3QualTemplate give tier 1 quality 2-3 at level 2 (3-5 above), tier 2 quality 3-4 at level 3 and 4-6 at level
+        /// 4, tier 3 quality 4-6 at level 4 - the design's table. Then its rounds (AddAmmo). Null with err when the group is
+        /// missing, has no weapon or gives nothing.
+        /// Round MIL3f (the user's play test, 2026-12-19: every tier 3 drop was a game gun): the gun is picked here, every weapon
+        /// of the group equally likely (WeaponPool), not by LootContainer.GetRewardItem. Its ignoreLootProb only skips the
+        /// player's LootProb effect: an entry's loot_prob_template still applies at the quest tier, and the mods tag the guns they
+        /// add with the game's QuestT1Prob-QuestT3Prob (QuestT3Prob is 0 at tiers 1-4, the community's levels), while the game's
+        /// own entries have none - so every mod gun in tier 3 had no chance. The pick is then made as the game makes a loot item
+        /// (LootContainer.SpawnItem, which GetRewardItem ends in: the quality template, the sandbox's loot tier and tech type,
+        /// default mods, durability), at the community's level, so quality is as before. A pick it won't make is picked again,
+        /// up to WeaponRolls times.
         /// </summary>
         private static ItemStack[] WeaponContents(Community c, int tier, out string err)
         {
             err = null;
-            string group = WeaponGroup + Math.Max(1, Math.Min(tier, WeaponTiers)).ToString(CultureInfo.InvariantCulture);
-            if (!LootContainer.lootGroups.ContainsKey(group)) { err = "no loot group " + group; return null; }
+            int t = Math.Max(1, Math.Min(tier, WeaponTiers));
+            string group = WeaponGroup + t.ToString(CultureInfo.InvariantCulture);
+            LootContainer.LootGroup g;
+            if (!LootContainer.lootGroups.TryGetValue(group, out g) || g == null) { err = "no loot group " + group; return null; }
             int level = Math.Max(1, Math.Min(7, ScMilitary.LevelOf(ScMilitary.Rep(c))));
+            List<LootContainer.LootEntry> pool = WeaponPool(g, t);
+            if (pool.Count == 0) { err = "no weapon in " + group; return null; }
+            GameRandom rnd = GameManager.Instance != null && GameManager.Instance.lootManager != null ? GameManager.Instance.lootManager.Random : null;
+            if (rnd == null) { err = "no loot manager"; return null; }
             ItemStack gun = null;
+            string missed = "";
             for (int i = 0; i < WeaponRolls && gun == null; i++)
             {
-                ItemStack s = LootContainer.GetRewardItem(group, level);
-                if (s == null || s.IsEmpty() || s.itemValue == null || s.itemValue.ItemClass == null) continue;
-                if (IsWeapon(s.itemValue.ItemClass)) { gun = s; break; }
-                string n = s.itemValue.ItemClass.GetItemName();
-                ScLog.Once("mil-wpn-reject-" + n, "military: " + group + " rolled " + n + ", which is no weapon (a mod added it to the group) - GRANITE rolls again (round MIL3)");
+                LootContainer.LootEntry e = pool[rnd.RandomRange(pool.Count)];
+                var made = new List<ItemStack>();
+                int slots = 1;
+                if (LootContainer.SpawnItem(rnd, e, e.item.itemValue, 1, made, ref slots, level, g.lootQualityTemplate, null, FastTags<TagGroup.Global>.none, false)
+                    && made.Count > 0 && made[0] != null && !made[0].IsEmpty() && made[0].itemValue != null && made[0].itemValue.ItemClass != null)
+                    gun = made[0];
+                else missed = e.item.itemValue.ItemClass.GetItemName();
             }
-            if (gun == null) { err = "no weapon in " + WeaponRolls + " rolls of " + group; return null; }
+            if (gun == null) { err = "the game made none of " + WeaponRolls + " picks from " + group + " (the last " + missed + ": the sandbox's loot settings?)"; return null; }
             var o = new List<ItemStack> { gun };
             string ammo = AddAmmo(gun.itemValue, o);
             ScLog.Out("military: GRANITE's weapon crate rolled " + gun.itemValue.ItemClass.GetItemName() + " (quality " + gun.itemValue.Quality + ", " + group
-                      + " at level " + level + ")" + (ammo.Length > 0 ? " with " + ammo : ", no rounds (it takes none)"));
+                      + " at level " + level + ", 1 of " + pool.Count + ")" + (ammo.Length > 0 ? " with " + ammo : ", no rounds (it takes none)"));
             return o.ToArray();
+        }
+
+        /// <summary>
+        /// Round MIL3f: a tier's weapons - the group's item entries (its sub-groups' too), each item once (a mod may add one twice),
+        /// weapons only (IsWeapon: an EFTX add-on puts night-vision mods in groupQuestWeaponsRangedT3); probability templates,
+        /// probabilities and requirements are not read. Logged once per tier and count, with what was left out.
+        /// </summary>
+        private static List<LootContainer.LootEntry> WeaponPool(LootContainer.LootGroup g, int tier)
+        {
+            var pool = new List<LootContainer.LootEntry>();
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            var left = new List<string>();
+            Gather(g, pool, names, new HashSet<LootContainer.LootGroup>(), left);
+            int game = 0;
+            foreach (LootContainer.LootEntry e in pool)
+                if (GameQuestGuns.Contains(e.item.itemValue.ItemClass.GetItemName())) game++;
+            ScLog.OnceOut("mil-wpn-pool-" + g.name + "-" + pool.Count + "-" + left.Count,
+                          "military: GRANITE's tier " + tier + " weapons: " + pool.Count + " (" + game + " from the game, " + (pool.Count - game) + " from mods), from "
+                          + g.name + ", each as likely" + (left.Count > 0 ? "; left out, not weapons: " + string.Join(", ", left.ToArray()) : "") + " (round MIL3f)");
+            return pool;
+        }
+
+        private static void Gather(LootContainer.LootGroup g, List<LootContainer.LootEntry> pool, HashSet<string> names, HashSet<LootContainer.LootGroup> seen, List<string> left)
+        {
+            if (g == null || g.items == null || !seen.Add(g)) return;
+            foreach (LootContainer.LootEntry e in g.items)
+            {
+                if (e == null) continue;
+                if (e.group != null) { Gather(e.group, pool, names, seen, left); continue; }
+                ItemClass ic = e.item != null && e.item.itemValue != null ? e.item.itemValue.ItemClass : null;
+                if (ic == null) continue;
+                string n = ic.GetItemName();
+                if (!names.Add(n)) continue;
+                if (IsWeapon(ic)) pool.Add(e);
+                else left.Add(n);
+            }
         }
 
         /// <summary>
@@ -684,6 +751,9 @@ namespace SurvivorCommunity
         /// least MilitaryWeaponRoundsMin - but that floor at most a third of a stack, so a launcher's few rockets stay few - within
         /// one stack; then a second stack of half as many. With Locked and Loaded running, an empty magazine the gun takes
         /// (ScMags.StandardMagazine) goes in too. The log's words ("" with none).
+        /// Round MIL3f: "a stack" is the ammo's own Stacknumber (the sandbox's stack-size option doesn't move the amounts; MaxCount,
+        /// which it scales, only caps each stack), and launcher ammo (that stack at most LauncherStackMax) gets no floor - its
+        /// magazines' worth only. Bows and crossbows (ItemActionLauncher too) keep the floor: arrows and bolts stack to 150.
         /// Round MIL3 (review): the magazine is read without an entity (EffectManager.GetValue with none reads a stale cached event
         /// and gets KFLib's per-action gates wrong): ItemMagazine (the item's own requirement-free MagazineSize), else the action's
         /// Magazine_size; under 2 that way, assumed - AssumedMagazine (30), or 1 for a launcher's ammo (LauncherStackMax) - and the
@@ -703,7 +773,9 @@ namespace SurvivorCommunity
             string name = r.MagazineItemNames[0].Trim();
             ItemValue ammo = ItemClass.GetItem(name, false);
             if (ammo == null || ammo.IsEmpty() || ammo.ItemClass == null) { ScLog.Once("mil-ammo-" + name, "GRANITE: no ammo item " + name + " for " + ic.GetItemName() + " - its crate comes without rounds"); return ""; }
-            int stack = Math.Max(1, ammo.ItemClass.MaxCount);
+            int cap = Math.Max(1, ammo.ItemClass.MaxCount);                    // the stack this game allows (the stack-size option)
+            int stack = ammo.ItemClass.Stacknumber != null ? Math.Max(1, ammo.ItemClass.Stacknumber.Value) : cap;   // the item's own
+            bool launcherAmmo = stack <= LauncherStackMax;
             bool assumed = false;
             int mag = 0;
             try { mag = ItemMagazine(gun); }
@@ -714,13 +786,13 @@ namespace SurvivorCommunity
                 if (mag <= 1)
                 {
                     assumed = true;
-                    mag = r is ItemActionLauncher || stack <= LauncherStackMax ? 1 : AssumedMagazine;
+                    mag = r is ItemActionLauncher || launcherAmmo ? 1 : AssumedMagazine;
                 }
             }
             mag = Math.Max(1, mag);
-            int floor = Math.Min(Math.Max(0, ScConfig.MilitaryWeaponRoundsMin), Math.Max(1, stack / 3));
-            int first = Math.Max(1, Math.Min(stack, Math.Max(mag * Math.Max(1, ScConfig.MilitaryWeaponMagazines), floor)));
-            int second = Math.Max(1, Math.Min(stack, first / 2));
+            int floor = launcherAmmo ? 0 : Math.Min(Math.Max(0, ScConfig.MilitaryWeaponRoundsMin), Math.Max(1, stack / 3));
+            int first = Math.Max(1, Math.Min(cap, Math.Max(mag * Math.Max(1, ScConfig.MilitaryWeaponMagazines), floor)));
+            int second = Math.Max(1, Math.Min(cap, first / 2));
             o.Add(new ItemStack(ammo, first));
             o.Add(new ItemStack(ammo.Clone(), second));
             string words = first + " + " + second + " " + name + " (magazine " + mag + (assumed ? ", assumed" : "") + ")";

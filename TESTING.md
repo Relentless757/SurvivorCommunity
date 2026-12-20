@@ -198,6 +198,38 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL3f (2026-12-19): every quest gun of a tier as likely; launcher ammo by the item's own stack
+
+From the user's play test ("Of all the tier 3 weapon drops, all were vanilla guns"; and a rocket launcher came with 30 +
+15 rockets). A weapon drop now picks its gun itself, every weapon in the tier's quest reward group
+(`groupQuestWeaponsRangedT1`-`T3`) equally likely - the mods mark the guns they add there with the game's quest-tier
+probability templates, which are 0 at the community's levels for tier 3 - and makes it as the game makes a quest reward
+(same quality as before). A launcher's ammo is its magazines' worth only, and the stack-size option no longer moves the
+ammo's floor (a stack only caps it). No protocol change, no save key, no new Harmony target (321). One CHANGELOG bullet
+**awaits approval**. Built only: not deployed.
+
+Useful: `sc mil drop weapon <1-3>` (free, at once, any level - but the quality follows the community's level),
+`sc mil rep <n>`, the log.
+
+1. **The pool line.** The first `sc mil drop weapon 3`: the log once, "military: GRANITE's tier 3 weapons: N (7 from
+   the game, M from mods), from groupQuestWeaponsRangedT3, each as likely; left out, not weapons: ..." (with EFTX's
+   night-vision add-on: its three night-vision mods). In the test install (EFTX, its add-ons and the other gun mods)
+   about 85 (7 and 78). Tier 1 about 22 (6 and 16), tier 2 about 40 (7 and 33), each on its first drop.
+2. **Mod guns come.** `sc mil drop weapon 3` about 20 times: most crates hold mod guns (EFTX's and the others'), a
+   game gun now and then (7 of about 85); never a night-vision mod. Each crate's log line ends its group part with
+   "1 of N". Tiers 1 and 2 the same (`sc mil drop weapon 1`, `2`): mostly mod guns.
+3. **Quality as before.** At level 4 (`sc mil rep` to level 4): tier 3 guns quality 4-6, tier 2 4-6, tier 1 3-5; at
+   level 2 tier 1 quality 2-3.
+4. **The rocket launcher** (`sc mil drop weapon 3` until one comes, or rarely): 3 + 1 rockets, the log "with 3 + 1
+   ammoRocketHE (magazine 1)", at the user's 500% stack size and at 100% alike (MIL3 gave 30 + 15 and 6 + 3). An EFTX
+   grenade launcher: its magazines' worth of grenades (3 + 1 for a single shot).
+5. **Bows and crossbows** still 30 + 15 arrows or bolts; a pistol 45 + 22 (15 x 3), the AK 90 + 45, the M60 180 + 90:
+   the same at 100% and 500% stack size.
+6. With the stack size at 100% (a new game, or the setting changed): the same amounts as in steps 4 and 5.
+
+MIL3's steps B.3, B.4 and B.6 below: their rocket numbers and the "rolled ..., which is no weapon" log line are MIL3's;
+MIL3f's are above.
+
 ## Round VS1 (2026-12-19): Select Vehicle and GRANITE's vehicles on offer
 
 The user's ask: going through every vehicle one by one was tedious. Now each tier offers `MilitaryVehicleLineup` (2) of
