@@ -205,10 +205,9 @@ The user's play test (Player.log 2026-12-20 10:36): with Locked and Loaded insta
 22 kills in 10 minutes. Now, while he is out (with you, and walking off until he is gone), the host looks at his rounds
 every 3 seconds (`MilitaryOverwatchInfiniteAmmo`, true): with L&L, once the rounds L&L counts for his rifle fall below
 half the most seen on him, or no loaded spare is left, every magazine for it in his bag and toolbelt is filled (never
-the one in the gun); without
-L&L (or a gun L&L has no magazines for), his loose rounds are kept at `MilitaryOverwatchAmmo` (100). Protocol 40
-unchanged; no new Harmony or reflection target (321). The new text is approved (2026-12-20). Review DEPLOYABLE (its L2,
-no loaded spare, fixed). Not deployed.
+the one in the gun); without L&L (or a gun L&L has no magazines for), his loose rounds are kept at
+`MilitaryOverwatchAmmo` (100). Protocol 40 unchanged; no new Harmony or reflection target (321). The new text is
+approved (2026-12-20). Review DEPLOYABLE (its L2, no loaded spare, fixed). Built only: not deployed.
 
 Useful: `sc mil rep 300`, `sc mil overwatch send`, `sc mil overwatch` (the new ammo line: "Overwatch ammo: his <gun>
 has N round(s) (K magazine(s) holding M); kept up (N refill(s), M round(s) this session; ...)"), the log, Player.log's
