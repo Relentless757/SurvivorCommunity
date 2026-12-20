@@ -3029,9 +3029,11 @@ scMilWhatOverwatch,UI,Menu,,,,an Overwatch soldier
 scMilReconOffer,UI,Menu,,,,Recon flyover ({0}): every hostile within {1} m of you is marked for {2} minutes.
 scMilReconActive,UI,Menu,,,,Recon: hostiles around {0} are marked for {1} more.
 scMilOwOffer,UI,Menu,,,,Overwatch ({0}): a sniper follows you for {1} game hours.
-scMilOwOnWay,UI,Menu,,,,Overwatch: a sniper is on his way to {0}.
+# round MILVO - scMilOwOnWay no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+scMilOwOnWay,UI,Menu,,,,Overwatch: a sniper is on the way to {0}.
 scMilOwWith,UI,Menu,,,,"Overwatch: {0} covers {1}, {2} more game hour(s)."
-scMilOwDownLine,UI,Menu,,,,Overwatch: {0} is down. Revive him within {1}.
+# round MILVO - scMilOwDownLine no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+scMilOwDownLine,UI,Menu,,,,Overwatch: {0} is down - {1} left to revive.
 scMilOwLeaving,UI,Menu,,,,Overwatch: {0} is heading back to GRANITE.
 scMilReconCalled,UI,Tooltip,,,,GRANITE: copy - a recon flyover marks every hostile within {0} m of you for {1} minutes ({2} Influence).
 scMilReconCalledFree,UI,Tooltip,,,,GRANITE: copy - a recon flyover marks every hostile within {0} m of you for {1} minutes.
@@ -3040,16 +3042,20 @@ scMilReconNone,UI,Tooltip,,,,GRANITE's flyover saw no hostiles within {0} m of y
 scMilReconOver,UI,Tooltip,,,,GRANITE's recon flyover is over. Its marks are gone.
 scMilReconBusy,UI,Tooltip,,,,GRANITE's recon flyover is still up for your community ({0} left).
 scMilReconWait,UI,Tooltip,,,,Recon: GRANITE can fly again in {0} h.
-scMilOwSent,UI,Tooltip,,,,GRANITE: copy - a sniper is on his way to you. He follows you for {0} game hours ({1} Influence).
-scMilOwSentFree,UI,Tooltip,,,,GRANITE: copy - a sniper is on his way to you. He follows you for {0} game hours.
+# round MILVO - scMilOwSent no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+scMilOwSent,UI,Tooltip,,,,GRANITE: copy - a sniper is on the way to you and follows you for {0} game hours ({1} Influence).
+# round MILVO - scMilOwSentFree no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+scMilOwSentFree,UI,Tooltip,,,,GRANITE: copy - a sniper is on the way to you and follows you for {0} game hours.
 scMilOwArrived,UI,Tooltip,,,,"GRANITE's sniper {0} is coming to join you, {1}."
 scMilOwBack,UI,Tooltip,,,,"GRANITE's sniper {0} is coming back to you, {1}."
 scMilOwBusy,UI,Tooltip,,,,GRANITE's Overwatch soldier is already out with your community.
 scMilOwWait,UI,Tooltip,,,,Overwatch: GRANITE can send a soldier again in {0} h.
 scMilOwFull,UI,Tooltip,,,,You already lead as many followers as you can ({0}). Make room before you call Overwatch.
-scMilOwDown,UI,Tooltip,,,,"{0}, GRANITE's sniper, is down. Revive him within {1} minutes, or GRANITE counts him lost."
+# round MILVO - scMilOwDown no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+scMilOwDown,UI,Tooltip,,,,"{0}, GRANITE's sniper, is down. Revive within {1} minutes, or GRANITE counts the sniper as lost."
 scMilOwLost,UI,Tooltip,,,,GRANITE counts its sniper {0} as lost ({1} reputation).
-scMilOwEnd,UI,Tooltip,,,,{0}'s time with you is up. He heads back to GRANITE.
+# round MILVO - scMilOwEnd no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+scMilOwEnd,UI,Tooltip,,,,{0}'s time with you is up. {0} heads back to GRANITE.
 scMilWhyOwLost,UI,Tooltip,,,,the Overwatch soldier lost
 # round MIL4 (delta) - "Head back" on the Overwatch soldier: the talk's row (the user's words), his question (the user's words), the yes; the community's tell ({0} his name, {1} the caller) (approved 2026-12-20)
 scMilOwHeadBack,Dialog,Response,,,,Head back
@@ -3057,8 +3063,109 @@ scMilOwHeadBackConfirm_text,Dialog,Statement,,,,"You want me to leave now? I'm s
 scMilOwHeadBackYes,Dialog,Response,,,,Yes. Head back.
 scMilOwHeadedBack,UI,Tooltip,,,,"{0} heads back to GRANITE early, at {1}'s word."
 # round MIL4 (delta 2) - Head back refused to a player who did not call him ({0} his name); any of GRANITE's soldiers' gear refused (the equipment window, the order wheel, the inventory; {0} his name) (approved 2026-12-20)
-scMilOwHeadBackNotYours,UI,Tooltip,,,,Only the player who called {0} can send him back.
-scMilGearStays,UI,Tooltip,,,,"{0} is GRANITE's: his gear stays with him."
+# round MILVO - scMilOwHeadBackNotYours no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+scMilOwHeadBackNotYours,UI,Tooltip,,,,Only the player who called {0} can send the sniper back.
+# round MILVO - scMilGearStays no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+scMilGearStays,UI,Tooltip,,,,"{0} is GRANITE's, and so is the gear."
+# round MILVO - GRANITE's soldiers' new moments, spoken in their own voices (Tools/voice_lines.py SOLDIER): the captions of sol.<moment>.<n> and opener.soldier.<n> (the words approved by the user 2026-12-20)
+scSolGearStays_1Said,UI,Tooltip,,,,My gear stays with me. Unit's orders.
+scSolGearStays_2Said,UI,Tooltip,,,,Hands off the kit. It's signed out to me.
+scSolNotYours_1Said,UI,Tooltip,,,,Only the one who called me in can send me back.
+scSolNoDismiss_1Said,UI,Tooltip,,,,Negative. I'm on the clock until I'm called back.
+scSolNoDismiss_2Said,UI,Tooltip,,,,"Can't just walk off. If you want me gone, tell me to head back."
+scSolSpot_1Said,UI,Tooltip,,,,Contact!
+scSolSpot_2Said,UI,Tooltip,,,,Eyes on. Hostile.
+scSolSpot_3Said,UI,Tooltip,,,,Got movement. Engaging.
+scSolSpot_4Said,UI,Tooltip,,,,Target spotted. Taking the shot.
+scSolSpot_5Said,UI,Tooltip,,,,Contact! Hostiles inbound!
+scSolSpot_6Said,UI,Tooltip,,,,I see them. Weapons up.
+scSolTargetDown_1Said,UI,Tooltip,,,,Target down.
+scSolTargetDown_2Said,UI,Tooltip,,,,Hostile down.
+scSolTargetDown_3Said,UI,Tooltip,,,,Got one.
+scSolTargetDown_4Said,UI,Tooltip,,,,Scratch one.
+scSolTargetDown_5Said,UI,Tooltip,,,,That one's done.
+scSolTargetDown_6Said,UI,Tooltip,,,,Confirmed kill.
+scSolReload_1Said,UI,Tooltip,,,,Reloading!
+scSolReload_2Said,UI,Tooltip,,,,Changing mags!
+scSolReload_3Said,UI,Tooltip,,,,"Cover me, I'm reloading!"
+scSolReload_4Said,UI,Tooltip,,,,Mag's empty. Reloading!
+scSolReload_5Said,UI,Tooltip,,,,"Damn, dry. Reloading!"
+scSolCover_1Said,UI,Tooltip,,,,Moving to cover!
+scSolCover_2Said,UI,Tooltip,,,,In cover. Covering you!
+scSolCover_3Said,UI,Tooltip,,,,Taking cover!
+scSolCover_4Said,UI,Tooltip,,,,Covering fire! Go!
+scSolFlank_1Said,UI,Tooltip,,,,Going around. Keep them busy!
+scSolFlank_2Said,UI,Tooltip,,,,Flanking! Cover me!
+scSolFlank_3Said,UI,Tooltip,,,,Moving to their side.
+scSolFlank_4Said,UI,Tooltip,,,,Swinging wide. Hold them there.
+scSolHit_1Said,UI,Tooltip,,,,Taking hits!
+scSolHit_2Said,UI,Tooltip,,,,Agh! I'm hit!
+scSolHit_3Said,UI,Tooltip,,,,I'm hit. Still in it.
+scSolHit_4Said,UI,Tooltip,,,,Shit! That hurt.
+scSolHit_5Said,UI,Tooltip,,,,Just a scratch. Keep firing.
+scSolStagger_1Said,UI,Tooltip,,,,I'm knocked down!
+scSolStagger_2Said,UI,Tooltip,,,,Get off me!
+scSolStagger_3Said,UI,Tooltip,,,,Ugh... I'm okay!
+scSolStagger_4Said,UI,Tooltip,,,,"Damn it! I'm up, I'm up!"
+scSolWounded_1Said,UI,Tooltip,,,,I'm hurt bad. Need a patch soon.
+scSolWounded_2Said,UI,Tooltip,,,,Bleeding here. Still fighting.
+scSolWounded_3Said,UI,Tooltip,,,,Not looking good. I need a medic.
+scSolWounded_4Said,UI,Tooltip,,,,I'm hit hard. Watch my side.
+scSolLeaderHurt_1Said,UI,Tooltip,,,,"You're hit! Get patched up, I'll cover."
+scSolLeaderHurt_2Said,UI,Tooltip,,,,"You're bleeding. Fall back, I've got this."
+scSolLeaderHurt_3Said,UI,Tooltip,,,,Get behind me and heal up!
+scSolLeaderHurt_4Said,UI,Tooltip,,,,"You're hurt. Take a second, I'll hold them."
+scSolLeaderHurt_5Said,UI,Tooltip,,,,"Stay with me! Patch up, now!"
+scSolAllyDown_1Said,UI,Tooltip,,,,We've got one down!
+scSolAllyDown_2Said,UI,Tooltip,,,,Friendly down! Cover them!
+scSolAllyDown_3Said,UI,Tooltip,,,,One of ours is hit! Someone get to them!
+scSolAllyDown_4Said,UI,Tooltip,,,,Ally down! Covering!
+scSolRevived_1Said,UI,Tooltip,,,,Thanks. Back in the fight.
+scSolRevived_2Said,UI,Tooltip,,,,I'm good. Let's go.
+scSolRevived_3Said,UI,Tooltip,,,,Owe you one. Weapons up.
+scSolRevived_4Said,UI,Tooltip,,,,Back on my feet. Thanks.
+scSolClear_1Said,UI,Tooltip,,,,Area's clear.
+scSolClear_2Said,UI,Tooltip,,,,Clear. Stay sharp.
+scSolClear_3Said,UI,Tooltip,,,,That's the last of them.
+scSolClear_4Said,UI,Tooltip,,,,All quiet. Reloading while we can.
+scSolClear_5Said,UI,Tooltip,,,,Looks clear. Check yourself for bites.
+scOpenerSoldier_1Said,UI,Tooltip,,,,Go ahead.
+scOpenerSoldier_2Said,UI,Tooltip,,,,What do you need?
+scOpenerSoldier_3Said,UI,Tooltip,,,,Listening. Make it quick.
+scOpenerSoldier_4Said,UI,Tooltip,,,,Yeah? What's the plan?
+scSolArrive_1Said,UI,Tooltip,,,,Reporting in. I'm with you now.
+scSolArrive_2Said,UI,Tooltip,,,,Your shooter's here. Point me at the trouble.
+scSolArrive_3Said,UI,Tooltip,,,,Command sent me. Where do you want me?
+scSolArrive_4Said,UI,Tooltip,,,,Made it. I've got your back from here.
+scSolDepart_1Said,UI,Tooltip,,,,That's my time. Heading back. Stay alive out here.
+scSolDepart_2Said,UI,Tooltip,,,,Recall's in. Good working with you.
+scSolDepart_3Said,UI,Tooltip,,,,They're pulling me out. Keep your guard up.
+scSolHeadBack_1Said,UI,Tooltip,,,,Copy. Heading back.
+scSolHeadBack_2Said,UI,Tooltip,,,,Your call. I'm out. Good luck.
+scSolIdle_1Said,UI,Tooltip,,,,Quiet. I don't trust quiet.
+scSolIdle_2Said,UI,Tooltip,,,,Keep your spacing. Groups draw them in.
+scSolIdle_3Said,UI,Tooltip,,,,Check your corners.
+scSolIdle_4Said,UI,Tooltip,,,,Drink some water when you can.
+scSolIdle_5Said,UI,Tooltip,,,,Mind the time. Nights out here are worse.
+scSolIdle_6Said,UI,Tooltip,,,,Tree line's clear. For now.
+scSolIdle_7Said,UI,Tooltip,,,,Wind's picking up. Harder to hear them coming.
+scSolIdle_8Said,UI,Tooltip,,,,Don't bunch up near doors.
+scSolIdle_9Said,UI,Tooltip,,,,I could use a hot meal. Any meal.
+scSolIdle_10Said,UI,Tooltip,,,,Rifle's clean. Head's clear. We're good.
+scSolIdle_11Said,UI,Tooltip,,,,Haven't slept right in weeks. Doesn't matter.
+scSolIdle_12Said,UI,Tooltip,,,,Keep moving. Standing still gets you found.
+scSolIdle_13Said,UI,Tooltip,,,,Count your rounds. Always count your rounds.
+scSolIdle_14Said,UI,Tooltip,,,,Used to complain about long marches. Not anymore.
+scSolIdle_15Said,UI,Tooltip,,,,Eyes up. Rooftops too.
+scSolIdle_16Said,UI,Tooltip,,,,Nice to work with someone who listens.
+scSolNoJob_1Said,UI,Tooltip,,,,"Negative. I'm here to shoot, not to scavenge."
+scSolNoJob_2Said,UI,Tooltip,,,,"Not my job. I've got your back, that's it."
+scSolPatrolGreet_1Said,UI,Tooltip,,,,Friendly. Keep moving.
+scSolPatrolGreet_2Said,UI,Tooltip,,,,Road's clear behind us. Mostly.
+scSolPatrolGreet_3Said,UI,Tooltip,,,,Stay safe out here.
+scSolPatrolGreet_4Said,UI,Tooltip,,,,Need something? Make it quick.
+scSolPatrolBye_1Said,UI,Tooltip,,,,Move along.
+scSolPatrolBye_2Said,UI,Tooltip,,,,Watch the roads.
 # round MP6 (part relations) - grudges between communities
 scRelGrudgeHitter,UI,Tooltip,,,,{0}'s people won't forget that - they're hostile to you now.
 scRelGrudgeHit,UI,Tooltip,,,,{0} attacked {1} - our people will fight them on sight.

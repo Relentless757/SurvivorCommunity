@@ -63,6 +63,16 @@ beside it holding the words it says (for whoever records it):
    recorded in his voice alone, Resources/MilitaryVoices/male_Soldier_Scout (SCOUT_TABLE), never a resident's, a raider's
    or GRANITE's. Three of his dialog statements say his lines' words (SCOUT_STATEMENTS): they play those clips (gencs
    writes them into ScVoiceLines.Aliases) and have no clip of their own.
+   MILVO (2026-12-20, every line approved by the user): GRANITE's soldiers' own lines (family "soldier", SOLDIER), what the
+   Overwatch soldier (and the patrols of round MIL6) says in person: Voice Control's order replies, its fixed lines,
+   0-XNPCCore's say-lines and two of SC's refusals under the residents' keys (ack.*, vc.*, xn.*, scVoiceWalk,
+   scVoiceNoHireStranger) but in the soldiers' words, his greeting and goodbye (greet.follower, bye.follower), Head back's
+   question (the statement scMilOwHeadBackConfirm, a soldier's line now and no resident's), and the soldiers' own moments,
+   sol.<moment>.<n> and opener.soldier.<n>, whose words are Localization.csv's scSol<Moment>_<n>Said and
+   scOpenerSoldier_<n>Said rows too (check says when the two differ). They are recorded in the soldiers' voices alone,
+   Resources/MilitaryVoices/<male|female>_<Race>_Soldier (SOLDIER_TABLE: one per race and sex), every row; the stranded
+   soldier's voice records the rows marked IS or IS4 too. gencs writes the table into ScVoiceLines.Soldier: ScBarks takes a
+   military voice's caption from there, never the residents' words.
 2. The V2 lines ("new"), grouped in families so a recording round can run one family at a time (NEW, in this order):
    - greet    SC's own greetings, greet.<stranger|recruit|member|follower|enclave>.<n> (ScGreetings);
    - chatter  members at home talking to nobody in particular, chatter.<n> (ScGreetings);
@@ -79,23 +89,28 @@ beside it holding the words it says (for whoever records it):
 
 The voices are Config/blocks.xml's Voices list (two per race and sex), plus any other folder on disk. They say every
 family but the raiders' (RAIDER_FAMILIES: taunt), GRANITE's (MILITARY_FAMILIES: military) and the stranded soldier's
-(SCOUT_FAMILIES: scout). Round RV1: the raider
+(SCOUT_FAMILIES: scout) or GRANITE's soldiers' (SOLDIER_FAMILIES: soldier). Round RV1: the raider
 voices are Resources/RaiderVoices' <male|female>_<Race>_<Name> folders (RAIDER_TABLE: one per race and sex), plus any other
 folder there; they say the raiders' families alone. Round MILv: GRANITE's voice is Resources/MilitaryVoices/
 male_White_Granite (MILITARY_TABLE); it says the military family alone, and nothing else says it. Round MILi: the stranded
 soldier's voice is Resources/MilitaryVoices/male_Soldier_Scout (SCOUT_TABLE: a military voice, named without a race); it
-says the scout family alone, and nothing else says it. The game never mixes the sets (ScVoice.RaiderVoices,
-ScVoice.MilitaryVoices: GRANITE's lines from GRANITE's folder, the soldier's from his).
+says the scout family alone, and nothing else says it. Round MILVO: GRANITE's soldiers' voices are Resources/
+MilitaryVoices' <male|female>_<Race>_<Name> folders but GRANITE's (SOLDIER_TABLE: one per race and sex); they say the
+soldier family, the stranded soldier's voice its IS rows, and nothing else says it. The game never mixes the sets
+(ScVoice.RaiderVoices, ScVoice.MilitaryVoices: GRANITE's lines from GRANITE's folder, the stranded soldier's from his, the
+Overwatch soldier's from the soldier voice ScVoice.SoldierChain deals him by race and sex).
 
     python -I Tools/voice_lines.py list [--new] [--family F[,F]] [--voice FOLDER] [--tsv]
         every line's key and the words it says; --new only the V2 lines; --family only those families (dialog, radio,
-        horde, smalltalk, own, morale, hello, activity, talk, military, scout, greet, chatter, taunt, xn, ack, vc); --voice only
-        the lines that voice has no clip for yet (a raider voice: of the raiders' families; GRANITE's: the military family;
-        the soldier's: the scout family);
+        horde, smalltalk, own, morale, hello, activity, talk, military, scout, soldier, greet, chatter, taunt, xn, ack, vc);
+        --voice only the lines that voice has no clip for yet (a raider voice: of the raiders' families; GRANITE's: the
+        military family; the stranded soldier's: the scout family and the soldier family's IS rows; a soldier's: the
+        soldier family);
         --tsv key<TAB>words
     python -I Tools/voice_lines.py check [--keys]
         the lines (a token with no spoken part, a key used twice), ScVoiceLines.cs, then per voice (the residents', then
-        the raiders', then GRANITE's and the soldier's): the lines not recorded yet, family by family, and clips no line of that set uses - a
+        the raiders', then GRANITE's, the stranded soldier's and GRANITE's soldiers'): the lines not recorded yet, family by
+        family (a soldier's grouped by where they play), and clips no line of that set uses - a
         raider line in a resident's voice is one, and the other way round, and any line of another set in GRANITE's or a
         military line outside it (--keys also lists the keys of a voice with no folder yet). A line not recorded yet is no
         failure (it plays once its clip is there; GRANITE's say which round plays them); a problem, a stale table or a stray
@@ -103,15 +118,17 @@ ScVoice.MilitaryVoices: GRANITE's lines from GRANITE's folder, the soldier's fro
         full)
     python -I Tools/voice_lines.py cost
         characters per voice (about one ElevenLabs credit each): per family, the new lines, the full set, and what each
-        voice still lacks (a resident's of the residents' families, a raider voice's of the raiders')
+        voice still lacks (a resident's of the residents' families, a raider voice's of the raiders', a soldier's of the
+        soldier family)
     python -I Tools/voice_lines.py sidecars [--new] [--family F[,F]] [--voice FOLDER]
         write <key>.txt (the words it says) into every voice folder that exists, and GRANITE's and the soldier's
         (MILITARY_TABLE, SCOUT_TABLE, made if missing) (--voice: that one, made if missing) - the raiders' families into the
-        raider voices only, the military family into GRANITE's only, the scout family into the soldier's only, every other
-        family into the residents' only
+        raider voices only, the military family into GRANITE's only, the scout family into the soldier's only, the soldier
+        family into GRANITE's soldiers' (a folder that exists, or --voice) and its IS rows into the stranded soldier's, every
+        other family into the residents' only
     python -I Tools/voice_lines.py gencs
         write ScVoiceLines.cs from NEW, OWN, MORALE, HELLO, GREET_TAGS, ALIASES (and SCOUT_STATEMENTS), ACTIVITY, TALK,
-        MILITARY and SCOUT
+        MILITARY, SCOUT and SOLDIER
 """
 import csv
 import io
@@ -150,6 +167,15 @@ MILITARY_FAMILIES = ("military",)
 # voice named <male|female>_<Word>_<Name> (no race: the game deals no chain by race from that set), and the family only it says.
 SCOUT_TABLE = ["male_Soldier_Scout"]
 SCOUT_FAMILIES = ("scout",)
+# Round MILVO (the casting, 2026-12-20): GRANITE's soldiers' voices, a man and a woman per race,
+# Resources/MilitaryVoices/<folder> (ScVoice.SoldierChain deals the Overwatch soldier one by race and sex, the raiders' way),
+# and the family only they say (SOLDIER, every line of it). The stranded soldier's voice (SCOUT_TABLE) says SOLDIER's rows
+# marked IS too; no other voice says any of it.
+SOLDIER_TABLE = [
+    "male_White_Soldier", "female_White_Soldier", "male_Black_Soldier", "female_Black_Soldier",
+    "male_Asian_Soldier", "female_Asian_Soldier", "male_Native_Soldier", "female_Native_Soldier",
+]
+SOLDIER_FAMILIES = ("soldier",)
 
 # Lines of other mods that SC voices, keyed "<dialog>.<statement>": 0-XNPCCore's greeting, at the root of every talk
 # (SdcsNPC_start in its Localization.csv).
@@ -1478,10 +1504,546 @@ SCOUT_STATEMENTS = {
     "scMiliGoodbyeSt": "mili.goodbye.1",
 }
 
+# Round MILVO (2026-12-20, every line approved by the user, research/mil/MILVO_LINES.md): GRANITE's soldiers' own lines,
+# family "soldier", as (key, Localization row, who, delivery, words). Recorded in the soldiers' voices (SOLDIER_TABLE: every
+# row) and, the rows whose who names IS or IS4, in the stranded soldier's (SCOUT_TABLE). Most keys are the residents' own
+# (ack.*, vc.*, xn.*, greet.follower, bye.follower, scVoiceWalk, scVoiceNoHireStranger, the statement
+# scMilOwHeadBackConfirm): ScBarks still finds them by Voice Control's trigger, line id or words, and only the clip and the
+# caption are the soldier's - these words (ScVoiceLines.Soldier), never the residents'. A few keys are the soldiers' alone
+# (SOLDIER_EXTRA, and the families sol.* and opener.soldier: the new moments, captioned from Localization.csv's
+# scSol<Moment>_<n>Said / scOpenerSoldier_<n>Said rows; check says when a row and the table differ). Who: OW the Overwatch
+# soldier, IS the stranded soldier, IS4 the stranded soldier's line kept off while the intro runs (the user's question 4: his
+# mili.* lines say those moments), PT the patrols of round MIL6 (sol.patrolgreet and sol.patrolbye are data until that round
+# hooks them). The delivery is the recording's direction (an audio tag), not part of the words.
+SOLDIER_WHO = ("OW", "IS", "IS4", "PT")
+# The keys of the residents' families that no resident voice has: the soldiers' more variants (ScBarks gives them only to a
+# soldier's chain).
+SOLDIER_EXTRA = ("ack.stealthkill.2", "xn.ammo.dry.2", "xn.medic.firstaid.2", "xn.downed.down.4", "greet.follower.5",
+                 "greet.follower.6", "bye.follower.3", "bye.follower.4")
+# The soldiers' dialog statements (Config/dialogs.xml), each its own clip in a soldier's voice (ScVoice plays a statement's
+# clip by its id), and so no line of the residents' (lines() leaves them out).
+SOLDIER_STATEMENTS = ("scMilOwHeadBackConfirm",)
+
+
+def sol_rows(family, who, lines, row=None, keys=None):
+    """Round MILVO: a family's lines as (key, Localization row, who, delivery, words) - keyed <family>.<n> from 1 unless keys
+    names them; row: the caption rows' stem (sc<Row>_<n>Said) or a list of rows, none ("") for a line whose caption is its
+    words here."""
+    keys = keys or ["%s.%d" % (family, i + 1) for i in range(len(lines))]
+    if isinstance(row, (list, tuple)):
+        rows = list(row)
+    elif row:
+        rows = ["%s_%dSaid" % (row, i + 1) for i in range(len(lines))]
+    else:
+        rows = [""] * len(lines)
+    if len(keys) != len(lines) or len(rows) != len(lines):
+        raise ValueError("sol_rows %s: %d keys, %d rows, %d lines" % (family, len(keys), len(rows), len(lines)))
+    return [(k, r, who, t, w) for k, r, (w, t) in zip(keys, rows, lines)]
+
+
+SOLDIER = (
+    # 3.1 orders: Voice Control's order replies (ack)
+    sol_rows("ack.followplayer", "OW IS PT", [
+        ("Copy. On your six.", "calm"),
+        ("Moving with you.", "calm"),
+        ("Roger. Lead the way.", "calm"),
+    ])
+    + sol_rows("ack.stopfollow", "OW IS PT", [
+        ("Holding here.", "calm"),
+        ("Copy. Holding position.", "calm"),
+        ("Roger. I'll stay put.", "calm"),
+    ])
+    + sol_rows("ack.guardhere", "OW IS PT", [
+        ("Copy. I've got this sector.", "calm"),
+        ("Setting up here. Nothing gets past.", "firm"),
+        ("Overwatch set. I'll keep eyes out.", "calm"),
+    ])
+    + sol_rows("ack.guardreturn", "OW IS", [
+        ("Copy. I'll sweep and come back to you.", "calm"),
+        ("Roger. Short patrol, then back on you.", "calm"),
+    ])
+    + sol_rows("ack.wander", "OW IS", [
+        ("Copy. Scouting the area.", "calm"),
+        ("Roger. Taking a look around.", "calm"),
+    ])
+    + sol_rows("ack.comehere", "OW IS", [
+        ("Coming to you.", "clipped"),
+        ("Copy. On my way.", "clipped"),
+    ])
+    + sol_rows("ack.setfollowdistance.1", "OW IS", [
+        ("Copy. Tight on you.", "clipped"),
+        ("Closing up.", "clipped"),
+    ])
+    + sol_rows("ack.setfollowdistance.5", "OW IS", [
+        ("Copy. Giving you room.", "clipped"),
+        ("Opening the gap.", "clipped"),
+    ])
+    + sol_rows("ack.setfollowdistance.2_5", "OW IS", [
+        ("Back to normal spacing.", "clipped"),
+        ("Copy. Standard distance.", "clipped"),
+    ])
+    + sol_rows("ack.setcrouch.1", "OW IS", [
+        ("Getting low.", "low"),
+        ("Copy. Staying down.", "low"),
+    ])
+    + sol_rows("ack.setcrouch.2", "OW IS", [
+        ("Standing up.", "clipped"),
+        ("Copy. On my feet.", "clipped"),
+    ])
+    + sol_rows("ack.setcrouch.0", "OW IS", [
+        ("Copy.", "clipped"),
+        ("Roger that.", "clipped"),
+    ])
+    + sol_rows("ack.settacticalmode.1", "OW IS", [
+        ("Tactical. I move on your word only.", "firm"),
+        ("Copy. Orders only.", "clipped"),
+    ])
+    + sol_rows("ack.settacticalmode.0", "OW IS", [
+        ("At ease. Copy.", "calm"),
+        ("Roger. Back to normal.", "calm"),
+    ])
+    + sol_rows("ack.setengage.1", "OW IS", [
+        ("Weapons free.", "firm"),
+        ("Copy. Engaging at will.", "firm"),
+    ])
+    + sol_rows("ack.setengage.0", "OW IS", [
+        ("Copy. Covering you.", "calm"),
+        ("Defensive. I'll shoot what comes at us.", "calm"),
+    ])
+    + sol_rows("ack.setengage.2", "OW IS", [
+        ("Holding fire.", "calm"),
+        ("Copy. I won't shoot unless you say.", "calm"),
+    ])
+    + sol_rows("ack.setengage.3", "OW IS", [
+        ("Breaking contact.", "urgent"),
+        ("Copy. Falling back to you.", "urgent"),
+    ])
+    + sol_rows("ack.setengage.4", "OW IS", [
+        ("Back to standard.", "calm"),
+        ("Copy. Normal rules.", "calm"),
+    ])
+    + sol_rows("ack.setformation", "OW IS", [
+        ("In position.", "clipped"),
+        ("Copy. Taking my spot.", "clipped"),
+        ("Set.", "clipped"),
+    ])
+    + sol_rows("ack.swapweapon", "OW IS", [
+        ("Switching.", "clipped"),
+        ("Copy. Changing weapons.", "clipped"),
+        ("Swapping.", "clipped"),
+    ])
+    + sol_rows("ack.setweaponpref.ranged", "OW IS", [
+        ("On the rifle.", "clipped"),
+        ("Copy. Ranged.", "clipped"),
+    ])
+    + sol_rows("ack.setweaponpref.melee", "OW IS", [
+        ("Going hand to hand.", "firm"),
+        ("Copy. Close quarters.", "firm"),
+    ])
+    + sol_rows("ack.setammo.kind_standard", "OW IS", [
+        ("Standard rounds.", "clipped"),
+        ("Copy. Back to standard.", "clipped"),
+    ])
+    + sol_rows("ack.setammo.kind_ap", "OW IS", [
+        ("Loading AP.", "clipped"),
+        ("Copy. Armor piercing.", "clipped"),
+    ])
+    + sol_rows("ack.setammo.kind_hp", "OW IS", [
+        ("Loading hollow points.", "clipped"),
+        ("Copy. Hollow points.", "clipped"),
+    ])
+    + sol_rows("ack.setammo.kind_slug", "OW IS", [
+        ("Loading slugs.", "clipped"),
+    ])
+    + sol_rows("ack.setammo.kind_breaching", "OW IS", [
+        ("Breaching rounds, copy.", "clipped"),
+    ])
+    + sol_rows("ack.movetoposition", "OW IS", [
+        ("Moving.", "clipped"),
+        ("Copy. Moving there.", "clipped"),
+    ])
+    + sol_rows("ack.jumpdown", "OW IS", [
+        ("Going down.", "clipped"),
+        ("Copy. Dropping down.", "clipped"),
+    ])
+    + sol_rows("ack.setpatrolpoint", "OW IS", [
+        ("Copy. Walk the route, I'll learn it.", "calm"),
+        ("Lead on. I'm memorizing the path.", "calm"),
+    ])
+    + sol_rows("ack.patrol", "OW IS", [
+        ("Starting the patrol.", "calm"),
+        ("Copy. Walking the route.", "calm"),
+    ])
+    + sol_rows("ack.cancelpatrolrecord", "OW IS", [
+        ("Route scrapped.", "clipped"),
+        ("Copy. Scratch that path.", "clipped"),
+    ])
+    + sol_rows("ack.stealthkill", "OW IS", [
+        ("Going quiet.", "low"),
+        ("Copy. Silent approach.", "low"),
+    ])
+    + sol_rows("ack.poiclear", "OW IS", [
+        ("Copy. Clearing it room by room.", "firm"),
+        ("Roger. Follow me in.", "firm"),
+    ])
+    + sol_rows("ack.vehicle.in", "OW IS", [
+        ("Mounting up.", "clipped"),
+        ("Getting in.", "clipped"),
+    ])
+    + sol_rows("ack.vehicle.out", "OW IS", [
+        ("Dismounting.", "clipped"),
+        ("Getting out.", "clipped"),
+    ])
+    + sol_rows("ack.vehicle.drive", "OW IS", [
+        ("I've got the wheel.", "calm"),
+        ("Copy. I'm driving.", "calm"),
+    ])
+    + sol_rows("ack.vehicle.illdrive", "OW IS", [
+        ("Your wheel.", "calm"),
+        ("Copy. You drive.", "calm"),
+    ])
+    + sol_rows("ack.vehicle.hover", "OW IS", [
+        ("Holding the hover.", "calm"),
+    ])
+    + sol_rows("ack.vehicle.land", "OW IS", [
+        ("Setting down.", "calm"),
+    ])
+    + sol_rows("ack.vehicle.refuel", "OW IS", [
+        ("Checking the vehicle.", "calm"),
+    ])
+    + sol_rows("ack.driveron", "OW IS", [
+        ("Copy. I'll keep the wheel.", "calm"),
+        ("Driving duty. Got it.", "calm"),
+    ])
+    + sol_rows("ack.driveroff", "OW IS", [
+        ("Off the wheel.", "calm"),
+        ("Copy. I'll ride with you.", "calm"),
+    ])
+    + sol_rows("ack.comegetme", "OW IS", [
+        ("Copy. Coming to get you.", "calm"),
+        ("On my way for pickup.", "calm"),
+    ])
+    + sol_rows("ack.driveto", "OW IS", [
+        ("Copy. Rolling out.", "calm"),
+        ("Hold on. Moving.", "calm"),
+    ])
+    + sol_rows("ack.medicon", "OW IS", [
+        ("Copy. I'll keep everyone patched up.", "calm"),
+        ("Medic duty. Got it.", "calm"),
+    ])
+    + sol_rows("ack.medicoff", "OW IS", [
+        ("Medic duty off.", "calm"),
+        ("Copy. Back to shooting.", "dry"),
+    ])
+    + sol_rows("ack.emote.wave", "OW IS", [
+        ("Hey.", "warm"),
+        ("Good to see you.", "warm"),
+    ])
+    + sol_rows("ack.emote.salute", "OW IS", [
+        ("Ready.", "firm"),
+        ("Standing by for orders.", "firm"),
+    ])
+    + sol_rows("ack.emote.fistbump", "OW IS", [
+        ("Good work.", "warm"),
+        ("Nice.", "warm"),
+    ])
+    + sol_rows("ack.emote.stretch", "OW IS", [
+        ("Needed that.", "relieved"),
+    ])
+    + sol_rows("ack.emote.warmup", "OW IS", [
+        ("Staying loose.", "calm"),
+    ])
+    + sol_rows("ack.emote.dance", "OW IS", [
+        ("Not in the manual, but okay.", "dry"),
+        ("Don't tell anyone about this.", "dry"),
+    ])
+    + sol_rows("ack.emote.flipoff", "OW IS", [
+        ("With pleasure.", "dry"),
+    ])
+    + sol_rows("ack.emote.insult", "OW IS", [
+        ("Is that the best you've got?", "taunting"),
+        ("Come on, then. Try me.", "taunting"),
+    ])
+    + sol_rows("ack.emote.loser", "OW IS", [
+        ("Sorry. Not even close.", "dry"),
+    ])
+    + sol_rows("ack.emote.threaten", "OW IS", [
+        ("Back off. Now.", "firm"),
+        ("You don't want this.", "low"),
+    ])
+    # 3.2 status: Voice Control's fixed lines (vc), 0-XNPCCore's say-lines (xn), SC's refusals (own) and the new refusals
+    + sol_rows("vc.leaderless", "OW IS", [
+        ("Negative. I take orders from the one I'm assigned to.", "firm"),
+        ("Not my call. Talk to the one I'm with.", "calm"),
+        ("Sorry. You're not in my chain of command.", "dry"),
+    ])
+    + sol_rows("vc.nothingtoshow", "OW IS", [
+        ("Nothing to show you right now.", "calm"),
+    ], keys=["vc.nothingtoshow"])
+    + sol_rows("vc.swap", "OW IS", [
+        ("Can't switch right now.", "clipped"),
+        ("Which weapon?", "clipped"),
+        ("Weapon swap failed. Try again.", "clipped"),
+        ("Don't have that one on me.", "clipped"),
+        ("I'm not carrying one of those.", "clipped"),
+        ("Say again? Which weapon is that?", "clipped"),
+        ("I've got nothing to switch to.", "clipped"),
+    ], keys=["vc.swap.cant", "vc.swap.which", "vc.swap.error", "vc.swap.notcarried", "vc.swap.noneofcat", "vc.swap.unknown", "vc.swap.nothing"])
+    + sol_rows("vc.confirm", "OW IS", [
+        ("Confirm? Say yes or no.", "clipped"),
+        ("Need a yes or a no.", "clipped"),
+        ("Copy. Scratch that.", "clipped"),
+    ], keys=["vc.confirm.ask", "vc.confirm.repeat", "vc.confirm.cancel"])
+    + sol_rows("vc.patrol", "OW IS", [
+        ("Follow me. I'll show you the route.", "calm"),
+        ("Patrol route, copy.", "calm"),
+        ("Patrol's off. Clearing the route.", "calm"),
+    ], keys=["vc.patrol.show", "vc.patrol.go", "vc.patrol.cancel"])
+    + sol_rows("vc.gothere", "OW IS", [
+        ("Moving over there.", "clipped"),
+        ("On my way.", "clipped"),
+        ("I'm in your way. Point past me.", "clipped"),
+        ("Too far. Pick a closer spot.", "clipped"),
+        ("Can't see where you mean.", "clipped"),
+        ("No clear line to that spot.", "clipped"),
+        ("Can't reach that.", "clipped"),
+        ("Can't get up there.", "clipped"),
+    ], keys=["vc.gothere.floor", "vc.gothere.go", "vc.gothere.inway", "vc.gothere.far", "vc.gothere.cantsee", "vc.gothere.noline", "vc.gothere.cantreach", "vc.gothere.cantclimb"])
+    + sol_rows("vc.radial.unknown", "OW IS", [
+        ("Not trained for that one.", "dry"),
+    ], keys=["vc.radial.unknown"])
+    + sol_rows("vc.tactical", "OW IS", [
+        ("Say again?", "clipped"),
+        ("Didn't copy that.", "clipped"),
+        ("Repeat the order.", "clipped"),
+        ("Come again?", "clipped"),
+    ])
+    + sol_rows("vc.fallback", "OW IS", [
+        ("Say again? You broke up there.", "calm"),
+        ("Sorry. Lost my train of thought.", "calm"),
+        ("I've seen things out here. Let's keep moving.", "low"),
+    ], keys=["vc.fallback.placeholder", "vc.fallback.llmerror", "vc.fallback.story"])
+    + sol_rows("vc.action", "OW IS", [
+        ("Copy. Following you.", "calm"),
+        ("Copy. Holding here.", "calm"),
+        ("This spot's covered.", "calm"),
+        ("Hold still. Patching you up.", "calm"),
+        ("Negative. Can't do that.", "firm"),
+    ], keys=["vc.action.follow", "vc.action.stay", "vc.action.guard", "vc.action.heal", "vc.action.refuse"])
+    + sol_rows("vc.stealthkill.noaim", "OW IS", [
+        ("Point out a target first.", "low"),
+    ], keys=["vc.stealthkill.noaim"])
+    + sol_rows("xn.ammo.dry", "OW IS", [
+        ("I'm dry. Out of ammo.", "urgent"),
+        ("Out of rounds!", "urgent"),
+    ], keys=["xn.ammo.dry", "xn.ammo.dry.2"])
+    + sol_rows("xn.ammo", "OW IS", [
+        ("Switching ammo.", "clipped"),
+        ("Already loaded with that.", "clipped"),
+        ("Don't have any of that.", "clipped"),
+        ("I'm not holding a gun.", "clipped"),
+        ("Wrong caliber for my weapon.", "clipped"),
+    ], keys=["xn.ammo.switched", "xn.ammo.same", "xn.ammo.none", "xn.ammo.nogun", "xn.ammo.unknown"])
+    + sol_rows("xn.medic.firstaid", "OW IS", [
+        ("Applying first aid.", "calm"),
+        ("Hold on. Treating wounds.", "calm"),
+    ], keys=["xn.medic.firstaid", "xn.medic.firstaid.2"])
+    + sol_rows("xn.vehicle", "OW IS", [
+        ("I'll mount up when you do.", "calm"),
+        ("No room for me.", "calm"),
+        ("Too far from the vehicle.", "calm"),
+    ], keys=["xn.vehicle.wait", "xn.vehicle.noroom", "xn.vehicle.far"])
+    + sol_rows("xn.patrol", "OW IS", [
+        ("No patrol route yet. Walk me one first.", "calm"),
+        ("My route's too far from here. Show me a new one.", "calm"),
+    ], keys=["xn.patrol.none", "xn.patrol.far"])
+    + sol_rows("xn.drive", "OW IS", [
+        ("Hold tight. Turning the gyro around.", "calm"),
+        ("You'll need to move the gyro.", "calm"),
+        ("Vehicle's fueled and in good shape.", "calm"),
+        ("No gas cans or repair kits on me.", "calm"),
+    ], keys=["xn.drive.handturn", "xn.drive.movegyro", "xn.drive.servicenothing", "xn.drive.servicenone"])
+    + sol_rows("own", "OW IS", [
+        ("I'll walk. I'm not cargo.", "dry"),
+        ("Keep your money. My unit pays me.", "dry"),
+    ], keys=["scVoiceWalk", "scVoiceNoHireStranger"])
+    + sol_rows("sol.gearstays", "OW IS", [
+        ("My gear stays with me. Unit's orders.", "firm"),
+        ("Hands off the kit. It's signed out to me.", "dry"),
+    ], row="scSolGearStays")
+    + sol_rows("sol.notyours", "OW", [
+        ("Only the one who called me in can send me back.", "firm"),
+    ], row="scSolNotYours")
+    + sol_rows("sol.nodismiss", "OW", [
+        ("Negative. I'm on the clock until I'm called back.", "firm"),
+        ("Can't just walk off. If you want me gone, tell me to head back.", "calm"),
+    ], row="scSolNoDismiss")
+    # 3.3 combat callouts (ScTaunts' soldier branch) and the downed / revived / clear moments
+    + sol_rows("sol.spot", "OW IS PT", [
+        ("Contact!", "shouting"),
+        ("Eyes on. Hostile.", "focused"),
+        ("Got movement. Engaging.", "focused"),
+        ("Target spotted. Taking the shot.", "calm"),
+        ("Contact! Hostiles inbound!", "shouting"),
+        ("I see them. Weapons up.", "urgent"),
+    ], row="scSolSpot")
+    + sol_rows("sol.targetdown", "OW IS PT", [
+        ("Target down.", "calm"),
+        ("Hostile down.", "calm"),
+        ("Got one.", "focused"),
+        ("Scratch one.", "dry"),
+        ("That one's done.", "flat"),
+        ("Confirmed kill.", "calm"),
+    ], row="scSolTargetDown")
+    + sol_rows("sol.reload", "OW IS PT", [
+        ("Reloading!", "shouting"),
+        ("Changing mags!", "shouting"),
+        ("Cover me, I'm reloading!", "urgent"),
+        ("Mag's empty. Reloading!", "urgent"),
+        ("Damn, dry. Reloading!", "frustrated"),
+    ], row="scSolReload")
+    + sol_rows("sol.cover", "OW IS PT", [
+        ("Moving to cover!", "urgent"),
+        ("In cover. Covering you!", "shouting"),
+        ("Taking cover!", "urgent"),
+        ("Covering fire! Go!", "shouting"),
+    ], row="scSolCover")
+    + sol_rows("sol.flank", "OW IS PT", [
+        ("Going around. Keep them busy!", "urgent"),
+        ("Flanking! Cover me!", "shouting"),
+        ("Moving to their side.", "low"),
+        ("Swinging wide. Hold them there.", "urgent"),
+    ], row="scSolFlank")
+    + sol_rows("sol.hit", "OW IS PT", [
+        ("Taking hits!", "pained"),
+        ("Agh! I'm hit!", "pained"),
+        ("I'm hit. Still in it.", "gritted"),
+        ("Shit! That hurt.", "pained"),
+        ("Just a scratch. Keep firing.", "gritted"),
+    ], row="scSolHit")
+    + sol_rows("sol.stagger", "OW IS PT", [
+        ("I'm knocked down!", "breathless"),
+        ("Get off me!", "shouting"),
+        ("Ugh... I'm okay!", "breathless"),
+        ("Damn it! I'm up, I'm up!", "breathless"),
+    ], row="scSolStagger")
+    + sol_rows("sol.wounded", "OW IS PT", [
+        ("I'm hurt bad. Need a patch soon.", "strained"),
+        ("Bleeding here. Still fighting.", "strained"),
+        ("Not looking good. I need a medic.", "strained"),
+        ("I'm hit hard. Watch my side.", "strained"),
+    ], row="scSolWounded")
+    + sol_rows("sol.leaderhurt", "OW IS", [
+        ("You're hit! Get patched up, I'll cover.", "urgent"),
+        ("You're bleeding. Fall back, I've got this.", "urgent"),
+        ("Get behind me and heal up!", "shouting"),
+        ("You're hurt. Take a second, I'll hold them.", "urgent"),
+        ("Stay with me! Patch up, now!", "urgent"),
+    ], row="scSolLeaderHurt")
+    + sol_rows("sol.allydown", "OW IS PT", [
+        ("We've got one down!", "shouting"),
+        ("Friendly down! Cover them!", "shouting"),
+        ("One of ours is hit! Someone get to them!", "urgent"),
+        ("Ally down! Covering!", "shouting"),
+    ], row="scSolAllyDown")
+    + sol_rows("xn.downed.down", "OW IS4", [
+        ("I'm down! Need a revive!", "pained, shouting"),
+        ("Hit bad, can't get up! Get to me!", "pained"),
+        ("Down! I'm down! Help me up!", "pained, shouting"),
+        ("Shit, I'm down! Patch me up!", "pained"),
+    ])
+    + sol_rows("sol.revived", "OW IS4", [
+        ("Thanks. Back in the fight.", "breathless"),
+        ("I'm good. Let's go.", "breathless"),
+        ("Owe you one. Weapons up.", "breathless"),
+        ("Back on my feet. Thanks.", "relieved"),
+    ], row="scSolRevived")
+    + sol_rows("sol.clear", "OW IS4 PT", [
+        ("Area's clear.", "calm"),
+        ("Clear. Stay sharp.", "calm"),
+        ("That's the last of them.", "relieved"),
+        ("All quiet. Reloading while we can.", "calm"),
+        ("Looks clear. Check yourself for bites.", "dry"),
+    ], row="scSolClear")
+    # 3.4 greetings, the talk's opener and goodbye, the loan's moments, Head back's question, the idle lines
+    + sol_rows("greet.follower", "OW", [
+        ("With you.", "calm"),
+        ("Ready when you are.", "calm"),
+        ("Standing by.", "calm"),
+        ("Got your six.", "calm"),
+        ("Where to next?", "calm"),
+        ("All good here. Your call.", "calm"),
+    ])
+    + sol_rows("opener.soldier", "OW", [
+        ("Go ahead.", "calm"),
+        ("What do you need?", "calm"),
+        ("Listening. Make it quick.", "dry"),
+        ("Yeah? What's the plan?", "calm"),
+    ], row="scOpenerSoldier")
+    + sol_rows("bye.follower", "OW", [
+        ("Copy. Back to it.", "calm"),
+        ("I'll be right behind you.", "calm"),
+        ("Roger. Eyes open.", "calm"),
+        ("Lead on.", "calm"),
+    ])
+    + sol_rows("sol.arrive", "OW", [
+        ("Reporting in. I'm with you now.", "calm"),
+        ("Your shooter's here. Point me at the trouble.", "dry"),
+        ("Command sent me. Where do you want me?", "calm"),
+        ("Made it. I've got your back from here.", "calm"),
+    ], row="scSolArrive")
+    + sol_rows("sol.depart", "OW", [
+        ("That's my time. Heading back. Stay alive out here.", "warm"),
+        ("Recall's in. Good working with you.", "warm"),
+        ("They're pulling me out. Keep your guard up.", "calm"),
+    ], row="scSolDepart")
+    + sol_rows("sol.headback", "OW", [
+        ("Copy. Heading back.", "calm"),
+        ("Your call. I'm out. Good luck.", "calm"),
+    ], row="scSolHeadBack")
+    + sol_rows("dialog", "OW", [
+        ("You want me to leave now? I'm still on the clock, but it's your call.", "calm"),
+    ], row=["scMilOwHeadBackConfirm_text"], keys=["scMilOwHeadBackConfirm"])
+    + sol_rows("sol.idle", "OW", [
+        ("Quiet. I don't trust quiet.", "low"),
+        ("Keep your spacing. Groups draw them in.", "low"),
+        ("Check your corners.", "low"),
+        ("Drink some water when you can.", "calm"),
+        ("Mind the time. Nights out here are worse.", "low"),
+        ("Tree line's clear. For now.", "low"),
+        ("Wind's picking up. Harder to hear them coming.", "low"),
+        ("Don't bunch up near doors.", "low"),
+        ("I could use a hot meal. Any meal.", "dry"),
+        ("Rifle's clean. Head's clear. We're good.", "calm"),
+        ("Haven't slept right in weeks. Doesn't matter.", "dry"),
+        ("Keep moving. Standing still gets you found.", "low"),
+        ("Count your rounds. Always count your rounds.", "low"),
+        ("Used to complain about long marches. Not anymore.", "dry"),
+        ("Eyes up. Rooftops too.", "low"),
+        ("Nice to work with someone who listens.", "warm"),
+    ], row="scSolIdle")
+    # 3.5 questions 2 and 3: the spoken job refusal (hooked) and the patrols' greeting and goodbye (data until MIL6)
+    + sol_rows("sol.nojob", "OW", [
+        ("Negative. I'm here to shoot, not to scavenge.", "dry"),
+        ("Not my job. I've got your back, that's it.", "calm"),
+    ], row="scSolNoJob")
+    + sol_rows("sol.patrolgreet", "PT", [
+        ("Friendly. Keep moving.", "calm"),
+        ("Road's clear behind us. Mostly.", "dry"),
+        ("Stay safe out here.", "calm"),
+        ("Need something? Make it quick.", "clipped"),
+    ], row="scSolPatrolGreet")
+    + sol_rows("sol.patrolbye", "PT", [
+        ("Move along.", "clipped"),
+        ("Watch the roads.", "calm"),
+    ], row="scSolPatrolBye")
+)
+
 NEW = [("greet", GREET), ("chatter", CHATTER), ("taunt", TAUNT), ("xn", XN), ("ack", ACK), ("vc", VC)]
-# round vo10: morale; vo11: hello; vo13: activity; round TG1: talk; round MILv: military; round MILi: scout
-FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk", "military", "scout"] + [f for f, _ in NEW]
-NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk", "military", "scout")   # left out of --new and cost's "new (V2)"
+# round vo10: morale; vo11: hello; vo13: activity; round TG1: talk; round MILv: military; round MILi: scout; round MILVO: soldier
+# (its keys are mostly the residents' own, so its lines are apart from every_line's: soldier_lines, voice_rows)
+FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk", "military", "scout", "soldier"] + [f for f, _ in NEW]
+NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk", "military", "scout", "soldier")   # left out of --new and cost's "new (V2)"
 
 
 # ------------------------------------------------------------------------------------------------------- the lines ----
@@ -1523,6 +2085,7 @@ def lines(problems):
 
     aliased = {}
     scout_said = {}
+    soldier_said = {}
     for m in re.finditer(r"<statement\b([^>]*)>", xml):
         attrs = dict(re.findall(r'(\w+)\s*=\s*"([^"]*)"', m.group(1)))
         sid, key = attrs.get("id"), attrs.get("text")
@@ -1530,6 +2093,8 @@ def lines(problems):
             aliased[sid] = key           # round vo10: it plays its alias's clip (checked below)
         elif sid and key and sid in SCOUT_STATEMENTS:
             scout_said[sid] = words.get(key, key)     # round MILi: it plays the soldier's line's clip (checked below)
+        elif sid and key and sid in SOLDIER_STATEMENTS:
+            soldier_said[sid] = words.get(key, key)   # round MILVO: a soldier's line, in the soldiers' voices (checked below)
         elif sid and key and sid not in RUNTIME_STATEMENTS:
             add(sid, SPOKEN.get(sid, words.get(key, key)))
     # round vo10: an alias must name a dialog line that says the same words
@@ -1549,6 +2114,15 @@ def lines(problems):
             problems.append("the soldier's statement %s names %s, which is none of his lines (SCOUT)" % (sid, target))
         elif scout_said[sid] != scout[target]:
             problems.append("the soldier's statement %s does not say the same words as %s" % (sid, target))
+    # round MILVO: each of GRANITE's soldiers' statements must say its SOLDIER row's words
+    soldier = {k: said for k, _, _, _, said in SOLDIER}
+    for sid in SOLDIER_STATEMENTS:
+        if sid not in soldier_said:
+            problems.append("GRANITE's soldiers' statement %s is no statement in dialogs.xml" % sid)
+        elif sid not in soldier:
+            problems.append("GRANITE's soldiers' statement %s is none of their lines (SOLDIER)" % sid)
+        elif soldier_said[sid] != soldier[sid]:
+            problems.append("GRANITE's soldiers' statement %s does not say its SOLDIER row's words" % sid)
     for stem in RUNTIME_FAMILIES:
         for k in sorted(words):
             if (k == stem or k.startswith(stem + "_")) and loc[k][:2] == ("Dialog", "Statement"):
@@ -1813,6 +2387,45 @@ def scout_lines(problems):
     return out
 
 
+def soldier_lines(problems, every):
+    """Round MILVO: key -> (who, words), for every line of GRANITE's soldiers (SOLDIER), in order. A key used twice, a token, a
+    who outside SOLDIER_WHO, a key that is neither the residents' (every) nor the soldiers' alone (SOLDIER_EXTRA,
+    sol.<moment>.<n>, opener.soldier.<n>), one of the soldiers' alone that the residents have too, a new moment's line with no
+    caption row, and a Localization row missing or with other words than the table's go to problems. SOLDIER_STATEMENTS are
+    the soldiers' alone too (lines() leaves them out of the residents' set)."""
+    words = english()
+    alone_pat = re.compile(r"^(sol\.[a-z]+|opener\.soldier)\.\d+$")
+    out = {}
+    for k, row, who, tag, said in SOLDIER:
+        if k in out:
+            problems.append("%s is two soldier lines" % k)
+            continue
+        if "{" in said:
+            problems.append("%s has a token: %s" % (k, said))
+            continue
+        parts = who.split()
+        if not parts or any(w not in SOLDIER_WHO for w in parts):
+            problems.append("%s's who \"%s\" is not made of %s" % (k, who, "/".join(SOLDIER_WHO)))
+        alone = bool(alone_pat.match(k)) or k in SOLDIER_EXTRA or k in SOLDIER_STATEMENTS
+        if alone and k in every:
+            problems.append("%s is the soldiers' alone (SOLDIER_EXTRA, sol.*, opener.soldier.*), but the residents have it too" % k)
+        elif not alone and k not in every:
+            problems.append("%s is no residents' line and not the soldiers' alone (SOLDIER_EXTRA) - a typo?" % k)
+        if alone_pat.match(k) and not row:
+            problems.append("%s has no caption row (sc<Moment>_<n>Said)" % k)
+        if row:
+            loc = words.get(row)
+            if loc is None:
+                problems.append("no Localization row %s for the soldiers' line %s" % (row, k))
+            elif loc != said:
+                problems.append("%s's words differ from its Localization row %s: \"%s\" / \"%s\"" % (k, row, said, loc))
+        out[k] = (who, said)
+    for k in SOLDIER_EXTRA:
+        if k not in out:
+            problems.append("SOLDIER_EXTRA names %s, which is no soldier line" % k)
+    return out
+
+
 def new_lines(problems):
     """key -> (family, words) for every V2 line, in family order. A key used twice, or with a token, goes to problems."""
     out = {}
@@ -1927,9 +2540,9 @@ def every_raider_voice():
 
 
 def every_military_voice():
-    """Round MILv: GRANITE's voice (MILITARY_TABLE), round MILi's soldier's (SCOUT_TABLE), then any other folder in
-    Resources/MilitaryVoices (the game plays none)."""
-    table = list(MILITARY_TABLE) + list(SCOUT_TABLE)
+    """Round MILv: GRANITE's voice (MILITARY_TABLE), round MILi's soldier's (SCOUT_TABLE), round MILVO's soldiers' (SOLDIER_TABLE),
+    then any other folder in Resources/MilitaryVoices (the game plays one named as a soldier's: is_soldier_voice)."""
+    table = list(MILITARY_TABLE) + list(SCOUT_TABLE) + list(SOLDIER_TABLE)
     seen = {v.lower() for v in table}
     return table + [d for d in voices_on_disk(MILITARY_VOICES) if d.lower() not in seen]
 
@@ -1942,12 +2555,24 @@ def is_raider_voice(d):
 def is_military_voice(d):
     """Round MILv: a military voice's folder name (MILITARY_TABLE, round MILi's SCOUT_TABLE, or a folder in
     Resources/MilitaryVoices)."""
-    return d.lower() in {v.lower() for v in MILITARY_TABLE + SCOUT_TABLE} or os.path.isdir(os.path.join(MILITARY_VOICES, d))
+    return d.lower() in {v.lower() for v in MILITARY_TABLE + SCOUT_TABLE + SOLDIER_TABLE} or os.path.isdir(os.path.join(MILITARY_VOICES, d))
 
 
 def is_scout_voice(d):
     """Round MILi: the stranded soldier's voice (SCOUT_TABLE)."""
     return d.lower() in {v.lower() for v in SCOUT_TABLE}
+
+
+def is_soldier_voice(d):
+    """Round MILVO: one of GRANITE's soldiers' voices - SOLDIER_TABLE, or any other folder in Resources/MilitaryVoices named
+    <male|female>_<Race>_<Name> with Race one of RACES that is not GRANITE's (ScVoice.SoldierVoices takes those)."""
+    low = d.lower()
+    if low in {v.lower() for v in SOLDIER_TABLE}:
+        return True
+    if low in {v.lower() for v in MILITARY_TABLE + SCOUT_TABLE}:
+        return False
+    m = re.match(r"(?i)^(male|female)_([^_]+)_(.+)$", d)
+    return bool(m) and m.group(2) in RACES and os.path.isdir(os.path.join(MILITARY_VOICES, d))
 
 
 def root_of(d):
@@ -1961,16 +2586,33 @@ def root_of(d):
 def says(d, fam):
     """Round RV1: whether voice d records family fam - a raider voice the raiders' families, a resident's every other. Round
     MILv: GRANITE's voice the military family alone, and no other voice any of it. Round MILi: the soldier's voice the scout
-    family alone, and no other voice any of it."""
+    family alone, and no other voice any of it. Round MILVO: a soldier's voice the soldier family alone; the stranded
+    soldier's voice its rows marked IS or IS4 too (voice_rows picks them); no other voice any of it."""
+    if is_soldier_voice(d):
+        return fam in SOLDIER_FAMILIES
     if is_scout_voice(d):
-        return fam in SCOUT_FAMILIES
-    if fam in SCOUT_FAMILIES:
+        return fam in SCOUT_FAMILIES or fam in SOLDIER_FAMILIES
+    if fam in SCOUT_FAMILIES or fam in SOLDIER_FAMILIES:
         return False
     if is_military_voice(d):
         return fam in MILITARY_FAMILIES
     if fam in MILITARY_FAMILIES:
         return False
     return (fam in RAIDER_FAMILIES) == is_raider_voice(d)
+
+
+def voice_rows(d, every, sold):
+    """Round MILVO: key -> (family, words), the lines voice d records, in order - a soldier's voice every SOLDIER row (family
+    soldier), the stranded soldier's his scout family and the SOLDIER rows marked IS or IS4, any other voice the families it
+    says (says). sold: soldier_lines'."""
+    if is_soldier_voice(d):
+        return {k: ("soldier", w) for k, (who, w) in sold.items()}
+    out = {k: v for k, v in every.items() if v[0] not in SOLDIER_FAMILIES and says(d, v[0])}
+    if is_scout_voice(d):
+        for k, (who, w) in sold.items():
+            if set(who.split()) & {"IS", "IS4"}:
+                out[k] = ("soldier", w)
+    return out
 
 
 def name_ok(d):
@@ -2012,7 +2654,7 @@ def cs_table():
     o = []
     o.append("// <auto-generated>")
     o.append("// Written by Tools/voice_lines.py gencs from its V2 families, OWN, MORALE, HELLO, GREET_TAGS, ALIASES, SCOUT_STATEMENTS,")
-    o.append("// ACTIVITY, TALK, MILITARY and SCOUT.")
+    o.append("// ACTIVITY, TALK, MILITARY, SCOUT and SOLDIER.")
     o.append("// Edit the lines there and run it again;")
     o.append("// \"python -I Tools/voice_lines.py check\" says when this file is stale.")
     o.append("// </auto-generated>")
@@ -2137,6 +2779,23 @@ def cs_table():
         o.append("            %s, %s, %s, %s," % (cs_string(k), cs_string(row), cs_string(rnd), cs_string(said)))
     o.append("        };")
     o.append("")
+    # round MILVO: GRANITE's soldiers' lines
+    o.append("        /// <summary>")
+    o.append("        /// Round MILVO: GRANITE's soldiers' lines, as key, Localization row, who, English, ... - what a soldier says in the")
+    o.append("        /// soldiers' voices (Resources/MilitaryVoices/&lt;male|female&gt;_&lt;Race&gt;_Soldier; the stranded soldier's voice the")
+    o.append("        /// rows whose who names IS or IS4). Most keys are the residents' own (ack, vc, xn, greet.follower, bye.follower, two of")
+    o.append("        /// SC's refusals, Head back's question): ScBarks finds them as ever and takes these words for the caption when the")
+    o.append("        /// voice is a military one. The families sol.&lt;moment&gt; and opener.soldier and a few more variants are the soldiers'")
+    o.append("        /// alone; their row (sc&lt;Moment&gt;_&lt;n&gt;Said) captions them in each machine's language, the English when the row is")
+    o.append("        /// missing or empty. Who: OW the Overwatch soldier, IS the stranded soldier, IS4 his line kept off while the intro")
+    o.append("        /// runs, PT the patrols of a later round (sol.patrolgreet, sol.patrolbye: data until then).")
+    o.append("        /// </summary>")
+    o.append("        public static readonly string[] Soldier =")
+    o.append("        {")
+    for k, row, who, tag, said in SOLDIER:
+        o.append("            %s, %s, %s, %s," % (cs_string(k), cs_string(row), cs_string(who), cs_string(said)))
+    o.append("        };")
+    o.append("")
     o.append("        public static readonly string[] Lines =")
     o.append("        {")
     for fam, rows in NEW:
@@ -2189,30 +2848,33 @@ def wrap(prefix, items, width=118):
     return out
 
 
-def pick(every, args):
-    """The lines --new / --family / --voice select, in order."""
+def pick(every, args, sold):
+    """The lines --new / --family / --voice select, in order. Round MILVO: then GRANITE's soldiers' lines (family soldier; most
+    of their keys are the residents' too)."""
     new_only = flag(args, "--new")
     fams = option(args, "--family")
     voice = option(args, "--voice")
     fams = [f.strip() for f in fams.split(",")] if fams else None
-    have = None
+    have = mine = None
     if voice is not None:
         have = clips(voice) or set()
+        mine = voice_rows(voice, every, sold)       # round RV1: the families that voice says; round MILVO: its rows
+    rows = [(k, fam, t) for k, (fam, t) in every.items()] + [(k, "soldier", w) for k, (who, w) in sold.items()]
     out = []
-    for k, (fam, t) in every.items():
+    for k, fam, t in rows:
         if new_only and fam in NOT_V2:
             continue
         if fams and fam not in fams:
             continue
-        if have is not None and (k in have or not says(voice, fam)):   # round RV1: the families that voice says
+        if mine is not None and (k in have or k not in mine or mine[k][0] != fam):
             continue
         out.append((k, fam, t))
     return out, fams
 
 
-def cmd_list(every, problems, args):
+def cmd_list(every, problems, args, sold):
     tsv = flag(args, "--tsv")
-    rows, fams = pick(every, args)
+    rows, fams = pick(every, args, sold)
     if fams:
         for f in fams:
             if f not in FAMILIES:
@@ -2225,7 +2887,7 @@ def cmd_list(every, problems, args):
         print("PROBLEM " + p)
 
 
-def cmd_check(every, problems, args):
+def cmd_check(every, problems, args, sold):
     keys = flag(args, "--keys")
     bad = len(problems)
     for p in problems:
@@ -2252,7 +2914,7 @@ def cmd_check(every, problems, args):
     for k, (fam, _) in every.items():
         by_fam.setdefault(fam, []).append(k)
     for d in every_voice():
-        bad += check_voice(d, "" if d in table else " (not in the table)", every, by_fam, keys)
+        bad += check_voice(d, "" if d in table else " (not in the table)", every, sold, keys)
     # round RV1: the raider voices - the raiders' families only, one voice per race and sex
     raider_fams = [f for f in FAMILIES if f in RAIDER_FAMILIES]
     raider_total = sum(len(by_fam.get(f, [])) for f in raider_fams)
@@ -2266,7 +2928,7 @@ def cmd_check(every, problems, args):
     complete = 0
     for d in every_raider_voice():
         listed = "" if d in RAIDER_TABLE else " (not in the raider table)"
-        bad += check_voice(d, listed, every, by_fam, keys)
+        bad += check_voice(d, listed, every, sold, keys)
         have = clips(d)
         if have is not None and all(k in have for f in raider_fams for k in by_fam.get(f, [])):
             complete += 1
@@ -2290,23 +2952,51 @@ def cmd_check(every, problems, args):
     scout_fams = [f for f in FAMILIES if f in SCOUT_FAMILIES]
     print("  the stranded soldier's %s (round MILi) says %s (%d lines, %d dialog statements playing them), no other voice any of it"
           % ("/".join(SCOUT_TABLE), "/".join(scout_fams), sum(len(by_fam.get(f, [])) for f in scout_fams), len(SCOUT_STATEMENTS)))
+    scout_sol = sum(1 for who, _ in sold.values() if set(who.split()) & {"IS", "IS4"})
+    print("    and %d of GRANITE's soldiers' lines (round MILVO: the rows marked IS or IS4; IS4's stay off while the intro runs)" % scout_sol)
+    # round MILVO: GRANITE's soldiers' voices - the soldier family; a line not recorded yet is no failure (Voice Control's own
+    # voice says an order's reply until then, and SC's own moments wait for the clip)
+    patrol = sum(1 for who, _ in sold.values() if who.split() == ["PT"])
+    alone = sum(1 for k in sold if k not in every)
+    print("  GRANITE's soldiers' voices (round MILVO): %d in the table, one man and one woman per race; they say the soldier family"
+          " (%d lines: %d the residents' keys in the soldiers' words, %d the soldiers' alone; %d data only until the patrols' round),"
+          " no other voice any of it" % (len(SOLDIER_TABLE), len(sold), len(sold) - alone, alone, patrol))
+    for r in RACES:
+        for sex in ("male", "female"):
+            n = sum(1 for v in SOLDIER_TABLE if v.lower().startswith(sex + "_" + r.lower() + "_"))
+            if n != 1:
+                print("  %s %s: %d soldier voices in the table (the plan is one)" % (r, sex, n))
+    soldiers_done = 0
     for d in every_military_voice():
-        listed = "" if d in MILITARY_TABLE or d in SCOUT_TABLE else " (neither GRANITE's nor the soldier's: the game never plays it)"
-        bad += check_voice(d, listed, every, by_fam, keys)
+        if d in MILITARY_TABLE or d in SCOUT_TABLE or d in SOLDIER_TABLE:
+            listed = ""
+        elif is_soldier_voice(d):
+            listed = " (not in the soldiers' table, a soldier's voice all the same)"
+        else:
+            listed = " (neither GRANITE's nor a soldier's: the game never plays it)"
+        bad += check_voice(d, listed, every, sold, keys)
+        have = clips(d)
+        if is_soldier_voice(d) and have is not None and all(k in have for k in sold):
+            soldiers_done += 1
+    print("soldiers' voices complete: %d of %d (%d lines each)" % (soldiers_done, sum(1 for d in every_military_voice() if is_soldier_voice(d)), len(sold)))
     sys.exit(1 if bad else 0)
 
 
-def check_voice(d, listed, every, by_fam, keys):
-    """check, one voice: its lines (the families it says: says) recorded and not yet, and its stray clips; how many failures."""
+def check_voice(d, listed, every, sold, keys):
+    """check, one voice: its lines (voice_rows: the families it says; round MILVO: a soldier's voice the SOLDIER rows, the
+    stranded soldier's his scout family and SOLDIER's IS rows) recorded and not yet, and its stray clips; how many failures."""
     if not name_ok(d):
         if is_military_voice(d):     # round MILi
             print("%s%s: not named <male|female>_<Word>_<Name> - the game skips it" % (d, listed))
         else:
             print("%s%s: not named <male|female>_<Race>_<Name> with Race one of %s - the game skips it" % (d, listed, "/".join(RACES)))
         return 1
+    rows = voice_rows(d, every, sold)
     fams = [f for f in FAMILIES if says(d, f)]
-    mine = [k for k, (fam, _) in every.items() if fam in fams]
-    total = len(mine)
+    by_fam = {}
+    for k, (fam, _) in rows.items():
+        by_fam.setdefault(fam, []).append(k)
+    total = len(rows)
     have = clips(d)
     if have is None:
         print("%s%s: no folder yet - all %d lines not recorded yet" % (d, listed, total))
@@ -2315,10 +3005,11 @@ def check_voice(d, listed, every, by_fam, keys):
                 for line in wrap("  %s: " % fam, by_fam.get(fam, [])):
                     print(line)
         return 0
-    missing = [k for k in mine if k not in have]
-    unknown = sorted(k for k in have if k not in every)
-    # round RV1: a line of the other set's families (a taunt in a resident's voice, a talk line in a raider voice) is stray
-    other = sorted(k for k in have if k in every and every[k][0] not in fams)
+    missing = [k for k in rows if k not in have]
+    unknown = sorted(k for k in have if k not in every and k not in sold)
+    # round RV1: a line of the other set's families (a taunt in a resident's voice, a talk line in a raider voice) is stray;
+    # round MILVO: a soldier's line in a resident's voice (sol.spot.1), a resident's line no soldier says in a soldier's
+    other = sorted(k for k in have if (k in every or k in sold) and k not in rows)
     parts = []
     for fam in fams:
         ks = by_fam.get(fam, [])
@@ -2336,6 +3027,21 @@ def check_voice(d, listed, every, by_fam, keys):
                             "MIL3": "plays from round MIL3"}.get(rnd, "data until " + rnd)
                     for line in wrap("  not recorded yet, %s %s (%s): " % (fam, rnd, what), part):
                         print(line)
+        elif ks and fam in SOLDIER_FAMILIES:
+            # round MILVO: by where they play - the order replies, Voice Control's and 0-XNPCCore's lines, SC's refusals and
+            # moments, the patrols' data - so a voice's gaps read at a glance
+            groups = {}
+            for k in ks:
+                if sold.get(k, ("", ""))[0].split() == ["PT"]:
+                    g = "patrols (data until MIL6)"
+                elif "." in k:
+                    g = k.split(".")[0]
+                else:
+                    g = "dialog" if k in SOLDIER_STATEMENTS else "own"
+                groups.setdefault(g, []).append(k)
+            for g, part in groups.items():
+                for line in wrap("  not recorded yet, soldier %s (%d): " % (g, len(part)), part):
+                    print(line)
         elif ks:
             for line in wrap("  not recorded yet, %s: " % fam, ks):
                 print(line)
@@ -2349,22 +3055,24 @@ def check_voice(d, listed, every, by_fam, keys):
                 print("  %s is an alias of %s (ALIASES): it plays that clip - remove %s.ogg" % (k, ALIASES[k], k))
         bad += len(unknown)
     if other:
-        if is_scout_voice(d):        # round MILi
-            what = "the soldier's voice says only %s" % "/".join(SCOUT_FAMILIES)
+        if is_soldier_voice(d):      # round MILVO
+            what = "a soldier's voice says only %s" % "/".join(SOLDIER_FAMILIES)
+        elif is_scout_voice(d):        # round MILi
+            what = "the soldier's voice says only %s and the %s lines marked IS" % ("/".join(SCOUT_FAMILIES), "/".join(SOLDIER_FAMILIES))
         elif is_military_voice(d):     # round MILv
             what = "GRANITE's voice says only %s" % "/".join(MILITARY_FAMILIES)
         elif is_raider_voice(d):
             what = "a raider voice says only %s" % "/".join(RAIDER_FAMILIES)
         else:
-            what = "%s: the raider voices' alone; %s: GRANITE's alone; %s: the soldier's alone" % (
-                "/".join(RAIDER_FAMILIES), "/".join(MILITARY_FAMILIES), "/".join(SCOUT_FAMILIES))
+            what = "%s: the raider voices' alone; %s: GRANITE's alone; %s: the soldier's alone; %s: GRANITE's soldiers' alone" % (
+                "/".join(RAIDER_FAMILIES), "/".join(MILITARY_FAMILIES), "/".join(SCOUT_FAMILIES), "/".join(SOLDIER_FAMILIES))
         for line in wrap("  not this voice's (%s): " % what, other):
             print(line)
         bad += len(other)
     return bad
 
 
-def cmd_cost(every, problems):
+def cmd_cost(every, problems, sold):
     for p in problems:
         print("PROBLEM " + p)
     print("Characters per voice (about one ElevenLabs credit each):")
@@ -2373,6 +3081,8 @@ def cmd_cost(every, problems):
     rows = []
     for fam in FAMILIES:
         ts = [t for k, (f, t) in every.items() if f == fam]
+        if fam in SOLDIER_FAMILIES:
+            ts = [w for who, w in sold.values()]          # round MILVO: apart from every_line's
         uniq = sorted(set(ts))
         rows.append((fam, len(ts), sum(len(t) for t in ts), len(uniq), sum(len(t) for t in uniq)))
     for fam, n, c, un, uc in rows:
@@ -2382,11 +3092,12 @@ def cmd_cost(every, problems):
     print("  %-10s %6d %7d" % ("new (V2)", new_n, new_c))
     print("  %-10s %6d %7d" % ("full set", sum(r[1] for r in rows), sum(r[2] for r in rows)))
     print("Still to record, per voice (from the folders; round RV1: the raider voices the raiders' families only; round MILv:"
-          " GRANITE's the military family only; round MILi: the soldier's the scout family only; the residents' every other):")
+          " GRANITE's the military family only; round MILi: the soldier's the scout family only (round MILVO: and the soldier"
+          " family's IS lines); round MILVO: GRANITE's soldiers' the soldier family only; the residents' every other):")
     all_c = 0
     for d in every_voice() + every_raider_voice() + every_military_voice():
         have = clips(d) or set()
-        miss = [(k, f, t) for k, (f, t) in every.items() if k not in have and says(d, f)]
+        miss = [(k, f, t) for k, (f, t) in voice_rows(d, every, sold).items() if k not in have]
         mn = sum(1 for _, f, _ in miss if f not in NOT_V2)
         mc = sum(len(t) for _, f, t in miss if f not in NOT_V2)
         dn = sum(1 for _, f, _ in miss if f in NOT_V2)
@@ -2397,9 +3108,9 @@ def cmd_cost(every, problems):
     print("All voices together: %d characters" % all_c)
 
 
-def cmd_sidecars(every, problems, args):
+def cmd_sidecars(every, problems, args, sold):
     voice = option(args, "--voice")
-    rows, _ = pick(every, args)          # --new / --family only: every key, clip or not
+    rows, _ = pick(every, args, sold)    # --new / --family only: every key, clip or not
     # round RV1: the raider voices too, each set given only the families it says; round MILv: and GRANITE's (made if missing);
     # round MILi: and the soldier's (every_military_voice)
     targets = [voice] if voice else voices_on_disk() + voices_on_disk(RAIDER_VOICES) + every_military_voice()
@@ -2408,10 +3119,13 @@ def cmd_sidecars(every, problems, args):
             print("%s: not a voice folder name - skipped" % d)
             continue
         path = os.path.join(root_of(d), d)
-        mine = [(k, t) for k, fam, t in rows if says(d, fam)]
+        vr = voice_rows(d, every, sold)  # round MILVO: a soldier's voice its SOLDIER rows, the stranded soldier's the IS ones too
+        mine = [(k, t) for k, fam, t in rows if k in vr and vr[k][0] == fam]
         if not os.path.isdir(path):
             if not mine and not voice:
                 continue                 # round MILv: no folder made for nothing (GRANITE's or the soldier's, with --family of another set)
+            if not voice and is_soldier_voice(d):
+                continue                 # round MILVO: a soldier's folder is made by its clips (or --voice), never by a plain run
             os.makedirs(path)
         for k, t in mine:
             with io.open(os.path.join(path, k + ".txt"), "w", encoding="utf-8", newline="\n") as f:
@@ -2426,21 +3140,22 @@ def main():
     cmd = args.pop(0) if args else "list"
     problems = []
     every = every_line(problems)
+    sold = soldier_lines(problems, every)     # round MILVO
     if cmd == "list":
-        cmd_list(every, problems, args)
+        cmd_list(every, problems, args, sold)
     elif cmd == "check":
-        cmd_check(every, problems, args)
+        cmd_check(every, problems, args, sold)
     elif cmd == "cost":
-        cmd_cost(every, problems)
+        cmd_cost(every, problems, sold)
     elif cmd == "sidecars":
-        cmd_sidecars(every, problems, args)
+        cmd_sidecars(every, problems, args, sold)
     elif cmd == "gencs":
         with io.open(CS_TABLE, "w", encoding="utf-8", newline="\n") as f:
             f.write(cs_table())
         print("ScVoiceLines.cs: %d V2 lines in %d families, %d own lines, %d morale lines, %d hello lines, %d greet tags, %d aliases, "
-              "%d activity lines, %d talk lines, %d GRANITE lines, %d soldier's lines" % (
+              "%d activity lines, %d talk lines, %d GRANITE lines, %d soldier's lines, %d GRANITE soldiers' lines" % (
                   sum(len(r) for _, r in NEW), len(NEW), len(OWN), len(MORALE), len(HELLO), len(GREET_TAGS),
-                  len(ALIASES) + len(SCOUT_STATEMENTS), len(ACTIVITY), len(TALK), len(MILITARY), len(SCOUT)))
+                  len(ALIASES) + len(SCOUT_STATEMENTS), len(ACTIVITY), len(TALK), len(MILITARY), len(SCOUT), len(SOLDIER)))
         for p in problems:
             print("PROBLEM " + p)
     else:
