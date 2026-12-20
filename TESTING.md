@@ -207,7 +207,8 @@ every 3 seconds (`MilitaryOverwatchInfiniteAmmo`, true): with L&L, once the roun
 half the most seen on him, or no loaded spare is left, every magazine for it in his bag and toolbelt is filled (never
 the one in the gun); without L&L (or a gun L&L has no magazines for), his loose rounds are kept at
 `MilitaryOverwatchAmmo` (100). Protocol 40 unchanged; no new Harmony or reflection target (321). The new text is
-approved (2026-12-20). Review DEPLOYABLE (its L2, no loaded spare, fixed). Built only: not deployed.
+approved (2026-12-20). Review DEPLOYABLE (its L2, no loaded spare, fixed). **Deployed to 3.5 on 2026-12-20 at
+11:33** (ce8452e4, DLL 3ea866e3); untested in game (task t224).
 
 Useful: `sc mil rep 300`, `sc mil overwatch send`, `sc mil overwatch` (the new ammo line: "Overwatch ammo: his <gun>
 has N round(s) (K magazine(s) holding M); kept up (N refill(s), M round(s) this session; ...)"), the log, Player.log's
