@@ -119,7 +119,9 @@
 	     The review's check of 0-XNPCCore 3.5's own rows: its SdcsNPC Dismiss asks first (DismissYes), and its debug Admin page
 	     has "Remove (debug)..." (Admin Remove, AdminRemoveYes: the body out of the world) - hidden too (SC refuses that removal
 	     for him anyway: Patches_VoiceControl.PickupRefusal). Trade is 0-XNPCCore's own hold-E entry, hidden for any hire; the
-	     hold-E ring's gear, pick-up, gift and job entries are hidden in code (Patches_VoiceControl.HiddenRingEntry). -->
+	     hold-E ring's gear, pick-up, gift and job entries are hidden in code (Patches_VoiceControl.HiddenRingEntry), and the order
+	     wheel's Equipment entry, the equipment window and his inventory are refused in code for any GRANITE soldier
+	     (Patches_EquipWindow, Patches_MemberInv: the delta review's M2). -->
 	<append xpath="/dialogs/dialog/response[@id='Hire' or @id='Dismiss' or @id='DismissYes' or @id='Pickup' or @id='Loot' or @id='SetCode' or @id='ShowMe' or @id='Equipment Menu' or @id='JobsAndGear' or @id='Open Backpack' or @id='Weapon Menu' or @id='Craft Menu' or @id='Read Books Menu' or @id='Pay Gift Menu' or @id='Admin Remove' or @id='AdminRemoveYes']">
 		<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="sc_milow" operator="not" />
 	</append>
@@ -127,7 +129,8 @@
 	     (sc_milow above 0) to his leader only, his caller (SCore's Leader; the server checks the caller's id too), before
 	     "Nevermind." in every statement that lists Hire (before SC's "Ask to leave", which never shows on him). It asks first
 	     (scLeave's shape); "Yes. Head back." sends mil.ow.headback (DialogActionScMilOwHeadBack) and closes the talk: GRANITE's
-	     recall line, the community told, his walk off as at the loan's normal end. No refund; the clock stands. -->
+	     recall line, the community told, his walk off as at the loan's normal end. No refund; the clock stands. The server
+	     refuses it while he is down, with a line (the delta review's L1). -->
 	<insertBefore xpath="/dialogs/dialog[response[@id='Hire']]/statement[response_entry[@id='Hire']]/response_entry[@id='scLeave']">
 		<response_entry id="scMilOwHeadBack" />
 	</insertBefore>

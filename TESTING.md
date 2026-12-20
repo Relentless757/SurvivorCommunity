@@ -208,9 +208,11 @@ caller is marked - live, the circle moves with them - on the compass, the map an
 left down 3 minutes he is lost (-5 reputation) and the loan ends; a different man and name each loan; Ghillie armor,
 else Nomad; an EFTX bolt-action rifle of tier 3+, else the game's sniper rifle; a tier 1+ melee weapon. **Armor sets**
 by an armor mod's `ArmorGroup` (`groupX`) with `|` tiers; the stranded soldier's default is `ArmyCombat|Commando,Nomad`.
-**Protocol 40** (two ops, four view hints, the synced cvars `sc_recon` and `sc_milow`, the clocks `rcn` and `ow`, the
-server-only key `milow=`). No new Harmony or reflection target (321). The wording is **approved** (2026-12-20); the
-fixes' new text (the Head back rows and tell, the docs' new sentences) **awaits the user's approval**. Not deployed.
+**Protocol 40** (three ops, four view hints, the synced cvars `sc_recon` and `sc_milow`, the clocks `rcn` and `ow`, the
+server-only key `milow=`). No new Harmony or reflection target (321). The wording is **approved** (2026-12-20), the
+fixes' text too (his question in the user's words); the delta review's new text (two lines: "Only the player who called
+<Name> can send him back." and "<Name> is GRANITE's: his gear stays with him."; "not while he is down" and the recon
+clause in the docs) **awaits the user's approval**. Not deployed.
 
 **The review's fixes (2026-12-20, the same round).** H1: the armor index skipped every `IsCosmetic` item, which in 3.5
 is true by default on all armor, so no `ArmorGroup` set was ever found (the stranded soldier always fell back to
@@ -222,6 +224,15 @@ minutes count while the caller is offline. L2: a body a fight already marks gets
 tried again while the world's on-screen markers are off. The user's decisions: **Head back** (the caller only), 100
 rounds, a real death -5 whoever did it. Also: no pick-up, Character, Inventory, Gift, Jobs, Roles or Read on his hold-E
 ring, and no "Remove (debug)..." on the debug Admin page.
+
+**The delta review's fixes (2026-12-20).** M1: L2 above is narrowed to a body with no map object of its own (an enemy
+survivor): a zombie or a raider a fight marks keeps the flyover's on-screen marker. M2: any GRANITE soldier's equipment
+window (the order wheel's Equipment entry), Character sheet picks and inventory are refused with "<Name> is GRANITE's:
+his gear stays with him.". L1: Head back is refused while he is down. L2: Head back plays only GRANITE's first recall
+line ("Recalling our shooter. Thanks for the loan."). NITs: Head back's refusals are told; the loan is found by his
+mark, so a caller who left the community since can still send him back; a disband that loses the community's Influence
+says "called off" without "refunded"; a real death is recorded as he dies (a corpse gone at once still costs -5 and
+never sends him again).
 
 Useful: `sc mil rep 300` (level 3), `sc mil recon [start|stop]`, `sc mil overwatch [send|end|lose]`, `sc mil armor`,
 `sc mil clocks reset`, `sc influence <player> add <n>`, `sc mil`, the log. EFTX installed for the rifle steps.
@@ -259,9 +270,10 @@ Useful: `sc mil rep 300` (level 3), `sc mil recon [start|stop]`, `sc mil overwat
    nothing charged. Another player of the community: the same.
 7. **The end.** After 10 minutes: "GRANITE's recon flyover is over. Its marks are gone.", every mark gone (compass, map,
    screen). Press again: "Recon: GRANITE can fly again in N h." until the next day.
-8. With the fight markers: a siege on your base during a flyover - its zombies show the fight's marker only (never two
-   icons on the compass or two dots on screen for one zombie); an outpost raid's raiders the same (a raider's red dot
-   once). After the flyover the fight's markers stay; after the fight, a zombie still in the circle gets the flyover's.
+8. With the fight markers: a siege on your base during a flyover - each zombie shows one icon on the compass and map and
+   the flyover's red head on screen (never two of either for one zombie); an outpost raid's raiders the same (one red
+   dot each, on screen too). An enemy survivor a fight marks (an enclave siege's attackers): the fight's dot only, never
+   two. After the flyover the fight's markers stay; after the fight, a zombie still in the circle keeps the flyover's.
 9. Pause the game (single player, Esc menu) for a minute: the time left does not move. Save and quit during a flyover,
    load: no marks, not even for a moment as the zombies load, no flyover, the wait still there (`sc mil` clocks: recon
    N h).
@@ -291,8 +303,10 @@ Useful: `sc mil rep 300` (level 3), `sc mil recon [start|stop]`, `sc mil overwat
    you fight. In his talk: no Hire, Dismiss, Pick up, Loot, inventory, equipment, backpack, weapon menu, crafting, books
    or gifts rows; no "join us" or invite rows. Trading with him: no trade row. He barks in a survivor's voice. Hold E on
    him: Orders, Emotes (and Revive when he is down) only - no Character, Inventory, Pick me up, Gift, Jobs, Roles or
-   Read. Say "pick me up": "*shakes head* I'll walk, thanks." With the debug Admin page on: no "Remove (debug)...".
-   Known gap: the order wheel's own Equipment entry (Voice Control's code) still opens his equipment window.
+   Read. Say "pick me up": "*shakes head* I'll walk, thanks." With the debug Admin page on: no "Remove (debug)...". The
+   order wheel (Semicolon) on him: Equipment is refused with "<Name> is GRANITE's: his gear stays with him." (no window,
+   or a view-only sheet: a pick there gets the same line); any way into his inventory the same. The stranded soldier the
+   same.
 5. **Downed.** Let him go down (or `sc downed` tools / zombies): "<Name>, GRANITE's sniper, is down. Revive him within 3
    minutes, or GRANITE counts him lost.", the line "Overwatch: <Name> is down. Revive him within 2:59." counting down.
    Revive him with a first aid bandage or kit: up again, the line back to "covers you". Again and again: no limit.
@@ -314,18 +328,24 @@ Useful: `sc mil rep 300` (level 3), `sc mil recon [start|stop]`, `sc mil overwat
     "Overwatch: GRANITE can send a soldier again in N h."
 12. `sc mil overwatch` (the loan, the rifles, the counters); `sc mil overwatch send` (free, any level).
 13. A real death (an explosion that tears him apart, if the downed state lets one through): the log's warning "the
-    Overwatch soldier (entity E) died a real death ...", he drops nothing, he counts as lost (-5), whoever killed him.
-14. **Head back.** Talk to him: a "Head back" row (before "Nevermind."). It asks "Head back now? That ends my loan
-    early. GRANITE keeps the Influence, and the wait for the next one doesn't change." with "Yes. Head back." and
-    "Nevermind.". Yes: the talk closes, GRANITE's recall line, "<Name> heads back to GRANITE early, at <you>'s word." to
+    Overwatch soldier (entity E) died a real death ...", he drops nothing, he counts as lost (-5) at once, whoever
+    killed him, and the loan is over ("GRANITE's Overwatch loan is over ... died a real death (counted lost)"); his
+    corpse goes within a second. He never comes again after one.
+14. **Head back.** Talk to him: a "Head back" row (before "Nevermind."). It asks "You want me to leave now? I'm still on
+    the clock, but it's your call." with "Yes. Head back." and "Nevermind.". Yes: the talk closes, GRANITE's "Recalling
+    our shooter. Thanks for the loan." (never "Time's up..."), "<Name> heads back to GRANITE early, at <you>'s word." to
     the community, he walks off and despawns out of sight; `sc party` no longer counts him at once; no Influence back;
     press Overwatch: "Overwatch: GRANITE can send a soldier again in N h." (the 3 days from the call). Nevermind:
     nothing changes. Multiplayer: another player of the community talks to him - no Head back row; a client who called
-    him has it and it works the same.
+    him has it and it works the same. Down (`sc downed` or zombies), then Yes (if his talk opens): "They're down -
+    revive them first ...", nothing changes; left down he is still lost (-5). Walk 10 m+ off with the talk open, then
+    Yes: "They are too far away right now.". The caller leaves the community while he follows (`sc community leave` or
+    the window), then Head back: it works, and the caller reads "<Name> heads back to GRANITE early, ..." too.
 15. **The community ends.** `sc community disband <id> confirm` (or the window's Disband community) with him following:
     he is gone at once (the log: "GRANITE's Overwatch loan is over ... the community was disbanded"). With a call on its
-    way: "GRANITE called off an Overwatch soldier. 150 Influence refunded ..." first, then the disband's own Influence
-    lines.
+    way: "GRANITE called off an Overwatch soldier. You can call again." first where the disband loses the community's
+    Influence (PerPlayer or PerParty, or Shared mode's community 0), then the disband's own Influence lines; in Shared
+    mode's other communities (their Influence folds into community 0) "... 150 Influence refunded ..." instead.
 16. `sc mil overwatch`'s counters line: "... N sent back early, N ended with their community, N stray bodies removed".
 
 **D. Armor sets.**

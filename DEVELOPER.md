@@ -13372,8 +13372,10 @@ and clocks are the design's (recon 75 Influence, a day; Overwatch 150, 3 days an
 (`NavObjectManager.NavObjectList`/`RegisterNavObject`, `NavObject.NavObjectClassList`/`AddNavObjectClass`/
 `RemoveNavObjectClass`/`HandleActiveNavClass`/`hasOnScreen`/`TrackedEntity`, `XUiC_OnScreenIcons.RegisterIcon`/
 `UnRegisterIcon`/`ShowIcons`/`screenIconList`, `ItemClassArmor.ArmorGroup`/`EquipSlot`,
-`ItemClass.TraderStageTemplate`). The round's text is approved (2026-12-20); the review fixes' new text (the Head back
-rows and tell, the docs' new sentences) awaits the user's approval (`research/mil/MIL4_WORDING.md`, its delta).
+`ItemClass.TraderStageTemplate`). The round's text is approved (2026-12-20), the review fixes' text too (his question in
+the user's words); the delta review's new text (`scMilOwHeadBackNotYours`, `scMilGearStays`, "not while he is down" in
+the docs, the recon clause in README section 10) awaits the user's approval (`research/mil/MIL4_WORDING.md`, its delta
+2).
 
 **The review's fixes (2026-12-20).** H1 (section 3): no `IsCosmetic` filter. M1: `ScMilOverwatch.Retire` beside both
 `ScMilContracts.RetireAll` calls (`ScMembership`: a disband, before its Influence step; a record joining another, in
@@ -13381,6 +13383,15 @@ rows and tell, the docs' new sentences) awaits the user's approval (`research/mi
 community, and its `GiveUpSeconds` keep counting while the caller is offline or dead. L2, NIT 1, NIT 2: section 1. The
 user's decisions: Head back, `MilitaryOverwatchAmmo` 100 (cut or topped up), a real death -5 whoever caused it. The
 check of 0-XNPCCore 3.5's dialog rows and its hold-E ring: section 2.
+
+**The delta review's fixes (2026-12-20).** M1: the L2 skip only for a body with no map object of its own (section 1).
+M2: GRANITE's soldiers' gear through the existing hooks (no new binding): `Patches_EquipWindow.Patch_EquipWindowOpen`
+refuses the equipment window (the order wheel's Equipment entry lands there) and `Patch_SheetViewOnly` the sheet's
+picks, `Patches_MemberInv.Patch_OpenContainer` SCore's inventory screen (`XUiC_ScMemberInvGroup.RefuseGranite`, the
+container let go as for another community's member), each with `scMilGearStays`; the intro soldier included
+(`IsGraniteBody`). L1, L2 and NITs a and b: Head back (section 2). NIT c: `Retire(cs, why, influenceLost)` - a disband
+that zeroes the Influence next (PerPlayer, PerParty, Shared community 0) tells `scMilDropFailed`, not the refund. NIT d:
+`RecordDeath` (section 2).
 
 **Files.** New: `ScMilRecon.cs`, `ScMilOverwatch.cs` (with `ScMilOwState`), `ScArmorSets.cs`. Changed:
 `ScConfigMilitary.cs` (the settings), `ScMilitary.cs` (`ScMilState.Ow`, `IsGraniteBody`, `milow=`,
@@ -13390,10 +13401,11 @@ check of 0-XNPCCore 3.5's dialog rows and its hold-E ring: section 2.
 `XUiC_ScRadioMilitary.cs` and `XUiC_ScRadio.cs` (the Support buttons and lines), `ScFollowers.cs` (the loan counts),
 `ScCommunity.cs` (`CanRecruit`), `DialogOps.cs`, `Patches_Downed.cs`, `Patches_Npc.cs`, `Patches_VoiceControl.cs`,
 `ScDoors.cs`, `ScGreetings.cs`, `ScNpcNeeds.cs`, `ScTrust.cs` (the soldier as the intro soldier is, where it applies),
-`ScMembership.cs` (`Retire`), `ScMilDrops.cs` and `ScFightMarkers.cs` (`CallerOf`, `LocalCommunity` internal),
-`ScTicker.cs`, `ModApi.cs` (resets), `ScNet.cs` (40), `SurvivorCommunity.csproj`, `Tools/generate_radio_ui.py`,
-`Tools/voice_lines.py` (`MILITARY_MIL4`), `Config/blocks.xml`, `Config/dialogs.xml`, `Config/nav_objects.xml`,
-`Config/Localization.csv`, `Config/XUi_InGame/windows.xml`.
+`ScMembership.cs` (`Retire`), `Patches_EquipWindow.cs`, `Patches_MemberInv.cs` and `XUiC_ScMemberInv.cs` (his gear),
+`ScMilDrops.cs` and `ScFightMarkers.cs` (`CallerOf`, `LocalCommunity` internal), `ScTicker.cs`, `ModApi.cs` (resets),
+`ScNet.cs` (40), `SurvivorCommunity.csproj`, `Tools/generate_radio_ui.py`, `Tools/voice_lines.py` (`MILITARY_MIL4`),
+`Config/blocks.xml`, `Config/dialogs.xml`, `Config/nav_objects.xml`, `Config/Localization.csv`,
+`Config/XUi_InGame/windows.xml`.
 
 **1. Recon** (`ScMilRecon`). `WhyNot` (host, loaded, Military, contact, `MilitaryLevelRecon`, the freeze, one up, the
 clock `rcn`), then the Influence as the drops take it (`ScInfluenceSpend.CanPay`/`Charge`), the clock, a `Window` per
@@ -13419,11 +13431,13 @@ classes, none on screen) would never draw ours: `Show` sets `hasOnScreen` and re
 `XUiC_OnScreenIcons` itself; `Hide` takes the class off (`Entity.RemoveNavObject` for the body's own object, which
 unregisters an emptied one, icon included) and unregisters the icon when no class left on the object has on-screen
 settings. The review's fixes: on the host `LocalTick` shows only the marks its community's window holds
-(`Window.Marked`), so a stale mark is never drawn there (a client's lasts until the host's sweep, a second); a body
-whose `sc_fight` is this community + 1 gets no recon class (L2: a fight marker on a body without a map object of its
-own, a raider's, is a standalone object, and a second `RegisterNavObject` with another class makes a second one: two
-dots); `Shown.IconListed` is set only once the icon is really in `screenIconList` (NIT 2: `RegisterIcon` does nothing
-while `ShowIcons`, the sandbox's on-screen markers, is off), and `Show` tries again each second until it is.
+(`Window.Marked`), so a stale mark is never drawn there (a client's lasts until the host's sweep, a second); a body with
+no map object of its own (`Entity.NavObject` null: an enemy survivor) whose `sc_fight` is this community + 1 gets no
+recon class (L2, narrowed by the delta review's M1: its fight marker is a standalone object, and a second
+`RegisterNavObject` with another class makes a second one: two dots; a zombie or a raider shares its own object, so the
+recon class joins the fight's there and its on-screen marker shows); `Shown.IconListed` is set only once the icon is
+really in `screenIconList` (NIT 2: `RegisterIcon` does nothing while `ShowIcons`, the sandbox's on-screen markers, is
+off), and `Show` tries again each second until it is.
 
 **2. Overwatch** (`ScMilOverwatch`, state `ScMilOwState` in `ScMilState.Ow`, saved as
 `milow=st:..;sol:;by:;byn:;chg:;cid:;cb:;cs:;until:;nm:;lost:1;amm:1;last:` - the server's only, never in a client's
@@ -13455,22 +13469,28 @@ killed, no bleed-out, no redown cap); `DownWatch` tells the community once per d
 `MilitaryOverwatchDownMinutes` (play time) down, `Lose`s him: `AddRep(-MilitaryOverwatchLostRep)` (quiet: the loss's own
 message says it), `mil.soldierlost` to the community, then `Depart`. *A real death* (0-XNPCCore's downed state lets a
 few kills through: disintegrated, dismembered, a marked kill; `Patches_Npc.Patch_SetDead` -> `OnBodyDied`: nothing
-dropped): counted lost, -5 as above, whoever caused it (the user's decision of 2026-12-20). The design's -50 and freeze
-for a community kill is dropped: the downed state stands between a player and a kill. *His body away* 20 s with the
-caller online: a loaded body with his mark is taken (`FindMarked`), else he comes again (Sent, no refund) while his time
-lasts. *The end*: at `Until` (world time), in a fight (an attack or revenge target alive) he waits up to
-`FightCapSeconds` (180), then `mil.overwatchend` to the caller, `scMilOwEnd` to the community, `Depart`: unhired, a walk
-away from the nearest player (`StepToward` and `GuardAt` every 5 s), gone when out of every player's sight after 6 s,
-past 80 m, or after 300 s. *Head back* (the user's decision of 2026-12-20): the talk's row `scMilOwHeadBack`, shown on a
-body with `sc_milow` above 0 to its leader only (SCore's `NPCHasCVarSDX` `gt 0` and `Leader`), asks first
-(`scMilOwHeadBackConfirm`, scLeave's shape); `scMilOwHeadBackYes`'s `DialogActionScMilOwHeadBack` sends
-`mil.ow.headback` (his entity id); the server (`HeadBack`, the sender's scope) takes it from the caller only (platform
-id), within 10 m, while With: `mil.overwatchend` to the caller, `scMilOwHeadedBack` to the community, `Depart` (unhired
-at once: `FollowsCount` counts Sent and With only, so the place frees). No refund; the clock stands. The caller only,
-not any member: like 0-XNPCCore's own Dismiss (leader only), and the Influence was theirs. *The community's end* (M1):
-`Retire(cs, why)` - Sent before he came: `Fail` (refunded); else `Gone` (body removed now, or doomed until it loads) -
-and `Sweep` every 10 s (host): a loaded living body with `sc_milow` whose community is gone or at no loan, or that is
-not the loan's `SoldierId` (unless the loan is With and its own body is missing: `FindMarked` may take it), goes through
+dropped): counted lost, -5 as above, whoever caused it (the user's decision of 2026-12-20) - recorded there and then
+(`RecordDeath`, the delta review's NIT d: the loan found by his mark and id, `Lose` if With, `ClearState`; the corpse
+removed at the next tick, never from `SetDead`), so a corpse gone before the tick never reads as a body gone missing.
+The design's -50 and freeze for a community kill is dropped: the downed state stands between a player and a kill. *His
+body away* 20 s with the caller online: a loaded body with his mark is taken (`FindMarked`), else he comes again (Sent,
+no refund) while his time lasts. *The end*: at `Until` (world time), in a fight (an attack or revenge target alive) he
+waits up to `FightCapSeconds` (180), then `mil.overwatchend` to the caller, `scMilOwEnd` to the community, `Depart`:
+unhired, a walk away from the nearest player (`StepToward` and `GuardAt` every 5 s), gone when out of every player's
+sight after 6 s, past 80 m, or after 300 s. *Head back* (the user's decision of 2026-12-20): the talk's row
+`scMilOwHeadBack`, shown on a body with `sc_milow` above 0 to its leader only (SCore's `NPCHasCVarSDX` `gt 0` and
+`Leader`), asks first (`scMilOwHeadBackConfirm`, scLeave's shape); `scMilOwHeadBackYes`'s `DialogActionScMilOwHeadBack`
+sends `mil.ow.headback` (his entity id, `ScActionAccess.Anyone`); the server (`HeadBack`) finds the loan by his mark,
+not the sender's scope (NIT b: a caller who left the community since keeps him and his row), and takes it from the
+caller only (platform id), within 10 m, while With, never while he is down (L1: the loss stands) - each refusal told
+(NIT a: `scActionFailed`, `scMilOwHeadBackNotYours`, `scNotLoaded`, `scDownedBusy`); then, in the loan's scope,
+`mil.overwatchend` line 1 to the caller (L2: line 2 is "Time's up..."), `scMilOwHeadedBack` to the community (and to the
+caller when no longer in it), `Depart` (unhired at once: `FollowsCount` counts Sent and With only, so the place frees).
+No refund; the clock stands. The caller only, not any member: like 0-XNPCCore's own Dismiss (leader only), and the
+Influence was theirs. *The community's end* (M1): `Retire(cs, why, influenceLost)` - Sent before he came: `Fail`
+(refunded; told as refunded unless influenceLost); else `Gone` (body removed now, or doomed until it loads) - and
+`Sweep` every 10 s (host): a loaded living body with `sc_milow` whose community is gone or at no loan, or that is not
+the loan's `SoldierId` (unless the loan is With and its own body is missing: `FindMarked` may take it), goes through
 `RemoveBody`.
 
 **3. Armor sets** (`ScArmorSets`). An index per world of every `ItemClassArmor` by its `ArmorGroup` entries that start
@@ -13503,10 +13523,8 @@ The hint label is `{milhint}`: recon's line, then Overwatch's (the server's word
 view as `mrl`/`mol`, escaped, with `mrr`/`mor`). `scMilSupportHint` is retired. The fit asserts cover the offer, active,
 on-the-way, with, down and leaving lines at 13 px.
 
-**Not done.** The order wheel's root Equipment entry (Voice Control's own code, the Semicolon wheel) still opens his
-equipment window: neither config nor `HiddenRingEntry` reaches it. A caller who leaves the community while he is With
-keeps him until his time is up. The recon window is not saved. A client's marks come from the cvar on bodies its game
-has loaded (as PT2's).
+**Not done.** A caller who leaves the community while he is With keeps him until his time is up (Head back still works
+for them). The recon window is not saved. A client's marks come from the cvar on bodies its game has loaded (as PT2's).
 
 ## How it hangs together (for modders)
 

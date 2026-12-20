@@ -85,6 +85,8 @@ namespace SurvivorCommunity
                     // round MP6 (part G): another community's member - neither SC's panel nor SCore's screen (talk only: decision 4),
                     // the panel switched off or not
                     if (XUiC_ScMemberInvGroup.IsForeign(npc)) { XUiC_ScMemberInvGroup.RefuseForeign(__0, __1, npc); return false; }
+                    // round MIL4 (the delta review's M2): GRANITE's soldiers' gear stays with them - refused the same way
+                    if (ScMilitary.IsGraniteBody(npc)) { XUiC_ScMemberInvGroup.RefuseGranite(__0, __1, npc); return false; }
 #if SC_V34
                     // round H1: the host's own player opens her inventory (SC's panel or SCore's screen alike): a concealed thief
                     // holding what she took is found out (a remote player's open: ScAmmo.Patch_RemoteWindowOpen)

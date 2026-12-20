@@ -60,10 +60,11 @@ namespace SurvivorCommunity
     ///    member); he obeys follow, stay and guard and fights; no trade, no gear, no recruit (the dialog hides those rows on his
     ///    synced sc_milow; ScCommunity.CanRecruit refuses him). Essential: always downed, never killed (Patches_Downed), revived
     ///    as often as needed - left down MilitaryOverwatchDownMinutes: GRANITE counts him lost (-MilitaryOverwatchLostRep
-    ///    reputation, mil.soldierlost) and the loan ends; a real death all the same (torn apart, Body): lost too, whoever did it.
+    ///    reputation, mil.soldierlost) and the loan ends; a real death all the same (torn apart): lost too, whoever did it,
+    ///    recorded as he dies (OnBodyDied: a corpse gone before the next tick costs the same and never sends him again).
     ///  - The end: mil.overwatchend; a fight on: he waits for it to end (FightCapSeconds at most). He walks off out of sight
     ///    (Leaving) and is removed. "Head back" (the talk's row, his caller only; the user's decision of 2026-12-20: OpHeadBack)
-    ///    ends it early the same way, at once: no refund, the clock stands.
+    ///    ends it early the same way, at once: no refund, the clock stands; never while he is down (the loss stands).
     ///  - The community ends (a disband, a record joining another: Retire): the call fails (refunded) or he is taken out of the
     ///    world. A loaded body with his mark that no loan holds is removed (Sweep; the review's M1).
     /// The body carries sc_milow (his community + 1, synced). Server only; the ticker, each community online in its scope.
@@ -110,6 +111,8 @@ namespace SurvivorCommunity
 
         private static readonly Dictionary<int, Run> runs = new Dictionary<int, Run>();
         private static readonly HashSet<int> diedHandled = new HashSet<int>();
+        /// <summary>Bodies that died a real death, recorded (OnBodyDied): taken out of the world at the next tick, never from SetDead.</summary>
+        private static readonly HashSet<int> corpses = new HashSet<int>();
         private static int sent, came, lost, refunded, realDeaths, headedBack, retired, orphans;
         private static float nextSweep;
 
@@ -118,6 +121,7 @@ namespace SurvivorCommunity
         {
             runs.Clear();
             diedHandled.Clear();
+            corpses.Clear();
             sent = came = lost = refunded = realDeaths = headedBack = retired = orphans = 0;
             nextSweep = 0f;
         }
@@ -162,8 +166,9 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Patches_Npc.Patch_SetDead: a real death (0-XNPCCore's downed state lets a few kills through: disintegrated, dismembered,
-        /// a marked kill) drops nothing - his bag, window and loot container emptied. The tick counts him lost. True for his body.
+        /// Patches_Npc.Patch_SetDead (host): a real death (0-XNPCCore's downed state lets a few kills through: disintegrated,
+        /// dismembered, a marked kill) drops nothing - his bag, window and loot container emptied - and is recorded now (the delta
+        /// review's NIT d: RecordDeath), his corpse removed at the next tick. True for his body.
         /// </summary>
         internal static bool OnBodyDied(EntityAlive e)
         {
@@ -183,10 +188,31 @@ namespace SurvivorCommunity
                     realDeaths++;
                     ScLog.Warn("military: the Overwatch soldier (entity " + e.entityId + ") died a real death (0-XNPCCore's downed state let the kill through) -"
                                + " nothing dropped; GRANITE counts him lost (round MIL4)");
+                    RecordDeath(e);
                 }
             }
             catch (Exception ex) { ScLog.Once("mil-ow-died", ex); }
             return true;
+        }
+
+        /// <summary>
+        /// The delta review's NIT d: the loan whose body this is (his mark's community, his id) learns of the death now, not at
+        /// its next tick - with the caller: counted lost (-MilitaryOverwatchLostRep, whoever did it); leaving: gone. The loan is
+        /// over either way, so a corpse removed before that tick never reads as a body gone missing (he would come again). Host.
+        /// </summary>
+        private static void RecordDeath(EntityAlive e)
+        {
+            corpses.Add(e.entityId);
+            if (!ScRegistry.Loaded) return;
+            CommunityState cs = ScCommunities.ById(Mathf.RoundToInt(e.Buffs.GetCustomVar(Cvar)) - 1);
+            ScMilOwState s = cs != null && cs.Community != null ? cs.Community.Mil.Ow : null;
+            if (s == null || s.Stage == StageNone || s.SoldierId != e.entityId) return;
+            using (ScRegistry.Use(cs.Id))
+            {
+                bool with = s.Stage == StageWith;
+                if (with) Lose(cs, s, "a real death");
+                ClearState(s, RunOf(cs.Id), with ? "died a real death (counted lost)" : "died a real death on his way off");
+            }
         }
 
         /// <summary>
@@ -372,6 +398,7 @@ namespace SurvivorCommunity
             {
                 if (!ScCommunity.IsHost || w == null || !ScRegistry.Loaded) return;
                 float now = Time.time;
+                if (corpses.Count > 0) RemoveCorpses(w);                                  // the delta review's NIT d
                 if (now >= nextSweep) { nextSweep = now + SweepSeconds; Sweep(w); }     // the review's M1: stray marked bodies
                 CommunityState cs = ScRegistry.Current;
                 if (cs == null || cs.Personal) return;
@@ -779,9 +806,10 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The call fell through before he came: Influence back to the caller in the community it was charged in, the clock back
-        /// when unchanged, the caller told, a ledger line, mil.calledoff.
+        /// when unchanged, the caller told, a ledger line, mil.calledoff. noRefundTell: the refund is not told (Retire on a disband
+        /// that zeroes the Influence next: "called off" only).
         /// </summary>
-        private static void Fail(World w, CommunityState cs, ScMilOwState s, Run run, string why)
+        private static void Fail(World w, CommunityState cs, ScMilOwState s, Run run, string why, bool noRefundTell = false)
         {
             Community c = cs.Community;
             if (ScMilitary.Clock(c, Kind) == s.ClockSet)
@@ -798,7 +826,7 @@ namespace SurvivorCommunity
             EntityPlayer p = CallerOf(s, run);
             if (p != null)
             {
-                ScCommunity.TellKey(p, back > 0 ? "scMilDropRefund" : "scMilDropFailed", "ui_denied", ScCommunity.LocArg("scMilWhatOverwatch"), back);
+                ScCommunity.TellKey(p, back > 0 && !noRefundTell ? "scMilDropRefund" : "scMilDropFailed", "ui_denied", ScCommunity.LocArg("scMilWhatOverwatch"), back);
                 ScMilVoice.ToCaller(p, ScMilVoice.CalledOff);
             }
             ScOutposts.NoteLedger(string.Format(L("scMilLedgerRefund"), L("scMilWhatOverwatch"), back));
@@ -913,9 +941,11 @@ namespace SurvivorCommunity
         /// The review's M1: the community's loan ends with the community (ScMembership: a disband, a record joining another;
         /// beside ScMilContracts.RetireAll) - a first coming still on its way fails and is refunded (Fail: the clock back too; on a
         /// disband the refund then goes the way of the community's other Influence); a soldier who came is unhired and taken out of
-        /// the world now (no community is left to walk him home; an unloaded body when it loads). Server, main thread.
+        /// the world now (no community is left to walk him home; an unloaded body when it loads). influenceLost: the disband then
+        /// zeroes the community's Influence, so the caller is not told of a refund (the delta review's NIT c: the disband's own
+        /// tell says what was lost). Server, main thread.
         /// </summary>
-        internal static void Retire(CommunityState cs, string why)
+        internal static void Retire(CommunityState cs, string why, bool influenceLost)
         {
             if (cs == null || cs.Community == null) return;
             ScMilOwState s = cs.Community.Mil.Ow;
@@ -927,7 +957,7 @@ namespace SurvivorCommunity
                     World w = ScCommunity.World;
                     Run run = RunOf(cs.Id);
                     retired++;
-                    if (s.Stage == StageSent && s.Until == 0UL) Fail(w, cs, s, run, why);
+                    if (s.Stage == StageSent && s.Until == 0UL) Fail(w, cs, s, run, why, influenceLost);
                     else Gone(w, cs, s, run, why, s.SoldierId >= 0 && (w == null || ScNpc.Loaded(w, s.SoldierId) == null));
                 }
                 runs.Remove(cs.Id);
@@ -936,6 +966,14 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("mil-ow-retire", e);
             }
+        }
+
+        /// <summary>The real deaths RecordDeath saw: each corpse still loaded taken out of the world (its mark cleared). Host.</summary>
+        private static void RemoveCorpses(World w)
+        {
+            foreach (int id in corpses)
+                if (ScNpc.Loaded(w, id) != null) RemoveBody(w, id);
+            corpses.Clear();
         }
 
         /// <summary>
@@ -975,32 +1013,43 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// mil.ow.headback (DialogActionScMilOwHeadBack, the talk's "Yes. Head back."; the user's decision of 2026-12-20): the
-        /// sender's community's soldier, with them, heads back now - his caller only (the row shows to his leader; the server checks
-        /// the caller's id), from beside him (TalkRange). mil.overwatchend to the caller, the community told, the walk off as at
-        /// the normal end (Depart: unhired at once, so his follower place frees). No refund; the clock stands.
+        /// soldier heads back now. The loan is found by his mark, not the sender's community (the delta review's NIT b: a caller
+        /// who left the community since keeps him, his row and this). His caller only (the row shows to his leader; the server
+        /// checks the caller's id), from beside him (TalkRange), never while he is down (the delta review's L1: the loss and its
+        /// reputation stand). Each refusal is told (NIT a). Mil.overwatchend's first line to the caller (L2: its second is "time's
+        /// up"), the community told, the walk off as at the normal end (Depart: unhired at once, so his follower place frees). No
+        /// refund; the clock stands.
         /// </summary>
-        [ScAction(OpHeadBack)]
+        [ScAction(OpHeadBack, ScActionAccess.Anyone)]
         private static void HeadBack(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
         {
             int id = args.Int(0, -1);
-            CommunityState cs = ScRegistry.Current;
-            ScMilOwState s = cs != null && !cs.Personal ? cs.Community.Mil.Ow : null;
             World w = ScCommunity.World;
-            if (s == null || sender == null || w == null || id < 0 || s.Stage != StageWith || s.SoldierId != id) { reply.Done(); return; }
-            EntityAlive npc = ScNpc.As(ScNpc.Loaded(w, id)) as EntityAlive;
+            EntityAlive npc = w != null && id >= 0 ? ScNpc.As(ScNpc.Loaded(w, id)) as EntityAlive : null;
+            CommunityState cs = npc != null && IsSoldierBody(npc) ? ScCommunities.ById(Mathf.RoundToInt(npc.Buffs.GetCustomVar(Cvar)) - 1) : null;
+            ScMilOwState s = cs != null && !cs.Personal && cs.Community != null ? cs.Community.Mil.Ow : null;
+            if (sender == null) { reply.Done(); return; }
             string who = sender.PlayerDisplayName ?? "";
-            if (!string.Equals(s.Caller ?? "", ScPlayers.IdOf(sender) ?? "", StringComparison.Ordinal) || npc == null || npc.IsDead()
-                || Vector3.Distance(sender.position, npc.position) > TalkRange)
+            string key = null, why = null;
+            if (s == null || s.Stage != StageWith || s.SoldierId != id || npc.IsDead()) { key = "scActionFailed"; why = "no loan of his is with its caller now"; }
+            else if (!string.Equals(s.Caller ?? "", ScPlayers.IdOf(sender) ?? "", StringComparison.Ordinal)) { key = "scMilOwHeadBackNotYours"; why = "not his caller"; }
+            else if (Vector3.Distance(sender.position, npc.position) > TalkRange) { key = "scNotLoaded"; why = "not within " + TalkRange + " m of him"; }
+            else if (ScDowned.IsDown(npc)) { key = "scDownedBusy"; why = "he is down (revived first: Head back never ends a loan he is being lost from)"; }
+            if (key != null)
             {
-                ScLog.Verbose("military: a Head back for the Overwatch soldier (entity " + id + ") from " + who + " not counted - not his caller, or not within "
-                              + TalkRange + " m of him");
+                ScCommunity.TellKey(sender, key, "ui_denied", s != null && !string.IsNullOrEmpty(s.Name) ? s.Name : npc != null ? ScCommunity.DisplayName(npc) : "");
+                ScLog.Out("military: a Head back for the Overwatch soldier (entity " + id + ") from " + who + " refused - " + why);
                 reply.Done();
                 return;
             }
-            headedBack++;
-            ScMilVoice.ToCaller(sender, ScMilVoice.OverwatchEnd);
-            ScPlayers.TellCommunityKey("scMilOwHeadedBack", "", s.Name, who);
-            Depart(w, cs, s, RunOf(cs.Id), npc, who + " sent him back early (Head back: no refund, the clock stands)", false);
+            using (ScRegistry.Use(cs.Id))
+            {
+                headedBack++;
+                ScMilVoice.ToCaller(sender, ScMilVoice.OverwatchEnd, 1);
+                ScPlayers.TellCommunityKey("scMilOwHeadedBack", "", s.Name, who);
+                if (ScPlayers.CommunityOf(sender) != cs.Id) ScCommunity.TellKey(sender, "scMilOwHeadedBack", "", s.Name, who);   // a caller who left since
+                Depart(w, cs, s, RunOf(cs.Id), npc, who + " sent him back early (Head back: no refund, the clock stands)", false);
+            }
             reply.Done();
         }
 

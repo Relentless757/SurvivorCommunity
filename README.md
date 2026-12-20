@@ -2467,11 +2467,11 @@ tab is the third one.
     hostile to your community. The circle moves with you, and anything hostile that comes into it is marked too (a
     sleeper once it wakes: the flyover can't see into buildings). The marks show on your compass and map and on the
     screen above their heads, for your community's players only: a red zombie head on a zombie, a red enemy dot on a
-    raider or an enemy survivor, a red animal track on an animal (one your community's fight already marks keeps that
-    one marker). A mark stays until the flyover ends or its target dies or unloads. About 15 seconds after the call
-    GRANITE says what it found; the radio's line shows the time left. One flyover per community at a time, and one every
-    **day**. A flyover's marks end when the game is saved and quit (its wait does not), and a paused single-player game
-    pauses its clock.
+    raider or an enemy survivor, a red animal track on an animal (an enemy survivor your community's fight already marks
+    keeps that one marker). A mark stays until the flyover ends or its target dies or unloads. About 15 seconds after
+    the call GRANITE says what it found; the radio's line shows the time left. One flyover per community at a time, and
+    one every **day**. A flyover's marks end when the game is saved and quit (its wait does not), and a paused
+    single-player game pauses its clock.
   - **Overwatch (150 Influence).** GRANITE lends you a **sniper** for **24 game hours**. He comes on foot from out of
     sight, 40 to 90 m away, and follows you as a follower: he takes one of your follower places (the call is refused,
     with nothing charged, when you have none free), obeys follow, stay and guard like any follower, and fights. He is
@@ -2483,12 +2483,12 @@ tab is the third one.
     down **3 minutes**, GRANITE counts him lost: **5 reputation** off, and the loan ends (killed outright all the same -
     an explosion that tears him apart, say - he is lost too, the same 5 reputation, whoever did it). When his time is up
     GRANITE recalls him over the radio; he finishes the fight he is in (3 minutes at most) and walks off. To send him
-    back early, talk to him and pick **Head back** (only the player who called him has it, and it asks first): GRANITE
-    recalls him, he walks off at once and his follower place is free again. No Influence comes back, and the wait for
-    the next one is unchanged. If no spot out of sight is found near you within 5 minutes of the call (time you are
-    offline counts too), or you leave the community before he comes, the call is called off and the Influence and the
-    wait go back. If the community is disbanded while he is out, he is gone at once. One soldier per community at a
-    time, and one every **3 days**. Saving and quitting is safe: he is back with you when you load.
+    back early, talk to him and pick **Head back** (only the player who called him has it, not while he is down, and it
+    asks first): GRANITE recalls him, he walks off at once and his follower place is free again. No Influence comes
+    back, and the wait for the next one is unchanged. If no spot out of sight is found near you within 5 minutes of the
+    call (time you are offline counts too), or you leave the community before he comes, the call is called off and the
+    Influence and the wait go back. If the community is disbanded while he is out, he is gone at once. One soldier per
+    community at a time, and one every **3 days**. Saving and quitting is safe: he is back with you when you load.
   - Multiplayer: the host runs both. A flyover's marks are its community's players' only, wherever they are; the soldier
     follows the player who called him (back to them when they rejoin) and leaves when his time is up, with or without
     them.

@@ -90,12 +90,26 @@ namespace SurvivorCommunity
         /// </summary>
         public static void RefuseForeign(EntityPlayerLocal player, SCoreLootContainer te, EntityAlive npc)
         {
-            ScCommunity.TellKey(player, "scGateNotYourMember", "ui_denied", ScCommunity.DisplayName(npc));
+            Refuse(player, te, npc, "scGateNotYourMember", "a member of another community");
+        }
+
+        /// <summary>
+        /// Round MIL4 (the delta review's M2): SCore opened one of GRANITE's soldiers' inventories on this machine (the order
+        /// wheel, say): his gear stays with him - refused with his line, the container let go as for another community's member.
+        /// </summary>
+        public static void RefuseGranite(EntityPlayerLocal player, SCoreLootContainer te, EntityAlive npc)
+        {
+            Refuse(player, te, npc, "scMilGearStays", "one of GRANITE's soldiers");
+        }
+
+        private static void Refuse(EntityPlayerLocal player, SCoreLootContainer te, EntityAlive npc, string key, string why)
+        {
+            ScCommunity.TellKey(player, key, "ui_denied", ScCommunity.DisplayName(npc));
             try { LockManager.Instance.UnlockRequestLocal(); }
             catch (Exception e) { ScLog.Once("memberinv-foreign-unlock", e); }
             try { SendClientCopy(te); }
             catch (Exception e) { ScLog.Once("memberinv-foreign-copy", e); }
-            ScLog.Verbose("member inventory: refused for " + ScCommunity.DisplayName(npc) + " (id " + (npc != null ? npc.entityId : -1) + ") - a member of another community");
+            ScLog.Verbose("member inventory: refused for " + ScCommunity.DisplayName(npc) + " (id " + (npc != null ? npc.entityId : -1) + ") - " + why);
         }
 
         /// <summary>

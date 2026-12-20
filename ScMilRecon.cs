@@ -26,9 +26,11 @@ namespace SurvivorCommunity
     ///    or sc_recon_animal (the red animal track) - first in its list, and its icon on screen (the classes' onscreen_settings,
     ///    Config/nav_objects.xml: a body's own map object is set up for its own classes, so the icon is turned on here and off
     ///    again when no class of it shows one). The host shows only the marks a flyover of its community holds (a stale one is
-    ///    never shown there; a client's goes at the host's next sweep, a second at most). A body this community's fight already
-    ///    marks (ScFightMarkers' sc_fight) gets no recon class: one dot, never two (the review's L2). The icon counts as on only
-    ///    once it is really in the on-screen list (none while the world's on-screen markers are off: tried again each second).
+    ///    never shown there; a client's goes at the host's next sweep, a second at most). A body with no map object of its own
+    ///    (an enemy survivor) that this community's fight already marks (ScFightMarkers' sc_fight: a standalone object) gets no
+    ///    recon class: one dot, never two (the review's L2, narrowed by the delta review's M1 - a zombie or a raider shares its
+    ///    own object, so it keeps recon's on-screen marker). The icon counts as on only once it is really in the on-screen list
+    ///    (none while the world's on-screen markers are off: tried again each second).
     /// The flyovers are this session's only (a load ends one; the clock is saved). Main thread.
     /// </summary>
     public static class ScMilRecon
@@ -375,7 +377,10 @@ namespace SurvivorCommunity
                         if (z == null || z is EntityPlayer || z.Buffs == null || z.IsDead()) continue;
                         if (z.Buffs.GetCustomVar(Cvar) != want) continue;
                         if (host && !win.Marked.Contains(z.entityId)) continue;
-                        if (z.Buffs.GetCustomVar(ScFightMarkers.Cvar) == want) continue;     // the review's L2: its fight marker shows it already
+                        // the review's L2, narrowed by the delta review's M1: only a body with no map object of its own (an enemy
+                        // survivor: its fight marker is a standalone object, and a second would be a second dot); a zombie or a raider
+                        // shares its own object with the fight's class, so recon's on-screen marker still adds to it
+                        if (z.NavObject == null && z.Buffs.GetCustomVar(ScFightMarkers.Cvar) == want) continue;
                         seen.Add(z.entityId);
                         Shown s;
                         if (!shown.TryGetValue(z.entityId, out s)) shown[z.entityId] = s = new Shown();

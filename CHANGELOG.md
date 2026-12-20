@@ -3,8 +3,8 @@
 Changes since pre-release 6.
 
 ## GRANITE's recon flyover and Overwatch soldier (round MIL4; sections 10 and 20)
-<!-- AWAITING the user's approval (round MIL4 delta, 2026-12-20): in the Overwatch bullet, "pick him up", "with 100
-     rounds", the real death's sentence and the last two sentences; the Head back bullet. The rest is approved. -->
+<!-- AWAITING the user's approval (round MIL4 delta 2, 2026-12-20): in the Head back bullet, "not while he is down".
+     The rest is approved. -->
 
 - **Recon flyover.** From level 3 (Trusted), the Military tab's **Support** section calls a recon flyover for **75
   Influence**, one per community every **day**. For **10 minutes** (real time) every hostile within **150 m** of you is
@@ -24,8 +24,8 @@ Changes since pre-release 6.
   counts too), or whose caller leaves the community before he comes, is called off and refunded. If the community is
   disbanded while he is out, he is gone at once.
 - **Head back.** Talk to the soldier and pick **Head back** to send him back early (only the player who called him has
-  it, and it asks first). GRANITE recalls him, he walks off at once and your follower place is free again. No Influence
-  comes back, and the wait for the next one is unchanged.
+  it, not while he is down, and it asks first). GRANITE recalls him, he walks off at once and your follower place is
+  free again. No Influence comes back, and the wait for the next one is unchanged.
 - GRANITE speaks at each step: the flyover called and what it found, the soldier sent, recalled or lost.
 - **Armor sets.** GRANITE's soldiers' armor settings take armor mods' sets by their `ArmorGroup` and tiers separated by
   `|`: the first tier with a set installed is used (`Ghillie|Nomad`: Ghillie when installed, else Nomad). The stranded

@@ -3051,11 +3051,14 @@ scMilOwDown,UI,Tooltip,,,,"{0}, GRANITE's sniper, is down. Revive him within {1}
 scMilOwLost,UI,Tooltip,,,,GRANITE counts its sniper {0} as lost ({1} reputation).
 scMilOwEnd,UI,Tooltip,,,,{0}'s time with you is up. He heads back to GRANITE.
 scMilWhyOwLost,UI,Tooltip,,,,the Overwatch soldier lost
-# round MIL4 (delta) - "Head back" on the Overwatch soldier: the talk's row (the user's words), his question, the yes; the community's tell ({0} his name, {1} the caller) (AWAITING approval)
+# round MIL4 (delta) - "Head back" on the Overwatch soldier: the talk's row (the user's words), his question (the user's words), the yes; the community's tell ({0} his name, {1} the caller) (approved 2026-12-20)
 scMilOwHeadBack,Dialog,Response,,,,Head back
-scMilOwHeadBackConfirm_text,Dialog,Statement,,,,"Head back now? That ends my loan early. GRANITE keeps the Influence, and the wait for the next one doesn't change."
+scMilOwHeadBackConfirm_text,Dialog,Statement,,,,"You want me to leave now? I'm still on the clock, but it's your call."
 scMilOwHeadBackYes,Dialog,Response,,,,Yes. Head back.
 scMilOwHeadedBack,UI,Tooltip,,,,"{0} heads back to GRANITE early, at {1}'s word."
+# round MIL4 (delta 2) - Head back refused to a player who did not call him ({0} his name); any of GRANITE's soldiers' gear refused (the equipment window, the order wheel, the inventory; {0} his name) (AWAITING approval)
+scMilOwHeadBackNotYours,UI,Tooltip,,,,Only the player who called {0} can send him back.
+scMilGearStays,UI,Tooltip,,,,"{0} is GRANITE's: his gear stays with him."
 # round MP6 (part relations) - grudges between communities
 scRelGrudgeHitter,UI,Tooltip,,,,{0}'s people won't forget that - they're hostile to you now.
 scRelGrudgeHit,UI,Tooltip,,,,{0} attacked {1} - our people will fight them on sight.

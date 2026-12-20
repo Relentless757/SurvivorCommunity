@@ -2751,8 +2751,8 @@
 			     MilitaryOverwatchDownMinutes minutes (1-60), GRANITE counts him lost (MilitaryOverwatchLostRep reputation,
 			     0-1000) and the loan ends; killed outright all the same (torn apart by an explosion, say), he is lost too, the
 			     same reputation, whoever did it. When his time is up he finishes the fight he is in (3 minutes at most), then
-			     walks off. "Head back" on his talk (the caller only) sends him off at once: no Influence back, and the wait for
-			     the next one stays as it was.
+			     walks off. "Head back" on his talk (the caller only, not while he is down) sends him off at once: no Influence
+			     back, and the wait for the next one stays as it was.
 			     No spot out of sight near the caller within 5 minutes (time with the caller offline counts too), or the caller
 			     leaves the community before he comes: the call is called off and its Influence and wait go back.
 			     Each loan is a different man with a different name. His gear: the armor of MilitaryOverwatchArmor (the armor-set

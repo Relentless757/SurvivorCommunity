@@ -237,6 +237,14 @@ namespace SurvivorCommunity
                 try
                 {
                     if (bypass || __0 == null || __1 == null) return true;
+                    // round MIL4 (the delta review's M2): GRANITE's soldiers' gear stays with them - the order wheel's Equipment
+                    // entry (Voice Control's own, which no dialog or ring hide reaches) lands here
+                    if (ScMilitary.IsGraniteBody(__1))
+                    {
+                        Patches_Xnpc.Count("equip-window-refused-granite");
+                        ScCommunity.TellKey(__0, "scMilGearStays", "ui_denied", ScCommunity.DisplayName(__1));
+                        return false;
+                    }
                     // round MP6 (part G): another community's member is talk-only (the user's decision 4): neither SC's panel nor Voice
                     // Control's equipment window (whose items could leave her). Never with one community
                     if (XUiC_ScMemberInvGroup.IsForeign(__1))
@@ -308,9 +316,12 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (__2 == null || !Redirects(__2)) return true;
-                    Patches_Xnpc.Count("n35-character-sheet-pick-refused");
-                    if (__1 != null) ScCommunity.TellKey(__1, "scSheetViewOnly", "ui_denied", ScCommunity.DisplayName(__2));
+                    if (__2 == null) return true;
+                    // round MIL4 (the delta review's M2): GRANITE's soldiers' sheet is view-only too, should it ever open
+                    bool granite = ScMilitary.IsGraniteBody(__2);
+                    if (!granite && !Redirects(__2)) return true;
+                    Patches_Xnpc.Count(granite ? "n35-character-sheet-pick-refused-granite" : "n35-character-sheet-pick-refused");
+                    if (__1 != null) ScCommunity.TellKey(__1, granite ? "scMilGearStays" : "scSheetViewOnly", "ui_denied", ScCommunity.DisplayName(__2));
                     return false;
                 }
                 catch (Exception e)
