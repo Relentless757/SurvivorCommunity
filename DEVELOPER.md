@@ -13573,7 +13573,7 @@ the stranded soldier in his own voice (`male_Soldier_Scout`) with the new lines 
 order refused (`sol.nodismiss`, `sol.nojob`); the patrols' greeting and goodbye recorded now as data only (no hook until
 the patrols' round); the stranded soldier's generic down, revived and clear lines off while his intro runs. The
 player-facing wording outside the approved lines (the reworded Localization rows, the blocks.xml help, the README,
-CHANGELOG and console docs) is marked AWAITING approval. **Protocol 40** unchanged: no packet changed (a soldier's
+CHANGELOG and console docs) was approved by the user on 2026-12-20. **Protocol 40** unchanged: no packet changed (a soldier's
 caption travels in the existing caption modes).
 
 **The lines.** `Tools/voice_lines.py`'s `SOLDIER` table (key, Localization row, who, words; `who` is OW the Overwatch
@@ -13641,8 +13641,8 @@ voice callout <event> [id|name]` (`CalloutNow`, `NearestSoldier`); `sc voice bar
 soldier's kind and their recorded soldier lines by group (`FamilyReport`).
 
 **Files.** Changed: `Tools/voice_lines.py`, `ScVoiceLines.cs` (generated), `Config/Localization.csv` (98 new caption
-rows; 8 Overwatch rows reworded, AWAITING), `Config/blocks.xml` (the Soldier settings, `MilitaryOverwatchFemaleChance`,
-the Overwatch help reworded, AWAITING), `ScVoice.cs`, `ScBarks.cs`, `ScTaunts.cs`, `ScMilOverwatch.cs`, `ScOpeners.cs`,
+rows; 8 Overwatch rows reworded, approved), `Config/blocks.xml` (the Soldier settings, `MilitaryOverwatchFemaleChance`,
+the Overwatch help reworded, approved), `ScVoice.cs`, `ScBarks.cs`, `ScTaunts.cs`, `ScMilOverwatch.cs`, `ScOpeners.cs`,
 `ScGoodbyes.cs`, `ScJobs.cs`, `ScVoiceRoutes.cs`, `Patches_Voices.cs`, `Patches_Trust.cs`, `Patches_VoiceControl.cs`,
 `Patches_EquipWindow.cs`, `XUiC_ScMemberInv.cs`, `ScConfigVoices.cs`, `ScConfigMilitary.cs`, `ConsoleCmdSc.cs`. New
 Harmony targets: Voice Control's job phrases not patched before (the start-up log's count says how many). No new

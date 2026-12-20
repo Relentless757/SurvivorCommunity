@@ -849,7 +849,6 @@ flyover already up for your community ends first. The first scan comes after 15 
 `MilitaryReconMinutes`. `stop`: your community's flyover ends now and its marks go. Needs you in the world.
 Example: `sc mil recon start`
 
-<!-- AWAITING the user's approval (round MILVO, 2026-12-20): this command's two sections below (no he/his/him: the soldier may be a woman), and its table row above -->
 ### `sc mil overwatch` (also `sc mil ow`, `sc mil overwatch status`) [READ] [HOST] (round MIL4)
 GRANITE's Overwatch soldier for the community you act for: the loan's stage (on the way, with the caller, leaving), the
 soldier's name and entity, who called them and the Influence paid, when their time is up, "lost" once GRANITE counted
@@ -1270,8 +1269,6 @@ Other voice subcommands:
 - `sc voice who [id|name]` [READ]: race, sex, origin, voice chain and which lines the NPC can say. With Vanity Vault it also shows the skin tone, the face and the rule that chose the voice race: `skin Porcelain, face 10 Black -> Black (VoiceRaceByFace)`; `skin Umber, face 3 White, a dark tone for a man -> Black (VoiceRaceByFace, VoiceDarkTonesMale)`; for a face number outside 1-16 (or with `VoiceRaceByFace` false, which adds `; VoiceRaceByFace off`) the tone's race from `VoiceRaceBySkin` (`skin Espresso, face 20 (no face race) -> Black (VoiceRaceBySkin)`), or that the tone is not in it (any voice of their sex). Round RV1: for a raider the chain is its raider voices (`raider voice: male_White_Jacob`, then the other raider voices of its sex), or `no raider voice of their sex in Resources/RaiderVoices - silent`; its taunt families are all fifteen moments.
 - `sc voice greet [id|name]`, `sc voice chatter [id|name]`: make a greeting or chatter line play now. The greeting's answer names who they are to you and, with `GreetMoodLines`, the pool it came from: a member's greeting band with her mood and community morale, your homecoming window, an enclave's standing, and how many lines the pool has.
 - `sc voice taunt <event> [id|name]`: the nearest raider (40 m) taunts now. The events: `spot`, `search`, `lost`, `hit`, `killed`, `idle`, `dying`, `retreat`, and round RV1's `flank`, `cover`, `stagger`, `reload`, `allydown`, `hurt` and `truce`.
-
-<!-- AWAITING the user's approval (round MILVO, 2026-12-20): the sc voice callout line below (new), and the soldiers' part of sc voice barks and sc voice who -->
 
 - `sc voice callout <event> [id|name]` (round MILVO): the nearest GRANITE soldier (40 m: the Overwatch soldier or the stranded soldier), or the one named, calls it out now, the pacing and the range aside. The events: `spot`, `targetdown`, `reload`, `cover`, `flank`, `hit`, `stagger`, `wounded`, `leaderhurt`, `allydown`, `clear` and `idle`. Says which line it picked and in which voice, or that the line is not recorded in that voice yet (silent; `VoiceBarkDebug` shows a silent one). `sc voice barks` adds the soldiers' callouts said this session by event; `sc voice who` on a soldier names their kind ("GRANITE's Overwatch soldier (the soldiers' voices only)") and counts the soldiers' lines their voice has recorded, by group. Server only.
 - `sc voice morale` [READ]: the low-morale lines' counts this session, community morale's band and its drop tracker, the chatter gap and each member's mood, band and talk cooldown.

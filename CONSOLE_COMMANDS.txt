@@ -1254,9 +1254,6 @@ flyover already up for your community ends first. The first scan comes after 15 
 "MilitaryReconMinutes". "stop": your community's flyover ends now and its marks go. Needs you in the world. Example:
 "sc mil recon start"
 
-<!-- AWAITING the user's approval (round MILVO, 2026-12-20): this command's two sections below (no he/his/him: the
-soldier may be a woman), and its table row above -->
-
 sc mil overwatch (also sc mil ow, sc mil overwatch status) [READ] [HOST] (round MIL4)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 GRANITE's Overwatch soldier for the community you act for: the loan's stage (on the way, with the caller, leaving), the
@@ -1901,9 +1898,6 @@ Other voice subcommands:
 - "sc voice taunt <event> [id|name]": the nearest raider (40 m) taunts now. The events: "spot", "search", "lost", "hit",
   "killed", "idle", "dying", "retreat", and round RV1's "flank", "cover", "stagger", "reload", "allydown", "hurt" and
   "truce".
-
-<!-- AWAITING the user's approval (round MILVO, 2026-12-20): the sc voice callout line below (new), and the soldiers'
-part of sc voice barks and sc voice who -->
 
 - "sc voice callout <event> [id|name]" (round MILVO): the nearest GRANITE soldier (40 m: the Overwatch soldier or the
   stranded soldier), or the one named, calls it out now, the pacing and the range aside. The events: "spot",

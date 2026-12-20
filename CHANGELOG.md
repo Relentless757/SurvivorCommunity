@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING the user's approval (round MILVO, 2026-12-20): this section (new) -->
 ## GRANITE's soldiers speak in their own voices (round MILVO; sections 10, 16 and 20)
 
 - **Soldiers' voices.** GRANITE's soldiers speak in soldiers' voices of their own, a man's and a woman's for each race,
@@ -29,7 +28,6 @@ Changes since pre-release 6.
 - New console command: `sc voice callout <event> [id|name]`.
 - **Multiplayer:** no change to the protocol (40).
 
-<!-- AWAITING the user's approval (round MILVO, 2026-12-20): the MIL4a and MIL4 sections below are reworded (no he/his/him: the Overwatch soldier may be a woman) -->
 ## The Overwatch soldier never runs dry (round MIL4a; sections 10 and 20)
 
 - **The sniper never runs dry.** While GRANITE's Overwatch soldier is out, their rounds are kept up: with Locked and

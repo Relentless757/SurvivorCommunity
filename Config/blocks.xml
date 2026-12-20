@@ -2222,7 +2222,6 @@
 			<property name="RaiderTauntCoverChance" value="0.4" />
 			<property name="RaiderTauntReloadChance" value="0.5" />
 			<property name="RaiderTauntHurtHealth" value="0.3" />
-			<!-- AWAITING APPROVAL (round MILVO): the comment below -->
 			<!-- Round MILVO: GRANITE's soldiers speak in voices of their own (Resources/MilitaryVoices, a man and a woman for
 			     each race), never in a survivor's. SoldierCallouts: they call out the fight - contact, a target down
 			     (SoldierCalloutKillChance), reloading (SoldierCalloutReloadChance), taking cover (SoldierCalloutCoverChance),
@@ -2761,7 +2760,6 @@
 			     MilitaryVehicleRotationDays: 1-30. -->
 			<property name="MilitaryVehicleLineup" value="2" />
 			<property name="MilitaryVehicleRotationDays" value="7" />
-			<!-- AWAITING APPROVAL (round MILVO): in the comment below, the Overwatch paragraphs (no he/his/him: the sniper may be a woman) and MilitaryOverwatchFemaleChance -->
 			<!-- GRANITE's recon flyover and Overwatch soldier (round MIL4), on the radio's Military tab (Support). Both open at
 			     level 3 (Trusted); each has a price in Influence and a wait (game days) per community, as the drops do.
 			     Recon: no sound and nothing to pick. For MilitaryReconMinutes minutes (real time; a paused single-player game

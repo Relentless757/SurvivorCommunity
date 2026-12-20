@@ -3029,10 +3029,10 @@ scMilWhatOverwatch,UI,Menu,,,,an Overwatch soldier
 scMilReconOffer,UI,Menu,,,,Recon flyover ({0}): every hostile within {1} m of you is marked for {2} minutes.
 scMilReconActive,UI,Menu,,,,Recon: hostiles around {0} are marked for {1} more.
 scMilOwOffer,UI,Menu,,,,Overwatch ({0}): a sniper follows you for {1} game hours.
-# round MILVO - scMilOwOnWay no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+# round MILVO - scMilOwOnWay no longer says he/his/him: the Overwatch soldier may be a woman now (approved 2026-12-20)
 scMilOwOnWay,UI,Menu,,,,Overwatch: a sniper is on the way to {0}.
 scMilOwWith,UI,Menu,,,,"Overwatch: {0} covers {1}, {2} more game hour(s)."
-# round MILVO - scMilOwDownLine no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+# round MILVO - scMilOwDownLine no longer says he/his/him: the Overwatch soldier may be a woman now (approved 2026-12-20)
 scMilOwDownLine,UI,Menu,,,,Overwatch: {0} is down - {1} left to revive.
 scMilOwLeaving,UI,Menu,,,,Overwatch: {0} is heading back to GRANITE.
 scMilReconCalled,UI,Tooltip,,,,GRANITE: copy - a recon flyover marks every hostile within {0} m of you for {1} minutes ({2} Influence).
@@ -3042,19 +3042,19 @@ scMilReconNone,UI,Tooltip,,,,GRANITE's flyover saw no hostiles within {0} m of y
 scMilReconOver,UI,Tooltip,,,,GRANITE's recon flyover is over. Its marks are gone.
 scMilReconBusy,UI,Tooltip,,,,GRANITE's recon flyover is still up for your community ({0} left).
 scMilReconWait,UI,Tooltip,,,,Recon: GRANITE can fly again in {0} h.
-# round MILVO - scMilOwSent no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+# round MILVO - scMilOwSent no longer says he/his/him: the Overwatch soldier may be a woman now (approved 2026-12-20)
 scMilOwSent,UI,Tooltip,,,,GRANITE: copy - a sniper is on the way to you and follows you for {0} game hours ({1} Influence).
-# round MILVO - scMilOwSentFree no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+# round MILVO - scMilOwSentFree no longer says he/his/him: the Overwatch soldier may be a woman now (approved 2026-12-20)
 scMilOwSentFree,UI,Tooltip,,,,GRANITE: copy - a sniper is on the way to you and follows you for {0} game hours.
 scMilOwArrived,UI,Tooltip,,,,"GRANITE's sniper {0} is coming to join you, {1}."
 scMilOwBack,UI,Tooltip,,,,"GRANITE's sniper {0} is coming back to you, {1}."
 scMilOwBusy,UI,Tooltip,,,,GRANITE's Overwatch soldier is already out with your community.
 scMilOwWait,UI,Tooltip,,,,Overwatch: GRANITE can send a soldier again in {0} h.
 scMilOwFull,UI,Tooltip,,,,You already lead as many followers as you can ({0}). Make room before you call Overwatch.
-# round MILVO - scMilOwDown no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+# round MILVO - scMilOwDown no longer says he/his/him: the Overwatch soldier may be a woman now (approved 2026-12-20)
 scMilOwDown,UI,Tooltip,,,,"{0}, GRANITE's sniper, is down. Revive within {1} minutes, or GRANITE counts the sniper as lost."
 scMilOwLost,UI,Tooltip,,,,GRANITE counts its sniper {0} as lost ({1} reputation).
-# round MILVO - scMilOwEnd no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+# round MILVO - scMilOwEnd no longer says he/his/him: the Overwatch soldier may be a woman now (approved 2026-12-20)
 scMilOwEnd,UI,Tooltip,,,,{0}'s time with you is up. {0} heads back to GRANITE.
 scMilWhyOwLost,UI,Tooltip,,,,the Overwatch soldier lost
 # round MIL4 (delta) - "Head back" on the Overwatch soldier: the talk's row (the user's words), his question (the user's words), the yes; the community's tell ({0} his name, {1} the caller) (approved 2026-12-20)
@@ -3063,9 +3063,9 @@ scMilOwHeadBackConfirm_text,Dialog,Statement,,,,"You want me to leave now? I'm s
 scMilOwHeadBackYes,Dialog,Response,,,,Yes. Head back.
 scMilOwHeadedBack,UI,Tooltip,,,,"{0} heads back to GRANITE early, at {1}'s word."
 # round MIL4 (delta 2) - Head back refused to a player who did not call him ({0} his name); any of GRANITE's soldiers' gear refused (the equipment window, the order wheel, the inventory; {0} his name) (approved 2026-12-20)
-# round MILVO - scMilOwHeadBackNotYours no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+# round MILVO - scMilOwHeadBackNotYours no longer says he/his/him: the Overwatch soldier may be a woman now (approved 2026-12-20)
 scMilOwHeadBackNotYours,UI,Tooltip,,,,Only the player who called {0} can send the sniper back.
-# round MILVO - scMilGearStays no longer says he/his/him: the Overwatch soldier may be a woman now (AWAITING approval)
+# round MILVO - scMilGearStays no longer says he/his/him: the Overwatch soldier may be a woman now (approved 2026-12-20)
 scMilGearStays,UI,Tooltip,,,,"{0} is GRANITE's, and so is the gear."
 # round MILVO - GRANITE's soldiers' new moments, spoken in their own voices (Tools/voice_lines.py SOLDIER): the captions of sol.<moment>.<n> and opener.soldier.<n> (the words approved by the user 2026-12-20)
 scSolGearStays_1Said,UI,Tooltip,,,,My gear stays with me. Unit's orders.

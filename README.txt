@@ -2550,9 +2550,6 @@ is the third one.
     flyover's marks end when the game is saved and quit (its wait does not), and a paused single-player game pauses its
     clock.
 
-<!-- AWAITING the user's approval (round MILVO, 2026-12-20): the Overwatch paragraph and its multiplayer line below (no
-he/his/him: the sniper may be a woman), with the woman-or-man sentence and the voice -->
-
   - Overwatch (150 Influence). GRANITE lends you a sniper for 24 game hours. The sniper comes on foot from out of sight,
     40 to 90 m away, and follows you as a follower: they take one of your follower places (the call is refused, with
     nothing charged, when you have none free), obey follow, stay and guard like any follower, and fight. The sniper is
@@ -3511,8 +3508,6 @@ Greetings, chatter and taunts
   Settings: "RaiderTauntFlankChance" (0.6), "RaiderTauntCoverChance" (0.4), "RaiderTauntReloadChance" (0.5),
   "RaiderTauntHurtHealth" (0.3).
 
-<!-- AWAITING the user's approval (round MILVO, 2026-12-20): this bullet (new) -->
-
 - GRANITE's soldiers' voices: GRANITE's soldiers speak in soldiers' voices of their own, a man's and a woman's for each
   race, never a resident's, a raider's or GRANITE's radio voice. The Overwatch soldier (section 10) gets the voice of
   their sex and race, and answers orders, greets you, opens a talk and says goodbye in soldiers' words ("Copy. On your
@@ -4252,8 +4247,6 @@ Supply runs and radio
 The military (GRANITE)
 ~~~~~~~~~~~~~~~~~~~~~~
 
-<!-- AWAITING the user's approval (round MILVO, 2026-12-20): in the table below, the Overwatch rows (no he/his/him) and
-the new MilitaryOverwatchFemaleChance row -->
 - Military = true: GRANITE answers on the radio's Military tab: reputation, the aimed air drop, supply, weapon and
   vehicle drops, contracts. false: the air drop works as before (vanilla's plane) and reputation stands still
 - MilitaryRepStart = 0: The reputation a community starts with, a game saved before this version too (0 to the top of
@@ -4470,7 +4463,6 @@ Defense
 NPCs and voices
 ~~~~~~~~~~~~~~~
 
-<!-- AWAITING the user's approval (round MILVO, 2026-12-20): in the table below, the new Soldier rows -->
 - XnpcResupply / XnpcResupplyBelow = true / 10: Stockpile refills at home and outposts, below this many rounds
 - MemberInventoryPanel = true: "Character..." on a member opens the member inventory panel (section 15); false:
   0-XNPCCore's character sheet, and the looting screen for their inventory
