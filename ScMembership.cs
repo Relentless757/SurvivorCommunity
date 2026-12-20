@@ -998,6 +998,7 @@ namespace SurvivorCommunity
             ScInfluenceSpend.RefundCallsOf(from.Id, "the record joined " + into.Label);
             ScMilDrops.RefundAll(from.Community, "the record joined " + into.Label);   // round MIL1: GRANITE's drops on their way, the same way
             ScMilContracts.RetireAll(from, "the record joined " + into.Label);       // round MIL2: its open contracts (none normally: records get no board)
+            ScMilOverwatch.Retire(from, "the record joined " + into.Label);          // round MIL4 (review M1): its Overwatch loan (refunded before the Influence merges)
             // round IN1: Influence adds up like the stockpile (the user's decision 4) - the record's balance goes into the player's entry with
             // the community (its shared pool while that is on) and the record's is 0 after; Move then gives the starting grant once
             try { infl = ScInfluence.MergeInto(from, into); }
@@ -1778,6 +1779,11 @@ namespace SurvivorCommunity
                         // (a leaver whose entry stayed here too). Round IN1 (review): the balances go to 0 now, the entries and their grant flags
                         // only with the record (Retire / ResetZero), so a disband that fails before then never grants anyone twice. Shared 1+
                         // (the user's decision): the balances fold with the players into community 0 (DisbandMerged's Merge), never lost
+                        // round MIL4 (review M1): GRANITE's Overwatch loan ends with it, before the Influence step - a first coming on its
+                        // way refunded (that Influence then goes the way of the rest: lost here, or folded into community 0 by
+                        // DisbandMerged), a soldier who came taken out of the world (Retire catches its own failures)
+                        step = "GRANITE's Overwatch soldier";
+                        ScMilOverwatch.Retire(cs, "the community was disbanded");
                         step = "the Influence";
                         if (separate || zero) res.InfluenceLost = ScInfluence.OnDisbanded(cs, pids, whose);
                     }

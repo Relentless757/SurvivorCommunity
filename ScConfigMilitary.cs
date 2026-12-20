@@ -136,8 +136,8 @@ namespace SurvivorCommunity
         public static string MilitaryOverwatchGun = "gunRifleT3SniperRifle";
         /// <summary>His melee weapon: one of the roll list's of this tier or above (the game's T1 and up).</summary>
         public static int MilitaryOverwatchMeleeTier = 1;
-        /// <summary>His loose rounds for the rifle (his starting stack cut to this); not with Locked and Loaded's magazines.</summary>
-        public static int MilitaryOverwatchAmmo = 30;
+        /// <summary>His loose rounds for the rifle (his starting stack cut or topped up to this; 100, the user's decision of 2026-12-20); not with Locked and Loaded's magazines.</summary>
+        public static int MilitaryOverwatchAmmo = 100;
         /// <summary>Downed this many minutes of play without a revive: GRANITE counts him lost - this much reputation - and the loan ends.</summary>
         public static int MilitaryOverwatchDownMinutes = 3, MilitaryOverwatchLostRep = 5;
         /// <summary>The armor sets of GRANITE's other soldiers (ScArmorSets): the patrols of a later round. Nothing reads it yet.</summary>
@@ -221,7 +221,7 @@ namespace SurvivorCommunity
             MilitaryOverwatchGunTier = 3;
             MilitaryOverwatchGun = "gunRifleT3SniperRifle";
             MilitaryOverwatchMeleeTier = 1;
-            MilitaryOverwatchAmmo = 30;
+            MilitaryOverwatchAmmo = 100;
             MilitaryOverwatchDownMinutes = 3;
             MilitaryOverwatchLostRep = 5;
             MilitarySoldierArmor = "ArmyCombat,Ghillie|Commando,Nomad";

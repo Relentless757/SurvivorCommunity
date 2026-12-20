@@ -209,8 +209,19 @@ left down 3 minutes he is lost (-5 reputation) and the loan ends; a different ma
 else Nomad; an EFTX bolt-action rifle of tier 3+, else the game's sniper rifle; a tier 1+ melee weapon. **Armor sets**
 by an armor mod's `ArmorGroup` (`groupX`) with `|` tiers; the stranded soldier's default is `ArmyCombat|Commando,Nomad`.
 **Protocol 40** (two ops, four view hints, the synced cvars `sc_recon` and `sc_milow`, the clocks `rcn` and `ow`, the
-server-only key `milow=`). No new Harmony or reflection target (321). The wording **awaits the user's approval**
-(`research/mil/MIL4_WORDING.md`). Not deployed.
+server-only key `milow=`). No new Harmony or reflection target (321). The wording is **approved** (2026-12-20); the
+fixes' new text (the Head back rows and tell, the docs' new sentences) **awaits the user's approval**. Not deployed.
+
+**The review's fixes (2026-12-20, the same round).** H1: the armor index skipped every `IsCosmetic` item, which in 3.5
+is true by default on all armor, so no `ArmorGroup` set was ever found (the stranded soldier always fell back to
+Commando or Nomad) - the filter is gone. M1: a loan running when its community is disbanded or a record joins another
+ends with it (a call on its way refunded, a soldier who came taken out of the world), and a loaded body with his mark
+that no loan holds is removed. L1: a call on its way fails (refunded) when its caller leaves the community, and the 5
+minutes count while the caller is offline. L2: a body a fight already marks gets no recon mark (one dot, never two). NIT
+1: the host never shows a recon mark no flyover holds, and the sweep runs each second. NIT 2: the on-screen icon is
+tried again while the world's on-screen markers are off. The user's decisions: **Head back** (the caller only), 100
+rounds, a real death -5 whoever did it. Also: no pick-up, Character, Inventory, Gift, Jobs, Roles or Read on his hold-E
+ring, and no "Remove (debug)..." on the debug Admin page.
 
 Useful: `sc mil rep 300` (level 3), `sc mil recon [start|stop]`, `sc mil overwatch [send|end|lose]`, `sc mil armor`,
 `sc mil clocks reset`, `sc influence <player> add <n>`, `sc mil`, the log. EFTX installed for the rifle steps.
@@ -248,14 +259,18 @@ Useful: `sc mil rep 300` (level 3), `sc mil recon [start|stop]`, `sc mil overwat
    nothing charged. Another player of the community: the same.
 7. **The end.** After 10 minutes: "GRANITE's recon flyover is over. Its marks are gone.", every mark gone (compass, map,
    screen). Press again: "Recon: GRANITE can fly again in N h." until the next day.
-8. With the fight markers: a siege on your base during a flyover - its zombies show one marker each (the fight's or the
-   flyover's, never two icons on the compass for one zombie); after the flyover the fight's markers stay.
+8. With the fight markers: a siege on your base during a flyover - its zombies show the fight's marker only (never two
+   icons on the compass or two dots on screen for one zombie); an outpost raid's raiders the same (a raider's red dot
+   once). After the flyover the fight's markers stay; after the fight, a zombie still in the circle gets the flyover's.
 9. Pause the game (single player, Esc menu) for a minute: the time left does not move. Save and quit during a flyover,
-   load: no marks, no flyover, the wait still there (`sc mil` clocks: recon N h).
+   load: no marks, not even for a moment as the zombies load, no flyover, the wait still there (`sc mil` clocks: recon
+   N h).
 10. Not enough Influence: "Not enough Influence for the recon flyover: it costs 75, you hold N (M short).", nothing
     changes.
 11. `sc mil recon start` (any level, free, no line), `sc mil recon` (the flyover, the time left, found and marked,
     counters), `sc mil recon stop` (marks gone at once).
+12. The world's on-screen markers off (the sandbox setting, if it can change in play): the compass and map marks still
+    show, the on-screen ones don't; turned back on during the flyover: the on-screen marks come back within a second.
 
 **C. Overwatch.**
 
@@ -269,11 +284,15 @@ Useful: `sc mil rep 300` (level 3), `sc mil recon [start|stop]`, `sc mil overwat
    (entity E, <class>) came to <you> - spawned N m away ...".
 3. **His gear.** With the armor pack: Ghillie armor (helmet, outfit, gloves, boots); without it: Nomad. With EFTX: one
    of its bolt-action rifles of tier 3 and up (DVL-10, T-5000, SV-98, AXMC in the test install - `sc mil overwatch`
-   lists them); without EFTX: the game's Sniper Rifle. A melee weapon of tier 1 and up (never a T0 one). He shoots
-   zombies with the rifle from range.
+   lists them); without EFTX: the game's Sniper Rifle. A melee weapon of tier 1 and up (never a T0 one). 100 rounds for
+   the rifle (the log's "carries 100 round(s) - N taken, M added"; with Locked and Loaded's magazines, what he spawned
+   with). He shoots zombies with the rifle from range.
 4. **A normal follower.** Follow, stay here, guard here (talk or the order wheel; voice too): he obeys. He fights what
    you fight. In his talk: no Hire, Dismiss, Pick up, Loot, inventory, equipment, backpack, weapon menu, crafting, books
-   or gifts rows; no "join us" or invite rows. Trading with him: no trade row. He barks in a survivor's voice.
+   or gifts rows; no "join us" or invite rows. Trading with him: no trade row. He barks in a survivor's voice. Hold E on
+   him: Orders, Emotes (and Revive when he is down) only - no Character, Inventory, Pick me up, Gift, Jobs, Roles or
+   Read. Say "pick me up": "*shakes head* I'll walk, thanks." With the debug Admin page on: no "Remove (debug)...".
+   Known gap: the order wheel's own Equipment entry (Voice Control's code) still opens his equipment window.
 5. **Downed.** Let him go down (or `sc downed` tools / zombies): "<Name>, GRANITE's sniper, is down. Revive him within 3
    minutes, or GRANITE counts him lost.", the line "Overwatch: <Name> is down. Revive him within 2:59." counting down.
    Revive him with a first aid bandage or kit: up again, the line back to "covers you". Again and again: no limit.
@@ -289,17 +308,33 @@ Useful: `sc mil rep 300` (level 3), `sc mil recon [start|stop]`, `sc mil overwat
    after the load.
 10. **No spot.** Call him inside a closed bunker or a small island where no spot out of sight is found: after 5 minutes
     "GRANITE called off an Overwatch soldier. 150 Influence refunded; you can call again.", the wait undone.
+    Multiplayer: a client calls him and logs off at once (the host stays): after 5 minutes the call is called off and
+    refunded; a client who calls him and then leaves the community: called off at once, refunded.
 11. Press Overwatch while one is out: "GRANITE's Overwatch soldier is already out with your community."; after he left:
     "Overwatch: GRANITE can send a soldier again in N h."
 12. `sc mil overwatch` (the loan, the rifles, the counters); `sc mil overwatch send` (free, any level).
 13. A real death (an explosion that tears him apart, if the downed state lets one through): the log's warning "the
-    Overwatch soldier (entity E) died a real death ...", he drops nothing, he counts as lost (-5).
+    Overwatch soldier (entity E) died a real death ...", he drops nothing, he counts as lost (-5), whoever killed him.
+14. **Head back.** Talk to him: a "Head back" row (before "Nevermind."). It asks "Head back now? That ends my loan
+    early. GRANITE keeps the Influence, and the wait for the next one doesn't change." with "Yes. Head back." and
+    "Nevermind.". Yes: the talk closes, GRANITE's recall line, "<Name> heads back to GRANITE early, at <you>'s word." to
+    the community, he walks off and despawns out of sight; `sc party` no longer counts him at once; no Influence back;
+    press Overwatch: "Overwatch: GRANITE can send a soldier again in N h." (the 3 days from the call). Nevermind:
+    nothing changes. Multiplayer: another player of the community talks to him - no Head back row; a client who called
+    him has it and it works the same.
+15. **The community ends.** `sc community disband <id> confirm` (or the window's Disband community) with him following:
+    he is gone at once (the log: "GRANITE's Overwatch loan is over ... the community was disbanded"). With a call on its
+    way: "GRANITE called off an Overwatch soldier. 150 Influence refunded ..." first, then the disband's own Influence
+    lines.
+16. `sc mil overwatch`'s counters line: "... N sent back early, N ended with their community, N stray bodies removed".
 
 **D. Armor sets.**
 
 1. `sc mil armor`: `MilitaryIntroArmor "ArmyCombat|Commando,Nomad": picks from ArmyCombat` with the pack installed (tier
    1 ArmyCombat: head armorArmyCombatHelmetHighCut (medium), armorArmyCombatHelmetStandard (heavy); chest the three
-   outfits; hands and feet the Ghillie gloves and boots (light)), else "picks from Commando, Nomad".
+   outfits; hands and feet the Ghillie gloves and boots (light)), else "picks from Commando, Nomad". (The first MIL4
+   build found no set at all here - the review's H1; checked offline against the test install's items: ArmyCombat 7
+   pieces, Ghillie 4, the game's Commando and Nomad 4 each.)
    `MilitaryOverwatchArmor "Ghillie|Nomad": picks from Ghillie`. `MilitarySoldierArmor`: ArmyCombat and Ghillie.
 2. The stranded soldier (`sc mil intro start here`, then into the building): Army Combat armor with the pack, never
    Ghillie; a heavy outfit with the Standard helmet, a medium one with the High Cut (a light outfit: the nearest, the

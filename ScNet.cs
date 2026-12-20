@@ -135,12 +135,14 @@ namespace SurvivorCommunity
         // vehicle drop's vehicle against the lineup (scMilVehicleRotated), and none picked is no vehicle now (scMilVehicleNoPick).
         // A 38 client would cycle every vehicle its level opens and be refused for any outside the lineup; a 38 server would
         // send no lineup, so the window would have nothing to show; the mismatch keeps them apart.
-        // 40: round MIL4 (2026-12-20, GRANITE's recon flyover and Overwatch soldier) - the ops radio.mil.recon and
-        // radio.mil.overwatch, radio.view's hints mrr and mor (recon's and Overwatch's ready flags) and mrl and mol (their Support
-        // lines), the synced cvars sc_recon (a recon mark's community id + 1: the compass, map and on-screen marker, ScMilRecon)
-        // and sc_milow on the Overwatch soldier (the dialog hides his hire, trade and gear rows), the clocks milclock=rcn: and
-        // ow:, and the server-only [community] key milow= (the loan). A 39 client would show Support as not on the list yet and
-        // never mark recon's targets; a 39 server would know neither op; the mismatch keeps them apart.
+        // 40: round MIL4 (2026-12-20, GRANITE's recon flyover and Overwatch soldier) - the ops radio.mil.recon,
+        // radio.mil.overwatch and mil.ow.headback (the talk's Head back: the soldier's entity id; the review fixes, same round,
+        // never shipped without it), radio.view's hints mrr and mor (recon's and Overwatch's ready flags) and mrl and mol (their
+        // Support lines), the synced cvars sc_recon (a recon mark's community id + 1: the compass, map and on-screen marker,
+        // ScMilRecon) and sc_milow on the Overwatch soldier (the dialog hides his hire, trade and gear rows and shows his
+        // caller Head back), the clocks milclock=rcn: and ow:, and the server-only [community] key milow= (the loan). A 39
+        // client would show Support as not on the list yet and never mark recon's targets; a 39 server would know none of the
+        // ops; the mismatch keeps them apart.
 
         /// <summary>This build's id (the assembly's module version id, short) - logged beside a protocol mismatch.</summary>
         public static readonly string Build = MakeBuild();

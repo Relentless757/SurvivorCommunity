@@ -870,12 +870,15 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round 28 (B1): who is never picked up as an item - a member or a stand-in (IsCommunityNpc), one of an enclave's people
-        /// (enlisted with the player too) or of a band on the road. The Localization key of what they say; null for anyone else.
+        /// (enlisted with the player too) or of a band on the road. Round MIL4 (the review's dialog check): nor one of GRANITE's
+        /// soldiers (ScMilitary.IsGraniteBody: the Overwatch soldier on loan is hired, so the ring's Pick me up, SCore's Collect and
+        /// the debug Remove would take his body and leave the loan with none). The Localization key of what they say; null for
+        /// anyone else.
         /// </summary>
         internal static string PickupRefusal(EntityAlive e)
         {
             if (e == null || e.Buffs == null) return null;
-            if (IsCommunityNpc(e)) return "scVoiceWalk";
+            if (IsCommunityNpc(e) || ScMilitary.IsGraniteBody(e)) return "scVoiceWalk";
             if (ScEnclavePeople.IsEnclaveNpc(e) || ScBands.IsBandNpc(e)) return "scEncVoiceStays";
             return null;
         }
@@ -900,14 +903,24 @@ namespace SurvivorCommunity
         /// </summary>
         private const string RingOrdersId = "vcorders";
         private static int ringEntryHidden, ordersHidden;
+        /// <summary>
+        /// Round MIL4 (the review's dialog check): the hold-E ring entries GRANITE's Overwatch soldier on loan does not get - what
+        /// his talk hides (Config/dialogs.xml, sc_milow): his gear and inventory (Character, Inventory), Pick me up, Gift, Jobs,
+        /// Roles and Read. Orders, Emotes and Revive stay (a normal follower).
+        /// </summary>
+        private static readonly HashSet<string> OverwatchRingHidden = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "vcequipment", "vcinventory", "vcpickup", "vcgift", "vcjobs", "vcroles", "vcread"
+        };
 
         /// <summary>
         /// Which hold-E ring entry this NPC does not get: "Pick me up" for SC's people (PickupRefusal), and round U1's D2
         /// "Inventory" for a member whose Equipment entry opens SC's panel. Round nc4: "Orders" for whoever the talk's "Order
         /// wheel" is hidden from (DialogRequirementScFollowerVerb.Allows: a member who is not following, a stand-in, an enclave's
         /// or a band's person) - round 28's rule, which the new entry would bypass (a resident in a talk hold counts as hired for
-        /// Voice Control: an order ended her talk or shift, Clear building was taken and dropped). player: the one the ring or
-        /// page is for (null: unknown). A read.
+        /// Voice Control: an order ended her talk or shift, Clear building was taken and dropped). Round MIL4: the Overwatch
+        /// soldier's gear, pick-up, gift and job entries (OverwatchRingHidden). player: the one the ring or page is for (null:
+        /// unknown). A read.
         /// </summary>
         private static bool HiddenRingEntry(EntityAlive npc, string commandId, EntityPlayer player = null)
         {
@@ -927,6 +940,7 @@ namespace SurvivorCommunity
             if (commandId.StartsWith("vc", StringComparison.Ordinal) && XUiC_ScMemberInvGroup.IsForeign(npc)) return true;
 #endif
             if (string.Equals(commandId, RingPickupId, StringComparison.Ordinal)) return PickupRefusal(npc) != null;
+            if (OverwatchRingHidden.Contains(commandId) && ScMilOverwatch.IsSoldierBody(npc)) return true;    // round MIL4
 #if SC_V34
             // only while the ring's Equipment entry is the redirected one (0-XNPCCore 3.4.06+ AND the redirect patched - the Fable
             // review of U1, finding 4): otherwise Inventory is the ring's only way into her inventory
@@ -999,7 +1013,7 @@ namespace SurvivorCommunity
                     if (key == null) return true;
                     Count("collect-refused");
                     TellPickupRefused(w.GetEntity(__1) as EntityPlayer, npc, key);
-                    ScLog.Out("pick-up refused: " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") is " + (key == "scVoiceWalk" ? "one of the community" : "one of an enclave or a band")
+                    ScLog.Out("pick-up refused: " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") is " + (key == "scVoiceWalk" ? "one of the community or GRANITE's" : "one of an enclave or a band")
                               + " - SCore's Collect skipped");
                     return false;
                 }

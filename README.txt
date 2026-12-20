@@ -2544,23 +2544,27 @@ is the third one.
     your community. The circle moves with you, and anything hostile that comes into it is marked too (a sleeper once it
     wakes: the flyover can't see into buildings). The marks show on your compass and map and on the screen above their
     heads, for your community's players only: a red zombie head on a zombie, a red enemy dot on a raider or an enemy
-    survivor, a red animal track on an animal. A mark stays until the flyover ends or its target dies or unloads. About
-    15 seconds after the call GRANITE says what it found; the radio's line shows the time left. One flyover per
-    community at a time, and one every day. A flyover's marks end when the game is saved and quit (its wait does not),
-    and a paused single-player game pauses its clock.
+    survivor, a red animal track on an animal (one your community's fight already marks keeps that one marker). A mark
+    stays until the flyover ends or its target dies or unloads. About 15 seconds after the call GRANITE says what it
+    found; the radio's line shows the time left. One flyover per community at a time, and one every day. A flyover's
+    marks end when the game is saved and quit (its wait does not), and a paused single-player game pauses its clock.
   - Overwatch (150 Influence). GRANITE lends you a sniper for 24 game hours. He comes on foot from out of sight, 40 to
     90 m away, and follows you as a follower: he takes one of your follower places (the call is refused, with nothing
     charged, when you have none free), obeys follow, stay and guard like any follower, and fights. He is GRANITE's:
-    nobody can trade with him, take his gear, recruit him or invite him into the community, and he never eats, drinks or
-    counts as a member. Each time he is a different man with a different name. He carries a sniper rifle (with EFTX
-    installed, one of its bolt-action rifles of tier 3 and up, at random; else the game's Sniper Rifle) with few rounds
-    and a melee weapon, and wears Ghillie armor when an armor mod adds it, else Nomad armor. He can't die: when he goes
-    down, anybody can revive him with a first aid bandage or kit, as often as it takes. Left down 3 minutes, GRANITE
-    counts him lost: 5 reputation off, and the loan ends (killed outright all the same - an explosion that tears him
-    apart, say - he is lost too). When his time is up GRANITE recalls him over the radio; he finishes the fight he is in
-    (3 minutes at most) and walks off. If no spot out of sight is found near you within 5 minutes of the call, it is
-    called off and the Influence and the wait go back. One soldier per community at a time, and one every 3 days. Saving
-    and quitting is safe: he is back with you when you load.
+    nobody can trade with him, take his gear, pick him up, recruit him or invite him into the community, and he never
+    eats, drinks or counts as a member. Each time he is a different man with a different name. He carries a sniper rifle
+    (with EFTX installed, one of its bolt-action rifles of tier 3 and up, at random; else the game's Sniper Rifle) with
+    100 rounds and a melee weapon, and wears Ghillie armor when an armor mod adds it, else Nomad armor. He can't die:
+    when he goes down, anybody can revive him with a first aid bandage or kit, as often as it takes. Left down 3
+    minutes, GRANITE counts him lost: 5 reputation off, and the loan ends (killed outright all the same - an explosion
+    that tears him apart, say - he is lost too, the same 5 reputation, whoever did it). When his time is up GRANITE
+    recalls him over the radio; he finishes the fight he is in (3 minutes at most) and walks off. To send him back
+    early, talk to him and pick Head back (only the player who called him has it, and it asks first): GRANITE recalls
+    him, he walks off at once and his follower place is free again. No Influence comes back, and the wait for the next
+    one is unchanged. If no spot out of sight is found near you within 5 minutes of the call (time you are offline
+    counts too), or you leave the community before he comes, the call is called off and the Influence and the wait go
+    back. If the community is disbanded while he is out, he is gone at once. One soldier per community at a time, and
+    one every 3 days. Saving and quitting is safe: he is back with you when you load.
   - Multiplayer: the host runs both. A flyover's marks are its community's players' only, wherever they are; the soldier
     follows the player who called him (back to them when they rejoin) and leaves when his time is up, with or without
     them.
@@ -4318,8 +4322,8 @@ The military (GRANITE)
   up). With none of them installed: "MilitaryOverwatchGun"
 - MilitaryOverwatchGun = gunRifleT3SniperRifle: His rifle when the tag finds none (an item name)
 - MilitaryOverwatchMeleeTier = 1: His melee weapon: one of the list's melee weapons of this tier or higher (0-6)
-- MilitaryOverwatchAmmo = 30: His rounds for the rifle (0-1000). With Locked and Loaded's magazines installed he keeps
-  what he spawns with
+- MilitaryOverwatchAmmo = 100: His rounds for the rifle (0-1000): what he spawns with is cut or topped up to this. With
+  Locked and Loaded's magazines installed he keeps what he spawns with
 - MilitaryOverwatchDownMinutes / MilitaryOverwatchLostRep = 3 / 5: Left down this many minutes (1-60), GRANITE counts
   him lost: this much reputation off (0-1000), and the loan ends
 - MilitarySoldierArmor = ArmyCombat,Ghillie|Commando,Nomad: The armor sets of GRANITE's other soldiers, in a later

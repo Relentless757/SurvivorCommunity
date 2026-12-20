@@ -20,12 +20,15 @@ namespace SurvivorCommunity
     ///    community keeps that mark). The flyover passes over first (FlyoverSeconds): the first scan comes then, with its line
     ///    (mil.reconresult.1 or .3 "marked what we saw" / "check your map" when it found any, .2 "nothing new out there" when it
     ///    did not) and its tell. Then a scan a second. The end clears every mark it made (an unloaded body's when it loads again:
-    ///    the sweep clears any sc_recon no flyover holds).
+    ///    the sweep, each second, clears any sc_recon no flyover holds - a mark saved with a body before a load included).
     ///  - Every machine with a player (LocalTick, as ScFightMarkers): a body marked for this player's community gets the recon
     ///    class on its map object - sc_recon_zombie (the red head), sc_recon_raider (the red enemy dot: an EntityNPC or a bandit)
     ///    or sc_recon_animal (the red animal track) - first in its list, and its icon on screen (the classes' onscreen_settings,
     ///    Config/nav_objects.xml: a body's own map object is set up for its own classes, so the icon is turned on here and off
-    ///    again when no class of it shows one).
+    ///    again when no class of it shows one). The host shows only the marks a flyover of its community holds (a stale one is
+    ///    never shown there; a client's goes at the host's next sweep, a second at most). A body this community's fight already
+    ///    marks (ScFightMarkers' sc_fight) gets no recon class: one dot, never two (the review's L2). The icon counts as on only
+    ///    once it is really in the on-screen list (none while the world's on-screen markers are off: tried again each second).
     /// The flyovers are this session's only (a load ends one; the clock is saved). Main thread.
     /// </summary>
     public static class ScMilRecon
@@ -37,7 +40,8 @@ namespace SurvivorCommunity
         public const string Kind = "rcn";
         /// <summary>The flyover passes over this long (seconds of play) before its first scan and line.</summary>
         public const float FlyoverSeconds = 15f;
-        private const float ScanSeconds = 1f, SweepSeconds = 10f;
+        // the review's NIT 1: the sweep each second, so a mark saved with a body before a load is gone a second after it loads
+        private const float ScanSeconds = 1f, SweepSeconds = 1f;
 
         private static readonly FastTags<TagGroup.Global> ZombieTag = FastTags<TagGroup.Global>.Parse("zombie");
         private static readonly FastTags<TagGroup.Global> HostileTag = FastTags<TagGroup.Global>.Parse("hostile");
@@ -64,7 +68,10 @@ namespace SurvivorCommunity
             public EntityAlive Z;
             public NavObject Host;
             public NavObjectClass Class;
+            /// <summary>We turned the object's hasOnScreen on (Hide turns it off again).</summary>
             public bool IconOn;
+            /// <summary>The icon is really in the on-screen list (the review's NIT 2: RegisterIcon does nothing while ShowIcons is off).</summary>
+            public bool IconListed;
         }
 
         private static readonly Dictionary<int, Shown> shown = new Dictionary<int, Shown>();
@@ -357,12 +364,18 @@ namespace SurvivorCommunity
                 if (cid >= 0)
                 {
                     float want = cid + 1;
+                    // the review's NIT 1: the host knows its flyovers - a mark none holds (saved with a body before a load) is not shown
+                    Window win = null;
+                    bool host = ScCommunity.IsHost;
+                    if (host) windows.TryGetValue(cid, out win);
                     List<Entity> list = w.Entities.list;
-                    for (int i = 0; i < list.Count; i++)
+                    for (int i = 0; (!host || win != null) && i < list.Count; i++)
                     {
                         EntityAlive z = list[i] as EntityAlive;
                         if (z == null || z is EntityPlayer || z.Buffs == null || z.IsDead()) continue;
                         if (z.Buffs.GetCustomVar(Cvar) != want) continue;
+                        if (host && !win.Marked.Contains(z.entityId)) continue;
+                        if (z.Buffs.GetCustomVar(ScFightMarkers.Cvar) == want) continue;     // the review's L2: its fight marker shows it already
                         seen.Add(z.entityId);
                         Shown s;
                         if (!shown.TryGetValue(z.entityId, out s)) shown[z.entityId] = s = new Shown();
@@ -401,20 +414,21 @@ namespace SurvivorCommunity
                 && nav.NavObjectList.Contains(host) && host.NavObjectClassList.Contains(nc))
             {
                 if (Front(host, nc)) host.HandleActiveNavClass(lp);              // a fight marker added since went first: ours is first again
+                if (!s.IconListed) IconOn(host, s);                                // the review's NIT 2: not on screen yet - tried again
                 return;
             }
             if (host != null && !ReferenceEquals(s.Class, nc)) Hide(nav, s);       // the kind changed: the old class off first
             s.Host = null;
             s.Z = z;
             s.Class = nc;
-            s.IconOn = false;
+            s.IconOn = s.IconListed = false;
             host = z.NavObject != null && nav.NavObjectList.Contains(z.NavObject) ? z.NavObject : nav.RegisterNavObject(nc.NavObjectClassName, z);
             if (host == null) return;
             host.AddNavObjectClass(nc);
             Front(host, nc);
             host.HandleActiveNavClass(lp);
             s.Host = host;
-            s.IconOn = IconOn(host);
+            IconOn(host, s);
         }
 
         /// <summary>Our class first in the object's list (true when it had to move).</summary>
@@ -427,15 +441,24 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>The object's icon on screen (its own classes may have none: the flag is set at its setup only). True when we turned it on.</summary>
-        private static bool IconOn(NavObject host)
+        /// <summary>
+        /// The object's icon on screen (its own classes may have none: the flag is set at its setup only). s.IconOn: we turned the
+        /// flag on (Hide undoes it); s.IconListed: the icon is really in the list - not while there is no HUD yet or the world's
+        /// on-screen markers are off (XUiC_OnScreenIcons.ShowIcons: RegisterIcon then does nothing), so Show tries again each second.
+        /// </summary>
+        private static void IconOn(NavObject host, Shown s)
         {
             XUiC_OnScreenIcons icons = Icons();
-            if (icons == null) return false;
-            bool was = host.hasOnScreen;
-            host.hasOnScreen = true;
+            if (icons == null || !XUiC_OnScreenIcons.ShowIcons) return;
+            if (!host.hasOnScreen)
+            {
+                host.hasOnScreen = true;
+                s.IconOn = true;
+            }
             icons.RegisterIcon(host);                                              // nothing when it is registered already
-            return !was;
+            List<XUiC_OnScreenIcons.OnScreenIcon> l = icons.screenIconList;
+            for (int i = 0; i < l.Count; i++)
+                if (l[i] != null && ReferenceEquals(l[i].NavObject, host)) { s.IconListed = true; return; }
         }
 
         /// <summary>The class off the body's map object - only one that still follows that body; its icon off when nothing else shows one.</summary>
@@ -448,7 +471,7 @@ namespace SurvivorCommunity
             s.Host = null;
             s.Z = null;
             s.Class = null;
-            s.IconOn = false;
+            s.IconOn = s.IconListed = false;
             if (host == null || (object)z == null || nav == null || nc == null) return;
             if (!nav.NavObjectList.Contains(host) || !ReferenceEquals(host.TrackedEntity, z)) return;
             bool emptied = ReferenceEquals(z.NavObject, host) ? RemoveOwn(z, nc) : host.RemoveNavObjectClass(nc);

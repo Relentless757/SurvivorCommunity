@@ -49,7 +49,8 @@ namespace SurvivorCommunity
     ///  - The call: refused before any charge while the caller leads all the followers they can (ScFollowers.Full; the loan
     ///    counts as one of theirs from the call on: FollowsCount). mil.overwatchsent.
     ///  - On the way (Sent): a spot out of every player's sight EnclaveCallSpawnMin..Max meters from the caller (E9's FighterSpot);
-    ///    none within GiveUpSeconds of searching with the caller online: the call fails, its Influence and clock back.
+    ///    none within GiveUpSeconds of searching (the caller offline or dead counts too): the call fails, its Influence and clock
+    ///    back; the caller no longer in the community: it fails at once (the review's L1).
     ///  - The man: SC's top-tier male survivor class, a new face and a first name the last loan's soldier did not have; the
     ///    armor of MilitaryOverwatchArmor (ScArmorSets: "Ghillie|Nomad"); a sniper rifle (ScLoadout.TaggedFirearms: an NPC-safe
     ///    rifle of the XnpcWeapons rows tagged MilitaryOverwatchGunTag, "eftBoltAction", at trader tier MilitaryOverwatchGunTier
@@ -59,9 +60,12 @@ namespace SurvivorCommunity
     ///    member); he obeys follow, stay and guard and fights; no trade, no gear, no recruit (the dialog hides those rows on his
     ///    synced sc_milow; ScCommunity.CanRecruit refuses him). Essential: always downed, never killed (Patches_Downed), revived
     ///    as often as needed - left down MilitaryOverwatchDownMinutes: GRANITE counts him lost (-MilitaryOverwatchLostRep
-    ///    reputation, mil.soldierlost) and the loan ends.
+    ///    reputation, mil.soldierlost) and the loan ends; a real death all the same (torn apart, Body): lost too, whoever did it.
     ///  - The end: mil.overwatchend; a fight on: he waits for it to end (FightCapSeconds at most). He walks off out of sight
-    ///    (Leaving) and is removed.
+    ///    (Leaving) and is removed. "Head back" (the talk's row, his caller only; the user's decision of 2026-12-20: OpHeadBack)
+    ///    ends it early the same way, at once: no refund, the clock stands.
+    ///  - The community ends (a disband, a record joining another: Retire): the call fails (refunded) or he is taken out of the
+    ///    world. A loaded body with his mark that no loan holds is removed (Sweep; the review's M1).
     /// The body carries sc_milow (his community + 1, synced). Server only; the ticker, each community online in its scope.
     /// </summary>
     public static class ScMilOverwatch
@@ -73,6 +77,8 @@ namespace SurvivorCommunity
         public const string Cvar = "sc_milow";
         /// <summary>The request clock's kind (ScMilState.Clocks, milclock=).</summary>
         public const string Kind = "ow";
+        /// <summary>The talk's "Yes. Head back." (DialogActionScMilOwHeadBack): the soldier's entity id. Round MIL4.</summary>
+        public const string OpHeadBack = "mil.ow.headback";
 
         private const float TickSeconds = 1f;
         /// <summary>No spot this long (seconds of play, the caller online): the call fails and its Influence and clock go back (E9's).</summary>
@@ -86,6 +92,10 @@ namespace SurvivorCommunity
         private const float WalkSeconds = 6f, GoneRange = 80f, WalkCapSeconds = 300f;
         private const float AwayDistance = 150f, StepSeconds = 5f;
         private const int ArmorQuality = 3;
+        /// <summary>"Head back" counts from a player this near him (the talk), never from afar.</summary>
+        private const float TalkRange = 10f;
+        /// <summary>The sweep for marked bodies no loan holds (Sweep), this often (seconds of play).</summary>
+        private const float SweepSeconds = 10f;
         private const ulong TicksPerDay = 24000UL, TicksPerHour = 1000UL;
         private static readonly Vector3 Nudge = new Vector3(0f, 0.002f, 0f);
 
@@ -100,14 +110,16 @@ namespace SurvivorCommunity
 
         private static readonly Dictionary<int, Run> runs = new Dictionary<int, Run>();
         private static readonly HashSet<int> diedHandled = new HashSet<int>();
-        private static int sent, came, lost, refunded, realDeaths;
+        private static int sent, came, lost, refunded, realDeaths, headedBack, retired, orphans;
+        private static float nextSweep;
 
         /// <summary>Per world (ModApi).</summary>
         public static void Reset()
         {
             runs.Clear();
             diedHandled.Clear();
-            sent = came = lost = refunded = realDeaths = 0;
+            sent = came = lost = refunded = realDeaths = headedBack = retired = orphans = 0;
+            nextSweep = 0f;
         }
 
         private static Run RunOf(int cid)
@@ -359,12 +371,13 @@ namespace SurvivorCommunity
             try
             {
                 if (!ScCommunity.IsHost || w == null || !ScRegistry.Loaded) return;
+                float now = Time.time;
+                if (now >= nextSweep) { nextSweep = now + SweepSeconds; Sweep(w); }     // the review's M1: stray marked bodies
                 CommunityState cs = ScRegistry.Current;
                 if (cs == null || cs.Personal) return;
                 ScMilOwState s = cs.Community.Mil.Ow;
                 if (s.Stage == StageNone) return;
                 Run run = RunOf(cs.Id);
-                float now = Time.time;
                 if (now < run.NextTick) return;
                 run.NextTick = now + TickSeconds;
                 if (!ScConfig.Military)
@@ -400,18 +413,25 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// On the way: a spot out of sight near the caller (online, alive, in the community) - he is made there and follows them.
-        /// No spot in GiveUpSeconds of searching: the call fails (refunded). A loan already under way (his body lost): he comes
-        /// again, with no refund, until his time is up.
+        /// No spot in GiveUpSeconds of searching: the call fails (refunded) - the caller offline or dead counts too, the same budget
+        /// (the review's L1: the call never waits forever). The caller no longer in the community (left, or put out, online or
+        /// not): it fails at once. A loan already under way (his body lost): he comes again, with no refund, until his time is up
+        /// (its caller out of the community: the loan is over).
         /// </summary>
         private static void TickSent(World w, CommunityState cs, ScMilOwState s, Run run, float now)
         {
             bool resume = s.Until > 0UL;
             if (resume && ScMilitary.Now() >= s.Until) { Gone(w, cs, s, run, "his time ran out before he found the caller again", false); return; }
-            EntityPlayer p = CallerOf(s, run);
-            if (p == null || p.IsDead() || !ScPlayers.InCommunity(p, cs.Id)) { run.SearchSince = -1f; return; }
+            if (!string.IsNullOrEmpty(s.Caller) && ScPlayers.CommunityOfId(s.Caller) != cs.Id)
+            {
+                if (resume) Gone(w, cs, s, run, "his caller is no longer in the community", false);
+                else Fail(w, cs, s, run, "the caller is no longer in the community");
+                return;
+            }
             if (run.SearchSince < 0f || now < run.SearchSince) run.SearchSince = now;
+            EntityPlayer p = CallerOf(s, run);
             Vector3 pos;
-            if (Spot(w, p, out pos))
+            if (p != null && !p.IsDead() && Spot(w, p, out pos))
             {
                 string why;
                 EntityAlive npc = Make(w, cs, s, pos, p, out why);
@@ -424,7 +444,8 @@ namespace SurvivorCommunity
             }
             if (now - run.SearchSince <= GiveUpSeconds) return;
             if (resume) { run.SearchSince = now; return; }       // a loan under way: on trying while his time lasts
-            Fail(w, cs, s, run, "no spot within " + ScConfig.EnclaveCallSpawnMin + "-" + ScConfig.EnclaveCallSpawnMax + " m out of sight in " + Mathf.RoundToInt(GiveUpSeconds) + " s");
+            Fail(w, cs, s, run, (p == null ? "the caller offline at the end; " : p.IsDead() ? "the caller dead at the end; " : "") + "no spot within "
+                 + ScConfig.EnclaveCallSpawnMin + "-" + ScConfig.EnclaveCallSpawnMax + " m out of sight in " + Mathf.RoundToInt(GiveUpSeconds) + " s");
         }
 
         /// <summary>E9's FighterSpot, any side: EnclaveCallSpawnMin..Max meters from the player, loose ground, out of every player's sight, settled.</summary>
@@ -790,8 +811,9 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ his body's handling ----
 
         /// <summary>
-        /// "Ammo as the intro's": his loose rounds for the gun cut to MilitaryOverwatchAmmo, once per body (not with Locked and
-        /// Loaded's magazines: their rounds are L&amp;L's).
+        /// His loose rounds for the gun made MilitaryOverwatchAmmo (100; the user's decision of 2026-12-20), once per body: the
+        /// starting stack cut to it, or topped up to it with the gun's first ammo (into his bag) - nobody can hand him more. Not
+        /// with Locked and Loaded's magazines: their rounds are L&amp;L's.
         /// </summary>
         private static void TrimAmmo(EntityAlive npc, ScMilOwState s)
         {
@@ -802,16 +824,20 @@ namespace SurvivorCommunity
                 ItemClass gun = ScAmmo.PairGun(npc);
                 ItemActionRanged r = ScAmmo.RangedAction(gun);
                 if (r == null) return;
-                int keep = Math.Max(0, ScConfig.MilitaryOverwatchAmmo), took = 0;
+                int keep = Math.Max(0, ScConfig.MilitaryOverwatchAmmo), took = 0, added = 0;
+                ItemValue first = null;
                 foreach (string name in r.MagazineItemNames)
                 {
                     ItemValue iv = ItemClass.GetItem(name, true);
                     if (iv == null || iv.IsEmpty()) continue;
+                    if (first == null) first = iv;
                     int have = ScAmmo.InStores(npc, iv.type);
                     if (have > keep) took += ScAmmo.TakeRounds(npc, iv, have - keep);
                     keep = Math.Max(0, keep - have);
                 }
-                if (took > 0) ScLog.Verbose("military: the Overwatch soldier keeps " + ScConfig.MilitaryOverwatchAmmo + " round(s) - " + took + " taken");
+                if (keep > 0 && first != null) added = ScAmmo.AddRounds(npc, first, keep);
+                if (took > 0 || added > 0)
+                    ScLog.Verbose("military: the Overwatch soldier carries " + ScConfig.MilitaryOverwatchAmmo + " round(s) - " + took + " taken, " + added + " added");
             }
             catch (Exception e) { ScLog.Once("mil-ow-ammo", e); }
             ScRegistry.SaveAtomic();
@@ -879,6 +905,103 @@ namespace SurvivorCommunity
         {
             return "day " + GameUtils.WorldTimeToDays(t) + " " + GameUtils.WorldTimeToHours(t).ToString("00", CultureInfo.InvariantCulture) + ":"
                    + GameUtils.WorldTimeToMinutes(t).ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        // ------------------------------------------------------------------ the community's end, stray bodies ----
+
+        /// <summary>
+        /// The review's M1: the community's loan ends with the community (ScMembership: a disband, a record joining another;
+        /// beside ScMilContracts.RetireAll) - a first coming still on its way fails and is refunded (Fail: the clock back too; on a
+        /// disband the refund then goes the way of the community's other Influence); a soldier who came is unhired and taken out of
+        /// the world now (no community is left to walk him home; an unloaded body when it loads). Server, main thread.
+        /// </summary>
+        internal static void Retire(CommunityState cs, string why)
+        {
+            if (cs == null || cs.Community == null) return;
+            ScMilOwState s = cs.Community.Mil.Ow;
+            if (s.Stage == StageNone) return;
+            try
+            {
+                using (ScRegistry.Use(cs.Id))
+                {
+                    World w = ScCommunity.World;
+                    Run run = RunOf(cs.Id);
+                    retired++;
+                    if (s.Stage == StageSent && s.Until == 0UL) Fail(w, cs, s, run, why);
+                    else Gone(w, cs, s, run, why, s.SoldierId >= 0 && (w == null || ScNpc.Loaded(w, s.SoldierId) == null));
+                }
+                runs.Remove(cs.Id);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("mil-ow-retire", e);
+            }
+        }
+
+        /// <summary>
+        /// The review's M1: a loaded body with the Overwatch mark that no loan holds is taken out of the world - its community gone
+        /// or at no loan, or a second body while the loan's own is loaded or the loan is not With (a With loan whose own body is
+        /// missing keeps it: Body's FindMarked may take it). Host, every SweepSeconds.
+        /// </summary>
+        private static void Sweep(World w)
+        {
+            List<Entity> all = w.Entities != null ? w.Entities.list : null;
+            if (all == null) return;
+            List<int> drop = null;
+            for (int i = 0; i < all.Count; i++)
+            {
+                EntityAlive e = all[i] as EntityAlive;
+                if (e == null || e.IsDead() || !IsSoldierBody(e)) continue;
+                CommunityState c = ScCommunities.ById(Mathf.RoundToInt(e.Buffs.GetCustomVar(Cvar)) - 1);
+                ScMilOwState s = c != null && c.Community != null ? c.Community.Mil.Ow : null;
+                if (s != null && s.Stage != StageNone)
+                {
+                    if (s.SoldierId == e.entityId) continue;
+                    if (s.Stage == StageWith && (s.SoldierId < 0 || ScNpc.Loaded(w, s.SoldierId) == null)) continue;
+                }
+                if (drop == null) drop = new List<int>();
+                drop.Add(e.entityId);
+            }
+            if (drop == null) return;
+            foreach (int id in drop)
+            {
+                RemoveBody(w, id);
+                orphans++;
+                ScLog.Out("military: a body with the Overwatch mark (entity " + id + ") that no loan holds was taken out of the world (round MIL4)");
+            }
+        }
+
+        // ------------------------------------------------------------------ "Head back" (the talk's op) ----
+
+        /// <summary>
+        /// mil.ow.headback (DialogActionScMilOwHeadBack, the talk's "Yes. Head back."; the user's decision of 2026-12-20): the
+        /// sender's community's soldier, with them, heads back now - his caller only (the row shows to his leader; the server checks
+        /// the caller's id), from beside him (TalkRange). mil.overwatchend to the caller, the community told, the walk off as at
+        /// the normal end (Depart: unhired at once, so his follower place frees). No refund; the clock stands.
+        /// </summary>
+        [ScAction(OpHeadBack)]
+        private static void HeadBack(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
+        {
+            int id = args.Int(0, -1);
+            CommunityState cs = ScRegistry.Current;
+            ScMilOwState s = cs != null && !cs.Personal ? cs.Community.Mil.Ow : null;
+            World w = ScCommunity.World;
+            if (s == null || sender == null || w == null || id < 0 || s.Stage != StageWith || s.SoldierId != id) { reply.Done(); return; }
+            EntityAlive npc = ScNpc.As(ScNpc.Loaded(w, id)) as EntityAlive;
+            string who = sender.PlayerDisplayName ?? "";
+            if (!string.Equals(s.Caller ?? "", ScPlayers.IdOf(sender) ?? "", StringComparison.Ordinal) || npc == null || npc.IsDead()
+                || Vector3.Distance(sender.position, npc.position) > TalkRange)
+            {
+                ScLog.Verbose("military: a Head back for the Overwatch soldier (entity " + id + ") from " + who + " not counted - not his caller, or not within "
+                              + TalkRange + " m of him");
+                reply.Done();
+                return;
+            }
+            headedBack++;
+            ScMilVoice.ToCaller(sender, ScMilVoice.OverwatchEnd);
+            ScPlayers.TellCommunityKey("scMilOwHeadedBack", "", s.Name, who);
+            Depart(w, cs, s, RunOf(cs.Id), npc, who + " sent him back early (Head back: no refund, the clock stands)", false);
+            reply.Done();
         }
 
         // ------------------------------------------------------------------ the radio's line ----
@@ -998,8 +1121,28 @@ namespace SurvivorCommunity
             List<string> guns = Guns();
             o.Add("Overwatch rifles (" + ScConfig.MilitaryOverwatchGunTag + ", tier " + ScConfig.MilitaryOverwatchGunTier + "+): "
                   + (guns.Count > 0 ? string.Join(", ", guns.ToArray()) : "none - " + (ScConfig.MilitaryOverwatchGun ?? "") + " (the fallback)"));
-            o.Add("Overwatch counters: " + sent + " called, " + came + " came, " + lost + " lost, " + refunded + " refunded, " + realDeaths + " real death(s)");
+            o.Add("Overwatch counters: " + sent + " called, " + came + " came, " + lost + " lost, " + refunded + " refunded, " + realDeaths + " real death(s), "
+                  + headedBack + " sent back early, " + retired + " ended with their community, " + orphans + " stray bodies removed");
             return o;
         }
+    }
+}
+
+/// <summary>
+/// Round MIL4 (the user's decision of 2026-12-20): the talk's "Yes. Head back." - GRANITE's Overwatch soldier heads back early
+/// (mil.ow.headback; host or client). The server checks that the sender is his caller.
+/// </summary>
+public class DialogActionScMilOwHeadBack : BaseDialogAction
+{
+    public override void PerformAction(EntityPlayer player)
+    {
+        try
+        {
+            if (!(player is EntityPlayerLocal)) return;
+            EntityAlive npc = SurvivorCommunity.ScFavours.CurrentNpc(player);
+            if (npc != null && SurvivorCommunity.ScMilOverwatch.IsSoldierBody(npc))
+                SurvivorCommunity.ScActions.Request(SurvivorCommunity.ScMilOverwatch.OpHeadBack, null, npc.entityId);
+        }
+        catch (Exception e) { SurvivorCommunity.ScLog.Once("act-milow-headback", e); }
     }
 }

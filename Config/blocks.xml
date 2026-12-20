@@ -2749,14 +2749,18 @@
 			     have none free), obeys follow, stay and guard, and fights. Nobody can trade with him, take his gear or recruit
 			     him. He is never killed: he goes down and anybody can revive him, as often as needed - left down
 			     MilitaryOverwatchDownMinutes minutes (1-60), GRANITE counts him lost (MilitaryOverwatchLostRep reputation,
-			     0-1000) and the loan ends. When his time is up he finishes the fight he is in (3 minutes at most), then walks off.
-			     No spot out of sight near the caller within 5 minutes: the call is called off and its Influence and wait go back.
+			     0-1000) and the loan ends; killed outright all the same (torn apart by an explosion, say), he is lost too, the
+			     same reputation, whoever did it. When his time is up he finishes the fight he is in (3 minutes at most), then
+			     walks off. "Head back" on his talk (the caller only) sends him off at once: no Influence back, and the wait for
+			     the next one stays as it was.
+			     No spot out of sight near the caller within 5 minutes (time with the caller offline counts too), or the caller
+			     leaves the community before he comes: the call is called off and its Influence and wait go back.
 			     Each loan is a different man with a different name. His gear: the armor of MilitaryOverwatchArmor (the armor-set
 			     rule below); a rifle of the NPC weapons list (XnpcWeapons) carrying the tag MilitaryOverwatchGunTag at trader tier
 			     MilitaryOverwatchGunTier or above, at random each loan (eftBoltAction 3: EFTX's bolt-action rifles of tier 3 and up
 			     when EFTX is installed), else MilitaryOverwatchGun (the game's sniper rifle); a melee weapon of the list of tier
-			     MilitaryOverwatchMeleeTier or above (0-6); MilitaryOverwatchAmmo loose rounds (0-1000; with Locked and Loaded's
-			     magazines his rounds are its own).
+			     MilitaryOverwatchMeleeTier or above (0-6); MilitaryOverwatchAmmo loose rounds (0-1000: what he spawns with is
+			     cut or topped up to it; with Locked and Loaded's magazines his rounds are its own).
 			     The armor-set rule (MilitaryIntroArmor, MilitaryOverwatchArmor, MilitarySoldierArmor): set names separated by
 			     commas, and tiers separated by "|" - the first tier with a set installed is used, one of its sets at random
 			     ("Ghillie|Nomad": Ghillie when installed, else Nomad). A set X is every armor piece whose ArmorGroup names groupX
@@ -2779,7 +2783,7 @@
 			<property name="MilitaryOverwatchGunTier" value="3" />
 			<property name="MilitaryOverwatchGun" value="gunRifleT3SniperRifle" />
 			<property name="MilitaryOverwatchMeleeTier" value="1" />
-			<property name="MilitaryOverwatchAmmo" value="30" />
+			<property name="MilitaryOverwatchAmmo" value="100" />
 			<property name="MilitaryOverwatchDownMinutes" value="3" />
 			<property name="MilitaryOverwatchLostRep" value="5" />
 			<property name="MilitarySoldierArmor" value="ArmyCombat,Ghillie|Commando,Nomad" />

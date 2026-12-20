@@ -115,9 +115,36 @@
 	<!-- Round MIL4: GRANITE's Overwatch soldier on loan (ScMilOverwatch; his synced sc_milow) is a normal follower - follow, stay,
 	     guard, wander, a route, the order wheel and the command rows stay - but nobody hires, dismisses or picks him up, trades
 	     with him, opens his inventory, bag or gear, changes his weapon, has him craft or read, or gives him gifts. SC's recruit
-	     rows refuse him through ScCanRecruit (ScCommunity.CanRecruit). Rows another 0-XNPCCore lacks simply match nothing. -->
-	<append xpath="/dialogs/dialog/response[@id='Hire' or @id='Dismiss' or @id='Pickup' or @id='Loot' or @id='SetCode' or @id='ShowMe' or @id='Equipment Menu' or @id='JobsAndGear' or @id='Open Backpack' or @id='Weapon Menu' or @id='Craft Menu' or @id='Read Books Menu' or @id='Pay Gift Menu']">
+	     rows refuse him through ScCanRecruit (ScCommunity.CanRecruit). Rows another 0-XNPCCore lacks simply match nothing.
+	     The review's check of 0-XNPCCore 3.5's own rows: its SdcsNPC Dismiss asks first (DismissYes), and its debug Admin page
+	     has "Remove (debug)..." (Admin Remove, AdminRemoveYes: the body out of the world) - hidden too (SC refuses that removal
+	     for him anyway: Patches_VoiceControl.PickupRefusal). Trade is 0-XNPCCore's own hold-E entry, hidden for any hire; the
+	     hold-E ring's gear, pick-up, gift and job entries are hidden in code (Patches_VoiceControl.HiddenRingEntry). -->
+	<append xpath="/dialogs/dialog/response[@id='Hire' or @id='Dismiss' or @id='DismissYes' or @id='Pickup' or @id='Loot' or @id='SetCode' or @id='ShowMe' or @id='Equipment Menu' or @id='JobsAndGear' or @id='Open Backpack' or @id='Weapon Menu' or @id='Craft Menu' or @id='Read Books Menu' or @id='Pay Gift Menu' or @id='Admin Remove' or @id='AdminRemoveYes']">
 		<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="sc_milow" operator="not" />
+	</append>
+	<!-- Round MIL4 (the user's decision of 2026-12-20): "Head back" ends the Overwatch soldier's loan early - shown on his body
+	     (sc_milow above 0) to his leader only, his caller (SCore's Leader; the server checks the caller's id too), before
+	     "Nevermind." in every statement that lists Hire (before SC's "Ask to leave", which never shows on him). It asks first
+	     (scLeave's shape); "Yes. Head back." sends mil.ow.headback (DialogActionScMilOwHeadBack) and closes the talk: GRANITE's
+	     recall line, the community told, his walk off as at the loan's normal end. No refund; the clock stands. -->
+	<insertBefore xpath="/dialogs/dialog[response[@id='Hire']]/statement[response_entry[@id='Hire']]/response_entry[@id='scLeave']">
+		<response_entry id="scMilOwHeadBack" />
+	</insertBefore>
+	<append xpath="/dialogs/dialog[response[@id='Hire']]">
+		<response id="scMilOwHeadBack" text="scMilOwHeadBack" nextstatementid="scMilOwHeadBackConfirm">
+			<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="sc_milow" operator="gt" value="0" />
+			<requirement type="Leader, SCore" requirementtype="Hide" />
+		</response>
+		<statement id="scMilOwHeadBackConfirm" text="scMilOwHeadBackConfirm_text">
+			<response_entry id="scMilOwHeadBackYes" />
+			<response_entry id="done" />
+		</statement>
+		<response id="scMilOwHeadBackYes" text="scMilOwHeadBackYes">
+			<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="sc_milow" operator="gt" value="0" />
+			<requirement type="Leader, SCore" requirementtype="Hide" />
+			<action type="ScMilOwHeadBack, SurvivorCommunity" />
+		</response>
 	</append>
 
 	<append xpath="/dialogs/dialog[response[@id='Hire']]">

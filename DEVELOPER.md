@@ -13366,25 +13366,34 @@ with its lights off (no light of its own lights it; the rig's three lights do). 
 
 The user's design of 2026-12-20, which overrides `research/mil/MIL_DESIGN.md` 3.5 and 3.6 where they differ. The prices
 and clocks are the design's (recon 75 Influence, a day; Overwatch 150, 3 days and 24 game hours; both at level 3).
-**Protocol 40** (the ops `radio.mil.recon` and `radio.mil.overwatch`; the view's hints `mrr`, `mor`, `mrl`, `mol`; the
-synced cvars `sc_recon` and `sc_milow`; the clocks `milclock=rcn:` and `ow:`; the server-only `[community]` key
-`milow=`). **No new Harmony or reflection target** (321 stays): the nav-object members used are public
+**Protocol 40** (the ops `radio.mil.recon`, `radio.mil.overwatch` and `mil.ow.headback`; the view's hints `mrr`, `mor`,
+`mrl`, `mol`; the synced cvars `sc_recon` and `sc_milow`; the clocks `milclock=rcn:` and `ow:`; the server-only
+`[community]` key `milow=`). **No new Harmony or reflection target** (321 stays): the nav-object members used are public
 (`NavObjectManager.NavObjectList`/`RegisterNavObject`, `NavObject.NavObjectClassList`/`AddNavObjectClass`/
 `RemoveNavObjectClass`/`HandleActiveNavClass`/`hasOnScreen`/`TrackedEntity`, `XUiC_OnScreenIcons.RegisterIcon`/
-`UnRegisterIcon`, `ItemClassArmor.ArmorGroup`/`EquipSlot`/`IsCosmetic`, `ItemClass.TraderStageTemplate`). The new text
-awaits the user's approval (`research/mil/MIL4_WORDING.md`).
+`UnRegisterIcon`/`ShowIcons`/`screenIconList`, `ItemClassArmor.ArmorGroup`/`EquipSlot`,
+`ItemClass.TraderStageTemplate`). The round's text is approved (2026-12-20); the review fixes' new text (the Head back
+rows and tell, the docs' new sentences) awaits the user's approval (`research/mil/MIL4_WORDING.md`, its delta).
+
+**The review's fixes (2026-12-20).** H1 (section 3): no `IsCosmetic` filter. M1: `ScMilOverwatch.Retire` beside both
+`ScMilContracts.RetireAll` calls (`ScMembership`: a disband, before its Influence step; a record joining another, in
+`Merge`) and `Sweep` (10 s) for stray marked bodies. L1: `TickSent` fails a first coming whose caller left the
+community, and its `GiveUpSeconds` keep counting while the caller is offline or dead. L2, NIT 1, NIT 2: section 1. The
+user's decisions: Head back, `MilitaryOverwatchAmmo` 100 (cut or topped up), a real death -5 whoever caused it. The
+check of 0-XNPCCore 3.5's dialog rows and its hold-E ring: section 2.
 
 **Files.** New: `ScMilRecon.cs`, `ScMilOverwatch.cs` (with `ScMilOwState`), `ScArmorSets.cs`. Changed:
-`ScConfigMilitary.cs` (the settings), `ScMilitary.cs` (`ScMilState.Ow`, `IsGraniteBody`, `milow=`, `sc mil recon |
-overwatch | armor`, the status), `ScRegistry.cs` (`milow` among the mil keys), `ScMilIntro.cs` (`ScArmorSets.Pick`),
-`ScLoadout.cs` (`TaggedFirearms`, `StageTier`, `RandomMelee`), `ScMilVoice.cs` (five moments, `ToCaller` with a line
-filter), `ScActionsMilitary.cs` (the ops, the hints), `ScActionsRadio.cs` (`ScRadioView`), `XUiC_ScRadioMilitary.cs` and
-`XUiC_ScRadio.cs` (the Support buttons and lines), `ScFollowers.cs` (the loan counts), `ScCommunity.cs` (`CanRecruit`),
-`DialogOps.cs`, `Patches_Downed.cs`, `Patches_Npc.cs`, `Patches_VoiceControl.cs`, `ScDoors.cs`, `ScGreetings.cs`,
-`ScNpcNeeds.cs`, `ScTrust.cs` (the soldier as the intro soldier is, where it applies), `ScMilDrops.cs` and
-`ScFightMarkers.cs` (`CallerOf`, `LocalCommunity` internal), `ScTicker.cs`, `ModApi.cs` (resets), `ScNet.cs` (40),
-`SurvivorCommunity.csproj`, `Tools/generate_radio_ui.py`, `Tools/voice_lines.py` (`MILITARY_MIL4`), `Config/blocks.xml`,
-`Config/dialogs.xml`, `Config/nav_objects.xml`, `Config/Localization.csv`, `Config/XUi_InGame/windows.xml`.
+`ScConfigMilitary.cs` (the settings), `ScMilitary.cs` (`ScMilState.Ow`, `IsGraniteBody`, `milow=`,
+`sc mil recon | overwatch | armor`, the status), `ScRegistry.cs` (`milow` among the mil keys), `ScMilIntro.cs`
+(`ScArmorSets.Pick`), `ScLoadout.cs` (`TaggedFirearms`, `StageTier`, `RandomMelee`), `ScMilVoice.cs` (five moments,
+`ToCaller` with a line filter), `ScActionsMilitary.cs` (the ops, the hints), `ScActionsRadio.cs` (`ScRadioView`),
+`XUiC_ScRadioMilitary.cs` and `XUiC_ScRadio.cs` (the Support buttons and lines), `ScFollowers.cs` (the loan counts),
+`ScCommunity.cs` (`CanRecruit`), `DialogOps.cs`, `Patches_Downed.cs`, `Patches_Npc.cs`, `Patches_VoiceControl.cs`,
+`ScDoors.cs`, `ScGreetings.cs`, `ScNpcNeeds.cs`, `ScTrust.cs` (the soldier as the intro soldier is, where it applies),
+`ScMembership.cs` (`Retire`), `ScMilDrops.cs` and `ScFightMarkers.cs` (`CallerOf`, `LocalCommunity` internal),
+`ScTicker.cs`, `ModApi.cs` (resets), `ScNet.cs` (40), `SurvivorCommunity.csproj`, `Tools/generate_radio_ui.py`,
+`Tools/voice_lines.py` (`MILITARY_MIL4`), `Config/blocks.xml`, `Config/dialogs.xml`, `Config/nav_objects.xml`,
+`Config/Localization.csv`, `Config/XUi_InGame/windows.xml`.
 
 **1. Recon** (`ScMilRecon`). `WhyNot` (host, loaded, Military, contact, `MilitaryLevelRecon`, the freeze, one up, the
 clock `rcn`), then the Influence as the drops take it (`ScInfluenceSpend.CanPay`/`Charge`), the clock, a `Window` per
@@ -13394,62 +13403,91 @@ a flyover, its clock is saved. `Tick` (the server, each community's pass, `ScTic
 (away or dead: the circle waits), every loaded living body within `MilitaryReconRadius` (XYZ distance) that is `Hostile`
 and not a sleeper still passive (vanilla shows no marker on one) gets the synced cvar `sc_recon` = community id + 1 (a
 body another community's flyover holds keeps that mark). The first scan tells the caller and plays `mil.reconresult` .1
-or .3 (found) or .2 (none) to them. `End` clears the marks it made; `Sweep` (10 s) clears any `sc_recon` no window holds
-(a body unloaded at the end, a load). *Hostile* (server): framework NPCs - never GRANITE's bodies, members, hired
-companions; raiders yes; `ScEnclavePeople.HostileNowFor` or a grudge (`ScTrust.IsHostileTo`) yes; other enclave people,
-bands and traders no; else SCore's `EntityTargetingUtilities.IsEnemy`. Others: the game's bandits, zombies (class or
-`zombie` tag), the `hostile` tag, any other `EntityEnemy` that is not an `animal`. SCore's inert bodies never. *The
-markers* (`LocalTick`, every machine with a player, as PT2's `ScFightMarkers`): a body whose `sc_recon` is this player's
-community + 1 gets `sc_recon_zombie`, `sc_recon_raider` (an `EntityNPC` or `EntityBandit`) or `sc_recon_animal` on its
-own map object (or a new one), **kept first** in the list every tick so a fight marker added since does not take over
-(one icon per body: the object shows its active class). The classes extend vanilla's `zombie` (compass and map) and add
-`onscreen_settings` (vanilla's `twitch_spawn` shape: `use_head_offset`, 0-200 m, red, no pulse). `NavObject.hasOnScreen`
-is set only at `SetupNavObjectClass` from the classes the object was made with, so a zombie's own object (twitch and
-clear-sleeper classes, none on screen) would never draw ours: `Show` sets `hasOnScreen` and registers the object with
+or .3 (found) or .2 (none) to them. `End` clears the marks it made; `Sweep` (each second: the review's NIT 1) clears any
+`sc_recon` no window holds (a body unloaded at the end, a mark saved with a body before a load). *Hostile* (server):
+framework NPCs - never GRANITE's bodies, members, hired companions; raiders yes; `ScEnclavePeople.HostileNowFor` or a
+grudge (`ScTrust.IsHostileTo`) yes; other enclave people, bands and traders no; else SCore's
+`EntityTargetingUtilities.IsEnemy`. Others: the game's bandits, zombies (class or `zombie` tag), the `hostile` tag, any
+other `EntityEnemy` that is not an `animal`. SCore's inert bodies never. *The markers* (`LocalTick`, every machine with
+a player, as PT2's `ScFightMarkers`): a body whose `sc_recon` is this player's community + 1 gets `sc_recon_zombie`,
+`sc_recon_raider` (an `EntityNPC` or `EntityBandit`) or `sc_recon_animal` on its own map object (or a new one), **kept
+first** in the list every tick so a fight marker added since does not take over (one icon per body: the object shows its
+active class). The classes extend vanilla's `zombie` (compass and map) and add `onscreen_settings` (vanilla's
+`twitch_spawn` shape: `use_head_offset`, 0-200 m, red, no pulse). `NavObject.hasOnScreen` is set only at
+`SetupNavObjectClass` from the classes the object was made with, so a zombie's own object (twitch and clear-sleeper
+classes, none on screen) would never draw ours: `Show` sets `hasOnScreen` and registers the object with
 `XUiC_OnScreenIcons` itself; `Hide` takes the class off (`Entity.RemoveNavObject` for the body's own object, which
 unregisters an emptied one, icon included) and unregisters the icon when no class left on the object has on-screen
-settings.
+settings. The review's fixes: on the host `LocalTick` shows only the marks its community's window holds
+(`Window.Marked`), so a stale mark is never drawn there (a client's lasts until the host's sweep, a second); a body
+whose `sc_fight` is this community + 1 gets no recon class (L2: a fight marker on a body without a map object of its
+own, a raider's, is a standalone object, and a second `RegisterNavObject` with another class makes a second one: two
+dots); `Shown.IconListed` is set only once the icon is really in `screenIconList` (NIT 2: `RegisterIcon` does nothing
+while `ShowIcons`, the sandbox's on-screen markers, is off), and `Show` tries again each second until it is.
 
-**2. Overwatch** (`ScMilOverwatch`, state `ScMilOwState` in `ScMilState.Ow`, saved as `milow=st:..;sol:;by:;byn:;chg:;
-cid:;cb:;cs:;until:;nm:;lost:1;amm:1;last:` - the server's only, never in a client's copy). Stages: none, on the way
-(Sent), with the caller (With), leaving. *The call* (`WhyNot`, the radio op): refused before any charge while the caller
-leads `MaxFollowers` (`ScFollowers.Count` adds `FollowsCount`: the loan from Sent on, the caller's only). *On the way*:
-E9's `FighterSpot` rule (`EnclaveCallSpawnMin`-`Max` m, any side, loose ground, out of every player's sight, settled);
-none in `GiveUpSeconds` (300) of searching with the caller online: `Fail` (the Influence back to the community it was
-charged in, the clock back if unchanged, `mil.calledoff`). *The man* (`Make`): `ScXnpc.ClassFor(true, 2)` (SC's top male
-survivor class), a new look (`ScLooks.Roll`), the armor of `MilitaryOverwatchArmor` (`ScArmorSets.Pick`, quality 3), the
-rifle (`Gun`: `ScLoadout.TaggedFirearms(MilitaryOverwatchGunTag, MilitaryOverwatchGunTier)` at random, else
-`MilitaryOverwatchGun`), a melee weapon (`RandomMelee`: T1 and up), `ScSpawn.Create` (its spawn names him: a free unique
-or streamer name), a first name other than the last loan's (`NewName`, `ScUniqueNames.FreeName`), `Persist`, the synced
-`sc_milow` (community + 1), `StaticSpawner`, `ScDoors.Enable`. His barks are the body's own survivor voice. *With*:
-hired the SC way (`SetLeaderAndOwner`, never billed: `Patches_VoiceControl.NeverBilled`), re-hired to the caller when
-they come back; `TrimAmmo` (`MilitaryOverwatchAmmo`, not with Locked and Loaded's magazines); `ClearLoot` each tick.
-Follow, stay, guard, the order wheel and the command rows are 0-XNPCCore's as for any follower; `Config/dialogs.xml`
-hides Hire, Dismiss, Pickup, Loot, SetCode, ShowMe, Equipment Menu, JobsAndGear, Open Backpack, Weapon Menu, Craft Menu,
-Read Books Menu and Pay Gift Menu on a body with `sc_milow`; `ScCommunity.CanRecruit` refuses him (`scNotHireable`);
-`IsGraniteBody` keeps him out of prospects, needs, trust and doors' opener rules as the intro soldier is. *Downed*:
-`Patches_Downed` makes him Essential (always downed, never killed, no bleed-out, no redown cap); `DownWatch` tells the
-community once per down and, after `MilitaryOverwatchDownMinutes` (play time) down, `Lose`s him:
-`AddRep(-MilitaryOverwatchLostRep)` (quiet: the loss's own message says it), `mil.soldierlost` to the community, then
-`Depart`. *A real death* (0-XNPCCore's downed state lets a few kills through: disintegrated, dismembered, a marked kill;
-`Patches_Npc.Patch_SetDead` -> `OnBodyDied`: nothing dropped): counted lost, -5 as above. The design's -50 and freeze
-for a community kill is dropped: the downed state stands between a player and a kill, and the narrow real-death path
-above counts as lost whoever caused it (the user may still want a community kill to cost more). *His body away* 20 s
-with the caller online: a loaded body with his mark is taken (`FindMarked`), else he comes again (Sent, no refund) while
-his time lasts. *The end*: at `Until` (world time), in a fight (an attack or revenge target alive) he waits up to
+**2. Overwatch** (`ScMilOverwatch`, state `ScMilOwState` in `ScMilState.Ow`, saved as
+`milow=st:..;sol:;by:;byn:;chg:;cid:;cb:;cs:;until:;nm:;lost:1;amm:1;last:` - the server's only, never in a client's
+copy). Stages: none, on the way (Sent), with the caller (With), leaving. *The call* (`WhyNot`, the radio op): refused
+before any charge while the caller leads `MaxFollowers` (`ScFollowers.Count` adds `FollowsCount`: the loan from Sent on,
+the caller's only). *On the way*: E9's `FighterSpot` rule (`EnclaveCallSpawnMin`-`Max` m, any side, loose ground, out of
+every player's sight, settled); none in `GiveUpSeconds` (300) of searching (the caller offline or dead counts too: L1):
+`Fail` (the Influence back to the community it was charged in, the clock back if unchanged, `mil.calledoff`); the caller
+no longer in the community (`ScPlayers.CommunityOfId`, online or not): `Fail` at once (a coming-again: the loan ends,
+`Gone`). *The man* (`Make`): `ScXnpc.ClassFor(true, 2)` (SC's top male survivor class), a new look (`ScLooks.Roll`), the
+armor of `MilitaryOverwatchArmor` (`ScArmorSets.Pick`, quality 3), the rifle (`Gun`:
+`ScLoadout.TaggedFirearms(MilitaryOverwatchGunTag, MilitaryOverwatchGunTier)` at random, else `MilitaryOverwatchGun`), a
+melee weapon (`RandomMelee`: T1 and up), `ScSpawn.Create` (its spawn names him: a free unique or streamer name), a first
+name other than the last loan's (`NewName`, `ScUniqueNames.FreeName`), `Persist`, the synced `sc_milow` (community + 1),
+`StaticSpawner`, `ScDoors.Enable`. His barks are the body's own survivor voice. *With*: hired the SC way
+(`SetLeaderAndOwner`, never billed: `Patches_VoiceControl.NeverBilled`), re-hired to the caller when they come back;
+`TrimAmmo` (his loose rounds made `MilitaryOverwatchAmmo`, 100: cut, or topped up into his bag with the gun's first ammo
+by `ScAmmo.AddRounds`; not with Locked and Loaded's magazines); `ClearLoot` each tick. Follow, stay, guard, the order
+wheel and the command rows are 0-XNPCCore's as for any follower; `Config/dialogs.xml` hides Hire, Dismiss, DismissYes,
+Pickup, Loot, SetCode, ShowMe, Equipment Menu, JobsAndGear, Open Backpack, Weapon Menu, Craft Menu, Read Books Menu, Pay
+Gift Menu, Admin Remove and AdminRemoveYes on a body with `sc_milow` (0-XNPCCore 3.5's own rows checked: its SdcsNPC
+Dismiss confirm and its debug Admin page's "Remove (debug)..."; Admin Bag and Dump2Log only read; Trade is its hold-E
+entry, hidden for any hire). `Patches_VoiceControl`: `PickupRefusal` refuses every GRANITE body (the ring's Pick me up,
+SCore's `Collect`, voice, the debug Remove), and `HiddenRingEntry` drops the ring's `vcequipment`, `vcinventory`,
+`vcpickup`, `vcgift`, `vcjobs`, `vcroles` and `vcread` for him (Orders, Emotes and Revive stay).
+`ScCommunity.CanRecruit` refuses him (`scNotHireable`); `IsGraniteBody` keeps him out of prospects, needs, trust and
+doors' opener rules as the intro soldier is. *Downed*: `Patches_Downed` makes him Essential (always downed, never
+killed, no bleed-out, no redown cap); `DownWatch` tells the community once per down and, after
+`MilitaryOverwatchDownMinutes` (play time) down, `Lose`s him: `AddRep(-MilitaryOverwatchLostRep)` (quiet: the loss's own
+message says it), `mil.soldierlost` to the community, then `Depart`. *A real death* (0-XNPCCore's downed state lets a
+few kills through: disintegrated, dismembered, a marked kill; `Patches_Npc.Patch_SetDead` -> `OnBodyDied`: nothing
+dropped): counted lost, -5 as above, whoever caused it (the user's decision of 2026-12-20). The design's -50 and freeze
+for a community kill is dropped: the downed state stands between a player and a kill. *His body away* 20 s with the
+caller online: a loaded body with his mark is taken (`FindMarked`), else he comes again (Sent, no refund) while his time
+lasts. *The end*: at `Until` (world time), in a fight (an attack or revenge target alive) he waits up to
 `FightCapSeconds` (180), then `mil.overwatchend` to the caller, `scMilOwEnd` to the community, `Depart`: unhired, a walk
 away from the nearest player (`StepToward` and `GuardAt` every 5 s), gone when out of every player's sight after 6 s,
-past 80 m, or after 300 s.
+past 80 m, or after 300 s. *Head back* (the user's decision of 2026-12-20): the talk's row `scMilOwHeadBack`, shown on a
+body with `sc_milow` above 0 to its leader only (SCore's `NPCHasCVarSDX` `gt 0` and `Leader`), asks first
+(`scMilOwHeadBackConfirm`, scLeave's shape); `scMilOwHeadBackYes`'s `DialogActionScMilOwHeadBack` sends
+`mil.ow.headback` (his entity id); the server (`HeadBack`, the sender's scope) takes it from the caller only (platform
+id), within 10 m, while With: `mil.overwatchend` to the caller, `scMilOwHeadedBack` to the community, `Depart` (unhired
+at once: `FollowsCount` counts Sent and With only, so the place frees). No refund; the clock stands. The caller only,
+not any member: like 0-XNPCCore's own Dismiss (leader only), and the Influence was theirs. *The community's end* (M1):
+`Retire(cs, why)` - Sent before he came: `Fail` (refunded); else `Gone` (body removed now, or doomed until it loads) -
+and `Sweep` every 10 s (host): a loaded living body with `sc_milow` whose community is gone or at no loan, or that is
+not the loan's `SoldierId` (unless the loan is With and its own body is missing: `FindMarked` may take it), goes through
+`RemoveBody`.
 
-**3. Armor sets** (`ScArmorSets`). An index per world of every non-cosmetic `ItemClassArmor` by its `ArmorGroup` entries
-that start with `group` (case ignored), per `EquipSlot` (head, chest, hands, feet), plus the game's naming `armor` + set
-+ slot word (`ScLooks.SetItem`). A setting is tiers (`|`) of sets (`,`); `Choices` is the first tier with an installed
-set (one with an outfit); `Pick` takes a set at random, an outfit at random, then each other slot's pieces nearest the
-outfit's weight (`lightArmor`/`mediumArmor`/`heavyArmor`; untagged fits any). A value without `|` is one tier (MILi's
-old values work). `sc mil armor` (`Describe`) shows the three settings' answers. In the test install (with the user's
-armor pack): `groupArmyCombat` = two helmets (Standard heavy, High Cut medium), three outfits (Light, Medium, Heavy) and
-the Ghillie gloves and boots (both groups, light); `groupGhillie` all light; Nomad is heavy. `MilitarySoldierArmor`
-(`ArmyCombat,Ghillie|Commando,Nomad`) is for MIL6's patrols: parsed, shown by `sc mil armor`, used by nothing yet.
+**3. Armor sets** (`ScArmorSets`). An index per world of every `ItemClassArmor` by its `ArmorGroup` entries that start
+with `group` (case ignored), per `EquipSlot` (head, chest, hands, feet), plus the game's naming `armor` + set + slot
+word (`ScLooks.SetItem`). A setting is tiers (`|`) of sets (`,`); `Choices` is the first tier with an installed set (one
+with an outfit); `Pick` takes a set at random, an outfit at random, then each other slot's pieces nearest the outfit's
+weight (`lightArmor`/`mediumArmor`/`heavyArmor`; untagged fits any). A value without `|` is one tier (MILi's old values
+work). `sc mil armor` (`Describe`) shows the three settings' answers. **`IsCosmetic` is not a filter**: in 3.5 it
+defaults to true on every `ItemClassArmor` (it means "offered in the cosmetics list", not "only a look"), and armor
+packs set it true on their real armor, so the round's first build, which skipped `IsCosmetic` items, indexed no group at
+all and always fell back (the review's H1). Checked offline against the test install's merged items.xml (the
+`ArmorGroup`, `EquipSlot`, `Class` and `Tags` properties resolved through each item's `Extends` chain, the rule applied
+as the code does): `groupArmyCombat` 7 pieces - two helmets (Standard heavy, High Cut medium), three outfits (Light,
+Medium, Heavy) and the Ghillie gloves and boots (light; both groups) - so a heavy outfit gets the Standard helmet, a
+medium or light one the High Cut; `groupGhillie` 4, all light; the game's `groupNomad` 4 (heavy) and `groupCommando` 4
+(medium). `MilitarySoldierArmor` (`ArmyCombat,Ghillie|Commando,Nomad`) is for MIL6's patrols: parsed, shown by
+`sc mil armor`, used by nothing yet.
 
 **4. The EFTX sniper rule.** EFTX's code is off limits, so the rule reads config only: `eftBoltAction` is the tag EFTX
 puts on its bolt-action rifles, and `TraderStageTemplate` `baseTierN` is the tier the game's traders and loot use for
@@ -13465,9 +13503,10 @@ The hint label is `{milhint}`: recon's line, then Overwatch's (the server's word
 view as `mrl`/`mol`, escaped, with `mrr`/`mor`). `scMilSupportHint` is retired. The fit asserts cover the offer, active,
 on-the-way, with, down and leaving lines at 13 px.
 
-**Not done.** No early recall: Dismiss is hidden (a dismissed soldier would stand nowhere with his loan still on), so
-his time runs out or he is lost; `sc mil overwatch end` is the console's recall. The recon window is not saved. A
-client's marks come from the cvar on bodies its game has loaded (as PT2's).
+**Not done.** The order wheel's root Equipment entry (Voice Control's own code, the Semicolon wheel) still opens his
+equipment window: neither config nor `HiddenRingEntry` reaches it. A caller who leaves the community while he is With
+keeps him until his time is up. The recon window is not saved. A client's marks come from the cvar on bodies its game
+has loaded (as PT2's).
 
 ## How it hangs together (for modders)
 

@@ -854,7 +854,8 @@ GRANITE's Overwatch soldier for the community you act for: the loan's stage (on 
 name and entity, who called him and the Influence paid, when his time is up, "lost" once GRANITE counted him lost, how
 long he has been down, "(forced)" for one sent from the console; or "no loan" and the last soldier's name (the next one
 never has it). Then the rifles the rule finds in this game (`MilitaryOverwatchGunTag` at `MilitaryOverwatchGunTier` and
-up, from the NPC weapons list), or the fallback rifle, and the counters (called, came, lost, refunded, real deaths).
+up, from the NPC weapons list), or the fallback rifle, and the counters (called, came, lost, refunded, real deaths, sent
+back early with Head back, ended with their community by a disband, stray marked bodies removed).
 
 ### `sc mil overwatch send` / `end` / `lose` [CHEAT] [HOST]
 `send`: a soldier comes to you now - free, no clock set, at any level, your followers not counted, from a spot out of

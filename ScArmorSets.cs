@@ -15,8 +15,9 @@ namespace SurvivorCommunity
     /// A soldier wears one piece per slot, each at random among the set's pieces for that slot: the outfit first, then the
     /// helmet, gloves and boots nearest its weight class (the lightArmor, mediumArmor and heavyArmor tags: a heavy outfit gets
     /// the heavy helmet when the set has one; a piece with no weight tag fits any). A slot the set has no piece for stays empty.
-    /// Cosmetic items are left out. The index is built once per world (the item list is fixed once the configs load). Host,
-    /// main thread.
+    /// IsCosmetic is not read: in 3.5 it defaults to true on every armor item and means "listed among the cosmetics", not
+    /// "only a look" (armor packs set it true on real armor). The index is built once per world (the item list is fixed once
+    /// the configs load). Host, main thread.
     /// </summary>
     public static class ScArmorSets
     {
@@ -43,7 +44,7 @@ namespace SurvivorCommunity
                 for (int i = 0; list != null && i < list.Length; i++)
                 {
                     ItemClassArmor a = list[i] as ItemClassArmor;
-                    if (a == null || a.IsCosmetic || a.ArmorGroup == null) continue;
+                    if (a == null || a.ArmorGroup == null) continue;
                     int slot = (int)a.EquipSlot;
                     if (slot < 0 || slot >= Slots) continue;
                     foreach (string raw in a.ArmorGroup)
