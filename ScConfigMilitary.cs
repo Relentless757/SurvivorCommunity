@@ -138,6 +138,11 @@ namespace SurvivorCommunity
         public static int MilitaryOverwatchMeleeTier = 1;
         /// <summary>His loose rounds for the rifle (his starting stack cut or topped up to this; 100, the user's decision of 2026-12-20); not with Locked and Loaded's magazines.</summary>
         public static int MilitaryOverwatchAmmo = 100;
+        /// <summary>
+        /// Round MIL4a (the user, 2026-12-20: he ran dry): his rounds kept up while he is out (ScMilOverwatch.KeepAmmo) - his
+        /// Locked and Loaded magazines refilled, else his loose rounds kept at MilitaryOverwatchAmmo. False: what he spawns with.
+        /// </summary>
+        public static bool MilitaryOverwatchInfiniteAmmo = true;
         /// <summary>Downed this many minutes of play without a revive: GRANITE counts him lost - this much reputation - and the loan ends.</summary>
         public static int MilitaryOverwatchDownMinutes = 3, MilitaryOverwatchLostRep = 5;
         /// <summary>The armor sets of GRANITE's other soldiers (ScArmorSets): the patrols of a later round. Nothing reads it yet.</summary>
@@ -222,6 +227,7 @@ namespace SurvivorCommunity
             MilitaryOverwatchGun = "gunRifleT3SniperRifle";
             MilitaryOverwatchMeleeTier = 1;
             MilitaryOverwatchAmmo = 100;
+            MilitaryOverwatchInfiniteAmmo = true;
             MilitaryOverwatchDownMinutes = 3;
             MilitaryOverwatchLostRep = 5;
             MilitarySoldierArmor = "ArmyCombat,Ghillie|Commando,Nomad";
@@ -315,6 +321,7 @@ namespace SurvivorCommunity
             if (p.Values.TryGetValue("MilitaryOverwatchGun", out v) && !string.IsNullOrEmpty(v)) MilitaryOverwatchGun = v.Trim();
             ParseInt(p, "MilitaryOverwatchMeleeTier", ref MilitaryOverwatchMeleeTier, 0, 6);
             ParseInt(p, "MilitaryOverwatchAmmo", ref MilitaryOverwatchAmmo, 0, 1000);
+            ParseBoolKey(p, "MilitaryOverwatchInfiniteAmmo", ref MilitaryOverwatchInfiniteAmmo);     // round MIL4a
             ParseInt(p, "MilitaryOverwatchDownMinutes", ref MilitaryOverwatchDownMinutes, 1, 60);
             ParseInt(p, "MilitaryOverwatchLostRep", ref MilitaryOverwatchLostRep, 0, 1000);
             if (p.Values.TryGetValue("MilitarySoldierArmor", out v)) MilitarySoldierArmor = (v ?? "").Trim();
@@ -480,7 +487,7 @@ namespace SurvivorCommunity
             return "recon=" + MilitaryCostRecon + "/" + MilitaryClockRecon + "d/L" + MilitaryLevelRecon + " " + MilitaryReconMinutes + "min " + MilitaryReconRadius + "m"
                    + " overwatch=" + MilitaryCostOverwatch + "/" + MilitaryClockOverwatch + "d/L" + MilitaryLevelOverwatch + " " + MilitaryOverwatchHours + "h armor="
                    + (MilitaryOverwatchArmor.Length > 0 ? MilitaryOverwatchArmor : "(rolled)") + " gun=" + (MilitaryOverwatchGunTag.Length > 0 ? MilitaryOverwatchGunTag : "-")
-                   + ">=T" + MilitaryOverwatchGunTier + " else " + MilitaryOverwatchGun + " melee>=T" + MilitaryOverwatchMeleeTier + " ammo=" + MilitaryOverwatchAmmo
+                   + ">=T" + MilitaryOverwatchGunTier + " else " + MilitaryOverwatchGun + " melee>=T" + MilitaryOverwatchMeleeTier + " ammo=" + MilitaryOverwatchAmmo + (MilitaryOverwatchInfiniteAmmo ? " (kept up)" : "")
                    + " down=" + MilitaryOverwatchDownMinutes + "min lost=-" + MilitaryOverwatchLostRep + " soldiers=" + (MilitarySoldierArmor.Length > 0 ? MilitarySoldierArmor : "(rolled)");
         }
 

@@ -2761,6 +2761,9 @@
 			     when EFTX is installed), else MilitaryOverwatchGun (the game's sniper rifle); a melee weapon of the list of tier
 			     MilitaryOverwatchMeleeTier or above (0-6); MilitaryOverwatchAmmo loose rounds (0-1000: what he spawns with is
 			     cut or topped up to it; with Locked and Loaded's magazines his rounds are its own).
+			     MilitaryOverwatchInfiniteAmmo (true/false): he never runs out while he is out - his Locked and Loaded magazines
+			     are refilled as they run low, else his loose rounds are kept at MilitaryOverwatchAmmo; nothing of it can be
+			     taken from him. False: only what he spawns with.
 			     The armor-set rule (MilitaryIntroArmor, MilitaryOverwatchArmor, MilitarySoldierArmor): set names separated by
 			     commas, and tiers separated by "|" - the first tier with a set installed is used, one of its sets at random
 			     ("Ghillie|Nomad": Ghillie when installed, else Nomad). A set X is every armor piece whose ArmorGroup names groupX
@@ -2784,6 +2787,7 @@
 			<property name="MilitaryOverwatchGun" value="gunRifleT3SniperRifle" />
 			<property name="MilitaryOverwatchMeleeTier" value="1" />
 			<property name="MilitaryOverwatchAmmo" value="100" />
+			<property name="MilitaryOverwatchInfiniteAmmo" value="true" />
 			<property name="MilitaryOverwatchDownMinutes" value="3" />
 			<property name="MilitaryOverwatchLostRep" value="5" />
 			<property name="MilitarySoldierArmor" value="ArmyCombat,Ghillie|Commando,Nomad" />

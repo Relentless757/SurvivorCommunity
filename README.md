@@ -2478,17 +2478,19 @@ tab is the third one.
     GRANITE's: nobody can trade with him, take his gear, pick him up, recruit him or invite him into the community, and
     he never eats, drinks or counts as a member. Each time he is a different man with a different name. He carries a
     sniper rifle (with EFTX installed, one of its bolt-action rifles of tier 3 and up, at random; else the game's Sniper
-    Rifle) with 100 rounds and a melee weapon, and wears Ghillie armor when an armor mod adds it, else Nomad armor. **He
-    can't die**: when he goes down, anybody can revive him with a first aid bandage or kit, as often as it takes. Left
-    down **3 minutes**, GRANITE counts him lost: **5 reputation** off, and the loan ends (killed outright all the same -
-    an explosion that tears him apart, say - he is lost too, the same 5 reputation, whoever did it). When his time is up
-    GRANITE recalls him over the radio; he finishes the fight he is in (3 minutes at most) and walks off. To send him
-    back early, talk to him and pick **Head back** (only the player who called him has it, not while he is down, and it
-    asks first): GRANITE recalls him, he walks off at once and his follower place is free again. No Influence comes
-    back, and the wait for the next one is unchanged. If no spot out of sight is found near you within 5 minutes of the
-    call (time you are offline counts too), or you leave the community before he comes, the call is called off and the
-    Influence and the wait go back. If the community is disbanded while he is out, he is gone at once. One soldier per
-    community at a time, and one every **3 days**. Saving and quitting is safe: he is back with you when you load.
+    Rifle) and a melee weapon, and wears Ghillie armor when an armor mod adds it, else Nomad armor. **He never runs out
+    of rounds** while he is out: with Locked and Loaded installed, his magazines are refilled as they run low; without
+    it, he always has 100 loose rounds. **He can't die**: when he goes down, anybody can revive him with a first aid
+    bandage or kit, as often as it takes. Left down **3 minutes**, GRANITE counts him lost: **5 reputation** off, and
+    the loan ends (killed outright all the same - an explosion that tears him apart, say - he is lost too, the same 5
+    reputation, whoever did it). When his time is up GRANITE recalls him over the radio; he finishes the fight he is in
+    (3 minutes at most) and walks off. To send him back early, talk to him and pick **Head back** (only the player who
+    called him has it, not while he is down, and it asks first): GRANITE recalls him, he walks off at once and his
+    follower place is free again. No Influence comes back, and the wait for the next one is unchanged. If no spot out of
+    sight is found near you within 5 minutes of the call (time you are offline counts too), or you leave the community
+    before he comes, the call is called off and the Influence and the wait go back. If the community is disbanded while
+    he is out, he is gone at once. One soldier per community at a time, and one every **3 days**. Saving and quitting is
+    safe: he is back with you when you load.
   - Multiplayer: the host runs both. A flyover's marks are its community's players' only, wherever they are; the soldier
     follows the player who called him (back to them when they rejoin) and leaves when his time is up, with or without
     them.
@@ -3962,7 +3964,8 @@ These are the ones you are most likely to change. The file has many more.
 | `MilitaryOverwatchGunTag` / `MilitaryOverwatchGunTier` | eftBoltAction / 3 | His rifle: one of the NPC weapons list's guns with this tag whose trader tier is this or higher (0-6), at random each loan (EFTX's bolt-action rifles of tier 3 and up). With none of them installed: `MilitaryOverwatchGun` |
 | `MilitaryOverwatchGun` | gunRifleT3SniperRifle | His rifle when the tag finds none (an item name) |
 | `MilitaryOverwatchMeleeTier` | 1 | His melee weapon: one of the list's melee weapons of this tier or higher (0-6) |
-| `MilitaryOverwatchAmmo` | 100 | His rounds for the rifle (0-1000): what he spawns with is cut or topped up to this. With Locked and Loaded's magazines installed he keeps what he spawns with |
+| `MilitaryOverwatchAmmo` | 100 | His loose rounds for the rifle (0-1000): what he spawns with is cut or topped up to this, and kept there while `MilitaryOverwatchInfiniteAmmo` is on. With Locked and Loaded's magazines installed he keeps the magazines he spawns with |
+| `MilitaryOverwatchInfiniteAmmo` | true | He never runs out while he is out: his Locked and Loaded magazines are refilled as they run low (once about half his rounds are gone), else his loose rounds are kept at `MilitaryOverwatchAmmo`. Nothing of it can be taken from him. `false`: only what he spawns with |
 | `MilitaryOverwatchDownMinutes` / `MilitaryOverwatchLostRep` | 3 / 5 | Left down this many minutes (1-60), GRANITE counts him lost: this much reputation off (0-1000), and the loan ends |
 | `MilitarySoldierArmor` | ArmyCombat,Ghillie\|Commando,Nomad | The armor sets of GRANITE's other soldiers, in a later update (nothing uses it yet) |
 

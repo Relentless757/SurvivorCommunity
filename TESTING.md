@@ -198,6 +198,48 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL4a (2026-12-20): the Overwatch soldier never runs dry
+
+The user's play test (Player.log 2026-12-20 10:36): with Locked and Loaded installed he spawned with 4 SV-98 magazines
+(40 rounds: "[REMags] armed <Name> (...) (tier 3) for gunsv98: magEftsv98 x4 - 40 round(s)") and ran dry after about
+22 kills in 10 minutes. Now, while he is out (with you, and walking off until he is gone), the host looks at his rounds
+every 3 seconds (`MilitaryOverwatchInfiniteAmmo`, true): with L&L, once the rounds L&L counts for his rifle fall below
+half the most seen on him, every magazine for it in his bag and toolbelt is filled (never the one in the gun); without
+L&L (or a gun L&L has no magazines for), his loose rounds are kept at `MilitaryOverwatchAmmo` (100). Protocol 40
+unchanged; no new Harmony or reflection target (321). The new text **awaits the user's approval**
+(`research/mil/MIL4a_WORDING.md`). Not deployed.
+
+Useful: `sc mil rep 300`, `sc mil overwatch send`, `sc mil overwatch` (the new ammo line: "Overwatch ammo: his <gun>
+has N round(s) (K magazine(s) holding M); kept up (N refill(s), M round(s) this session; ...)"), the log, Player.log's
+`[REMags]` lines.
+
+1. **With Locked and Loaded.** `sc mil overwatch send`; the log: "[REMags] armed <Name> ... - 40 round(s)" (or his
+   tier's count). Take him into a horde (or `sc mil overwatch` while he fights). After about two magazines: one
+   "[REMags] refilled <Name>'s <gun> magazines with N <ammo>" in Player.log, and once per loan SC's "military: the
+   Overwatch soldier <Name> (entity E, <gun>) gets his rounds kept up while he is out - his Locked and Loaded magazines
+   refilled, A -> B round(s) (round MIL4a; ...)". Later refills: more `[REMags] refilled` lines (about one per two
+   magazines), no more SC lines; `sc mil overwatch`'s refill count goes up.
+2. He keeps shooting through 50+ kills: never stuck on melee with his rifle's targets in range, never "out of ammo"
+   (watch the reload: a magazine comes out and a full one goes in; no reload is cut short or done twice).
+3. His magazines stay at his starting count (4 for tier 3): `sc mil overwatch`'s ammo line keeps "4 magazine(s)
+   holding ..." through the fight - never more (no new magazines), and the rounds climb back after each refill (no pile
+   of empties).
+4. **Without Locked and Loaded** (or L&L's adapter off: the log's "NPC magazines: ..."): the log's "carries 100
+   round(s) ..." at spawn; after a few shots, SC's line once ("... his loose rounds kept at 100, 97 -> 100"); he keeps
+   shooting past 100 rounds.
+5. **Leaving.** `sc mil overwatch end` in a fight: he finishes it with his rounds still kept up, walks off and is gone;
+   nothing refills after (the loan's line "GRANITE's Overwatch loan is over"; the refill count stops).
+6. **No farming.** His gear is locked (the order wheel's Equipment: "<Name> is GRANITE's: his gear stays with him.");
+   Head back: he walks off and despawns with nothing dropped; a real death (an explosion that tears him apart): no
+   backpack, no magazines on the ground, an empty corpse that goes within a second; a disband with him out: gone,
+   nothing dropped.
+7. **The setting off.** `MilitaryOverwatchInfiniteAmmo` false in the server's blocks.xml: no refill line, the count
+   stays 0, `sc mil overwatch` says "what he spawns with (MilitaryOverwatchInfiniteAmmo off)", and with L&L he runs dry
+   again after his 4 magazines (MIL4's behavior).
+8. The stranded soldier (`sc mil intro start here`) is unchanged: his few rounds, no refills.
+9. Multiplayer: the host refills; a client sees him keep shooting. Save and quit while he is out, load: the refills
+   go on (a new first-refill line for the session).
+
 ## Round MIL4 (2026-12-20): GRANITE's recon flyover and Overwatch soldier; armor sets by ArmorGroup
 
 The user's design of 2026-12-20 (it overrides `research/mil/MIL_DESIGN.md` 3.5 and 3.6). **Recon** (level 3, 75

@@ -13526,6 +13526,43 @@ on-the-way, with, down and leaving lines at 13 px.
 **Not done.** A caller who leaves the community while he is With keeps him until his time is up (Head back still works
 for them). The recon window is not saved. A client's marks come from the cvar on bodies its game has loaded (as PT2's).
 
+## The Overwatch soldier's rounds kept up (round MIL4a)
+
+The user's play test of 2026-12-20: with Locked and Loaded installed `TrimAmmo` stands aside, L&L armed him for
+`gunsv98` with `magEftsv98 x4` (40 rounds), and he ran dry after about 22 kills in 10 minutes. The user: infinite ammo
+while he accompanies the player. **`ScMilOverwatch.KeepAmmo`**, called by `TickWith` and `TickLeaving` (so until he is
+gone, never after: `Gone` takes the body), looks every `AmmoSeconds` (3) on the host while
+`MilitaryOverwatchInfiniteAmmo` (true) is on. A top-up on a tick, not a patch on ammo use:
+
+- **He reloads by L&L magazine** (`ScMags.Active` and `ScMags.Carries(npc, ScMags.GunValue(npc, gun))` - one seated in
+  the rifle, or one for it in his bag or toolbelt): `ScMags.TryRounds` (L&L's `NpcMagazines.Rounds`: his magazines for
+  it in the bag and toolbelt plus the held gun's own count) against `Run.MagMax`, the most seen on this body (his
+  starting allotment; reset when the body changes). Below half: `ScMags.Refill(npc, gun, ammo, 100000)` for each of the
+  gun's `MagazineItemNames` - L&L fills same-ammo part-loaded magazines first, then the empties, in the bag and toolbelt
+  only, twins skipped. No magazine is made, so the empty a reload leaves in the bag fills again and never piles up. The
+  magazine in the gun is never touched: L&L keeps its rounds on the gun (`Meta`), and its reload
+  (`ReloadPatch.swapCore`) takes the incoming magazine from the bag and puts the outgoing one in its slot in one call on
+  the main thread, the thread this tick runs on, so a reload under way is never broken (the most a refill does is make
+  the incoming magazine fuller). Half, not every round: each `Refill` that loads anything writes one `[REMags] refilled`
+  line of L&L's own.
+- **Else** (no L&L, the adapter off, or a gun with no L&L magazines: he reloads from loose rounds, L&L declining):
+  the loose rounds of the gun's ammo types in his stores (`ScAmmo.InStores`) kept at `MilitaryOverwatchAmmo`, the
+  first ammo type added (`ScAmmo.AddRounds`: into the bag, never past its room, never dropped). `TrimAmmo`'s once-a-body
+  cut still runs first without L&L.
+
+**No farming.** His gear is locked (`scMilGearStays`: the equipment window, the sheet, SCore's inventory screen; the
+dialog's and the ring's rows). A real death: L&L's `EntityAlive.SetDead` prefix puts the magazine in his gun into his
+bag, and SC's `Patch_SetDead` postfix -> `OnBodyDied` then empties his bag, window and loot container, and
+`RecordDeath` queues the corpse for removal at the next tick. Head back, his time up, a disband or a record merge: the
+body leaves through `Gone` -> `RemoveBody` -> `ScRuns.RemoveEntity` (`World.RemoveEntity`, no drop; SCore's
+`OnEntityUnload` drops nothing). The intro soldier is unchanged (few rounds by design).
+
+**Log**: one `ScLog.Out` line at a loan's first refill (`Run.AmmoTold`, reset by `ClearState`); the rest are counted
+(`refills`, `refillRounds`) on `sc mil overwatch`'s new ammo line. **Protocol 40** unchanged (host-only; no new op, view
+hint or synced value). **No new Harmony or reflection target** (321): `ScMags` binds nothing new. Files:
+`ScMilOverwatch.cs`, `ScConfigMilitary.cs`, `Config/blocks.xml`. The new text awaits the user's approval
+(`research/mil/MIL4a_WORDING.md`).
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

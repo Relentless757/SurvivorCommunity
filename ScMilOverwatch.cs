@@ -55,7 +55,8 @@ namespace SurvivorCommunity
     ///    armor of MilitaryOverwatchArmor (ScArmorSets: "Ghillie|Nomad"); a sniper rifle (ScLoadout.TaggedFirearms: an NPC-safe
     ///    rifle of the XnpcWeapons rows tagged MilitaryOverwatchGunTag, "eftBoltAction", at trader tier MilitaryOverwatchGunTier
     ///    or above; none: MilitaryOverwatchGun, the game's sniper rifle), a melee weapon of tier MilitaryOverwatchMeleeTier or
-    ///    above, MilitaryOverwatchAmmo rounds. The body's own survivor voice.
+    ///    above, MilitaryOverwatchAmmo rounds. The body's own survivor voice. His rounds kept up while he is out (round MIL4a:
+    ///    KeepAmmo, MilitaryOverwatchInfiniteAmmo).
     ///  - With the caller (With) for MilitaryOverwatchHours game hours: hired the SC way (leader and owner, never billed, never a
     ///    member); he obeys follow, stay and guard and fights; no trade, no gear, no recruit (the dialog hides those rows on his
     ///    synced sc_milow; ScCommunity.CanRecruit refuses him). Essential: always downed, never killed (Patches_Downed), revived
@@ -82,6 +83,10 @@ namespace SurvivorCommunity
         public const string OpHeadBack = "mil.ow.headback";
 
         private const float TickSeconds = 1f;
+        /// <summary>Round MIL4a: his rounds are looked at this often (seconds of play) while he is out (KeepAmmo).</summary>
+        private const float AmmoSeconds = 3f;
+        /// <summary>Round MIL4a: a refill's ask of Locked and Loaded - more than his magazines hold, so every one fills.</summary>
+        private const int RefillAsk = 100000;
         /// <summary>No spot this long (seconds of play, the caller online): the call fails and its Influence and clock go back (E9's).</summary>
         private const float GiveUpSeconds = 300f;
         private const int SpotTries = 16;
@@ -106,6 +111,10 @@ namespace SurvivorCommunity
             public float NextTick, SearchSince = -1f, LostSince = -1f, DownSince = -1f, BusySince = -1f, DepartAt = -1f, NextStep;
             public int CallerEid = -1;
             public bool DownTold;
+            /// <summary>Round MIL4a (KeepAmmo): the next look; the body looked at; the most rounds seen in his magazines on it; the loan's first refill logged.</summary>
+            public float NextAmmo;
+            public int AmmoBody = -1, MagMax;
+            public bool AmmoTold;
             public Vector3 AwayTo;
         }
 
@@ -114,6 +123,8 @@ namespace SurvivorCommunity
         /// <summary>Bodies that died a real death, recorded (OnBodyDied): taken out of the world at the next tick, never from SetDead.</summary>
         private static readonly HashSet<int> corpses = new HashSet<int>();
         private static int sent, came, lost, refunded, realDeaths, headedBack, retired, orphans;
+        /// <summary>Round MIL4a: refills this session (KeepAmmo) and the rounds they put in.</summary>
+        private static int refills, refillRounds;
         private static float nextSweep;
 
         /// <summary>Per world (ModApi).</summary>
@@ -122,7 +133,7 @@ namespace SurvivorCommunity
             runs.Clear();
             diedHandled.Clear();
             corpses.Clear();
-            sent = came = lost = refunded = realDeaths = headedBack = retired = orphans = 0;
+            sent = came = lost = refunded = realDeaths = headedBack = retired = orphans = refills = refillRounds = 0;
             nextSweep = 0f;
         }
 
@@ -616,6 +627,7 @@ namespace SurvivorCommunity
             }
             ClearLoot(npc);
             if (!s.Ammo) TrimAmmo(npc, s);
+            KeepAmmo(npc, s, run, now);         // round MIL4a
             EntityPlayer p = CallerOf(s, run);
             bool down = ScDowned.IsDown(npc);
             if (DownWatch(cs, s, run, npc, down, now)) return;
@@ -767,6 +779,7 @@ namespace SurvivorCommunity
             EntityAlive npc = s.SoldierId >= 0 ? ScNpc.As(ScNpc.Loaded(w, s.SoldierId)) as EntityAlive : null;
             if (npc == null || npc.IsDead()) { Gone(w, cs, s, run, npc == null ? "his body is not loaded" : "his body died", npc == null); return; }
             ClearLoot(npc);
+            KeepAmmo(npc, s, run, now);         // round MIL4a: until he is gone, never after
             if (run.DepartAt < 0f || now < run.DepartAt) { run.DepartAt = now; run.AwayTo = npc.position + Vector3.forward * AwayDistance; }
             if (ScCommunity.HiredBy(npc) > 0) Unhire(npc);
             bool down = ScDowned.IsDown(npc);
@@ -800,6 +813,10 @@ namespace SurvivorCommunity
             s.LastName = last ?? "";
             run.DepartAt = run.DownSince = run.BusySince = run.LostSince = run.SearchSince = -1f;
             run.DownTold = false;
+            run.NextAmmo = 0f;                  // round MIL4a: the next loan starts its own count and its own first-refill line
+            run.AmmoBody = -1;
+            run.MagMax = 0;
+            run.AmmoTold = false;
             ScRegistry.SaveAtomic();
             ScLog.Out("military: GRANITE's Overwatch loan is over" + (string.IsNullOrEmpty(name) ? "" : " - " + name) + (id >= 0 ? " (entity " + id + ")" : "") + ": " + why);
         }
@@ -869,6 +886,77 @@ namespace SurvivorCommunity
             }
             catch (Exception e) { ScLog.Once("mil-ow-ammo", e); }
             ScRegistry.SaveAtomic();
+        }
+
+        /// <summary>
+        /// Round MIL4a (the user, 2026-12-20: with Locked and Loaded he spawned with 4 magazines, 40 rounds, and ran dry after
+        /// about 22 kills): his rounds kept up while he is out - With and Leaving, until he is gone, never after (no body is
+        /// left: Gone removes it) - every AmmoSeconds, on the host, while MilitaryOverwatchInfiniteAmmo is on. A top-up, not a
+        /// patch on ammo use:
+        ///  - He reloads his rifle by L&amp;L magazine (ScMags.Carries: one seated in it, or one for it in his bag or toolbelt):
+        ///    once the rounds L&amp;L counts for it (ScMags.TryRounds: his magazines for it plus the one in the gun) fall below
+        ///    half the most seen on this body (his starting allotment, or more after a refill), every magazine for it in his
+        ///    bag and toolbelt is filled (ScMags.Refill with each of the gun's ammo names: same-ammo part-loaded ones first,
+        ///    then the empties). Only magazines already there: none is made, so the empties a reload leaves fill up instead
+        ///    of piling up. The magazine in the gun is never touched (L&amp;L keeps it in the gun's own count, and its reload
+        ///    takes the incoming magazine from the bag in one step on this same thread), so a reload under way is never broken.
+        ///    Half, not "any round short": each refill is one line of L&amp;L's own log, so this asks about once every two
+        ///    magazines.
+        ///  - Else (no L&amp;L, its adapter off, or a gun it has no magazines for: he reloads from loose rounds): his loose rounds
+        ///    for the gun kept at MilitaryOverwatchAmmo (the gun's first ammo into his bag, ScAmmo.AddRounds: never past the
+        ///    bag's room, never dropped).
+        /// Nothing of it can be taken: his gear is locked (scMilGearStays), a real death empties his bag, window and loot
+        /// (OnBodyDied, after L&amp;L's own SetDead prefix put the magazine in the gun into the bag) and removes the corpse,
+        /// and every other end takes the body out of the world (RemoveBody, no drop). One log line at a loan's first refill.
+        /// </summary>
+        private static void KeepAmmo(EntityAlive npc, ScMilOwState s, Run run, float now)
+        {
+            if (!ScConfig.MilitaryOverwatchInfiniteAmmo || npc == null || npc.IsDead() || now < run.NextAmmo) return;
+            run.NextAmmo = now + AmmoSeconds;
+            try
+            {
+                ItemClass gun = ScAmmo.PairGun(npc);
+                ItemActionRanged r = ScAmmo.RangedAction(gun);
+                if (r == null) return;
+                if (run.AmmoBody != npc.entityId) { run.AmmoBody = npc.entityId; run.MagMax = 0; }
+                string gunName = gun.GetItemName();
+                int added = 0;
+                string how;
+                if (ScMags.Active && ScMags.Carries(npc, ScMags.GunValue(npc, gun)))
+                {
+                    int have;
+                    if (!ScMags.TryRounds(npc, gunName, out have)) return;
+                    if (have > run.MagMax) run.MagMax = have;
+                    if (have * 2 >= Math.Max(1, run.MagMax)) return;
+                    foreach (string ammo in r.MagazineItemNames) added += ScMags.Refill(npc, gunName, ammo, RefillAsk);
+                    int after;
+                    if (added > 0 && ScMags.TryRounds(npc, gunName, out after) && after > run.MagMax) run.MagMax = after;
+                    how = "his Locked and Loaded magazines refilled, " + have + " -> " + (have + added) + " round(s)";
+                }
+                else
+                {
+                    int keep = Math.Max(0, ScConfig.MilitaryOverwatchAmmo), have = 0;
+                    ItemValue first = null;
+                    foreach (string name in r.MagazineItemNames)
+                    {
+                        ItemValue iv = ItemClass.GetItem(name, true);
+                        if (iv == null || iv.IsEmpty()) continue;
+                        if (first == null) first = iv;
+                        have += ScAmmo.InStores(npc, iv.type);
+                    }
+                    if (first == null || have >= keep) return;
+                    added = ScAmmo.AddRounds(npc, first, keep - have);
+                    how = "his loose rounds kept at " + keep + ", " + have + " -> " + (have + added);
+                }
+                if (added <= 0) return;
+                refills++;
+                refillRounds += added;
+                if (run.AmmoTold) return;
+                run.AmmoTold = true;
+                ScLog.Out("military: the Overwatch soldier " + s.Name + " (entity " + npc.entityId + ", " + gunName + ") gets his rounds kept up while he is out - "
+                          + how + " (round MIL4a; later refills are counted in sc mil overwatch, not logged)");
+            }
+            catch (Exception e) { ScLog.Once("mil-ow-keepammo", e); }
         }
 
         /// <summary>His body out of the world (loaded: now; else when it loads: ScRegistry.Doomed).</summary>
@@ -1170,6 +1258,14 @@ namespace SurvivorCommunity
             List<string> guns = Guns();
             o.Add("Overwatch rifles (" + ScConfig.MilitaryOverwatchGunTag + ", tier " + ScConfig.MilitaryOverwatchGunTier + "+): "
                   + (guns.Count > 0 ? string.Join(", ", guns.ToArray()) : "none - " + (ScConfig.MilitaryOverwatchGun ?? "") + " (the fallback)"));
+            // round MIL4a: his rounds now (a loaded body) and whether they are kept up
+            World w = ScCommunity.World;
+            EntityAlive npc = w != null && s.Stage != StageNone && s.SoldierId >= 0 ? ScNpc.As(ScNpc.Loaded(w, s.SoldierId)) as EntityAlive : null;
+            ItemClass gun = npc != null ? ScAmmo.PairGun(npc) : null;
+            string mags = gun != null && ScMags.Active ? ScMags.Describe(npc, gun) : "";
+            o.Add("Overwatch ammo: " + (gun != null ? "his " + gun.GetItemName() + " has " + ScAmmo.Rounds(npc, gun) + " round(s)" + (mags.Length > 0 ? " (" + mags + ")" : "") + "; " : "")
+                  + (ScConfig.MilitaryOverwatchInfiniteAmmo ? "kept up (" + refills + " refill(s), " + refillRounds + " round(s) this session; "
+                  + (ScMags.Active ? "Locked and Loaded's magazines, else " : "") + "loose rounds at " + ScConfig.MilitaryOverwatchAmmo + ")" : "what he spawns with (MilitaryOverwatchInfiniteAmmo off)"));
             o.Add("Overwatch counters: " + sent + " called, " + came + " came, " + lost + " lost, " + refunded + " refunded, " + realDeaths + " real death(s), "
                   + headedBack + " sent back early, " + retired + " ended with their community, " + orphans + " stray bodies removed");
             return o;
