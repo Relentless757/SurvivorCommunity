@@ -198,6 +198,57 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MILVO (2026-12-20): GRANITE's soldiers speak in their own voices
+
+Built on branch `milvo` (scratch build only); **not deployed, untested in game.** The clips are being recorded: until a
+soldier folder holds them, every soldier line is silent (SC) or Voice Control's own voice (its lines), and the steps
+below that need a recording wait for the clips. The new player-facing wording (the eight reworded Overwatch messages, the
+blocks.xml help, the README, CHANGELOG and console docs) awaits the user's approval. Protocol 40 unchanged.
+
+Useful: `sc mil rep 300`, `sc mil overwatch send` / `end` / `lose`, `sc voice who` (on the soldier), `sc voice callout
+<event>`, `sc voice barks`, `VoiceBarkDebug` true (a silent line is shown and logged), `python -I Tools/voice_lines.py
+check` (each soldier folder's recorded share), `sc mil intro start here` (the stranded soldier).
+
+1. **The voices on disk.** After the clips are placed: `voice_lines.py check` shows each of the 8 soldier folders
+   complete (284 lines), the scout's folder its 233 soldier lines plus his own, and "soldiers' voices complete: 8 of 8".
+   In game, the start-up log's "military voices" line lists the eight as "a soldier's: male White" and so on.
+2. **A woman or a man.** `sc mil overwatch send` and `sc mil overwatch end` ten times: about half are women, each with a
+   woman's or man's first name to match, never the last loan's name; the log's "military: the Overwatch soldier (a woman,
+   npcSdcsSurvivorFemaleT3) wears ...". The armor, rifle and melee weapon are the same rule for both. With
+   `MilitaryOverwatchFemaleChance` 0 always a man, with 1 always a woman.
+3. **The right voice.** `sc voice who` on the soldier: "GRANITE's Overwatch soldier (the soldiers' voices only)", the
+   chain starting with `<sex>_<Race>_Soldier` of their face's race and their sex, and only soldier voices after it (never
+   a resident's, a raider's or `male_White_Granite`); the last line counts their recorded soldier lines by group.
+4. **Orders.** Follow, stay, guard, come here, formation, weapon swap, go there, stealth kill, clear building, the
+   vehicle orders, medic and driver on and off, the emotes: each reply in the soldier's voice and words ("Copy. On your
+   six."), the caption the soldier's words. A line not recorded yet: Voice Control's own voice, its own words.
+5. **The loan's moments.** Arriving: "reporting in" kind of line as they join you. Down and revived: 0-XNPCCore's down
+   call in the soldier's voice, then the thanks once up. Their time up (`sc mil overwatch end`): GRANITE's recall on the
+   radio, then about 3 seconds later the soldier's goodbye. **Head back** in the talk: the question in their voice, then
+   "Copy. Heading back."-kind of line. A second player's Head back (multiplayer): the refusal message and the soldier's
+   "Only the one who called me in can send me back."-kind of line, on that player's machine.
+6. **Refusals.** A spoken dismiss: refused in soldiers' words, the soldier stays hired (no unhire-and-rehire). A spoken
+   job order (loot, loot here, harvest, mine, clay, butcher, pick, the repairs, remember base, a crafting role): refused
+   with "Negative. I'm here to shoot, not to scavenge."-kind of words, nothing started; medic and driver on still work.
+   The order wheel's Equipment, the sheet and SCore's inventory: the message, and the soldier's spoken no.
+7. **The talk.** Talk to the soldier: it opens with a soldier's line (voiced, or shown in words with no recording), never
+   "Hello friend, how can I help you?". The goodbye as you close the talk: a soldier's line.
+8. **Callouts.** Take the soldier into zombies: contact once (not again within 20 s of the last target), "target down"
+   on some kills, reloading, cover and flanking now and then, a hit sometimes, a knockdown, "badly wounded" once a fight
+   when low, you hurt under 30% once a fight (only a drop during the fight), another follower of yours going down near
+   them, "area clear" about 8 s after the last target, and while following you with nothing to fight a quiet word every
+   5 to 8 minutes. Never two soldiers within 3 s, never the same soldier within 12 s (but allydown and wounded). `sc
+   voice callout <event>` for each of the twelve events; `sc voice barks` counts them. `SoldierCallouts` false: none;
+   `RaiderTaunts` false with `SoldierCallouts` true: the soldiers still call out.
+9. **The stranded soldier** (`sc mil intro start here`): orders answered in his own voice with the soldiers' words (only
+   lines marked for him); during the rescue fight his own down, revived and cleared lines only - no second, generic down
+   line (Voice Control's included), no "area clear" callout; his other callouts play.
+10. **Residents unchanged.** A resident's lines, captions and `sc voice who` counts as before (no soldier words, no
+    `scMilOwHeadBackConfirm`).
+11. **Multiplayer.** A client hears the soldier's lines with the soldiers' captions in its own language (the `scSol...`
+    rows, or the words sent), a client's own talk's opener and goodbye in the soldier's words; the host runs the
+    callouts.
+
 ## Round MIL4a (2026-12-20): the Overwatch soldier never runs dry
 
 The user's play test (Player.log 2026-12-20 10:36): with Locked and Loaded installed he spawned with 4 SV-98 magazines

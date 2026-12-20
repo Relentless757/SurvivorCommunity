@@ -3,13 +3,46 @@ Unreleased
 
 Changes since pre-release 6.
 
+<!-- AWAITING the user's approval (round MILVO, 2026-12-20): this section (new) -->
+
+
+GRANITE's soldiers speak in their own voices (round MILVO; sections 10, 16 and 20)
+----------------------------------------------------------------------------------
+
+- Soldiers' voices. GRANITE's soldiers speak in soldiers' voices of their own, a man's and a woman's for each race,
+  never a resident's, a raider's or GRANITE's radio voice. The Overwatch soldier gets the voice of their sex and race:
+  order replies, greetings, goodbyes and Voice Control's own lines in soldiers' words ("Copy. On your six.").
+- A woman or a man. Each Overwatch soldier is a woman or a man, at even odds (the new setting
+  "MilitaryOverwatchFemaleChance", 0.5), with a name to match. The gear is the same either way.
+- The loan's moments. The Overwatch soldier reports in when they arrive, thanks you for a revive, says when their time
+  is up, answers Head back, and opens a talk with a soldier's line.
+- What isn't theirs to do. A spoken dismiss is refused (they stay until the loan ends or you pick Head back), and so is
+  a spoken job order (loot, mine, repair and the like); a look at their gear gets a spoken no as well.
+- Callouts. GRANITE's soldiers call out the fight: contact, a target down, reloading, taking cover, flanking, a hit,
+  being knocked down, being badly wounded and you badly hurt (each once a fight), another of your followers going down
+  near them or you dying, and the fight over; the Overwatch soldier also says a quiet word now and then while following
+  you with nothing to fight. One soldier at most every 12 seconds, any two callouts 3 seconds apart. New settings
+  (section 20): "SoldierCallouts", "SoldierCalloutCooldown", "SoldierCalloutGlobalCooldown", "SoldierCalloutHitChance",
+  "SoldierCalloutFlankChance", "SoldierCalloutCoverChance", "SoldierCalloutReloadChance", "SoldierCalloutKillChance",
+  "SoldierCalloutWoundedHealth", "SoldierCalloutLeaderHurtHealth", "SoldierIdleMinMinutes" and "SoldierIdleMaxMinutes".
+- The stranded soldier answers orders and calls out the fight in his own voice too. While his rescue runs, his own lines
+  say when he goes down, is revived and the fight is over, so he never says two lines for one moment.
+- Only recorded lines play: a line not recorded yet is Voice Control's to say, as before.
+- The Overwatch soldier's messages no longer say "he" or "him" ("Overwatch: a sniper is on the way to ...", "... is
+  GRANITE's, and so is the gear.").
+- New console command: "sc voice callout <event> [id|name]".
+- Multiplayer: no change to the protocol (40).
+
+<!-- AWAITING the user's approval (round MILVO, 2026-12-20): the MIL4a and MIL4 sections below are reworded (no
+he/his/him: the Overwatch soldier may be a woman) -->
+
 
 The Overwatch soldier never runs dry (round MIL4a; sections 10 and 20)
 ----------------------------------------------------------------------
 
-- He never runs dry. While GRANITE's Overwatch soldier is out, his rounds are kept up: with Locked and Loaded installed,
-  his magazines are refilled as they run low; without it, he always has 100 loose rounds. Nothing of it can be taken
-  from him. The new setting "MilitaryOverwatchInfiniteAmmo" (on by default) turns it off.
+- The sniper never runs dry. While GRANITE's Overwatch soldier is out, their rounds are kept up: with Locked and Loaded
+  installed, their magazines are refilled as they run low; without it, they always have 100 loose rounds. Nothing of it
+  can be taken from them. The new setting "MilitaryOverwatchInfiniteAmmo" (on by default) turns it off.
 
 
 GRANITE's recon flyover and Overwatch soldier (round MIL4; sections 10 and 20)
@@ -20,25 +53,25 @@ GRANITE's recon flyover and Overwatch soldier (round MIL4; sections 10 and 20)
   map and the screen above its head: zombies and hostile animals, raiders, and any survivor or group hostile to your
   community. The circle moves with you, and anything hostile that comes into it is marked too. Your community's players
   see the marks; a mark goes when the flyover ends or its target dies. The radio shows the time left.
-- Overwatch. Also from level 3, for 150 Influence (one every 3 days), GRANITE lends you a sniper for 24 game hours. He
-  comes on foot from out of sight and follows you as a follower (he takes one of your follower places, and the call is
-  refused when you have none free), obeys follow, stay and guard, and fights. Nobody can trade with him, take his gear,
-  pick him up or recruit him. He carries a sniper rifle (with EFTX, one of its bolt-action rifles of tier 3 and up; else
-  the game's Sniper Rifle) with 100 rounds and a melee weapon, and wears Ghillie armor when an armor mod adds it, else
-  Nomad. Each time he is a different man with a different name. He can't die: revive him when he goes down, as often as
-  it takes. Left down 3 minutes, GRANITE counts him lost (-5 reputation) and the loan ends. If he is killed outright all
-  the same (torn apart by an explosion, say), that costs the same -5, whoever did it. When his time is up he finishes
-  his fight and walks off. A call that can't reach you within 5 minutes (time you're offline counts too), or whose
-  caller leaves the community before he comes, is called off and refunded. If the community is disbanded while he is
-  out, he is gone at once.
-- Head back. Talk to the soldier and pick Head back to send him back early (only the player who called him has it, not
-  while he is down, and it asks first). GRANITE recalls him, he walks off at once and your follower place is free again.
-  No Influence comes back, and the wait for the next one is unchanged.
+- Overwatch. Also from level 3, for 150 Influence (one every 3 days), GRANITE lends you a sniper for 24 game hours. The
+  sniper comes on foot from out of sight and follows you as a follower (taking one of your follower places; the call is
+  refused when you have none free), obeys follow, stay and guard, and fights. Nobody can trade with the sniper, take
+  their gear, pick them up or recruit them. The sniper carries a sniper rifle (with EFTX, one of its bolt-action rifles
+  of tier 3 and up; else the game's Sniper Rifle) with 100 rounds and a melee weapon, and wears Ghillie armor when an
+  armor mod adds it, else Nomad. Each time it is a different person with a different name. The sniper can't die: revive
+  them when they go down, as often as it takes. Left down 3 minutes, GRANITE counts the sniper lost (-5 reputation) and
+  the loan ends. If the sniper is killed outright all the same (torn apart by an explosion, say), that costs the same
+  -5, whoever did it. When the time is up the sniper finishes the fight and walks off. A call that can't reach you
+  within 5 minutes (time you're offline counts too), or whose caller leaves the community before the sniper comes, is
+  called off and refunded. If the community is disbanded while the sniper is out, they are gone at once.
+- Head back. Talk to the soldier and pick Head back to send them back early (only the player who called them has it, not
+  while they are down, and it asks first). GRANITE recalls them, they walk off at once and your follower place is free
+  again. No Influence comes back, and the wait for the next one is unchanged.
 - GRANITE speaks at each step: the flyover called and what it found, the soldier sent, recalled or lost.
 - Armor sets. GRANITE's soldiers' armor settings take armor mods' sets by their "ArmorGroup" and tiers separated by "|":
   the first tier with a set installed is used ("Ghillie|Nomad": Ghillie when installed, else Nomad). The stranded
   soldier's "MilitaryIntroArmor" is now "ArmyCombat|Commando,Nomad" (was "Commando,Nomad,Military"): Army Combat when an
-  armor mod adds it, else Commando or Nomad. A soldier's helmet, gloves and boots match his outfit's weight.
+  armor mod adds it, else Commando or Nomad. A soldier's helmet, gloves and boots match the outfit's weight.
 - The level 3 lines and level-up message now name recon and Overwatch.
 - New settings (section 20): "MilitaryCostRecon", "MilitaryLevelRecon", "MilitaryClockRecon", "MilitaryReconMinutes",
   "MilitaryReconRadius", "MilitaryCostOverwatch", "MilitaryLevelOverwatch", "MilitaryClockOverwatch",

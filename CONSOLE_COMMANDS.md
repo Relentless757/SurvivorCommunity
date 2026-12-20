@@ -108,7 +108,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc mil voice` / `sc mil voice say <moment> [force]` | GRANITE's voice: the switches, its clips, first contact; hear a moment's line now. [HOST] [READ; say: CHEAT] |
 | `sc mil contract [list\|roll\|done <slot>\|fail <slot>\|spawn <slot> [here]]` | GRANITE's contract board: list it, post a new one now, finish or fail a taken contract, make a hunt's zombie now. [HOST] [READ; the rest: CHEAT] |
 | `sc mil recon [start\|stop\|status]` | GRANITE's recon flyover for your community: whether one is up, its time left and marks; start a free one round you now; end it now. [HOST] [READ; start, stop: CHEAT] |
-| `sc mil overwatch [send\|end\|lose\|status]` | GRANITE's Overwatch soldier for your community: the loan and the rifles he can carry; send one to you now (free); end his time now; have GRANITE count him lost now. [HOST] [READ; the rest: CHEAT] |
+| `sc mil overwatch [send\|end\|lose\|status]` | GRANITE's Overwatch soldier for your community: the loan and the rifles the soldier can carry; send one to you now (free); end the soldier's time now; have GRANITE count the soldier lost now. [HOST] [READ; the rest: CHEAT] |
 | `sc mil armor` | The armor sets GRANITE's soldiers wear in this game: each setting's tiers, what is installed and its pieces. [HOST] [READ] |
 | `sc mil intro [start [here]\|skip\|reset\|granite]` | GRANITE's first contact, the stranded soldier: where your community is; send the distress call now (`here`: the building you are in); skip it; start it over; GRANITE's call now. [HOST] [READ; the rest: CHEAT] |
 | `sc outpost list` / `yield` | Outposts and tonight's yield, staff and who is on the way. [READ] |
@@ -849,22 +849,25 @@ flyover already up for your community ends first. The first scan comes after 15 
 `MilitaryReconMinutes`. `stop`: your community's flyover ends now and its marks go. Needs you in the world.
 Example: `sc mil recon start`
 
+<!-- AWAITING the user's approval (round MILVO, 2026-12-20): this command's two sections below (no he/his/him: the soldier may be a woman), and its table row above -->
 ### `sc mil overwatch` (also `sc mil ow`, `sc mil overwatch status`) [READ] [HOST] (round MIL4)
-GRANITE's Overwatch soldier for the community you act for: the loan's stage (on the way, with the caller, leaving), his
-name and entity, who called him and the Influence paid, when his time is up, "lost" once GRANITE counted him lost, how
-long he has been down, "(forced)" for one sent from the console; or "no loan" and the last soldier's name (the next one
-never has it). Then the rifles the rule finds in this game (`MilitaryOverwatchGunTag` at `MilitaryOverwatchGunTier` and
-up, from the NPC weapons list), or the fallback rifle; round MIL4a: the ammo line (his rounds kept up or not -
-`MilitaryOverwatchInfiniteAmmo` - with the refills and the rounds they put in this session); and the counters (called,
-came, lost, refunded, real deaths, sent back early with Head back, ended with their community by a disband, stray marked
-bodies removed).
+GRANITE's Overwatch soldier for the community you act for: the loan's stage (on the way, with the caller, leaving), the
+soldier's name and entity, who called them and the Influence paid, when their time is up, "lost" once GRANITE counted
+them lost, how long they have been down, "(forced)" for one sent from the console; or "no loan" and the last soldier's
+name (the next one never has it). Then the rifles the rule finds in this game (`MilitaryOverwatchGunTag` at
+`MilitaryOverwatchGunTier` and up, from the NPC weapons list), or the fallback rifle; round MIL4a: the ammo line (the
+soldier's rounds kept up or not - `MilitaryOverwatchInfiniteAmmo` - with the refills and the rounds they put in this
+session); and the counters (called, came, lost, refunded, real deaths, sent back early with Head back, ended with their
+community by a disband, stray marked bodies removed). Round MILVO: `sc mil`'s settings line adds `women=`
+(`MilitaryOverwatchFemaleChance`).
 
 ### `sc mil overwatch send` / `end` / `lose` [CHEAT] [HOST]
 `send`: a soldier comes to you now - free, no clock set, at any level, your followers not counted, from a spot out of
 sight 40 to 90 m away (`EnclaveCallSpawnMin`/`Max`); refused while a loan is under way. `end`: a soldier on the way is
-called off (with a refund if one was paid); a soldier with you has his time up now and leaves when his fight is over; a
-soldier leaving is gone now. `lose`: GRANITE counts the soldier with you lost now, the reputation and line as in play,
-and he leaves. Needs you in the world for `send`.
+called off (with a refund if one was paid); a soldier with you has their time up now and leaves when their fight is
+over; a soldier leaving is gone now. `lose`: GRANITE counts the soldier with you lost now, the reputation and line as in
+play, and the soldier leaves. Needs you in the world for `send`. Round MILVO: a woman or a man by
+`MilitaryOverwatchFemaleChance`, as in play.
 Example: `sc mil overwatch send`, `sc mil overwatch end`
 
 ### `sc mil armor` [READ] [HOST] (round MIL4)
@@ -1267,6 +1270,10 @@ Other voice subcommands:
 - `sc voice who [id|name]` [READ]: race, sex, origin, voice chain and which lines the NPC can say. With Vanity Vault it also shows the skin tone, the face and the rule that chose the voice race: `skin Porcelain, face 10 Black -> Black (VoiceRaceByFace)`; `skin Umber, face 3 White, a dark tone for a man -> Black (VoiceRaceByFace, VoiceDarkTonesMale)`; for a face number outside 1-16 (or with `VoiceRaceByFace` false, which adds `; VoiceRaceByFace off`) the tone's race from `VoiceRaceBySkin` (`skin Espresso, face 20 (no face race) -> Black (VoiceRaceBySkin)`), or that the tone is not in it (any voice of their sex). Round RV1: for a raider the chain is its raider voices (`raider voice: male_White_Jacob`, then the other raider voices of its sex), or `no raider voice of their sex in Resources/RaiderVoices - silent`; its taunt families are all fifteen moments.
 - `sc voice greet [id|name]`, `sc voice chatter [id|name]`: make a greeting or chatter line play now. The greeting's answer names who they are to you and, with `GreetMoodLines`, the pool it came from: a member's greeting band with her mood and community morale, your homecoming window, an enclave's standing, and how many lines the pool has.
 - `sc voice taunt <event> [id|name]`: the nearest raider (40 m) taunts now. The events: `spot`, `search`, `lost`, `hit`, `killed`, `idle`, `dying`, `retreat`, and round RV1's `flank`, `cover`, `stagger`, `reload`, `allydown`, `hurt` and `truce`.
+
+<!-- AWAITING the user's approval (round MILVO, 2026-12-20): the sc voice callout line below (new), and the soldiers' part of sc voice barks and sc voice who -->
+
+- `sc voice callout <event> [id|name]` (round MILVO): the nearest GRANITE soldier (40 m: the Overwatch soldier or the stranded soldier), or the one named, calls it out now, the pacing and the range aside. The events: `spot`, `targetdown`, `reload`, `cover`, `flank`, `hit`, `stagger`, `wounded`, `leaderhurt`, `allydown`, `clear` and `idle`. Says which line it picked and in which voice, or that the line is not recorded in that voice yet (silent; `VoiceBarkDebug` shows a silent one). `sc voice barks` adds the soldiers' callouts said this session by event; `sc voice who` on a soldier names their kind ("GRANITE's Overwatch soldier (the soldiers' voices only)") and counts the soldiers' lines their voice has recorded, by group. Server only.
 - `sc voice morale` [READ]: the low-morale lines' counts this session, community morale's band and its drop tracker, the chatter gap and each member's mood, band and talk cooldown.
 - `sc voice morale <uneasy|breaking|drop|threat> [id|name]`: that member (a community member only), or the nearest free one near a player, says such a line now (a chatter line of that family, the drop line of morale's band, the threat line), the pacing ignored; a recording is still needed (`VoiceBarkDebug` shows a silent one).
 - `sc voice hello` [READ]: the greetings and talk openers by mood: the switches (`GreetMoodLines` and its settings), your homecoming window (open with the seconds left, or closed), how many lines each pool has (a member's at Steady and Uneasy, at home and away, the strangers', prospects', visitors', a trusted band's, a guest's (any guest / her favor open / refused) and each enclave standing's), each member's greeting band with her mood and community morale, and this machine's talk openers this session (member, stranger, prospect, visitor, quiet re-talks, the stock line kept by chance, no recording).

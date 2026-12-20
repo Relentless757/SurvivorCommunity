@@ -13565,6 +13565,89 @@ hint or synced value). **No new Harmony or reflection target** (321): `ScMags` b
 rounds outside the gun he holds), so a body that loads low (the most seen starts at what he has) is not left to run to 0.
 L&L's NPC reload takes only from the bag, and the KFLib rifles reload through `KFLibBridge.SwapInsteadOfLoose`.
 
+## GRANITE's soldiers' voices (round MILVO)
+
+The user's MILVO lines (approved 2026-12-20: 284 rows per soldier voice) and their four answers: one man and one woman
+per race (White, Black, Asian, Native); the Overwatch soldier a man or a woman, a different person and name each loan;
+the stranded soldier in his own voice (`male_Soldier_Scout`) with the new lines too; a spoken dismiss and a spoken job
+order refused (`sol.nodismiss`, `sol.nojob`); the patrols' greeting and goodbye recorded now as data only (no hook until
+the patrols' round); the stranded soldier's generic down, revived and clear lines off while his intro runs. The
+player-facing wording outside the approved lines (the reworded Localization rows, the blocks.xml help, the README,
+CHANGELOG and console docs) is marked AWAITING approval. **Protocol 40** unchanged: no packet changed (a soldier's
+caption travels in the existing caption modes).
+
+**The lines.** `Tools/voice_lines.py`'s `SOLDIER` table (key, Localization row, who, words; `who` is OW the Overwatch
+soldier, IS the stranded soldier, IS4 his but off during the intro, PT the patrols) is generated into
+`ScVoiceLines.Soldier` (`gencs`). 177 keys are the residents' keys in soldiers' words, 107 are the soldiers' alone
+(`sol.<moment>.<n>`, `opener.soldier.<n>`, five families' extra variants such as `xn.ammo.dry.2`), and
+`scMilOwHeadBackConfirm` moved from the residents' dialog lines to the soldiers'. The soldiers' own keys caption by the
+new `scSol<Moment>_<n>Said` / `scOpenerSoldier_<n>Said` rows. `voice_lines.py check` lists each soldier folder's
+recorded share ("soldiers' voices complete: N of 8") and never fails on a missing folder; `list --voice <folder>`,
+`cost` and `sidecars --voice <folder>` know the soldier folders (a plain `sidecars` never creates one).
+
+**The voices.** `Resources/MilitaryVoices/<male|female>_<Race>_Soldier` (`ScVoice.SoldierVoiceName`): eight folders,
+placed with their clips (no folder in the repo yet). `ScVoice.SoldierVoices` is every military voice with a race except
+GRANITE's (`male_White_Granite`); `SoldierChain(npc)` deals the Overwatch soldier's chain from them alone by race and sex
+(`ChainFor`: their race's voice of their sex, then the other recorded soldier voices of that sex), cached per entity
+(signature `S|...`). No soldier voice of that sex on disk: a placeholder voice of the folder's name, `Military` set, so
+the lines stay the soldiers' while nothing plays. `Chain` checks the stranded soldier (`ScoutChain`) first, then the
+Overwatch soldier (`ScMilOverwatch.IsSoldierBody`), before the raider/survivor rule. `ScVoice.IsMilitaryVoice(name)` (a
+military folder, the scout's, GRANITE's or a placeholder) lets a client caption a soldier's line by its voice.
+
+**The words.** `ScBarks.Build` keeps the soldiers' lines apart from the residents' (`soldierWords`, `soldierRows`,
+`soldierWho`, `soldierFamilies`): the words are the row's in this machine's language where a key has one, else the
+English. `KeysOf` and `WordsOf` fall back to them for the soldiers' own families; only `sol.nodismiss` and `sol.nojob`
+join the words index (Voice Control says those for SC). **`Resolve`**: a military chain (`chain[0].Military`) swaps the
+keys for every soldier line of the same families (`SoldierKeys`: the family's soldier keys - so `vc.leaderless`'s six
+Voice Control sentences all play one of the soldiers' three - and for the scout only those whose `who` names IS),
+keeps the keys when the soldiers have none of those families, and sets `Pick.Military` with the soldiers' words.
+`CaptionFor(p, row)` sends a military pick's caption by its row (`CaptionLoc`) or its words (`CaptionText`), never by key
+(a client would show the residents' words); `Relay`, `SayTalk` and `ScGoodbyes.Say` use it, and `ScVoice.CaptionOf`'s
+`CaptionWords` goes through `WordsFor(key, voice)` as a backstop. `SubstituteSpeech` re-subtitles a soldier's pick whose
+words differ from Voice Control's. `TakeAck` lets `sol.*` words win over the trigger's family (as `vc.*` and SC's own),
+and swallows `xn.downed.down` on the stranded soldier (question 4: `ScMilIntro`'s `mili.down` says that moment).
+
+**The moments.** `ScMilOverwatch`: `Make` tosses the coin (`MilitaryOverwatchFemaleChance`, 0.5; a woman when the roll
+is under it) for `ScXnpc.ClassFor(male, 2)` (the class's names give a first name of that sex) and `ScLooks.Roll(male,
+...)` (the face's race is the one `SoldierChain` reads), armor and loadout unchanged; no female class falls back to a
+man. `Says(npc, moment)` (`ScBarks.Say`, everyone in earshot, clip-only): `sol.arrive` in `Join` (not on a reload's
+resume), `sol.revived` when `DownWatch` sees them up, `sol.depart` `DepartLineSeconds` (3) after GRANITE's recall
+(`Run.DepartLineAt`, said from `TickLeaving`). `Refuses` (`ScVoiceRoutes.SayRefusalOf`: a line of the family picked in
+their voice, then `SayRefusal`, so a talk's line goes to the talking player's machine): `sol.headback` on Head back,
+`sol.notyours` on its refusal. `sol.gearstays`: `XUiC_ScMemberInv.RefuseGranite` and both GRANITE refusals in
+`Patches_EquipWindow`. `sol.nodismiss`: `Patch_VoiceDismiss` answers a GRANITE Overwatch soldier with those words
+(`ScBarks.SoldierWordsOf`) and returns false (SCore's Dismiss used to unhire them for a second). `sol.nojob`:
+`ScJobs.Patch_SoldierNoJobVoice` prefixes Voice Control's job phrases (`PhraseTriggerHandler.Loot`, `LootHere`,
+`HarvestHere`, `MineHere`, `DigClayHere`, `ButcherHere`, `BaseRepairHere`, `CombatRepairHere`, `RepairHere`,
+`RememberBase`, `RoleOn` but medic and driver, `PickHere`; a missing one warns) with the same answer, and
+`Patch_FieldJobOrder` refuses `MutateLoot` for them with `SayRefusalOf`. `opener.soldier`: `ScOpeners.Decide`'s first
+step for the Overwatch soldier (`QuickPick` over the family: voiced when recorded, shown in words until then).
+
+**The callouts** (`ScTaunts`, the soldiers' part; `SoldierCallouts` and eleven pacing settings in `ScConfigVoices`).
+`SoldierReady`: the switch, the host, a living GRANITE body (`ScMilitary.IsGraniteBody`) not down. The raiders' hooks
+branch to the soldiers first: `OnTargetChanged` (spot, after `SpotForgetSeconds` with no living target), `OnFlank`,
+`OnCover`, `OnReload` (by chance, with a living target), `OnStaggered`; new: `OnSoldierKill` (the `AwardKill` postfix
+now also runs for any non-player victim: the server's every kill), `OnSoldierHit` (`Patches_Trust`'s damage postfix, an
+attacker that is no player). The hit, stagger and wounded wait a frame for each other (`SoldierPending`, as the raiders'
+`PendingTick`). `SoldierTick` (before the raiders' gate, so it runs with `RaiderTaunts` off) looks once a second at
+each GRANITE body: clear (`SoldierClearSeconds`, 8, with no living target; never the stranded soldier during his
+intro), the leader (`ScCommunity.HiredBy`): their death (allydown, within 40 m) and their drop under
+`SoldierCalloutLeaderHurtHealth` during a fight (leaderhurt, once a fight, only a drop), another follower of that leader
+newly down within `AllyDownMeters` (allydown; the first look after a new leader only notes who is down), and the
+Overwatch soldier's idle word. `SoldierFire`: `VoiceLines`, a player near (`TauntGateMeters`), the soldier's own
+cooldown (allydown, wounded and the leader's death pass it), the global gap, not over their own line, then
+`ScBarks.Say(soldier, "sol." + ev, ...)` with lip sync. `Patches_Voices`' raider gates read `ScTaunts.Any`. Console: `sc
+voice callout <event> [id|name]` (`CalloutNow`, `NearestSoldier`); `sc voice barks` counts them; `sc voice who` names a
+soldier's kind and their recorded soldier lines by group (`FamilyReport`).
+
+**Files.** Changed: `Tools/voice_lines.py`, `ScVoiceLines.cs` (generated), `Config/Localization.csv` (98 new caption
+rows; 8 Overwatch rows reworded, AWAITING), `Config/blocks.xml` (the Soldier settings, `MilitaryOverwatchFemaleChance`,
+the Overwatch help reworded, AWAITING), `ScVoice.cs`, `ScBarks.cs`, `ScTaunts.cs`, `ScMilOverwatch.cs`, `ScOpeners.cs`,
+`ScGoodbyes.cs`, `ScJobs.cs`, `ScVoiceRoutes.cs`, `Patches_Voices.cs`, `Patches_Trust.cs`, `Patches_VoiceControl.cs`,
+`Patches_EquipWindow.cs`, `XUiC_ScMemberInv.cs`, `ScConfigVoices.cs`, `ScConfigMilitary.cs`, `ConsoleCmdSc.cs`. New
+Harmony targets: Voice Control's job phrases not patched before (the start-up log's count says how many). No new
+reflection beyond those, no save change.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

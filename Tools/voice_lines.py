@@ -1504,7 +1504,7 @@ SCOUT_STATEMENTS = {
     "scMiliGoodbyeSt": "mili.goodbye.1",
 }
 
-# Round MILVO (2026-12-20, every line approved by the user, research/mil/MILVO_LINES.md): GRANITE's soldiers' own lines,
+# Round MILVO (2026-12-20, every line approved by the user in the round's line sheet): GRANITE's soldiers' own lines,
 # family "soldier", as (key, Localization row, who, delivery, words). Recorded in the soldiers' voices (SOLDIER_TABLE: every
 # row) and, the rows whose who names IS or IS4, in the stranded soldier's (SCOUT_TABLE). Most keys are the residents' own
 # (ack.*, vc.*, xn.*, greet.follower, bye.follower, scVoiceWalk, scVoiceNoHireStranger, the statement
