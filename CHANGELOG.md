@@ -3,7 +3,6 @@
 Changes since pre-release 6.
 
 ## The Overwatch soldier never runs dry (round MIL4a; sections 10 and 20)
-<!-- AWAITING the user's approval (round MIL4a, 2026-12-20). -->
 
 - **He never runs dry.** While GRANITE's Overwatch soldier is out, his rounds are kept up: with Locked and Loaded
   installed, his magazines are refilled as they run low; without it, he always has 100 loose rounds. Nothing of it can
