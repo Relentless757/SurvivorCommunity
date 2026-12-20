@@ -200,10 +200,10 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round MILVO (2026-12-20): GRANITE's soldiers speak in their own voices
 
-Built on branch `milvo` (scratch build only); **not deployed, untested in game.** The clips are being recorded: until a
-soldier folder holds them, every soldier line is silent (SC) or Voice Control's own voice (its lines), and the steps
-below that need a recording wait for the clips. The new player-facing wording (the eight reworded Overwatch messages, the
-blocks.xml help, the README, CHANGELOG and console docs) awaits the user's approval. Protocol 40 unchanged.
+The clips are in (f5f64989): 2,505 recordings, 284 for each of the 8 soldier voices and 233 new ones for the stranded
+soldier; `voice_lines.py check` passes with 0 problems. The new player-facing wording (all 22 entries) was approved by the
+user (2026-12-20). Review DEPLOYABLE (its L1, the approval markers, fixed). Protocol 40 unchanged. **Deployed to 3.5 on
+2026-12-20 at 13:18** (37b58e18, DLL 4309ca30); untested in game (task t225).
 
 Useful: `sc mil rep 300`, `sc mil overwatch send` / `end` / `lose`, `sc voice who` (on the soldier), `sc voice callout
 <event>`, `sc voice barks`, `VoiceBarkDebug` true (a silent line is shown and logged), `python -I Tools/voice_lines.py
