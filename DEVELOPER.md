@@ -13374,8 +13374,8 @@ and clocks are the design's (recon 75 Influence, a day; Overwatch 150, 3 days an
 `UnRegisterIcon`/`ShowIcons`/`screenIconList`, `ItemClassArmor.ArmorGroup`/`EquipSlot`,
 `ItemClass.TraderStageTemplate`). The round's text is approved (2026-12-20), the review fixes' text too (his question in
 the user's words); the delta review's new text (`scMilOwHeadBackNotYours`, `scMilGearStays`, "not while he is down" in
-the docs, the recon clause in README section 10) awaits the user's approval (`research/mil/MIL4_WORDING.md`, its delta
-2).
+the docs, the recon clause in README section 10) is approved too (2026-12-20; `research/mil/MIL4_WORDING.md`, its
+delta 2).
 
 **The review's fixes (2026-12-20).** H1 (section 3): no `IsCosmetic` filter. M1: `ScMilOverwatch.Retire` beside both
 `ScMilContracts.RetireAll` calls (`ScMembership`: a disband, before its Influence step; a record joining another, in
