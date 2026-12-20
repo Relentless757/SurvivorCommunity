@@ -3056,7 +3056,7 @@ scMilOwHeadBack,Dialog,Response,,,,Head back
 scMilOwHeadBackConfirm_text,Dialog,Statement,,,,"You want me to leave now? I'm still on the clock, but it's your call."
 scMilOwHeadBackYes,Dialog,Response,,,,Yes. Head back.
 scMilOwHeadedBack,UI,Tooltip,,,,"{0} heads back to GRANITE early, at {1}'s word."
-# round MIL4 (delta 2) - Head back refused to a player who did not call him ({0} his name); any of GRANITE's soldiers' gear refused (the equipment window, the order wheel, the inventory; {0} his name) (AWAITING approval)
+# round MIL4 (delta 2) - Head back refused to a player who did not call him ({0} his name); any of GRANITE's soldiers' gear refused (the equipment window, the order wheel, the inventory; {0} his name) (approved 2026-12-20)
 scMilOwHeadBackNotYours,UI,Tooltip,,,,Only the player who called {0} can send him back.
 scMilGearStays,UI,Tooltip,,,,"{0} is GRANITE's: his gear stays with him."
 # round MP6 (part relations) - grudges between communities

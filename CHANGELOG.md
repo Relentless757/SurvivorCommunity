@@ -3,8 +3,6 @@
 Changes since pre-release 6.
 
 ## GRANITE's recon flyover and Overwatch soldier (round MIL4; sections 10 and 20)
-<!-- AWAITING the user's approval (round MIL4 delta 2, 2026-12-20): in the Head back bullet, "not while he is down".
-     The rest is approved. -->
 
 - **Recon flyover.** From level 3 (Trusted), the Military tab's **Support** section calls a recon flyover for **75
   Influence**, one per community every **day**. For **10 minutes** (real time) every hostile within **150 m** of you is
