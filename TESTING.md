@@ -212,7 +212,8 @@ by an armor mod's `ArmorGroup` (`groupX`) with `|` tiers; the stranded soldier's
 server-only key `milow=`). No new Harmony or reflection target (321). The wording is **approved** (2026-12-20), the
 fixes' text too (his question in the user's words); the delta review's new text (two lines: "Only the player who called
 <Name> can send him back." and "<Name> is GRANITE's: his gear stays with him."; "not while he is down" and the recon
-clause in the docs) **awaits the user's approval**. Not deployed.
+clause in the docs) is approved too (2026-12-20). Reviews: NOT DEPLOYABLE (H1 fixed), then DEPLOYABLE twice. **Deployed
+to 3.5 on 2026-12-20 at 02:30** (91c12fc4, DLL 0afc8462); untested in game (task t223).
 
 **The review's fixes (2026-12-20, the same round).** H1: the armor index skipped every `IsCosmetic` item, which in 3.5
 is true by default on all armor, so no `ArmorGroup` set was ever found (the stranded soldier always fell back to
