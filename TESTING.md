@@ -223,9 +223,11 @@ Useful: `sc mil drop weapon <1-3>` (free, at once, any level - but the quality f
 4. **The rocket launcher** (`sc mil drop weapon 3` until one comes, or rarely): 3 + 1 rockets, the log "with 3 + 1
    ammoRocketHE (magazine 1)", at the user's 500% stack size and at 100% alike (MIL3 gave 30 + 15 and 6 + 3). An EFTX
    grenade launcher: its magazines' worth of grenades (3 + 1 for a single shot).
-5. **Bows and crossbows** still 30 + 15 arrows or bolts; a pistol 45 + 22 (15 x 3), the AK 90 + 45, the M60 180 + 90:
-   the same at 100% and 500% stack size.
-6. With the stack size at 100% (a new game, or the setting changed): the same amounts as in steps 4 and 5.
+5. **Bows and crossbows** still 30 + 15 arrows or bolts; a pistol 45 + 22 (15 x 3), the AK 90 + 45: the same at 100% and
+   500% stack size. A gun whose three magazines are more than one stack gets one full stack, which the stack-size option
+   enlarges: the M60 180 + 90 at 500%, 150 + 75 at 100% (as in MIL3).
+6. With the stack size at 100% (a new game, or the setting changed): the same amounts as in steps 4 and 5 (the M60's
+   150 + 75 as in step 5).
 
 MIL3's steps B.3, B.4 and B.6 below: their rocket numbers and the "rolled ..., which is no weapon" log line are MIL3's;
 MIL3f's are above.

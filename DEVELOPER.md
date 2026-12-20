@@ -13092,7 +13092,7 @@ back, clock undone), logged with why.
   is not. The quality is the group's `loot_quality_template`, as before. The "quest tier" the template reads is the
   community's GRANITE level (1-7), not the caller's loot stage: vanilla's `questT1QualTemplate`..`questT3QualTemplate`
   give tier 1 quality 2-3 at level 2 (3-5 above it), tier 2 quality 3-4 at level 3 and 4-6 at level 4, tier 3 quality
-  4-6 at level 4. Loot abundance does not scale it (`GetRewardItem` ignores it). *Not a weapon:* mods add other things
+  4-6 at level 4. Loot abundance does not scale it (MIL3f's own roll never reads it, as `GetRewardItem` didn't). *Not a weapon:* mods add other things
   to these groups (an EFTX add-on puts its three night-vision mods in `groupQuestWeaponsRangedT3`), so a roll must be a
   weapon (`IsWeapon`: not an `ItemClassModifier`, with at least one `ItemActionAttack` action - ranged, launcher or
   catapult, so a hybrid with a ranged action passes; 3.x melee is `ItemActionDynamicMelee`, not an attack action, so a
@@ -13111,8 +13111,8 @@ back, clock undone), logged with why.
   this way (the pistol 15, the AK 30, the M60 60, bows and the rocket launcher 1). An EFTX gun that gates its size by
   the action's index (`REQ`) reads nothing; then the action's `Magazine_size` (`BulletsPerMagazine`); and when that is
   under 2, the size is **assumed**: 30 (`AssumedMagazine`), or 1 for a launcher's ammo - an `ItemActionLauncher`'s
-  (crossbows, bows, launchers) or ammo stacking to at most 50 (`LauncherStackMax`: rockets 20, 40 mm grenades 10, a
-  modded HE shell 50; bullets, shells, arrows and bolts stack to 150 or more). The log says "(magazine 30, assumed)".
+  (crossbows, bows, launchers) or ammo stacking to at most 50 (`LauncherStackMax`: rockets 20, 40 mm grenades 10 to
+  20, a modded HE shell 50; bullets, shells, arrows and bolts stack to 150 or more). The log says "(magazine 30, assumed)".
   First stack: `MilitaryWeaponMagazines` (3) magazines, at least `MilitaryWeaponRoundsMin` (30) - that floor capped at a
   third of the ammo's stack, so a launcher's rockets stay few - within one stack; second stack: half the first. Since
   MIL3f "the stack" is the ammo's own `Stacknumber`, and launcher ammo (that stack at most 50) gets no floor; see "Round
@@ -13245,8 +13245,10 @@ ammo gets **no** `MilitaryWeaponRoundsMin` floor: its magazines' worth, `Militar
 Vanilla's rocket launcher reads magazine 1 from its item (not assumed), so it comes with **3 + 1** rockets at any stack
 size (MIL3 gave 6 + 3 at 100% - the floor, 20 / 3 - and 30 + 15 at 500%). Bows and crossbows are `ItemActionLauncher`s
 too (`Catapult` derives from `Launcher`), but their arrows and bolts stack to 150, so they keep the floor (30 + 15), as
-MIL3 meant ("a launcher's few rockets stay few"); the test is the ammo's stack, not the action. Other guns: unchanged at
-100%; at a scaled stack size the same as at 100%.
+MIL3 meant ("a launcher's few rockets stay few"); the test is the ammo's stack, not the action. Other guns: unchanged,
+at any stack size - except a gun whose magazines' worth is more than one stack: it gets one full stack, and `MaxCount`
+(the cap) grows with the option (the M60: 150 + 75 at 100%, 180 + 90 at 500%; EFTX's Minimi 300 + 150 and 600 + 300), as
+in MIL3 (the MIL3f review's LOW 1).
 
 ## Select Vehicle and the vehicle lineup (round VS1)
 

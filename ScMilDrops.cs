@@ -101,7 +101,7 @@ namespace SurvivorCommunity
         private const int AssumedMagazine = 30;
         /// <summary>
         /// Round MIL3 (review): ammo that stacks to at most this many counts as a launcher's (vanilla's rockets 20, EFTX's 40 mm
-        /// grenades 10, a modded HE shell 50; bullets, shells, arrows and bolts stack to 150 or more), as does any ammo fired by an
+        /// grenades 10 to 20, a modded HE shell 50; bullets, shells, arrows and bolts stack to 150 or more), as does any ammo fired by an
         /// ItemActionLauncher (crossbows, catapults - bows - and launchers): an assumed magazine is 1 round for it.
         /// Round MIL3f: the stack read is the item's own (Stacknumber), not MaxCount, which the sandbox's stack-size option scales
         /// (500% made vanilla's rockets 100 and the floor gave 30). Launcher ammo by this stack gets no MilitaryWeaponRoundsMin
@@ -751,8 +751,9 @@ namespace SurvivorCommunity
         /// least MilitaryWeaponRoundsMin - but that floor at most a third of a stack, so a launcher's few rockets stay few - within
         /// one stack; then a second stack of half as many. With Locked and Loaded running, an empty magazine the gun takes
         /// (ScMags.StandardMagazine) goes in too. The log's words ("" with none).
-        /// Round MIL3f: "a stack" is the ammo's own Stacknumber (the sandbox's stack-size option doesn't move the amounts; MaxCount,
-        /// which it scales, only caps each stack), and launcher ammo (that stack at most LauncherStackMax) gets no floor - its
+        /// Round MIL3f: "a stack" is the ammo's own Stacknumber (the sandbox's stack-size option doesn't move the floor; MaxCount,
+        /// which it scales, caps each stack - so a gun whose magazines' worth is more than one stack gets more at a larger stack
+        /// size: the M60 150 + 75 at 100%, 180 + 90 at 500%), and launcher ammo (that stack at most LauncherStackMax) gets no floor - its
         /// magazines' worth only. Bows and crossbows (ItemActionLauncher too) keep the floor: arrows and bolts stack to 150.
         /// Round MIL3 (review): the magazine is read without an entity (EffectManager.GetValue with none reads a stale cached event
         /// and gets KFLib's per-action gates wrong): ItemMagazine (the item's own requirement-free MagazineSize), else the action's
