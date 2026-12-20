@@ -29,6 +29,10 @@ namespace SurvivorCommunity
     /// the server checks it against its own list): a client's answer is for the vehicle it names (hint mv).
     /// Round VS1: Vehicle shows Select Vehicle and the pick beside it in MIL3's cycling picker's place (XUiC_ScRadioVehicles:
     /// the window with GRANITE's vehicle lineup); none is picked until the player picks one.
+    /// Round MIL4: Support's recon and Overwatch plates are buttons (btnMilRecon, btnMilOverwatch: radio.mil.recon and
+    /// radio.mil.overwatch, station controls), grayed while they can't be called; the line under them ({milhint}) is recon's and
+    /// Overwatch's - on (the flyover's time left; the soldier on his way, with whom and how long, down, heading back), why not,
+    /// or what it does and costs (the server's words: ScMilRecon.Line, ScMilOverwatch.Line; a client's from the view).
     /// </summary>
     public partial class XUiC_ScRadio
     {
@@ -76,6 +80,19 @@ namespace SurvivorCommunity
                     RefreshBindings();
                 }, milCat, MilPick());
             });
+            // round MIL4: Support's recon flyover and Overwatch soldier (station controls); the answer's words as the message
+            Hook("btnMilRecon", () => Act(ScActionsMilitary.OpRecon, r =>
+            {
+                Sound(r);
+                message = r.Text;
+                RefreshBindings();
+            }));
+            Hook("btnMilOverwatch", () => Act(ScActionsMilitary.OpOverwatch, r =>
+            {
+                Sound(r);
+                message = r.Text;
+                RefreshBindings();
+            }));
             // round MIL2: each contract row's button - Accept on an offer, Abandon on this player's own (the row's contract id goes
             // with it, so a board renewed under the cursor refuses rather than takes another)
             for (int i = 1; i <= ScMilContracts.MaxSlots; i++)
@@ -442,8 +459,35 @@ namespace SurvivorCommunity
                 case "milwhen": value = MilOk(out why) ? MilWhenText() : why ?? ""; return true;
                 case "milwhencolor": value = MilOk(out why) ? Dim : Gold; return true;
                 case "milclocks": value = MilClocksText(); return true;
+                case "milreconready": value = (SupportLine(true, out why) && StationOk()).ToString(); return true;     // round MIL4
+                case "milowready": value = (SupportLine(false, out why) && StationOk()).ToString(); return true;
+                case "milhint":
+                {
+                    string recon, ow;
+                    SupportLine(true, out recon);
+                    SupportLine(false, out ow);
+                    value = recon + (recon.Length > 0 && ow.Length > 0 ? "\n" : "") + ow;
+                    return true;
+                }
             }
             return false;
+        }
+
+        /// <summary>
+        /// Round MIL4: Support's recon line (recon) or Overwatch line, and whether it can be called now - the host asks ScMilRecon /
+        /// ScMilOverwatch, a client the server's view (mrr/mrl, mor/mol). "" before any answer.
+        /// </summary>
+        private bool SupportLine(bool recon, out string line)
+        {
+            if (Client)
+            {
+                line = view.Has ? (recon ? view.MilReconLine : view.MilOwLine) : "";
+                return view.Has && (recon ? view.MilReconReady : view.MilOwReady);
+            }
+            bool ready = false;
+            line = !ScRegistry.Ready ? "" : recon ? ScMilRecon.Line(Player, out ready) : ScMilOverwatch.Line(Player, out ready);
+            line = line ?? "";
+            return ready;
         }
     }
 }

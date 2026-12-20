@@ -187,7 +187,7 @@ namespace SurvivorCommunity
         /// </summary>
         internal static bool NeverBilled(EntityAlive e)
         {
-            return IsCommunityNpc(e) || ScEnclaveDeals.IsEnlistedBody(e) || ScVisit.IsEscortBody(e) || ScMilIntro.IsSoldierBody(e);
+            return IsCommunityNpc(e) || ScEnclaveDeals.IsEnlistedBody(e) || ScVisit.IsEscortBody(e) || ScMilitary.IsGraniteBody(e);     // round MIL4: GRANITE's soldiers
         }
 
         /// <summary>

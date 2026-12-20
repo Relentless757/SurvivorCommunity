@@ -1884,8 +1884,10 @@ namespace SurvivorCommunity
                 case "rationday": c.RationDay = I(val); break;
                 case ScFarmBoost.Key: ScFarmBoost.ParseKey(c, val); break;      // round FB3: farmboost=day[:paid] (an older build ignores it)
                 // round MIL1: GRANITE - reputation, freeze, clocks, the passive gains' day, counters, drops on their way (keys an older build ignores);
-                // round MILv: milcontact= (GRANITE's first contact made); round MILi: milintro= (the military intro's state)
+                // round MILv: milcontact= (GRANITE's first contact made); round MILi: milintro= (the military intro's state);
+                // round MIL4: milow= (the Overwatch loan)
                 case "milrep": case "milfreeze": case "milclock": case "milpass": case "milstat": case "milcall": case "milcontact": case "milintro":
+                case "milow":
                     ScMilitary.ParseKey(c, key, val); break;
                 case "milboard": ScMilContracts.Parse(c, val); break;      // round MIL2: GRANITE's daily contracts (an older build ignores it)
                 // round m1f: the Facilities tab's sites, Lights out, the last attack, the Guard Towers (keys an older build ignores)

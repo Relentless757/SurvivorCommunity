@@ -112,6 +112,13 @@
 	<append xpath="/dialogs/dialog/response[@id='ShowMe' or @id='Equipment Menu' or @id='JobsAndGear']">
 		<requirement type="ScForeignMember, SurvivorCommunity" requirementtype="Hide" value="not" />
 	</append>
+	<!-- Round MIL4: GRANITE's Overwatch soldier on loan (ScMilOverwatch; his synced sc_milow) is a normal follower - follow, stay,
+	     guard, wander, a route, the order wheel and the command rows stay - but nobody hires, dismisses or picks him up, trades
+	     with him, opens his inventory, bag or gear, changes his weapon, has him craft or read, or gives him gifts. SC's recruit
+	     rows refuse him through ScCanRecruit (ScCommunity.CanRecruit). Rows another 0-XNPCCore lacks simply match nothing. -->
+	<append xpath="/dialogs/dialog/response[@id='Hire' or @id='Dismiss' or @id='Pickup' or @id='Loot' or @id='SetCode' or @id='ShowMe' or @id='Equipment Menu' or @id='JobsAndGear' or @id='Open Backpack' or @id='Weapon Menu' or @id='Craft Menu' or @id='Read Books Menu' or @id='Pay Gift Menu']">
+		<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="sc_milow" operator="not" />
+	</append>
 
 	<append xpath="/dialogs/dialog[response[@id='Hire']]">
 		<!-- ask to join: one of the two shows, depending on the favour rolled for this NPC. Who may be asked is

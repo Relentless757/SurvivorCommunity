@@ -104,6 +104,8 @@ namespace SurvivorCommunity
             if (ScBands.IsBandNpc(npc)) { why = "scEncStays"; return false; }
             // a raider never joins (M10; belt and braces: its class is Hirable false, so the next checks refuse it too)
             if (ScXnpc.IsRaider(npc)) { why = "scNotHireable"; return false; }
+            // round MIL4: nor one of GRANITE's soldiers (the stranded soldier, the Overwatch soldier on loan): GRANITE's men
+            if (ScMilitary.IsGraniteBody(npc)) { why = "scNotHireable"; return false; }
             // nor one who holds a grudge against this player (ScTrust: they were hit). Round MP6 (part relations): against a player
             // of the recruiting player's community - another community's hit blocks only that community (the user's decision 5;
             // with one community: any grudge, as before)

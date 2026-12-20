@@ -54,8 +54,8 @@ beside it holding the words it says (for whoever records it):
    in Localization.csv's scMil<Moment>_<n>Said rows (scMilDropAimed_1Said; check says when the two differ). They are
    recorded in GRANITE's voice alone, Resources/MilitaryVoices/male_White_Granite (MILITARY_TABLE), never a resident's or a
    raider's. Each carries the round that plays it: MIL1's moments play from round MILv, MIL2's (the contracts) from round
-   MIL2, MIL3's (a weapon drop and a vehicle drop called) from round MIL3; the MIL4-MIL5 lines are data (listed, captioned,
-   recorded) until those rounds hook them. Round MILi adds GRANITE's intro call (mil.firstcontact.intro.1, round MILi: the
+   MIL2, MIL3's (a weapon drop and a vehicle drop called) from round MIL3, MIL4's (recon and Overwatch) from round MIL4; the
+   MIL5 lines are data (listed, captioned, recorded) until that round hooks them. Round MILi adds GRANITE's intro call (mil.firstcontact.intro.1, round MILi: the
    first contact the military intro makes).
    MILi (2026-12-17, every line approved by the user): the stranded soldier's lines (family "scout", SCOUT), what the soldier
    of the military intro says on the radio (his distress calls) and in person (ScMilIntro) - keyed mili.<moment>.<n>, their
@@ -1244,8 +1244,9 @@ TALK = (
 # The round is the one that plays the moment: MIL1's (first contact, the drops called, landed and called off, the four
 # refusals, reputation gained, the bands - levels since round MIL2, the clips keep their names - and the channel) play
 # from round MILv on; MIL2's (the contracts: the board posted, taken, a hunt's target sighted, done, failed, abandoned)
-# from round MIL2; MIL3's (a weapon drop and a vehicle drop called) from round MIL3; the MIL4-MIL5 lines (recon, Overwatch,
-# the mortar) are data only - listed, captioned and recorded - until their rounds hook them. No names, numbers or places are spoken: those stay in the text
+# from round MIL2; MIL3's (a weapon drop and a vehicle drop called) from round MIL3; MIL4's (recon called and its result,
+# the Overwatch soldier sent, his loan's end, the soldier lost) from round MIL4; the MIL5 lines (the mortar) are data only -
+# listed, captioned and recorded - until that round hooks them. No names, numbers or places are spoken: those stay in the text
 # message beside the line.
 MILITARY_ROUNDS = ("MIL1", "MIL2", "MILi", "MIL3", "MIL4", "MIL5")
 # The moments round MILv plays (ScMilVoice): MIL1's families, each with a hook in the game.
@@ -1258,6 +1259,9 @@ MILITARY_MIL2 = ("offer.infestation", "offer.kills", "offer.special", "accepted"
 MILITARY_MILI = ("firstcontact.intro",)
 # The moments round MIL3 plays (ScMilVoice: ScMilDrops.Request - a weapon drop and a vehicle drop called).
 MILITARY_MIL3 = ("dropweapons", "dropvehicle")
+# The moments round MIL4 plays (ScMilVoice: ScMilRecon and ScMilOverwatch - recon called and its first scan, the Overwatch
+# soldier sent, his loan's end, the soldier lost).
+MILITARY_MIL4 = ("recon", "reconresult", "overwatchsent", "overwatchend", "soldierlost")
 
 
 def mil_rows(moment, row, rnd, words):
@@ -1380,7 +1384,7 @@ MILITARY = (
         "We're slinging you a ride. Keep the landing zone open.",
         "Copy. Wheels are on their way down.",
     ])
-    # MIL4 - data only until that round
+    # MIL4 - recon and Overwatch (round MIL4)
     + mil_rows("recon", "Recon", "MIL4", [
         "Copy. Flyover inbound.",
         "Bird's going over your sector now.",
@@ -1727,8 +1731,8 @@ def talk_lines(problems):
 def military_lines(problems):
     """Round MILv: key -> the words said, for every GRANITE line (MILITARY). A key outside mil.<moment>.<n>, a key used twice, a
     token, a round outside MILITARY_ROUNDS, a Localization row missing or with other words than the table's goes to problems;
-    so do MIL1's, MIL2's and MIL3's moments when they are not exactly MILITARY_MIL1, MILITARY_MIL2 and MILITARY_MIL3 (each has
-    a hook in ScMilVoice)."""
+    so do MIL1's, MIL2's, MIL3's and MIL4's moments when they are not exactly MILITARY_MIL1, MILITARY_MIL2, MILITARY_MIL3 and
+    MILITARY_MIL4 (each has a hook in ScMilVoice)."""
     words = english()
     pat = re.compile(r"^mil\.([a-z]+(?:\.[a-z]+)?)\.(\d+)$")
     out = {}
@@ -1736,6 +1740,7 @@ def military_lines(problems):
     mil2 = []
     mili = []
     mil3 = []
+    mil4 = []
     for k, row, rnd, said in MILITARY:
         m = pat.match(k)
         if not m:
@@ -1754,6 +1759,8 @@ def military_lines(problems):
                 mili.append(m.group(1))
             if rnd == "MIL3" and m.group(1) not in mil3:
                 mil3.append(m.group(1))
+            if rnd == "MIL4" and m.group(1) not in mil4:
+                mil4.append(m.group(1))
         if rnd not in MILITARY_ROUNDS:
             problems.append("%s's round %s is none of %s" % (k, rnd, "/".join(MILITARY_ROUNDS)))
         loc = words.get(row)
@@ -1769,6 +1776,8 @@ def military_lines(problems):
         problems.append("MILi's GRANITE moments are %s, not the ones ScMilIntro hooks (%s)" % (", ".join(mili), ", ".join(MILITARY_MILI)))
     if tuple(mil3) != MILITARY_MIL3:
         problems.append("MIL3's GRANITE moments are %s, not the ones ScMilVoice hooks (%s)" % (", ".join(mil3), ", ".join(MILITARY_MIL3)))
+    if tuple(mil4) != MILITARY_MIL4:
+        problems.append("MIL4's GRANITE moments are %s, not the ones ScMilVoice hooks (%s)" % (", ".join(mil4), ", ".join(MILITARY_MIL4)))
     return out
 
 
@@ -2106,7 +2115,7 @@ def cs_table():
     o.append("        /// Round MILv: GRANITE's lines (ScMilVoice), as key, Localization row, round, English, ... - the families")
     o.append("        /// mil.&lt;moment&gt;, recorded in GRANITE's voice alone (Resources/MilitaryVoices/male_White_Granite). The round is")
     o.append("        /// the one that plays them: MIL1's moments play from round MILv, MIL2's from round MIL2, MIL3's from round MIL3,")
-    o.append("        /// the MIL4-MIL5 ones are data until those rounds hook them. ScMilVoice captions them from the row (each machine")
+    o.append("        /// MIL4's from round MIL4; the MIL5 ones are data until that round hooks them. ScMilVoice captions them from the row (each machine")
     o.append("        /// in its own language), the English when the row is missing.")
     o.append("        /// </summary>")
     o.append("        public static readonly string[] Military =")
@@ -2273,10 +2282,11 @@ def cmd_check(every, problems, args):
     mil2 = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MIL2")
     mili = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MILi")
     mil3 = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MIL3")
+    mil4 = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MIL4")
     print("military voices (Resources/MilitaryVoices): GRANITE's %s, %d folder(s) on disk; it says %s (%d lines: %d played from round"
-          " MILv, %d from round MIL2, %d from round MILi, %d from round MIL3, %d data only until MIL4-MIL5), no other voice any of it"
-          % ("/".join(MILITARY_TABLE), len(voices_on_disk(MILITARY_VOICES)), "/".join(mil_fams), mil_total, mil1, mil2, mili, mil3,
-             mil_total - mil1 - mil2 - mili - mil3))
+          " MILv, %d from round MIL2, %d from round MILi, %d from round MIL3, %d from round MIL4, %d data only until MIL5), no other voice any of it"
+          % ("/".join(MILITARY_TABLE), len(voices_on_disk(MILITARY_VOICES)), "/".join(mil_fams), mil_total, mil1, mil2, mili, mil3, mil4,
+             mil_total - mil1 - mil2 - mili - mil3 - mil4))
     scout_fams = [f for f in FAMILIES if f in SCOUT_FAMILIES]
     print("  the stranded soldier's %s (round MILi) says %s (%d lines, %d dialog statements playing them), no other voice any of it"
           % ("/".join(SCOUT_TABLE), "/".join(scout_fams), sum(len(by_fam.get(f, [])) for f in scout_fams), len(SCOUT_STATEMENTS)))

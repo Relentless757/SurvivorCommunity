@@ -137,7 +137,8 @@ namespace SurvivorCommunity
         private static readonly HashSet<string> StationControls = new HashSet<string>(StringComparer.Ordinal)
         {
             "btnMilRequest", "btnCall", "btnScoutFood", "btnScoutMeds", "btnScoutAmmo", "btnScoutMaterials", "btnScoutFuel", "btnBarterTrade",
-            "btnAlert1A", "btnAlert1B", "btnAlert2A", "btnAlert2B", "btnAllyTrade", "btnAllyFighter", "btnAllyDrop"
+            "btnAlert1A", "btnAlert1B", "btnAlert2A", "btnAlert2B", "btnAllyTrade", "btnAllyFighter", "btnAllyDrop",
+            "btnMilRecon", "btnMilOverwatch"                                    // round MIL4
         };
 #endif
 

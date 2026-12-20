@@ -335,7 +335,7 @@ namespace SurvivorCommunity
         /// Round MILv: GRANITE's lines (ScMilVoice), as key, Localization row, round, English, ... - the families
         /// mil.&lt;moment&gt;, recorded in GRANITE's voice alone (Resources/MilitaryVoices/male_White_Granite). The round is
         /// the one that plays them: MIL1's moments play from round MILv, MIL2's from round MIL2, MIL3's from round MIL3,
-        /// the MIL4-MIL5 ones are data until those rounds hook them. ScMilVoice captions them from the row (each machine
+        /// MIL4's from round MIL4; the MIL5 ones are data until that round hooks them. ScMilVoice captions them from the row (each machine
         /// in its own language), the English when the row is missing.
         /// </summary>
         public static readonly string[] Military =

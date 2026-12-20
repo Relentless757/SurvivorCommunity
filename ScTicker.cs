@@ -104,6 +104,7 @@ namespace SurvivorCommunity
                 // round FV6: this machine's player - the partner's marker in the building (own try)
                 ScFavorPartner.LocalTick();
                 ScFightMarkers.LocalTick();           // round PT2: this machine's player - the community's fight zombies on the compass and map (own try)
+                ScMilRecon.LocalTick();               // round MIL4: this machine's player - the recon flyover's marks on the compass, map and screen (own try)
                 // round TG1: who has met whom - the server for every player, a client for its own (every 3 s; its own try)
                 try { ScMet.Tick(); } catch (Exception e) { ScLog.Once("met-tick", e); }
 #if SC_V34
@@ -347,6 +348,8 @@ namespace SurvivorCommunity
                 ScMilDrops.Tick(w, player);           // round MIL1: GRANITE's aimed drops - due ones fall by their callers, the rest fail and are refunded
                 ScMilContracts.Tick(w, player);       // round MIL2: GRANITE's contract board - the day's pass, the hunts' zombies, the host's journal
                 ScMilIntro.Tick(w, player);           // round MILi: the military intro - the distress call, the stranded soldier, his fight, GRANITE's call
+                ScMilRecon.Tick(w, player);           // round MIL4: GRANITE's recon flyover - its scans, its line, its end
+                ScMilOverwatch.Tick(w, player);       // round MIL4: GRANITE's Overwatch soldier - on his way, with the caller, heading back
                 if (world) ScInfestations.Tick(w, player);       // infestations found within reach, their markers restored after a load (I1)
                 // round MP6 (part G): each queued flag keeps its placer's community and is established in that community's pass
                 ScOutposts.TickFlags(player);         // Outpost Claim Blocks placed since the last second establish themselves

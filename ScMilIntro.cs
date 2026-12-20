@@ -996,8 +996,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The body: SC's top-tier male survivor class, a rolled face with one armor set (MilitaryIntroArmor: the sets whose
-        /// items exist), the intro gun (MilitaryIntroGun, else the Tactical Assault Rifle) and a random melee weapon; named
+        /// The body: SC's top-tier male survivor class, a rolled face with one armor set (MilitaryIntroArmor, round MIL4:
+        /// ScArmorSets.Pick), the intro gun (MilitaryIntroGun, else the Tactical Assault Rifle) and a random melee weapon; named
         /// "Soldier" (scMiliSoldier), pinned (Persist, StaticSpawner) and guarding his spot. Null and why.
         /// </summary>
         private static EntityAlive Make(World w, int cid, Vector3 at, out string why)
@@ -1008,11 +1008,12 @@ namespace SurvivorCommunity
             if (cls == 0 || !ScCommunity.ClassExists(cls)) { why = "no survivor class to make him of"; return null; }
             GameRandom rnd = w.GetGameRandom();
             Look look = ScLooks.Roll(true, rnd, true);
-            string set = ArmorSet(rnd);
-            if (set != null)
-                for (int i = 0; i < 4; i++)
+            string set;
+            string[] armor = ScArmorSets.Pick(ScConfig.MilitaryIntroArmor, rnd, out set);   // round MIL4: ScArmorSets (tiers, ArmorGroup)
+            if (armor != null)
+                for (int i = 0; i < ScArmorSets.Slots; i++)
                 {
-                    look.Gear[i] = ScLooks.SetItem(set, i);
+                    look.Gear[i] = armor[i];
                     look.Quality[i] = ArmorQuality;
                 }
             string gun = GunName();
@@ -1039,20 +1040,8 @@ namespace SurvivorCommunity
             ScEnclavePeople.GuardAt(npc, at, at + Quaternion.Euler(0f, npc.rotation.y, 0f) * Vector3.forward * 4f);
             ScDoors.Enable(npc, true);                          // round PT2: as Body's loaded path
             ScCommunity.HoldSleeperLeave(npc);
-            ScLog.Verbose("military intro: the soldier wears " + (set ?? "the rolled gear") + ", carries " + (gun ?? "a rolled gun"));
+            ScLog.Verbose("military intro: the soldier wears " + (armor != null ? set + " (" + string.Join(", ", armor) + ")" : "the rolled gear") + ", carries " + (gun ?? "a rolled gun"));
             return npc;
-        }
-
-        /// <summary>One of MilitaryIntroArmor's sets at random - only the sets whose outfit item exists (an armor pack not installed is skipped); null: none.</summary>
-        private static string ArmorSet(GameRandom rnd)
-        {
-            var sets = new List<string>();
-            foreach (string part in (ScConfig.MilitaryIntroArmor ?? "").Split(','))
-            {
-                string set = part.Trim();
-                if (set.Length > 0 && ScLooks.SetItem(set, 1).Length > 0 && !sets.Contains(set)) sets.Add(set);
-            }
-            return sets.Count > 0 ? sets[rnd.RandomRange(0, sets.Count)] : null;
         }
 
         /// <summary>MilitaryIntroGun when it is an item, else the Tactical Assault Rifle; null when neither is.</summary>

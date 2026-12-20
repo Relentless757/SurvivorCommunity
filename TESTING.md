@@ -198,6 +198,122 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL4 (2026-12-20): GRANITE's recon flyover and Overwatch soldier; armor sets by ArmorGroup
+
+The user's design of 2026-12-20 (it overrides `research/mil/MIL_DESIGN.md` 3.5 and 3.6). **Recon** (level 3, 75
+Influence, one a day per community): no sound and no target kind; for 10 real minutes every hostile within 150 m of the
+caller is marked - live, the circle moves with them - on the compass, the map and on screen, for the caller's community.
+**Overwatch** (level 3, 150 Influence, one every 3 days): a GRANITE sniper on loan for 24 game hours, a normal follower
+(a follower place, follow/stay/guard, fights; no trade, gear, hire or recruit), Essential and revivable without limit;
+left down 3 minutes he is lost (-5 reputation) and the loan ends; a different man and name each loan; Ghillie armor,
+else Nomad; an EFTX bolt-action rifle of tier 3+, else the game's sniper rifle; a tier 1+ melee weapon. **Armor sets**
+by an armor mod's `ArmorGroup` (`groupX`) with `|` tiers; the stranded soldier's default is `ArmyCombat|Commando,Nomad`.
+**Protocol 40** (two ops, four view hints, the synced cvars `sc_recon` and `sc_milow`, the clocks `rcn` and `ow`, the
+server-only key `milow=`). No new Harmony or reflection target (321). The wording **awaits the user's approval**
+(`research/mil/MIL4_WORDING.md`). Not deployed.
+
+Useful: `sc mil rep 300` (level 3), `sc mil recon [start|stop]`, `sc mil overwatch [send|end|lose]`, `sc mil armor`,
+`sc mil clocks reset`, `sc influence <player> add <n>`, `sc mil`, the log. EFTX installed for the rifle steps.
+
+**A. The radio.**
+
+1. Military tab at level 2: Support shows Recon flyover and Overwatch gray; under them two lines, "Recon flyover:
+   GRANITE flies this from Level 3 ... (reputation 300)." and the same for Overwatch. The mortar plate stays locked.
+2. `sc mil rep 300`: both buttons light up (hover plate); the lines say "Recon flyover (75 Influence): every hostile
+   within 150 m of you is marked for 10 minutes." and "Overwatch (150 Influence): a sniper follows you for 24 game
+   hours." Both looks of the radio (with and without AshfallUI): the lines fit, nothing overlaps.
+3. The radio station without power: the lines say "Recon flyover: The radio has no power." and the same for Overwatch;
+   the buttons do nothing.
+4. Level 2's and 3's level line on the Reputation part, and the level-up message at 300 (`sc mil rep 299`, then gain
+   one): they name the recon flyover and the Overwatch soldier.
+
+**B. Recon.**
+
+1. Press Recon flyover with 75+ Influence: GRANITE's line ("Copy. Flyover inbound." or the other), the message "GRANITE:
+   copy - a recon flyover marks every hostile within 150 m of you for 10 minutes (75 Influence).", the Influence taken,
+   the ledger line. No plane, no sound. The line under the button: "Recon: hostiles around <you> are marked for 9:59
+   more." counting down.
+2. About 15 seconds later: with zombies around, "GRANITE's flyover marked N hostile(s) within 150 m of you. ..." and
+   GRANITE's "Flyover done. Marked what we saw." (or "Flyover's back. Check your map."); with none, "GRANITE's flyover
+   saw no hostiles ..." and "Nothing new out there.". The log: "military: GRANITE's flyover over <you> ... marked N".
+3. **The marks.** Each zombie within 150 m: a red zombie head on the compass and the map, and a red zombie head over its
+   head on screen (to 200 m, not pulsing). A raider or an enemy survivor (a hostile enclave's, a grudge): the red enemy
+   dot in all three. A hostile animal (wolf, bear, zombie dog): the red animal track. Not marked: your members, your
+   followers, a friendly enclave's people, traders, the stranded soldier, the Overwatch soldier, other players, friendly
+   animals (deer, rabbits).
+4. **Live.** Walk 200 m on: zombies that come within 150 m get marked within a second; those already marked keep their
+   marks behind you. A sleeper in a building: no mark until it wakes, then marked.
+5. A marked zombie killed: its marks go. A marked zombie unloaded (walk far away): gone with it.
+6. Press Recon flyover again during the flyover: "GRANITE's recon flyover is still up for your community (m:ss left).";
+   nothing charged. Another player of the community: the same.
+7. **The end.** After 10 minutes: "GRANITE's recon flyover is over. Its marks are gone.", every mark gone (compass, map,
+   screen). Press again: "Recon: GRANITE can fly again in N h." until the next day.
+8. With the fight markers: a siege on your base during a flyover - its zombies show one marker each (the fight's or the
+   flyover's, never two icons on the compass for one zombie); after the flyover the fight's markers stay.
+9. Pause the game (single player, Esc menu) for a minute: the time left does not move. Save and quit during a flyover,
+   load: no marks, no flyover, the wait still there (`sc mil` clocks: recon N h).
+10. Not enough Influence: "Not enough Influence for the recon flyover: it costs 75, you hold N (M short).", nothing
+    changes.
+11. `sc mil recon start` (any level, free, no line), `sc mil recon` (the flyover, the time left, found and marked,
+    counters), `sc mil recon stop` (marks gone at once).
+
+**C. Overwatch.**
+
+1. Lead as many followers as you can (`MaxFollowers`), press Overwatch: "You already lead as many followers as you can
+   (N). Make room before you call Overwatch.", nothing charged. Dismiss one, press again: GRANITE's line ("Sending you a
+   shooter. Treat them right." or the other), "GRANITE: copy - a sniper is on his way to you. He follows you for 24 game
+   hours (150 Influence).", the line under the button "Overwatch: a sniper is on his way to <you>.". `sc party` counts
+   him among your followers already.
+2. Within a few seconds a man spawns 40 to 90 m away, out of sight, and the message "GRANITE's sniper <Name> is coming
+   to join you, N m <direction>." He walks to you and follows. The log: "military: GRANITE's Overwatch soldier <Name>
+   (entity E, <class>) came to <you> - spawned N m away ...".
+3. **His gear.** With the armor pack: Ghillie armor (helmet, outfit, gloves, boots); without it: Nomad. With EFTX: one
+   of its bolt-action rifles of tier 3 and up (DVL-10, T-5000, SV-98, AXMC in the test install - `sc mil overwatch`
+   lists them); without EFTX: the game's Sniper Rifle. A melee weapon of tier 1 and up (never a T0 one). He shoots
+   zombies with the rifle from range.
+4. **A normal follower.** Follow, stay here, guard here (talk or the order wheel; voice too): he obeys. He fights what
+   you fight. In his talk: no Hire, Dismiss, Pick up, Loot, inventory, equipment, backpack, weapon menu, crafting, books
+   or gifts rows; no "join us" or invite rows. Trading with him: no trade row. He barks in a survivor's voice.
+5. **Downed.** Let him go down (or `sc downed` tools / zombies): "<Name>, GRANITE's sniper, is down. Revive him within 3
+   minutes, or GRANITE counts him lost.", the line "Overwatch: <Name> is down. Revive him within 2:59." counting down.
+   Revive him with a first aid bandage or kit: up again, the line back to "covers you". Again and again: no limit.
+6. **Lost.** Leave him down 3 minutes: "GRANITE counts its sniper <Name> as lost (-5 reputation).", GRANITE's "We lost
+   our soldier..." line, the reputation 5 lower, the ledger line; he stops following and lies there until out of sight,
+   then is gone. The follower place is free again. `sc mil overwatch lose` does the same at once.
+7. **The end.** `sc mil overwatch end` (or 24 game hours): with no fight, GRANITE's "Recalling our shooter..." line,
+   "<Name>'s time with you is up. He heads back to GRANITE.", he walks away from you and despawns out of sight (or past
+   80 m). In a fight: he finishes it first (3 minutes at most).
+8. **A different man.** Call him again (`sc mil clocks reset`): another face and another first name than the last one.
+9. **Save and load.** Quit with him following, load: he is back with you ("GRANITE's sniper <Name> is coming back to
+   you, ..." when his body had to come again), the same name, his time going on. Quit while he is on his way: he comes
+   after the load.
+10. **No spot.** Call him inside a closed bunker or a small island where no spot out of sight is found: after 5 minutes
+    "GRANITE called off an Overwatch soldier. 150 Influence refunded; you can call again.", the wait undone.
+11. Press Overwatch while one is out: "GRANITE's Overwatch soldier is already out with your community."; after he left:
+    "Overwatch: GRANITE can send a soldier again in N h."
+12. `sc mil overwatch` (the loan, the rifles, the counters); `sc mil overwatch send` (free, any level).
+13. A real death (an explosion that tears him apart, if the downed state lets one through): the log's warning "the
+    Overwatch soldier (entity E) died a real death ...", he drops nothing, he counts as lost (-5).
+
+**D. Armor sets.**
+
+1. `sc mil armor`: `MilitaryIntroArmor "ArmyCombat|Commando,Nomad": picks from ArmyCombat` with the pack installed (tier
+   1 ArmyCombat: head armorArmyCombatHelmetHighCut (medium), armorArmyCombatHelmetStandard (heavy); chest the three
+   outfits; hands and feet the Ghillie gloves and boots (light)), else "picks from Commando, Nomad".
+   `MilitaryOverwatchArmor "Ghillie|Nomad": picks from Ghillie`. `MilitarySoldierArmor`: ArmyCombat and Ghillie.
+2. The stranded soldier (`sc mil intro start here`, then into the building): Army Combat armor with the pack, never
+   Ghillie; a heavy outfit with the Standard helmet, a medium one with the High Cut (a light outfit: the nearest, the
+   High Cut). Without the pack: Commando or Nomad as before.
+3. An old setting value with no `|` (`Commando,Nomad,Military` in a server's own blocks.xml): works as one tier.
+
+**E. Multiplayer** (host and client on this version).
+
+1. The client calls recon: the host's flyover, the client's marks on the client's compass/map/screen; another
+   community's player sees none of them. The client's radio shows the time left.
+2. The client calls Overwatch: the soldier follows the client; the client's followers count him; the client leaves the
+   game: he stays put; the client rejoins: he follows again (or comes again after 20 s if his body is gone).
+3. A client on protocol 39 is refused at join (40).
+
 ## Round MIL3f (2026-12-19): every quest gun of a tier as likely; launcher ammo by the item's own stack
 
 From the user's play test ("Of all the tier 3 weapon drops, all were vanilla guns"; and a rocket launcher came with 30 +

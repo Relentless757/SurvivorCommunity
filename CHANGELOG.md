@@ -2,6 +2,37 @@
 
 Changes since pre-release 6.
 
+## GRANITE's recon flyover and Overwatch soldier (round MIL4; sections 10 and 20)
+<!-- AWAITING the user's approval (round MIL4): this section -->
+
+- **Recon flyover.** From level 3 (Trusted), the Military tab's **Support** section calls a recon flyover for **75
+  Influence**, one per community every **day**. For **10 minutes** (real time) every hostile within **150 m** of you is
+  marked on your compass, your map and the screen above its head: zombies and hostile animals, raiders, and any survivor
+  or group hostile to your community. The circle moves with you, and anything hostile that comes into it is marked too.
+  Your community's players see the marks; a mark goes when the flyover ends or its target dies. The radio shows the time
+  left.
+- **Overwatch.** Also from level 3, for **150 Influence** (one every **3 days**), GRANITE lends you a sniper for **24
+  game hours**. He comes on foot from out of sight and follows you as a follower (he takes one of your follower places,
+  and the call is refused when you have none free), obeys follow, stay and guard, and fights. Nobody can trade with him,
+  take his gear or recruit him. He carries a sniper rifle (with EFTX, one of its bolt-action rifles of tier 3 and up;
+  else the game's Sniper Rifle) and a melee weapon, and wears Ghillie armor when an armor mod adds it, else Nomad. Each
+  time he is a different man with a different name. He can't die: revive him when he goes down, as often as it takes.
+  Left down 3 minutes, GRANITE counts him lost (**-5 reputation**) and the loan ends. When his time is up he finishes
+  his fight and walks off.
+- GRANITE speaks at each step: the flyover called and what it found, the soldier sent, recalled or lost.
+- **Armor sets.** GRANITE's soldiers' armor settings take armor mods' sets by their `ArmorGroup` and tiers separated by
+  `|`: the first tier with a set installed is used (`Ghillie|Nomad`: Ghillie when installed, else Nomad). The stranded
+  soldier's `MilitaryIntroArmor` is now `ArmyCombat|Commando,Nomad` (was `Commando,Nomad,Military`): Army Combat when an
+  armor mod adds it, else Commando or Nomad. A soldier's helmet, gloves and boots match his outfit's weight.
+- The level 3 lines and level-up message now name recon and Overwatch.
+- New settings (section 20): `MilitaryCostRecon`, `MilitaryLevelRecon`, `MilitaryClockRecon`, `MilitaryReconMinutes`,
+  `MilitaryReconRadius`, `MilitaryCostOverwatch`, `MilitaryLevelOverwatch`, `MilitaryClockOverwatch`,
+  `MilitaryOverwatchHours`, `MilitaryOverwatchArmor`, `MilitaryOverwatchGunTag`, `MilitaryOverwatchGunTier`,
+  `MilitaryOverwatchGun`, `MilitaryOverwatchMeleeTier`, `MilitaryOverwatchAmmo`, `MilitaryOverwatchDownMinutes`,
+  `MilitaryOverwatchLostRep`, and `MilitarySoldierArmor` (for GRANITE's patrols in a later update).
+- New console commands: `sc mil recon [start | stop]`, `sc mil overwatch [send | end | lose]`, `sc mil armor`.
+- **Multiplayer:** host and players need this version together (protocol 40).
+
 ## Select Vehicle: GRANITE's vehicles on offer (round VS1; sections 10 and 20)
 
 - **A few vehicles at a time.** GRANITE no longer offers every vehicle at once: each tier offers **2** of its vehicles,

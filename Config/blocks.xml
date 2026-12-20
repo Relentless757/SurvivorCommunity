@@ -2669,9 +2669,9 @@
 			     MilitaryIntroZombies: 1-100. MilitaryIntroZombiesAlive: 1-30. MilitaryIntroMin, MilitaryIntroMax: 50-5000 m (the
 			     building's center from home's). MilitaryIntroDelayHours: "low,high" game hours, 0-48. MilitaryIntroMorningHour:
 			     0-23. MilitaryIntroGun: the soldier's gun (an item name; the game's Tactical Assault Rifle when it is missing;
-			     EFTX's M4A1 with EFTX installed, below). MilitaryIntroArmor: the armor sets he wears one of, at random - a set
-			     is the game's armor name between "armor" and "Helmet/Outfit/Gloves/Boots" (Commando, Nomad); a set whose items
-			     are not installed is left out, and with none of them he wears what a survivor rolls. MilitaryIntroAmmo: his
+			     EFTX's M4A1 with EFTX installed, below). MilitaryIntroArmor: the armor sets he wears one of (round MIL4: the
+			     armor-set rule below, under GRANITE's recon and Overwatch; ArmyCombat when an armor mod adds it, else Commando or
+			     Nomad at random); with none of them installed he wears what a survivor rolls. MilitaryIntroAmmo: his
 			     rounds for the gun, 0-1000 (with Locked and Loaded's magazines his rounds are its own). MilitaryIntroLeaveHours:
 			     1-48. MilitaryIntroFollowRange: 5-100 m. The console's "sc mil intro" shows where a community is and starts,
 			     skips or resets it. -->
@@ -2683,7 +2683,7 @@
 			<property name="MilitaryIntroDelayHours" value="1,3" />
 			<property name="MilitaryIntroMorningHour" value="7" />
 			<property name="MilitaryIntroGun" value="gunMGT2TacticalAR" />
-			<property name="MilitaryIntroArmor" value="Commando,Nomad,Military" />
+			<property name="MilitaryIntroArmor" value="ArmyCombat|Commando,Nomad" />
 			<property name="MilitaryIntroAmmo" value="20" />
 			<property name="MilitaryIntroLeaveHours" value="4" />
 			<property name="MilitaryIntroFollowRange" value="20" />
@@ -2736,6 +2736,53 @@
 			     MilitaryVehicleRotationDays: 1-30. -->
 			<property name="MilitaryVehicleLineup" value="2" />
 			<property name="MilitaryVehicleRotationDays" value="7" />
+			<!-- GRANITE's recon flyover and Overwatch soldier (round MIL4), on the radio's Military tab (Support). Both open at
+			     level 3 (Trusted); each has a price in Influence and a wait (game days) per community, as the drops do.
+			     Recon: no sound and nothing to pick. For MilitaryReconMinutes minutes (real time; a paused single-player game
+			     stops the clock) every hostile within MilitaryReconRadius meters of the player who called it is marked on the
+			     compass, the map and the screen, for every player of that community: zombies and hostile animals, raiders, and
+			     any survivor or group hostile to the community. The circle moves with the caller, and anything hostile that comes
+			     into it is marked too (a sleeper once it wakes). A mark goes when the flyover ends or its target dies or unloads.
+			     One flyover per community at a time. MilitaryReconMinutes: 1-60. MilitaryReconRadius: 25-500 m.
+			     Overwatch: a GRANITE sniper comes on foot from out of sight and follows the player who called him for
+			     MilitaryOverwatchHours game hours (1-168), as a follower: he takes one of their follower places (refused when they
+			     have none free), obeys follow, stay and guard, and fights. Nobody can trade with him, take his gear or recruit
+			     him. He is never killed: he goes down and anybody can revive him, as often as needed - left down
+			     MilitaryOverwatchDownMinutes minutes (1-60), GRANITE counts him lost (MilitaryOverwatchLostRep reputation,
+			     0-1000) and the loan ends. When his time is up he finishes the fight he is in (3 minutes at most), then walks off.
+			     No spot out of sight near the caller within 5 minutes: the call is called off and its Influence and wait go back.
+			     Each loan is a different man with a different name. His gear: the armor of MilitaryOverwatchArmor (the armor-set
+			     rule below); a rifle of the NPC weapons list (XnpcWeapons) carrying the tag MilitaryOverwatchGunTag at trader tier
+			     MilitaryOverwatchGunTier or above, at random each loan (eftBoltAction 3: EFTX's bolt-action rifles of tier 3 and up
+			     when EFTX is installed), else MilitaryOverwatchGun (the game's sniper rifle); a melee weapon of the list of tier
+			     MilitaryOverwatchMeleeTier or above (0-6); MilitaryOverwatchAmmo loose rounds (0-1000; with Locked and Loaded's
+			     magazines his rounds are its own).
+			     The armor-set rule (MilitaryIntroArmor, MilitaryOverwatchArmor, MilitarySoldierArmor): set names separated by
+			     commas, and tiers separated by "|" - the first tier with a set installed is used, one of its sets at random
+			     ("Ghillie|Nomad": Ghillie when installed, else Nomad). A set X is every armor piece whose ArmorGroup names groupX
+			     (an armor mod's sets), and the game's armorXHelmet, armorXOutfit, armorXGloves and armorXBoots. One piece per
+			     slot, at random among a set's variants, a helmet and gloves and boots of the outfit's weight where the set has
+			     them; a set counts as installed when it has an outfit. MilitarySoldierArmor is for GRANITE's other soldiers in a
+			     later update (nothing uses it yet). The console's "sc mil armor" shows what each picks from in your game, and
+			     "sc mil recon" and "sc mil overwatch" test them. -->
+			<property name="MilitaryCostRecon" value="75" />
+			<property name="MilitaryClockRecon" value="1" />
+			<property name="MilitaryLevelRecon" value="3" />
+			<property name="MilitaryReconMinutes" value="10" />
+			<property name="MilitaryReconRadius" value="150" />
+			<property name="MilitaryCostOverwatch" value="150" />
+			<property name="MilitaryClockOverwatch" value="3" />
+			<property name="MilitaryLevelOverwatch" value="3" />
+			<property name="MilitaryOverwatchHours" value="24" />
+			<property name="MilitaryOverwatchArmor" value="Ghillie|Nomad" />
+			<property name="MilitaryOverwatchGunTag" value="eftBoltAction" />
+			<property name="MilitaryOverwatchGunTier" value="3" />
+			<property name="MilitaryOverwatchGun" value="gunRifleT3SniperRifle" />
+			<property name="MilitaryOverwatchMeleeTier" value="1" />
+			<property name="MilitaryOverwatchAmmo" value="30" />
+			<property name="MilitaryOverwatchDownMinutes" value="3" />
+			<property name="MilitaryOverwatchLostRep" value="5" />
+			<property name="MilitarySoldierArmor" value="ArmyCombat,Ghillie|Commando,Nomad" />
 			<!-- Influence for killing special zombies (round IN5). Each kill pays the player who made it, into their balance
 			     with their community (a player with no community holds it until they start or join one), with the leadership
 			     bonus (InfluenceLeadership) and InfluenceDailyCap as for every earn.

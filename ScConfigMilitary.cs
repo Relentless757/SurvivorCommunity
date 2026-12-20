@@ -20,6 +20,9 @@ namespace SurvivorCommunity
     /// the mornings, the soldier's gun, armor and rounds, how long he waits for the thanks, his follow range.
     /// Round MIL3: the weapon and vehicle drops (ScMilDrops, ScMilVehicles) - each tier's Influence and the level that opens it,
     /// a clock per kind, the rounds a weapon crate holds, and which mod vehicles GRANITE flies (the exclusions, the default tier).
+    /// Round MIL4: the recon flyover (ScMilRecon: its price, clock and level, how long and how far it marks) and the Overwatch
+    /// soldier (ScMilOverwatch: price, clock, level, the hours of the loan, his armor, rifle, melee weapon and rounds, how long
+    /// he may lie downed and what losing him costs); the armor sets of GRANITE's soldiers take tiers (ScArmorSets: "|").
     /// </summary>
     public static partial class ScConfig
     {
@@ -84,8 +87,11 @@ namespace SurvivorCommunity
         public static int MilitaryIntroMorningHour = 7;
         /// <summary>The soldier's gun (an item name; missing: the Tactical Assault Rifle). Config/blocks.xml sets EFTX's M4A1 when EFTX is loaded.</summary>
         public static string MilitaryIntroGun = "gunMGT2TacticalAR";
-        /// <summary>The armor sets he wears one of ("armor" + name + Helmet/Outfit/Gloves/Boots); a set whose items are not installed is skipped.</summary>
-        public static string MilitaryIntroArmor = "Commando,Nomad,Military";
+        /// <summary>
+        /// The armor sets he wears one of (round MIL4: ScArmorSets - "|" between tiers, the first tier with an installed set; a
+        /// set is its ArmorGroup items, group + name, and "armor" + name + Helmet/Outfit/Gloves/Boots).
+        /// </summary>
+        public static string MilitaryIntroArmor = "ArmyCombat|Commando,Nomad";
         /// <summary>His loose rounds for the gun ("few rounds"); not with Locked and Loaded's magazines.</summary>
         public static int MilitaryIntroAmmo = 20;
         /// <summary>After the fight, nobody talks to him this many game hours: he leaves unthanked.</summary>
@@ -111,6 +117,31 @@ namespace SurvivorCommunity
         public static int MilitaryVehicleDefaultTier = 2;
         /// <summary>Round VS1: the vehicle lineup (ScMilLineup) - new vehicles every this many game days (1-30), this many per tier (1-6).</summary>
         public static int MilitaryVehicleRotationDays = 7, MilitaryVehicleLineup = 2;
+
+        // ---- round MIL4: recon and Overwatch (ScMilRecon, ScMilOverwatch) ----
+        /// <summary>The recon flyover's Influence, one per community every this many game days, from this level.</summary>
+        public static int MilitaryCostRecon = 75, MilitaryClockRecon = 1, MilitaryLevelRecon = 3;
+        /// <summary>It marks every hostile within this many meters of the caller (the circle moves with them) for this many minutes of play.</summary>
+        public static int MilitaryReconMinutes = 10, MilitaryReconRadius = 150;
+        /// <summary>Overwatch's Influence, one per community every this many game days, from this level; the soldier follows this many game hours.</summary>
+        public static int MilitaryCostOverwatch = 150, MilitaryClockOverwatch = 3, MilitaryLevelOverwatch = 3, MilitaryOverwatchHours = 24;
+        /// <summary>The Overwatch soldier's armor sets (ScArmorSets).</summary>
+        public static string MilitaryOverwatchArmor = "Ghillie|Nomad";
+        /// <summary>
+        /// His rifle: one of the roll list's firearms with this tag whose trader stage is this tier or above (ScLoadout.TaggedFirearms),
+        /// at random each loan; with none, MilitaryOverwatchGun.
+        /// </summary>
+        public static string MilitaryOverwatchGunTag = "eftBoltAction";
+        public static int MilitaryOverwatchGunTier = 3;
+        public static string MilitaryOverwatchGun = "gunRifleT3SniperRifle";
+        /// <summary>His melee weapon: one of the roll list's of this tier or above (the game's T1 and up).</summary>
+        public static int MilitaryOverwatchMeleeTier = 1;
+        /// <summary>His loose rounds for the rifle (his starting stack cut to this); not with Locked and Loaded's magazines.</summary>
+        public static int MilitaryOverwatchAmmo = 30;
+        /// <summary>Downed this many minutes of play without a revive: GRANITE counts him lost - this much reputation - and the loan ends.</summary>
+        public static int MilitaryOverwatchDownMinutes = 3, MilitaryOverwatchLostRep = 5;
+        /// <summary>The armor sets of GRANITE's other soldiers (ScArmorSets): the patrols of a later round. Nothing reads it yet.</summary>
+        public static string MilitarySoldierArmor = "ArmyCombat,Ghillie|Commando,Nomad";
 
         private static void ResetMilitary()
         {
@@ -157,7 +188,7 @@ namespace SurvivorCommunity
             MilitaryIntroDelayHoursMax = 3;
             MilitaryIntroMorningHour = 7;
             MilitaryIntroGun = "gunMGT2TacticalAR";
-            MilitaryIntroArmor = "Commando,Nomad,Military";
+            MilitaryIntroArmor = "ArmyCombat|Commando,Nomad";        // round MIL4: ScArmorSets' tiers
             MilitaryIntroAmmo = 20;
             MilitaryIntroLeaveHours = 4;
             MilitaryIntroFollowRange = 20;
@@ -175,6 +206,25 @@ namespace SurvivorCommunity
             MilitaryVehicleDefaultTier = 2;
             MilitaryVehicleRotationDays = 7;                   // round VS1
             MilitaryVehicleLineup = 2;
+            // round MIL4
+            MilitaryCostRecon = 75;
+            MilitaryClockRecon = 1;
+            MilitaryLevelRecon = 3;
+            MilitaryReconMinutes = 10;
+            MilitaryReconRadius = 150;
+            MilitaryCostOverwatch = 150;
+            MilitaryClockOverwatch = 3;
+            MilitaryLevelOverwatch = 3;
+            MilitaryOverwatchHours = 24;
+            MilitaryOverwatchArmor = "Ghillie|Nomad";
+            MilitaryOverwatchGunTag = "eftBoltAction";
+            MilitaryOverwatchGunTier = 3;
+            MilitaryOverwatchGun = "gunRifleT3SniperRifle";
+            MilitaryOverwatchMeleeTier = 1;
+            MilitaryOverwatchAmmo = 30;
+            MilitaryOverwatchDownMinutes = 3;
+            MilitaryOverwatchLostRep = 5;
+            MilitarySoldierArmor = "ArmyCombat,Ghillie|Commando,Nomad";
         }
 
         private static void ParseMilitary(DynamicProperties p)
@@ -247,6 +297,27 @@ namespace SurvivorCommunity
             ParseInt(p, "MilitaryVehicleDefaultTier", ref MilitaryVehicleDefaultTier, 0, ScMilVehicles.TopTier);
             ParseInt(p, "MilitaryVehicleRotationDays", ref MilitaryVehicleRotationDays, 1, 30);     // round VS1: the vehicle lineup
             ParseInt(p, "MilitaryVehicleLineup", ref MilitaryVehicleLineup, 1, 6);
+            // round MIL4: recon and Overwatch
+            ParseInt(p, "MilitaryCostRecon", ref MilitaryCostRecon, 0, 100000);
+            ParseInt(p, "MilitaryClockRecon", ref MilitaryClockRecon, 1, 30);
+            ParseInt(p, "MilitaryLevelRecon", ref MilitaryLevelRecon, 1, 21);
+            ParseInt(p, "MilitaryReconMinutes", ref MilitaryReconMinutes, 1, 60);
+            ParseInt(p, "MilitaryReconRadius", ref MilitaryReconRadius, 25, 500);
+            if (p.Values.ContainsKey("MilitaryReconRange"))
+                ScLog.Warn("config MilitaryReconRange is ignored: recon marks what is around the caller (MilitaryReconRadius " + MilitaryReconRadius + " m)");
+            ParseInt(p, "MilitaryCostOverwatch", ref MilitaryCostOverwatch, 0, 100000);
+            ParseInt(p, "MilitaryClockOverwatch", ref MilitaryClockOverwatch, 1, 30);
+            ParseInt(p, "MilitaryLevelOverwatch", ref MilitaryLevelOverwatch, 1, 21);
+            ParseInt(p, "MilitaryOverwatchHours", ref MilitaryOverwatchHours, 1, 168);
+            if (p.Values.TryGetValue("MilitaryOverwatchArmor", out v)) MilitaryOverwatchArmor = (v ?? "").Trim();
+            if (p.Values.TryGetValue("MilitaryOverwatchGunTag", out v)) MilitaryOverwatchGunTag = (v ?? "").Trim();
+            ParseInt(p, "MilitaryOverwatchGunTier", ref MilitaryOverwatchGunTier, 0, 6);
+            if (p.Values.TryGetValue("MilitaryOverwatchGun", out v) && !string.IsNullOrEmpty(v)) MilitaryOverwatchGun = v.Trim();
+            ParseInt(p, "MilitaryOverwatchMeleeTier", ref MilitaryOverwatchMeleeTier, 0, 6);
+            ParseInt(p, "MilitaryOverwatchAmmo", ref MilitaryOverwatchAmmo, 0, 1000);
+            ParseInt(p, "MilitaryOverwatchDownMinutes", ref MilitaryOverwatchDownMinutes, 1, 60);
+            ParseInt(p, "MilitaryOverwatchLostRep", ref MilitaryOverwatchLostRep, 0, 1000);
+            if (p.Values.TryGetValue("MilitarySoldierArmor", out v)) MilitarySoldierArmor = (v ?? "").Trim();
         }
 
         /// <summary>
@@ -399,7 +470,18 @@ namespace SurvivorCommunity
                    + "/" + MilitarySpecialTierGS[4]                                                      // round MIL2
                    + " plane=" + (MilitaryDropPlane ? "on" : "off")                                    // round MIL1p
                    + " intro=" + (MilitaryIntro ? "on" : "OFF")                                        // round MILi (sc mil intro: the rest)
-                   + " " + MilitaryDropsLine();                                                          // round MIL3
+                   + " " + MilitaryDropsLine()                                                           // round MIL3
+                   + " " + MilitarySupportLine();                                                        // round MIL4
+        }
+
+        /// <summary>Round MIL4: recon's and Overwatch's settings in one line (sc config, sc mil recon / overwatch).</summary>
+        internal static string MilitarySupportLine()
+        {
+            return "recon=" + MilitaryCostRecon + "/" + MilitaryClockRecon + "d/L" + MilitaryLevelRecon + " " + MilitaryReconMinutes + "min " + MilitaryReconRadius + "m"
+                   + " overwatch=" + MilitaryCostOverwatch + "/" + MilitaryClockOverwatch + "d/L" + MilitaryLevelOverwatch + " " + MilitaryOverwatchHours + "h armor="
+                   + (MilitaryOverwatchArmor.Length > 0 ? MilitaryOverwatchArmor : "(rolled)") + " gun=" + (MilitaryOverwatchGunTag.Length > 0 ? MilitaryOverwatchGunTag : "-")
+                   + ">=T" + MilitaryOverwatchGunTier + " else " + MilitaryOverwatchGun + " melee>=T" + MilitaryOverwatchMeleeTier + " ammo=" + MilitaryOverwatchAmmo
+                   + " down=" + MilitaryOverwatchDownMinutes + "min lost=-" + MilitaryOverwatchLostRep + " soldiers=" + (MilitarySoldierArmor.Length > 0 ? MilitarySoldierArmor : "(rolled)");
         }
 
         /// <summary>Round MILi: the intro's settings in one line (sc mil intro).</summary>

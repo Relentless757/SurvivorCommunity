@@ -54,6 +54,12 @@ namespace SurvivorCommunity
         public bool VehHas;
         public string VehLineup = "";
         public int VehChangeDay, VehPeriod = -1;
+        /// <summary>
+        /// Round MIL4: the recon flyover and the Overwatch soldier can be called now (mrr, mor), and their Support lines (mrl, mol:
+        /// on, why not, or the offer - the server's words).
+        /// </summary>
+        public bool MilReconReady, MilOwReady;
+        public string MilReconLine = "", MilOwLine = "";
 
         public void Clear()
         {
@@ -73,6 +79,8 @@ namespace SurvivorCommunity
             MilVehicle = "";                                // round MIL3
             VehHas = false;                                 // round VS1
             VehLineup = "";
+            MilReconReady = MilOwReady = false;             // round MIL4
+            MilReconLine = MilOwLine = "";
             VehChangeDay = 0;
             VehPeriod = -1;
         }
@@ -142,6 +150,10 @@ namespace SurvivorCommunity
                     case "vl": VehLineup = v; VehHas = true; break;   // round VS1: the vehicle lineup
                     case "vd": VehChangeDay = Num(v); break;
                     case "vp": VehPeriod = Num(v, -1); break;
+                    case "mrr": MilReconReady = v == "1"; break;      // round MIL4: recon and Overwatch
+                    case "mor": MilOwReady = v == "1"; break;
+                    case "mrl": MilReconLine = v; break;
+                    case "mol": MilOwLine = v; break;
                     // round MIL2: the contracts
                     case "ko": ContractsOn = v == "1"; break;
                     case "kr": ContractReady = v == "1"; break;

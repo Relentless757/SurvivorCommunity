@@ -101,8 +101,8 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ every machine with a player ----
 
-        /// <summary>This machine's player's community: the host's registry, a client's copy; -1 with none.</summary>
-        private static int LocalCommunity(EntityPlayerLocal lp)
+        /// <summary>This machine's player's community: the host's registry, a client's copy; -1 with none. Round MIL4: internal (ScMilRecon's markers).</summary>
+        internal static int LocalCommunity(EntityPlayerLocal lp)
         {
             int cid;
             if (ScCommunity.IsHost) return ScRegistry.Loaded && ScPlayers.TryCommunityOf(lp, out cid) ? cid : -1;

@@ -344,6 +344,7 @@ namespace SurvivorCommunity
             if (ScTrust.IsHostileTo(npc, player) || ScEnclavePeople.IsHostileBodyTo(npc, player)) return null;
             if (npc.Buffs != null && npc.Buffs.HasCustomVar(ScRadio.StandInCvar)) return null;
             if (ScMilIntro.IsSoldierBody(npc)) return null;          // round MILi: the stranded soldier says his own lines only
+            if (ScMilOverwatch.IsSoldierBody(npc)) return ScCommunity.HiredBy(npc) == player.entityId ? "follower" : null;   // round MIL4: his leader's
             // round vo11 (the user's decision 9): another community's member greeting an outsider - Relation never compared
             // communities and ScRegistry.GetMember answers across all of them, so she said member lines ("Welcome home, boss.")
             // to someone who isn't hers. Now the visitor lines (ScGreetVisitors), else nothing; with GreetMoodLines off nothing

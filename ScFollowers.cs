@@ -28,7 +28,7 @@ namespace SurvivorCommunity
         /// <summary>How many follow this player now: members (Members) plus the enclave people they enlisted (Enlisted).</summary>
         public static int Count(EntityPlayer player)
         {
-            return Members(player) + Enlisted(player);
+            return Members(player) + Enlisted(player) + ScMilOverwatch.FollowsCount(player, Solo);     // round MIL4: GRANITE's soldier on loan
         }
 
         /// <summary>
@@ -116,9 +116,10 @@ namespace SurvivorCommunity
         {
             string max = ScConfig.MaxFollowers.ToString(CultureInfo.InvariantCulture);
             if (player == null && !Solo) return "SC followers: no player sent this (telnet or the server's own console) - MaxFollowers " + max + " counts each player's own";
-            int members = Members(player), enlisted = Enlisted(player);
-            return "SC followers " + (members + enlisted).ToString(CultureInfo.InvariantCulture) + " of MaxFollowers " + max + " (yours: members "
+            int members = Members(player), enlisted = Enlisted(player), granite = ScMilOverwatch.FollowsCount(player, Solo);   // round MIL4
+            return "SC followers " + (members + enlisted + granite).ToString(CultureInfo.InvariantCulture) + " of MaxFollowers " + max + " (yours: members "
                    + members.ToString(CultureInfo.InvariantCulture) + " + enlisted enclave people " + enlisted.ToString(CultureInfo.InvariantCulture)
+                   + (granite > 0 ? " + GRANITE's Overwatch soldier " + granite.ToString(CultureInfo.InvariantCulture) : "")
                    + "; per player in every community mode)";
         }
     }

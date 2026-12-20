@@ -4269,16 +4269,16 @@
 						<sprite depth="3" sprite="ui_game_symbol_hard_target" pos="51,-603" width="22" height="22" pivot="center" color="[white]"/>
 						<label depth="4" pos="70,-593" width="650" height="24" font_size="18" text_key="scMilSupportHeader" color="226,219,203,255" upper_case="true"/>
 						<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="40,-618" width="680" height="3"/>
-						<sprite depth="2" sprite="scui_btn" type="sliced" color="[white]" pos="40,-626" width="220" height="36"/>
+						<button depth="2" name="btnMilRecon" pos="40,-626" width="220" height="36" sprite="scui_btn" hoversprite="{# milreconready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
 						<sprite depth="4" sprite="ui_game_symbol_sight" pos="62,-644" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="78,-636" width="176" height="21" font_size="15" text_key="scMilSupportRecon" color="130,124,112,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-						<sprite depth="2" sprite="scui_btn" type="sliced" color="[white]" pos="270,-626" width="220" height="36"/>
+						<label depth="4" pos="78,-636" width="176" height="21" font_size="15" text_key="scMilSupportRecon" color="{# milreconready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						<button depth="2" name="btnMilOverwatch" pos="270,-626" width="220" height="36" sprite="scui_btn" hoversprite="{# milowready ? 'scui_btn_hover' : 'scui_btn' }" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
 						<sprite depth="4" sprite="ui_game_symbol_hard_target" pos="292,-644" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="308,-636" width="176" height="21" font_size="15" text_key="scMilSupportOverwatch" color="130,124,112,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="308,-636" width="176" height="21" font_size="15" text_key="scMilSupportOverwatch" color="{# milowready ? '226,220,208,255' : '130,124,112,255' }" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
 						<sprite depth="2" sprite="scui_btn" type="sliced" color="[white]" pos="500,-626" width="220" height="36"/>
 						<sprite depth="4" sprite="ui_game_symbol_explosion" pos="522,-644" width="20" height="20" pivot="center" color="[white]"/>
 						<label depth="4" pos="538,-636" width="176" height="21" font_size="15" text_key="scMilSupportMortar" color="130,124,112,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="40,-668" width="680" height="34" font_size="13" text_key="scMilSupportHint" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="40,-668" width="680" height="34" font_size="13" text="{milhint}" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true"/>
 						<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-716" width="712" height="160"/>
 						<sprite depth="3" sprite="ui_game_symbol_quest" pos="51,-735" width="22" height="22" pivot="center" color="[white]"/>
 						<label depth="4" pos="70,-725" width="650" height="24" font_size="18" text_key="scMilContractsHeader" color="226,219,203,255" upper_case="true"/>
@@ -4909,19 +4909,19 @@
 						<sprite depth="3" sprite="ui_game_symbol_hard_target" pos="51,-603" width="22" height="22" pivot="center" color="[white]"/>
 						<label depth="4" pos="70,-593" width="650" height="24" font_size="18" text_key="scMilSupportHeader" color="255,255,255,255" upper_case="true"/>
 						<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="40,-618" width="680" height="3"/>
-						<sprite depth="2" sprite="menu_empty" type="sliced" color="96,96,96,255" pos="40,-626" width="220" height="36"/>
+						<button depth="2" name="btnMilRecon" pos="40,-626" width="220" height="36" sprite="menu_empty" hoversprite="{# milreconready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# milreconready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
 						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="40,-626" width="220" height="36"/>
 						<sprite depth="4" sprite="ui_game_symbol_sight" pos="62,-644" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="78,-636" width="176" height="21" font_size="15" text_key="scMilSupportRecon" color="128,128,128,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-						<sprite depth="2" sprite="menu_empty" type="sliced" color="96,96,96,255" pos="270,-626" width="220" height="36"/>
+						<label depth="4" pos="78,-636" width="176" height="21" font_size="15" text_key="scMilSupportRecon" color="{# milreconready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						<button depth="2" name="btnMilOverwatch" pos="270,-626" width="220" height="36" sprite="menu_empty" hoversprite="{# milowready ? 'ui_game_select_row' : 'menu_empty' }" defaultcolor="96,96,96,255" hovercolor="{# milowready ? '255,255,255,255' : '96,96,96,255' }" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
 						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="270,-626" width="220" height="36"/>
 						<sprite depth="4" sprite="ui_game_symbol_hard_target" pos="292,-644" width="20" height="20" pivot="center" color="[white]"/>
-						<label depth="4" pos="308,-636" width="176" height="21" font_size="15" text_key="scMilSupportOverwatch" color="128,128,128,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="308,-636" width="176" height="21" font_size="15" text_key="scMilSupportOverwatch" color="{# milowready ? '255,255,255,255' : '128,128,128,255' }" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
 						<sprite depth="2" sprite="menu_empty" type="sliced" color="96,96,96,255" pos="500,-626" width="220" height="36"/>
 						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="500,-626" width="220" height="36"/>
 						<sprite depth="4" sprite="ui_game_symbol_explosion" pos="522,-644" width="20" height="20" pivot="center" color="[white]"/>
 						<label depth="4" pos="538,-636" width="176" height="21" font_size="15" text_key="scMilSupportMortar" color="128,128,128,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true"/>
-						<label depth="4" pos="40,-668" width="680" height="34" font_size="13" text_key="scMilSupportHint" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
+						<label depth="4" pos="40,-668" width="680" height="34" font_size="13" text="{milhint}" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true"/>
 						<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-716" width="712" height="160" globalopacitymod="0"/>
 						<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-716" width="712" height="160" globalopacitymod="0"/>
 						<sprite depth="3" sprite="ui_game_symbol_quest" pos="51,-735" width="22" height="22" pivot="center" color="[white]"/>

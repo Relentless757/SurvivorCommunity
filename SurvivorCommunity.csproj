@@ -824,4 +824,12 @@
     <Compile Include="XUiC_ScRadioVehicles.cs" />
   </ItemGroup>
 
+  <!-- round MIL4 (2026-12-20): GRANITE's recon flyover (ScMilRecon: every hostile near the caller marked for a while), the
+       Overwatch soldier on loan (ScMilOverwatch) and the armor sets by ArmorGroup with priority tiers (ScArmorSets) -->
+  <ItemGroup>
+    <Compile Include="ScArmorSets.cs" />
+    <Compile Include="ScMilRecon.cs" />
+    <Compile Include="ScMilOverwatch.cs" />
+  </ItemGroup>
+
 </Project>

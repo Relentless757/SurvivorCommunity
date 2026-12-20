@@ -55,7 +55,7 @@ namespace SurvivorCommunity
             // nor for one of a band on the road (E13a): a prospect would pin a body that is never saved
             if (ScBands.IsBandNpc(npc)) return null;
             // round MILi: nor the stranded soldier (ScMilIntro): he never joins, and his own phases keep him off the recruit rows
-            if (ScMilIntro.IsSoldierBody(npc)) return null;
+            if (ScMilitary.IsGraniteBody(npc)) return null;     // round MIL4: nor the Overwatch soldier on loan
             ScConfig.EnsureParsed();
             p = new Prospect { Id = npc.entityId, Class = ScCommunity.ClassName(npc), Name = ScCommunity.DisplayName(npc) };
             p.Look = ScLooks.Get(npc);        // null unless they wear the player's body

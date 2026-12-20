@@ -494,6 +494,58 @@ namespace SurvivorCommunity
         public static bool Knows(string token) { return Find(token) != null; }
 
         /// <summary>
+        /// Round MIL4: the Overwatch soldier's rifles - the roll list's firearms (XnpcWeapons: an NPC body wields them, their
+        /// ammo can be had) that carry the tag (MilitaryOverwatchGunTag; EFTX tags its bolt-action rifles eftBoltAction) and whose
+        /// trader stage is at least the tier (MilitaryOverwatchGunTier: the item's TraderStageTemplate, "baseTier3" and up).
+        /// Read from the items' config, so it follows whatever the installed weapon pack offers; empty when none qualifies.
+        /// </summary>
+        internal static List<string> TaggedFirearms(string tag, int minTier)
+        {
+            var o = new List<string>();
+            if (string.IsNullOrEmpty(tag)) return o;
+            FastTags<TagGroup.Global> want = FastTags<TagGroup.Global>.Parse(tag);
+            foreach (Weapon w in Catalogue())
+            {
+                if (w.Family != "firearm" || w.NoAmmo) continue;
+                ItemClass ic = ItemClass.GetItemClass(w.Token, true);
+                if (ic == null || !ic.HasAnyTags(want) || WieldableFamily(ic) == null || IntroOnly(ic)) continue;
+                if (StageTier(ic) >= minTier) o.Add(w.Token);
+            }
+            return o;
+        }
+
+        /// <summary>Round MIL4: an item's trader-stage tier (its TraderStageTemplate "baseTierN"), -1 without one.</summary>
+        internal static int StageTier(ItemClass ic)
+        {
+            string t = ic != null ? ic.TraderStageTemplate : null;
+            const string Prefix = "baseTier";
+            int n;
+            if (string.IsNullOrEmpty(t) || !t.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return -1;
+            return int.TryParse(t.Substring(Prefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out n) ? n : -1;
+        }
+
+        /// <summary>
+        /// Round MIL4: the Overwatch soldier's melee weapon - one of the roll list's melee weapons of the game's tier 1 or above
+        /// (ScEncRequests.TierOf: T1 and up), at random; any of the roll list's melee weapons when none is; null with none at all.
+        /// </summary>
+        internal static string RandomMelee(GameRandom rnd, int minTier)
+        {
+            var ok = new List<string>();
+            var any = new List<string>();
+            foreach (Weapon w in Catalogue())
+            {
+                if (w.Family != "melee" || w.NoAmmo) continue;
+                ItemClass ic = ItemClass.GetItemClass(w.Token, true);
+                if (ic == null || IntroOnly(ic)) continue;
+                any.Add(w.Token);
+                if (ScEncRequests.TierOf(ic) >= minTier) ok.Add(w.Token);
+            }
+            List<string> from = ok.Count > 0 ? ok : any;
+            if (from.Count == 0) return null;
+            return from[rnd != null ? rnd.RandomRange(0, from.Count) : 0];
+        }
+
+        /// <summary>
         /// Round n09: may a handed weapon JOIN a pair? Knows, and not an item a mod marks as not ready - CreativeMode Dev or
         /// Test: Combat Sandbox (zzzCombatSandboxFLTR, with Izayo_WeaponFixes) marks IZY Classic's unfinished guns Dev (the
         /// MP5K, the SG552, the AA-12 and more). Only at intake (ScArms.OnSwap, the member panel's slots): a record that already names

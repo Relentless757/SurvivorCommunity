@@ -42,7 +42,7 @@ namespace SurvivorCommunity
         public static bool Ours(EntityAlive e)
         {
             return e != null && (Patches_VoiceControl.IsCommunityNpc(e) || ScEnclavePeople.IsEnclaveNpc(e) || ScBands.IsBandNpc(e)
-                                 || ScVisit.IsEscortBody(e) || ScMilIntro.IsSoldierBody(e));
+                                 || ScVisit.IsEscortBody(e) || ScMilitary.IsGraniteBody(e));     // round MIL4: GRANITE's soldiers
         }
 
         // ------------------------------------------------------------------ targets ----

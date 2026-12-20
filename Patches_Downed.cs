@@ -268,7 +268,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool HasPlayerLeaderOrHome(EntityAlive npc)
         {
-            if (Active && ScMilIntro.Essential(npc)) return true;
+            if (Active && (ScMilIntro.Essential(npc) || ScMilOverwatch.Essential(npc))) return true;     // round MIL4: the Overwatch soldier too
             if (origHasPlayerLeader(npc)) return true;
             if (!Active) return false;
             try
@@ -288,7 +288,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool LeaderPresentOrHome(EntityAlive npc)
         {
-            if (Active && ScMilIntro.IsSoldierBody(npc)) return false;
+            if (Active && ScMilitary.IsGraniteBody(npc)) return false;          // round MIL4: the Overwatch soldier too (ScMilOverwatch's own clock)
             if (origLeaderPresent(npc)) return true;
             if (!Active) return false;
             try
@@ -312,7 +312,7 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (ScMilIntro.IsSoldierBody(npc)) return;
+                    if (ScMilitary.IsGraniteBody(npc)) return;          // round MIL4: the Overwatch soldier's down is ScMilOverwatch's to tell
                     Member m = ScDowned.MemberOfBody(npc);
                     if (m != null)
                     {

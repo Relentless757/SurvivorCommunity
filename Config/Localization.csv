@@ -2746,8 +2746,8 @@ scMilLevelNoName,UI,Menu,,,,Level {0}
 scMilRepOf,UI,Menu,,,,{0} / {1}
 # round MIL3 - the row below changed (was: {0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops.) (approved 2026-12-18)
 scMilNextLevel2,UI,Menu,,,,"{0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops and tier 1 weapons."
-# round MIL3 - the row below changed (was: {0} at {1}: weapons, vehicles, recon and Overwatch - GRANITE adds them in later updates.) (approved 2026-12-18)
-scMilNextLevel3,UI,Menu,,,,{0} at {1}: tier 2 weapons and vehicles up to tier 2; recon and Overwatch come in later updates.
+# round MIL4 - the row below changed (was: {0} at {1}: tier 2 weapons and vehicles up to tier 2; recon and Overwatch come in later updates.) (AWAITING approval)
+scMilNextLevel3,UI,Menu,,,,"{0} at {1}: tier 2 weapons, vehicles up to tier 2, the recon flyover and the Overwatch soldier."
 # round MIL3 - the row below changed (was: {0} at {1}: the air drop two days sooner, then top-tier weapons and the mortar in later updates.) (approved 2026-12-18)
 scMilNextLevel4,UI,Menu,,,,"{0} at {1}: the air drop two days sooner, tier 3 weapons and tier 3-4 vehicles; the mortar comes in a later update."
 scMilNextLevel,UI,Menu,,,,{0} at {1}.
@@ -2776,7 +2776,6 @@ scMilBadgeClosed,UI,Menu,,,,closed
 scMilSupportRecon,UI,Menu,,,,Recon flyover
 scMilSupportOverwatch,UI,Menu,,,,Overwatch
 scMilSupportMortar,UI,Menu,,,,Mortar
-scMilSupportHint,UI,Menu,,,,"Recon and Overwatch open at level 3 (Trusted), the mortar at level 4 (Honored) - GRANITE adds them in later updates."
 scMilWhatStandard,UI,Menu,,,,the air drop
 scMilWhatFood,UI,Menu,,,,a food supply drop
 scMilWhatWater,UI,Menu,,,,a water supply drop
@@ -2804,8 +2803,8 @@ scMilRepUp,UI,Tooltip,,,,GRANITE: {0} reputation for {1}. Now {2}.
 scMilRepDown,UI,Tooltip,,,,GRANITE: {0} reputation ({1}). Now {2}.
 # round MIL3 - the row below changed (was: GRANITE recognizes your community: level 2 (reputation {0}). Aimed air drops and supply drops are open on the radio's Military tab.) (approved 2026-12-18)
 scMilLevelUp2,UI,Tooltip,,,,"GRANITE recognizes your community: level 2 (reputation {0}). Aimed air drops, supply drops and tier 1 weapon drops are open on the radio's Military tab."
-# round MIL3 - the row below changed (was: GRANITE trusts your community now: level 3 (reputation {0}). More of their help comes in later updates.) (approved 2026-12-18)
-scMilLevelUp3,UI,Tooltip,,,,GRANITE trusts your community now: level 3 (reputation {0}). Tier 2 weapon drops and vehicle drops are open on the radio's Military tab.
+# round MIL4 - the row below changed (was: GRANITE trusts your community now: level 3 (reputation {0}). Tier 2 weapon drops and vehicle drops are open on the radio's Military tab.) (AWAITING approval)
+scMilLevelUp3,UI,Tooltip,,,,"GRANITE trusts your community now: level 3 (reputation {0}). Tier 2 weapon drops, vehicle drops, the recon flyover and the Overwatch soldier are open on the radio's Military tab."
 # round MIL3 - the row below changed (was: GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner.) (approved 2026-12-18)
 scMilLevelUp4,UI,Tooltip,,,,"GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner, and tier 3 weapons and tier 3-4 vehicles are open."
 scMilLevelUp,UI,Tooltip,,,,"GRANITE: your community reached level {0}, {1} (reputation {2})."
@@ -3023,6 +3022,35 @@ scMilVehRotate,UI,Menu,,,,"These vehicles change on day {0}, in {1} day(s)."
 scMilVehHint,UI,Menu,,,,Scroll to change tier. Drag a vehicle to turn it. Click one to select it.
 scMilVehicleNoPick,UI,Tooltip,,,,Select a vehicle first.
 scMilVehicleRotated,UI,Tooltip,,,,GRANITE's vehicle lineup has changed. Select a vehicle again.
+# round MIL4 - GRANITE's recon flyover and Overwatch soldier: the Support lines, the tells, the refusals ({0} etc. as in the code) (AWAITING approval)
+scMilSupportWhy,UI,Menu,,,,{0}: {1}
+scMilWhatRecon,UI,Menu,,,,the recon flyover
+scMilWhatOverwatch,UI,Menu,,,,an Overwatch soldier
+scMilReconOffer,UI,Menu,,,,Recon flyover ({0}): every hostile within {1} m of you is marked for {2} minutes.
+scMilReconActive,UI,Menu,,,,Recon: hostiles around {0} are marked for {1} more.
+scMilOwOffer,UI,Menu,,,,Overwatch ({0}): a sniper follows you for {1} game hours.
+scMilOwOnWay,UI,Menu,,,,Overwatch: a sniper is on his way to {0}.
+scMilOwWith,UI,Menu,,,,"Overwatch: {0} covers {1}, {2} more game hour(s)."
+scMilOwDownLine,UI,Menu,,,,Overwatch: {0} is down. Revive him within {1}.
+scMilOwLeaving,UI,Menu,,,,Overwatch: {0} is heading back to GRANITE.
+scMilReconCalled,UI,Tooltip,,,,GRANITE: copy - a recon flyover marks every hostile within {0} m of you for {1} minutes ({2} Influence).
+scMilReconCalledFree,UI,Tooltip,,,,GRANITE: copy - a recon flyover marks every hostile within {0} m of you for {1} minutes.
+scMilReconMarked,UI,Tooltip,,,,GRANITE's flyover marked {0} hostile(s) within {1} m of you. Hostiles that come closer are marked too.
+scMilReconNone,UI,Tooltip,,,,GRANITE's flyover saw no hostiles within {0} m of you. It keeps watching for {1} more minute(s).
+scMilReconOver,UI,Tooltip,,,,GRANITE's recon flyover is over. Its marks are gone.
+scMilReconBusy,UI,Tooltip,,,,GRANITE's recon flyover is still up for your community ({0} left).
+scMilReconWait,UI,Tooltip,,,,Recon: GRANITE can fly again in {0} h.
+scMilOwSent,UI,Tooltip,,,,GRANITE: copy - a sniper is on his way to you. He follows you for {0} game hours ({1} Influence).
+scMilOwSentFree,UI,Tooltip,,,,GRANITE: copy - a sniper is on his way to you. He follows you for {0} game hours.
+scMilOwArrived,UI,Tooltip,,,,"GRANITE's sniper {0} is coming to join you, {1}."
+scMilOwBack,UI,Tooltip,,,,"GRANITE's sniper {0} is coming back to you, {1}."
+scMilOwBusy,UI,Tooltip,,,,GRANITE's Overwatch soldier is already out with your community.
+scMilOwWait,UI,Tooltip,,,,Overwatch: GRANITE can send a soldier again in {0} h.
+scMilOwFull,UI,Tooltip,,,,You already lead as many followers as you can ({0}). Make room before you call Overwatch.
+scMilOwDown,UI,Tooltip,,,,"{0}, GRANITE's sniper, is down. Revive him within {1} minutes, or GRANITE counts him lost."
+scMilOwLost,UI,Tooltip,,,,GRANITE counts its sniper {0} as lost ({1} reputation).
+scMilOwEnd,UI,Tooltip,,,,{0}'s time with you is up. He heads back to GRANITE.
+scMilWhyOwLost,UI,Tooltip,,,,the Overwatch soldier lost
 # round MP6 (part relations) - grudges between communities
 scRelGrudgeHitter,UI,Tooltip,,,,{0}'s people won't forget that - they're hostile to you now.
 scRelGrudgeHit,UI,Tooltip,,,,{0} attacked {1} - our people will fight them on sight.

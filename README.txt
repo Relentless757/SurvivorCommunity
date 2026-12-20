@@ -2445,11 +2445,12 @@ is the third one.
     with him), he follows you and 15 zombies of your game stage come at the building, at most 8 at a time. The zombies
     show on your compass and map as red zombie heads, to your community's players only. If the dead find him before you
     do, he fights where he stands rather than run for a door, and he opens unlocked doors (double doors too) on his way.
-    He has a rifle with few rounds and a melee weapon, and wears a set of armor. He can't die: when he goes down, revive
-    him with a first aid bandage or kit, as often as it takes; he never bleeds out. (Killed outright all the same - an
-    explosion that tears him apart, say - he drops nothing and is back near the building.) He never joins your
-    community, never counts as a member, never eats or drinks, and costs nothing; he follows you even with your party
-    full. With enemy spawning switched off in the world's options, no zombies come and the fight counts as won.
+    He has a rifle with few rounds and a melee weapon, and wears a set of armor (Army Combat when an armor mod adds it,
+    else Commando or Nomad: "MilitaryIntroArmor", section 20). He can't die: when he goes down, revive him with a first
+    aid bandage or kit, as often as it takes; he never bleeds out. (Killed outright all the same - an explosion that
+    tears him apart, say - he drops nothing and is back near the building.) He never joins your community, never counts
+    as a member, never eats or drinks, and costs nothing; he follows you even with your party full. With enemy spawning
+    switched off in the world's options, no zombies come and the fight counts as won.
   - The thanks. When the last zombie is dead, talk to him. He thanks you; either answer ends the talk with his goodbye,
     and he heads home on foot (he leaves out of sight). If nobody talks to him within 4 game hours, he leaves all the
     same.
@@ -2473,8 +2474,8 @@ is the third one.
 
   | Level | Reputation | What it opens | |---|---|---| | 1 Unknown | 0-99 | The air drop as before (vanilla's plane) | |
   2 Recognized | 100-299 | The aimed air drop, a day sooner; supply drops; tier 1 weapons | | 3 Trusted | 300-499 | Tier
-  2 weapons; vehicles up to tier 2; recon and Overwatch (later updates) | | 4 Honored | 500 | The aimed air drop two
-  days sooner; tier 3 weapons; tier 3 and 4 vehicles; the mortar (a later update) |
+  2 weapons; vehicles up to tier 2; the recon flyover; the Overwatch soldier | | 4 Honored | 500 | The aimed air drop
+  two days sooner; tier 3 weapons; tier 3 and 4 vehicles; the mortar (a later update) |
 
   The tab's header shows the level ("Level 2 - Recognized"), the reputation against the next level ("140 / 300"), a bar,
   and under it what the next level opens. Reputation stops at 500. A loss can drop a level, but never below 0. A game
@@ -2535,7 +2536,36 @@ is the third one.
     player who called it leaves or dies.
   - With the sandbox's loot turned off (loot abundance 0) the radio refuses the air drop and GRANITE's drops. Before
     this version it took the Influence and started the wait, but no crate came.
-- Support: a recon flyover, Overwatch and a mortar show locked; they come in later updates.
+- Support. From level 3 (Trusted) GRANITE lends a hand in the field: press Recon flyover or Overwatch. The two lines
+  under the buttons say, for each, what it does and costs, what is under way, or why it can't be called now (the level,
+  the wait, a radio station without power). The mortar shows locked: it comes in a later update.
+  - Recon flyover (75 Influence). GRANITE flies over you, too high to see or hear. For 10 minutes (real time) every
+    hostile within 150 m of you is marked: zombies and hostile animals, raiders, and any survivor or group hostile to
+    your community. The circle moves with you, and anything hostile that comes into it is marked too (a sleeper once it
+    wakes: the flyover can't see into buildings). The marks show on your compass and map and on the screen above their
+    heads, for your community's players only: a red zombie head on a zombie, a red enemy dot on a raider or an enemy
+    survivor, a red animal track on an animal. A mark stays until the flyover ends or its target dies or unloads. About
+    15 seconds after the call GRANITE says what it found; the radio's line shows the time left. One flyover per
+    community at a time, and one every day. A flyover's marks end when the game is saved and quit (its wait does not),
+    and a paused single-player game pauses its clock.
+  - Overwatch (150 Influence). GRANITE lends you a sniper for 24 game hours. He comes on foot from out of sight, 40 to
+    90 m away, and follows you as a follower: he takes one of your follower places (the call is refused, with nothing
+    charged, when you have none free), obeys follow, stay and guard like any follower, and fights. He is GRANITE's:
+    nobody can trade with him, take his gear, recruit him or invite him into the community, and he never eats, drinks or
+    counts as a member. Each time he is a different man with a different name. He carries a sniper rifle (with EFTX
+    installed, one of its bolt-action rifles of tier 3 and up, at random; else the game's Sniper Rifle) with few rounds
+    and a melee weapon, and wears Ghillie armor when an armor mod adds it, else Nomad armor. He can't die: when he goes
+    down, anybody can revive him with a first aid bandage or kit, as often as it takes. Left down 3 minutes, GRANITE
+    counts him lost: 5 reputation off, and the loan ends (killed outright all the same - an explosion that tears him
+    apart, say - he is lost too). When his time is up GRANITE recalls him over the radio; he finishes the fight he is in
+    (3 minutes at most) and walks off. If no spot out of sight is found near you within 5 minutes of the call, it is
+    called off and the Influence and the wait go back. One soldier per community at a time, and one every 3 days. Saving
+    and quitting is safe: he is back with you when you load.
+  - Multiplayer: the host runs both. A flyover's marks are its community's players' only, wherever they are; the soldier
+    follows the player who called him (back to them when they rejoin) and leaves when his time is up, with or without
+    them.
+  - "sc mil recon" and "sc mil overwatch" show and test them (CONSOLE_COMMANDS.txt); their prices, waits, levels and the
+    rest are settings (section 20).
 - Contracts. GRANITE posts a board of 4 contracts for each community at the start of every day (midnight), on the tab's
   Contracts section. One of them is High Priority (a gold star): it pays 1.5 times the reputation, +23 instead of +15.
   No more than two are of one kind.
@@ -4247,8 +4277,8 @@ The military (GRANITE)
 - MilitaryIntroMorningHour = 7: The hour the call repeats each morning, and GRANITE's call the morning after (0-23)
 - MilitaryIntroGun = gunMGT2TacticalAR: The soldier's gun (an item name). With EFTX installed (and its NPC fix) it is
   EFTX's M4A1; a gun that does not exist falls back to the Tactical Assault Rifle
-- MilitaryIntroArmor = Commando,Nomad,Military: The armor sets he wears one of, at random: the part of an armor item's
-  name between "armor" and Helmet/Outfit/Gloves/Boots. A set whose items are not installed is left out
+- MilitaryIntroArmor = ArmyCombat|Commando,Nomad: The armor sets he wears one of: Army Combat when an armor mod adds it,
+  else Commando or Nomad at random (the armor-set rule below the table)
 - MilitaryIntroAmmo = 20: His rounds for the gun (0-1000). With Locked and Loaded's magazines installed he keeps what he
   spawns with
 - MilitaryIntroLeaveHours = 4: After the fight, if nobody talks to him within this many game hours, he leaves anyway
@@ -4274,6 +4304,26 @@ The military (GRANITE)
   them all
 - MilitaryVehicleRotationDays = 7: The vehicles on offer change every this many days, the same for the whole world
   (1-30)
+- MilitaryCostRecon / MilitaryLevelRecon / MilitaryClockRecon = 75 / 3 / 1: The recon flyover's Influence, the level it
+  opens at (1-21) and the days between flyovers, per community (1-30)
+- MilitaryReconMinutes / MilitaryReconRadius = 10 / 150: How long a flyover's marks last, in real minutes (1-60), and
+  how far from the caller it marks, in meters (25-500)
+- MilitaryCostOverwatch / MilitaryLevelOverwatch / MilitaryClockOverwatch = 150 / 3 / 3: The Overwatch soldier's
+  Influence, the level he opens at (1-21) and the days between loans, per community (1-30)
+- MilitaryOverwatchHours = 24: How long he follows the player who called him, in game hours (1-168)
+- MilitaryOverwatchArmor = Ghillie|Nomad: His armor sets: Ghillie when an armor mod adds it, else Nomad (the armor-set
+  rule below the table)
+- MilitaryOverwatchGunTag / MilitaryOverwatchGunTier = eftBoltAction / 3: His rifle: one of the NPC weapons list's guns
+  with this tag whose trader tier is this or higher (0-6), at random each loan (EFTX's bolt-action rifles of tier 3 and
+  up). With none of them installed: "MilitaryOverwatchGun"
+- MilitaryOverwatchGun = gunRifleT3SniperRifle: His rifle when the tag finds none (an item name)
+- MilitaryOverwatchMeleeTier = 1: His melee weapon: one of the list's melee weapons of this tier or higher (0-6)
+- MilitaryOverwatchAmmo = 30: His rounds for the rifle (0-1000). With Locked and Loaded's magazines installed he keeps
+  what he spawns with
+- MilitaryOverwatchDownMinutes / MilitaryOverwatchLostRep = 3 / 5: Left down this many minutes (1-60), GRANITE counts
+  him lost: this much reputation off (0-1000), and the loan ends
+- MilitarySoldierArmor = ArmyCombat,Ghillie|Commando,Nomad: The armor sets of GRANITE's other soldiers, in a later
+  update (nothing uses it yet)
 
 Which vehicles GRANITE flies. Each machine works it out by itself, from the vehicle mods it has installed, when a game
 starts: there is no list to keep. A vehicle item is on GRANITE's list when:
@@ -4305,6 +4355,15 @@ working through each tier's vehicles in turn; a tier with that many vehicles or 
 Select Vehicle window shows them (section 10). In multiplayer the host's vehicles on offer decide: GRANITE checks each
 request against them. The console's "sc mil vehicles" shows the vehicles on offer and the day they change, and
 "sc mil lineup next" moves them on, for testing.
+
+The armor sets GRANITE's soldiers wear ("MilitaryIntroArmor", "MilitaryOverwatchArmor", "MilitarySoldierArmor"). A
+setting lists armor sets by name, separated by commas, in tiers separated by "|": the first tier with a set installed is
+used, one of its sets at random, so "Ghillie|Nomad" means Ghillie when installed, else Nomad. A value without "|" is one
+tier, as before. A set "X" is every armor piece whose "ArmorGroup" property names "groupX" (how armor mods group their
+sets) and the game's own "armorXHelmet", "armorXOutfit", "armorXGloves" and "armorXBoots". A soldier wears one piece per
+slot: the outfit at random among the set's outfits, then a helmet, gloves and boots of the same weight (light, medium or
+heavy) where the set has them. A set counts as installed when it has an outfit; with none installed the soldier wears
+what a survivor rolls. The console's "sc mil armor" shows what each setting picks from in your game.
 
 Mining runs
 ~~~~~~~~~~~

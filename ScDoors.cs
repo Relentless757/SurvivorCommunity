@@ -424,7 +424,7 @@ namespace SurvivorCommunity
             if (ScRegistry.GetMember(e.entityId) != null) return true;
             if (e.Buffs == null) return false;
             if (e.Buffs.HasCustomVar(ScRadio.StandInCvar)) return true;
-            return ScMilIntro.IsSoldierBody(e) || e.Buffs.GetCustomVar(ScFavorPartner.PartnerCvar) > 0f;
+            return ScMilitary.IsGraniteBody(e) || e.Buffs.GetCustomVar(ScFavorPartner.PartnerCvar) > 0f;     // round MIL4: GRANITE's soldiers
         }
 
         /// <summary>

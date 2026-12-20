@@ -346,4 +346,58 @@
 			</compass_settings>
 		</nav_object_class>
 	</append>
+	<!-- Round MIL4: GRANITE's recon flyover marks the hostiles round the caller (ScMilRecon) - on the compass, the map and on
+	     screen over their heads, for the caller's community's players, while the flyover's marks last. The same icons as the
+	     fight markers above, in classes of their own (a body can be a fight's and the flyover's at once): a zombie's red head
+	     (sc_recon_zombie), a raider's or an enemy survivor's red enemy dot (sc_recon_raider), a hostile animal's red animal
+	     track (sc_recon_animal). onscreen_settings is the icon over the head (vanilla's twitch_spawn shape: use_head_offset),
+	     shown up to 200 m away and fading from 180 m, never pulsing. ScMilRecon turns on a body's on-screen icon itself
+	     (a body's own map object is set up for its own classes only). -->
+	<append xpath="/nav_object_classes">
+		<nav_object_class name="sc_recon_zombie" extends="zombie">
+			<onscreen_settings>
+				<property name="sprite_name" value="ui_game_symbol_zombie"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="200"/>
+				<property name="color" value="255,40,40,255"/>
+				<property name="has_pulse" value="false"/>
+				<property name="use_head_offset" value="true"/>
+				<property name="offset" value="0,0.75,0" />
+			</onscreen_settings>
+		</nav_object_class>
+		<nav_object_class name="sc_recon_raider" extends="zombie">
+			<map_settings>
+				<property name="sprite_name" value="ui_game_symbol_enemy_dot"/>
+			</map_settings>
+			<compass_settings>
+				<property name="sprite_name" value="ui_game_symbol_enemy_dot"/>
+			</compass_settings>
+			<onscreen_settings>
+				<property name="sprite_name" value="ui_game_symbol_enemy_dot"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="200"/>
+				<property name="color" value="255,40,40,255"/>
+				<property name="has_pulse" value="false"/>
+				<property name="use_head_offset" value="true"/>
+				<property name="offset" value="0,0.75,0" />
+			</onscreen_settings>
+		</nav_object_class>
+		<nav_object_class name="sc_recon_animal" extends="zombie">
+			<map_settings>
+				<property name="sprite_name" value="ui_game_symbol_animal_tracker"/>
+			</map_settings>
+			<compass_settings>
+				<property name="sprite_name" value="ui_game_symbol_animal_tracker"/>
+			</compass_settings>
+			<onscreen_settings>
+				<property name="sprite_name" value="ui_game_symbol_animal_tracker"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="200"/>
+				<property name="color" value="255,40,40,255"/>
+				<property name="has_pulse" value="false"/>
+				<property name="use_head_offset" value="true"/>
+				<property name="offset" value="0,0.75,0" />
+			</onscreen_settings>
+		</nav_object_class>
+	</append>
 </configs>

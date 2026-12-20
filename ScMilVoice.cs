@@ -12,17 +12,19 @@ namespace SurvivorCommunity
     /// Resources/MilitaryVoices - no resident or raider is ever dealt it, and GRANITE uses no other), beside the moment's text
     /// message, which stays as it was.
     ///
-    /// The moments (each a family mil.&lt;moment&gt;.&lt;n&gt;, a shuffle bag; MIL4-MIL5's families are data only until their rounds):
+    /// The moments (each a family mil.&lt;moment&gt;.&lt;n&gt;, a shuffle bag; MIL5's families are data only until its round):
     ///  - to the player who called (ToCaller): an air drop called by plane (dropplane), an aimed air drop (dropaimed) or a supply
     ///    drop (dropsupplies) called, its crate down (landed) or called off (calledoff), a request refused because of the wait
     ///    (refusewait), the level (refuseband: its clips keep MIL1's name), the closed channel (refuseclosed) or the Influence
     ///    (refuseinfluence); round MIL2: a contract taken (accepted), a hunt's spot marked (targetsighted), a contract abandoned
-    ///    (abandoned); round MIL3: a weapon drop (dropweapons) or a vehicle drop (dropvehicle) called;
+    ///    (abandoned); round MIL3: a weapon drop (dropweapons) or a vehicle drop (dropvehicle) called; round MIL4: the recon
+    ///    flyover called (recon) and its first scan (reconresult: .1 and .3 when it marked any, .2 when not - ToCaller's
+    ///    numbers), the Overwatch soldier sent (overwatchsent) and his loan's end (overwatchend);
     ///  - to the community's players online (ToCommunity, the same audience as the text): reputation gained within a level
     ///    (repgain), a level reached (levels 2-4: bandup.recognized, .trusted, .honored - round MIL2 keeps MIL1's clip names; a
     ///    level past them has no line) or lost (banddown), the channel closed (closed) or open again (reopened); round MIL2: the
     ///    day's board (the High Priority contract's kind: offer.infestation, offer.kills, offer.special), a contract done (done)
-    ///    or failed at the day's start (failed).
+    ///    or failed at the day's start (failed); round MIL4: the Overwatch soldier counted lost (soldierlost).
     /// First contact (firstcontact): the first time GRANITE speaks to a community, one of its lines goes first, before that
     /// moment's own; then never again for that community (ScMilState.Contact, the save key milcontact=1: an older build ignores
     /// it). It is spent once the line went to somebody (queued for the host's own player, or sent to a client); a moment that
@@ -77,6 +79,13 @@ namespace SurvivorCommunity
         public const string DropWeapons = "mil.dropweapons";
         public const string DropVehicle = "mil.dropvehicle";
 
+        // ---- round MIL4's moments: recon and Overwatch (ScMilRecon, ScMilOverwatch) ----
+        public const string Recon = "mil.recon";
+        public const string ReconResult = "mil.reconresult";
+        public const string OverwatchSent = "mil.overwatchsent";
+        public const string OverwatchEnd = "mil.overwatchend";
+        public const string SoldierLost = "mil.soldierlost";
+
         /// <summary>A refusal to the same player is voiced at most once in this many real seconds (Request pressed again and again).</summary>
         public const float RefuseGapSeconds = 10f;
 
@@ -95,14 +104,15 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Every moment hooked in the game (MIL1's, MIL2's, MILi's and MIL3's), for the console (sc mil voice say) and its status.</summary>
+        /// <summary>Every moment hooked in the game (MIL1's, MIL2's, MILi's, MIL3's and MIL4's), for the console (sc mil voice say) and its status.</summary>
         private static readonly string[] Moments =
         {
             FirstContact, DropPlane, DropAimed, DropSupplies, Landed, CalledOff, RefuseWait, RefuseBand, RefuseClosed, RefuseInfluence,
             RepGain, "mil.bandup.recognized", "mil.bandup.trusted", "mil.bandup.honored", BandDown, Closed, Reopened,
             OfferInfestation, OfferKills, OfferSpecial, Accepted, TargetSighted, Done, Failed, Abandoned,         // round MIL2
             FirstContactIntro,                                                                                   // round MILi
-            DropWeapons, DropVehicle                                                                             // round MIL3
+            DropWeapons, DropVehicle,                                                                            // round MIL3
+            Recon, ReconResult, OverwatchSent, OverwatchEnd, SoldierLost                                         // round MIL4
         };
 
         /// <summary>
@@ -138,6 +148,12 @@ namespace SurvivorCommunity
             { FirstContactIntro, new[] { "scMiliGranite" } },
             { "mili.distress", new[] { "scMiliDistress" } },
             { "mili.distress.repeat", new[] { "scMiliRepeat" } },
+            // round MIL4: recon and Overwatch
+            { Recon, new[] { "scMilReconCalled", "scMilReconCalledFree" } },
+            { ReconResult, new[] { "scMilReconMarked", "scMilReconNone" } },
+            { OverwatchSent, new[] { "scMilOwSent", "scMilOwSentFree" } },
+            { OverwatchEnd, new[] { "scMilOwEnd" } },
+            { SoldierLost, new[] { "scMilOwLost" } },
         };
 
         /// <summary>ScVoiceLines.Military read once: each key's Localization row, round and English, and each moment's keys in order.</summary>
@@ -263,9 +279,10 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// A moment for the player who made the call (the drops called, landed or called off, the refusals), in the scope's
-        /// community. A refusal to the same player is voiced at most once per RefuseGapSeconds. Never throws.
+        /// community. A refusal to the same player is voiced at most once per RefuseGapSeconds. Never throws. Round MIL4: only -
+        /// the moment's lines by their numbers (mil.reconresult: 1 and 3, or 2); none given: every line of the moment.
         /// </summary>
-        public static void ToCaller(EntityPlayer caller, string stem)
+        public static void ToCaller(EntityPlayer caller, string stem, params int[] only)
         {
             try
             {
@@ -282,7 +299,7 @@ namespace SurvivorCommunity
                     if (Say(stem, new[] { caller }, false) > 0) refusedAt[caller.entityId] = now;
                     return;
                 }
-                Say(stem, new[] { caller }, false);
+                Say(stem, new[] { caller }, false, only);
             }
             catch (Exception e)
             {
@@ -307,9 +324,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// The moment's line (first contact first, once per community) to each of these players: the host's own player into this
         /// machine's queue when they hear the radio (forced: whether they do or not), a client as a package. Returns how many
-        /// players got the moment's line; the bag moves on only when somebody did.
+        /// players got the moment's line; the bag moves on only when somebody did. Round MIL4: only - the lines by number (ToCaller).
         /// </summary>
-        private static int Say(string stem, EntityPlayer[] to, bool force)
+        private static int Say(string stem, EntityPlayer[] to, bool force, int[] only = null)
         {
             if (!ScRegistry.Loaded || to == null || to.Length == 0) return 0;
             if (!force && !ScMilIntro.Contacted())
@@ -322,6 +339,7 @@ namespace SurvivorCommunity
             Community c = ScRegistry.Community;
             int cid = ScRegistry.CurrentId;
             List<string> keys = Recorded(stem);
+            if (only != null && only.Length > 0) keys = Numbered(keys, only);       // round MIL4
             if (keys.Count == 0)
             {
                 noClip++;
@@ -354,6 +372,18 @@ namespace SurvivorCommunity
             ScLog.Out("military: GRANITE says " + key + (contact != null ? " after " + contact : "") + " - " + got + " of " + to.Length + " player(s)"
                       + (got < to.Length ? " (the host's own player does not hear the radio, has this moment waiting already or a full queue, or a client plays no SC of this protocol)" : ""));
             return got;
+        }
+
+        /// <summary>Round MIL4: the keys whose number (after the last dot) is one of these.</summary>
+        private static List<string> Numbered(List<string> keys, int[] only)
+        {
+            var o = new List<string>();
+            foreach (string k in keys)
+            {
+                int dot = k.LastIndexOf('.'), n;
+                if (dot > 0 && int.TryParse(k.Substring(dot + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out n) && Array.IndexOf(only, n) >= 0) o.Add(k);
+            }
+            return o;
         }
 
         /// <summary>One line to one player: the host's own into this machine's queue (the radio's hearing rule unless forced), a client as a package.</summary>

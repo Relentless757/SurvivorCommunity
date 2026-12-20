@@ -14,14 +14,19 @@ namespace SurvivorCommunity
     ///   radio.mil.contract  (round MIL2) m x y z, slot (1-4), action (ScMilContracts.ActAccept 1, ActAbandon 2, ActJournal 3: the
     ///                   journal quest removed - no radio checked), the contract's id (the row the client saw: another one there now
     ///                   is refused). Not a station control: a handheld radio takes and gives up contracts with the home station off
+    ///   radio.mil.recon (round MIL4) m x y z - ScMilRecon.Request: the recon flyover over the sender (a station control)
+    ///   radio.mil.overwatch (round MIL4) m x y z - ScMilOverwatch.Request: the Overwatch soldier for the sender (a station control)
     /// No new NetPackage: all ride NetPackageScAction / NetPackageScResult (protocol 35 since round MIL2: the board is new
     /// registry data and the op is new; 38 since round MIL3: the drop's and the view's string, hint mv, the new call kinds;
-    /// 39 since round VS1: the view's vehicle lineup, hints vl, vd and vp, and the server's lineup check on a vehicle drop).
+    /// 39 since round VS1: the view's vehicle lineup, hints vl, vd and vp, and the server's lineup check on a vehicle drop;
+    /// 40 since round MIL4: the recon and Overwatch ops, hints mrr, mrl, mor and mol, the synced cvars sc_recon and sc_milow).
     /// </summary>
     public static class ScActionsMilitary
     {
         public const string OpDrop = "radio.mil.drop";
         public const string OpContract = "radio.mil.contract";
+        public const string OpRecon = "radio.mil.recon";             // round MIL4
+        public const string OpOverwatch = "radio.mil.overwatch";
 
         /// <summary>radio.mil.drop: GRANITE's drop for the sender (it lands by them), paid by them.</summary>
         [ScAction(OpDrop)]
@@ -29,6 +34,22 @@ namespace SurvivorCommunity
         {
             if (!ScActionsRadio.Radio(sender, args, true, reply)) return;
             ScMilDrops.Request(sender, args.Int(4, -1), args.Int(5, 0), args.Str(0, ""), reply);     // round MIL3: string 0, the vehicle
+        }
+
+        /// <summary>Round MIL4: radio.mil.recon - GRANITE's recon flyover over the sender, paid by them.</summary>
+        [ScAction(OpRecon)]
+        private static void Recon(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
+        {
+            if (!ScActionsRadio.Radio(sender, args, true, reply)) return;
+            ScMilRecon.Request(sender, reply);
+        }
+
+        /// <summary>Round MIL4: radio.mil.overwatch - GRANITE's Overwatch soldier for the sender, paid by them.</summary>
+        [ScAction(OpOverwatch)]
+        private static void Overwatch(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
+        {
+            if (!ScActionsRadio.Radio(sender, args, true, reply)) return;
+            ScMilOverwatch.Request(sender, reply);
         }
 
         /// <summary>
@@ -52,7 +73,9 @@ namespace SurvivorCommunity
         /// round MILi: mc (GRANITE's contact made: 0 while the military intro is not done - the tab says nobody answers yet); round
         /// MIL3: mv (the vehicle answered, the view's string 0 - its readiness and cost are that vehicle's, by the server's list);
         /// round VS1, for the Vehicle category only: vl (the vehicle lineup, ScMilLineup.Encode: the server's roll, which the client
-        /// shows whatever its own list says), vd (the day it changes) and vp (its period: a new one is a new lineup).
+        /// shows whatever its own list says), vd (the day it changes) and vp (its period: a new one is a new lineup); round MIL4: mrr
+        /// and mor (the recon flyover and the Overwatch soldier can be called now) with mrl and mol, their Support lines (the server's
+        /// words: on, why not, or the offer - ScMilRecon.Line, ScMilOverwatch.Line).
         /// powered: the station the sender acts through has power (the drop grays with scRadioNoPower otherwise, as radio.drop's).
         /// </summary>
         internal static void View(EntityPlayer sender, ScActionArgs args, ScActionReply reply, bool powered)
@@ -80,12 +103,27 @@ namespace SurvivorCommunity
             string kw = ScMilContracts.WhyNotHere();
             ScActionsRadio.Put(reply, "kr", kw == null, "kw", kw ?? "");
             reply.SetHint("km", ScMilContracts.MineMask(sender));
+            bool rr, orr;                                                       // round MIL4: recon and Overwatch
+            string rl = Support(ScMilRecon.Line(sender, out rr), "scMilSupportRecon", ref rr, powered);
+            string ol = Support(ScMilOverwatch.Line(sender, out orr), "scMilSupportOverwatch", ref orr, powered);
+            reply.SetHint("mrr", rr ? 1 : 0);
+            reply.SetHint("mor", orr ? 1 : 0);
+            if (rl.Length > 0) reply.SetHint("mrl", ScActionsRadio.Esc(rl));
+            if (ol.Length > 0) reply.SetHint("mol", ScActionsRadio.Esc(ol));
             if (cat == ScMilDrops.CatVehicle)                                   // round VS1: the vehicle lineup (the Select Vehicle window)
             {
                 reply.SetHint("vl", ScActionsRadio.Esc(ScMilLineup.Encode(ScMilLineup.Current())));
                 reply.SetHint("vd", ScMilLineup.ChangeDay());
                 reply.SetHint("vp", ScMilLineup.Period());
             }
+        }
+
+        /// <summary>Round MIL4: a Support line ready to call, but the station has no power - not ready, and the line says why.</summary>
+        private static string Support(string line, string labelKey, ref bool ready, bool powered)
+        {
+            if (!ready || powered) return line ?? "";
+            ready = false;
+            return string.Format(Localization.Get("scMilSupportWhy"), Localization.Get(labelKey), Localization.Get("scRadioNoPower"));
         }
     }
 }

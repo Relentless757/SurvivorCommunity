@@ -47,7 +47,7 @@ namespace SurvivorCommunity
         {
             if (npc == null || npc.Buffs == null || !ScNpc.IsFramework(npc)) return false;
             if (ScXnpc.IsRaider(npc) || ScXnpc.IsCommunity(npc) || ScEnclavePeople.IsEnclaveNpc(npc) || ScBands.IsBandNpc(npc)) return false;
-            if (ScMilIntro.IsSoldierBody(npc)) return false;      // round MILi: the stranded soldier
+            if (ScMilitary.IsGraniteBody(npc)) return false;      // round MILi: the stranded soldier; round MIL4: the Overwatch soldier
             if (ScCommunity.HiredBy(npc) > 0) return false;      // somebody's hired companion
             return !IsTrader(npc);
         }

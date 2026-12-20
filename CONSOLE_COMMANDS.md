@@ -107,6 +107,9 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc mil lineup [next\|reset]` | The vehicles on offer now, by tier, and the day they change; `next` moves them on a period (until the world is left), `reset` puts them back. [HOST] [READ; next, reset: CHEAT] |
 | `sc mil voice` / `sc mil voice say <moment> [force]` | GRANITE's voice: the switches, its clips, first contact; hear a moment's line now. [HOST] [READ; say: CHEAT] |
 | `sc mil contract [list\|roll\|done <slot>\|fail <slot>\|spawn <slot> [here]]` | GRANITE's contract board: list it, post a new one now, finish or fail a taken contract, make a hunt's zombie now. [HOST] [READ; the rest: CHEAT] |
+| `sc mil recon [start\|stop\|status]` | GRANITE's recon flyover for your community: whether one is up, its time left and marks; start a free one round you now; end it now. [HOST] [READ; start, stop: CHEAT] |
+| `sc mil overwatch [send\|end\|lose\|status]` | GRANITE's Overwatch soldier for your community: the loan and the rifles he can carry; send one to you now (free); end his time now; have GRANITE count him lost now. [HOST] [READ; the rest: CHEAT] |
+| `sc mil armor` | The armor sets GRANITE's soldiers wear in this game: each setting's tiers, what is installed and its pieces. [HOST] [READ] |
 | `sc mil intro [start [here]\|skip\|reset\|granite]` | GRANITE's first contact, the stranded soldier: where your community is; send the distress call now (`here`: the building you are in); skip it; start it over; GRANITE's call now. [HOST] [READ; the rest: CHEAT] |
 | `sc outpost list` / `yield` | Outposts and tonight's yield, staff and who is on the way. [READ] |
 | `sc outpost post <id> <member>` / `recall <member>` | Post someone (they walk there); recall or turn them back. |
@@ -774,6 +777,9 @@ mil intro` for more); the settings end with `intro=on` or `intro=OFF` (`Military
 Round MIL3: the clocks line adds the weapons and vehicles clocks; a weapon or vehicle drop on its way says its tier (and
 the vehicle's item); the settings end with the weapon and vehicle drops' prices, levels, clocks, the ammo rule, the
 default vehicle tier and the two exclude lists.
+Round MIL4: the clocks line adds the recon and Overwatch clocks; the recon and Overwatch lines of `sc mil recon` and `sc
+mil overwatch` follow; the settings end with recon's and Overwatch's prices, levels, clocks, minutes, radius, hours and
+the Overwatch soldier's armor, rifle, melee, rounds and down rule.
 
 ### `sc mil rep <n | +n | -n>` [CHEAT] [HOST]
 Sets the reputation (0 to the last `MilitaryLevels` number, 500 by default), or raises or lowers it, through the same
@@ -786,11 +792,11 @@ drop)
 ### `sc mil freeze [days | off]` [CHEAT] [HOST]
 Closes GRANITE's channel to your community for `days` (1-30; default `MilitaryFreezeDays`, 3): every military request
 is refused, the air drop too, and the tab shows "closed". `off` (or `0`) opens it again. Nothing else closes it in this
-version (later, killing one of GRANITE's soldiers will).
+version.
 
 ### `sc mil clocks reset` [CHEAT] [HOST]
 Makes the air drop and GRANITE's supply, weapon and vehicle drops ready again for your community (it clears `radiodrop=`
-and `milclock=`).
+and `milclock=`). Round MIL4: recon and Overwatch too.
 
 ### `sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury] | weapon <1-3> | vehicle <item>>` [CHEAT] [HOST]
 A forced aimed drop to you: free, no clock set, at any level (Military must be on). It is due at once and comes down 20
@@ -830,6 +836,40 @@ Example: `sc mil lineup`, `sc mil lineup next`
 ### `sc mil fail` [CHEAT] [HOST]
 Every drop on its way for your community fails now, as when no ground is found: the Influence goes back to whoever paid
 and each clock goes back to what it was (unless it was changed since). Use it to test the refund.
+
+### `sc mil recon` (also `sc mil recon status`) [READ] [HOST] (round MIL4)
+GRANITE's recon flyover for the community you act for: whether one is up, round whom, the time left, how many hostiles
+the first scan found (or the seconds until it) and how many it has marked; then the counters (flyovers called, bodies
+marked and stale marks swept on the host, markers shown on this machine, flyovers in the world). The recon clock is in
+`sc mil`.
+
+### `sc mil recon start` / `sc mil recon stop` [CHEAT] [HOST]
+`start`: a flyover round you now - free, no clock set, at any level, with no line from GRANITE (Military must be on). A
+flyover already up for your community ends first. The first scan comes after 15 seconds, as in play, and the marks last
+`MilitaryReconMinutes`. `stop`: your community's flyover ends now and its marks go. Needs you in the world.
+Example: `sc mil recon start`
+
+### `sc mil overwatch` (also `sc mil ow`, `sc mil overwatch status`) [READ] [HOST] (round MIL4)
+GRANITE's Overwatch soldier for the community you act for: the loan's stage (on the way, with the caller, leaving), his
+name and entity, who called him and the Influence paid, when his time is up, "lost" once GRANITE counted him lost, how
+long he has been down, "(forced)" for one sent from the console; or "no loan" and the last soldier's name (the next one
+never has it). Then the rifles the rule finds in this game (`MilitaryOverwatchGunTag` at `MilitaryOverwatchGunTier` and
+up, from the NPC weapons list), or the fallback rifle, and the counters (called, came, lost, refunded, real deaths).
+
+### `sc mil overwatch send` / `end` / `lose` [CHEAT] [HOST]
+`send`: a soldier comes to you now - free, no clock set, at any level, your followers not counted, from a spot out of
+sight 40 to 90 m away (`EnclaveCallSpawnMin`/`Max`); refused while a loan is under way. `end`: a soldier on the way is
+called off (with a refund if one was paid); a soldier with you has his time up now and leaves when his fight is over; a
+soldier leaving is gone now. `lose`: GRANITE counts the soldier with you lost now, the reputation and line as in play,
+and he leaves. Needs you in the world for `send`.
+Example: `sc mil overwatch send`, `sc mil overwatch end`
+
+### `sc mil armor` [READ] [HOST] (round MIL4)
+What the three armor-set settings (`MilitaryIntroArmor`, `MilitaryOverwatchArmor`, `MilitarySoldierArmor`) give in this
+game: each setting, the sets it picks from now (the first tier with an installed set) or "none installed (the rolled
+gear)", then every set by tier, installed or not, with its pieces per slot and each piece's weight (light, medium,
+heavy).
+Example: `sc mil armor`
 
 ### `sc mil voice` [READ] [HOST] (round MILv)
 GRANITE's voice: whether it speaks (`VoiceLines`, `Military` and `MilitaryVoice` all on) with the radio's volume and

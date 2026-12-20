@@ -902,8 +902,11 @@ namespace SurvivorCommunity
             return CallerOf(callers.TryGetValue(k, out eid) ? eid : -1, k.Payer);
         }
 
-        /// <summary>The player by an entity id while it still has the platform id, else by the platform id (online), else none.</summary>
-        private static EntityPlayer CallerOf(int eid, string payer)
+        /// <summary>
+        /// The player by an entity id while it still has the platform id, else by the platform id (online), else none. Round MIL4:
+        /// internal (the recon flyover's and the Overwatch soldier's caller).
+        /// </summary>
+        internal static EntityPlayer CallerOf(int eid, string payer)
         {
             if (eid != -1)
             {

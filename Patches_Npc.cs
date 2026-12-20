@@ -75,6 +75,7 @@ namespace SurvivorCommunity
                     // round MILi (the review's L1): the stranded soldier's real death drops nothing (no backpack to farm) and is no
                     // member's - ScMilIntro empties his bag and window, logs it, and makes him again
                     if (ScMilIntro.OnBodyDied(__instance)) return;
+                    if (ScMilOverwatch.OnBodyDied(__instance)) return;     // round MIL4: the Overwatch soldier's, the same way
                     // V2: a raider's last words (ScTaunts: once, though SetDead runs again for every hit on the body)
                     if (ScXnpc.IsRaider(__instance))
                     {
