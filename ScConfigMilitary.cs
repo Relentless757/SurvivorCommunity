@@ -160,7 +160,7 @@ namespace SurvivorCommunity
         /// <summary>The drone strike's Influence, one per community every this many game days, from this level.</summary>
         public static int MilitaryCostDrone = 800, MilitaryClockDrone = 3, MilitaryLevelDrone = 4;
         /// <summary>The target lies within this many meters of the caller, and no player within the second many of it.</summary>
-        public static int MilitaryDroneRange = 1000, MilitaryDronePlayerGap = 25;
+        public static int MilitaryDroneRange = 200, MilitaryDronePlayerGap = 25;
         /// <summary>The blast's damage to a body at its center; its damage to a block there is this percent of that.</summary>
         public static int MilitaryDroneEntityDamage = 10000;
         public static float MilitaryDroneBlockDamagePercent = 5f;
@@ -168,7 +168,7 @@ namespace SurvivorCommunity
         public static int MilitaryDroneRadiusEntities = 10;
         public static float MilitaryDroneRadiusBlocks = 5f;
         /// <summary>The drone's flight: from the call to the weapon away, in seconds of play. The blast comes about 2 s after.</summary>
-        public static float MilitaryDroneFlightSeconds = 12f;
+        public static float MilitaryDroneFlightSeconds = 5f;
         /// <summary>
         /// The game's explosion the blast shows (Prefabs/prefabExplosion&lt;n&gt;). 19 is the biggest it has: four barrel blasts in
         /// one, which nothing in the game uses (the high-explosive rocket shows 5, dynamite 22). One the game lacks: the rocket's.
@@ -263,13 +263,13 @@ namespace SurvivorCommunity
             MilitaryCostDrone = 800;
             MilitaryClockDrone = 3;
             MilitaryLevelDrone = 4;
-            MilitaryDroneRange = 1000;
+            MilitaryDroneRange = 200;
             MilitaryDronePlayerGap = 25;
             MilitaryDroneEntityDamage = 10000;
             MilitaryDroneBlockDamagePercent = 5f;
             MilitaryDroneRadiusEntities = 10;
             MilitaryDroneRadiusBlocks = 5f;
-            MilitaryDroneFlightSeconds = 12f;
+            MilitaryDroneFlightSeconds = 5f;
             MilitaryDroneParticle = 19;
         }
 

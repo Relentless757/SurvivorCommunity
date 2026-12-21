@@ -37,24 +37,26 @@ namespace SurvivorCommunity
     /// Round MIL5 (2026-12-21, the user's decisions; the request flow of the military design's section 3.7, whose mortar waits for a
     /// later round): GRANITE's drone strike - from level 4 (Honored, MilitaryLevelDrone), for MilitaryCostDrone Influence, one per
     /// community every MilitaryClockDrone game days (the clock "drone", milclock=). One missile with one heavy blast on the
-    /// caller's map marker.
+    /// column the caller aims at by sight: the radio's button starts the aiming mode on their own machine (ScDroneAim) once the server
+    /// said one can be called (Ready), and a click there makes the request.
     ///
-    /// The request (Request, the server). A player's map marker is not networked, so the window sends it with the request - a target
-    /// position and nothing more: everything below is worked out here from the server's own world, whatever the client sent. In
-    /// this order, before any charge:
-    ///  1. WhyNot: the level, a closed channel, a strike in the air, the clock (GRANITE's usual refusals); then a marker set at all;
-    ///  2. the marker within MilitaryDroneRange m of the caller;
+    /// The request (Request, the server). The caller's machine sends a column (x, z) and nothing more: everything below is worked out
+    /// here from the server's own world, whatever the client sent. In this order, before any charge:
+    ///  1. WhyNot: the level, a closed channel, a strike in the air, the clock (GRANITE's usual refusals);
+    ///  2. the target within MilitaryDroneRange m of the caller;
     ///  3. the ground under the blast box loaded (the box: MilitaryDroneRadiusEntities, or the block radius when larger, and
-    ///     BoxMargin more, each way from the marker);
+    ///     BoxMargin more, each way from the target);
     ///  4. the box off every community's home zone;
     ///  5. the box off every held outpost, any community's;
     ///  6. the box EnclavePad m clear of any enclave's grounds;
-    ///  7. no living player within MilitaryDronePlayerGap m of the marker (the caller too);
+    ///  7. no living player within MilitaryDronePlayerGap m of the target (the caller too);
     ///  8. the box off every trader area and every other player's land claim.
     /// 4 to 8 are GRANITE's no-fire targets: mil.drone.refuse, and the reason as the answer. Then the caller's Influence; then danger
-    /// close: members, stand-ins, followers or the Overwatch soldier of the caller's community in the box - the first press
-    /// answers mil.drone.danger and its text, a second one on the same column within DangerSeconds sends it. That memory is the
-    /// server's (danger, by the caller's entity id), and every refusal is checked again at the second press.
+    /// close: members, stand-ins, followers or the Overwatch soldier of the caller's community in the box - the first click
+    /// answers mil.drone.danger and its text, a second one within DangerSeconds and DangerMeters of the first target sends it (on the
+    /// second's column). That memory is the server's (danger, by the caller's entity id), and every refusal is checked again at the
+    /// second click. A refusal of the spot and the danger question carry ScDroneAim's hint: the caller goes on aiming. The ring's
+    /// color is Look: 1 to 8 with nothing said, logged or charged.
     ///
     /// The strike (Step, every frame, the server, on Time.time: a paused single-player game holds it). Called: the charge, the
     /// clock, mil.drone.inbound and the text. MilitaryDroneFlightSeconds later the weapon is away: mil.drone.away, and the
@@ -76,9 +78,9 @@ namespace SurvivorCommunity
         public const float MissilePeakSeconds = 1.95f;
         /// <summary>GRANITE's impact line, this long after the blast.</summary>
         private const float ImpactSeconds = 2.2f;
-        /// <summary>The second press of a danger-close strike counts for this long (the message says it), and a little for the way it travels.</summary>
+        /// <summary>The second click of a danger-close strike counts for this long (the message says it), and a little for the way it travels, this near the first target.</summary>
         public const int DangerSeconds = 5;
-        private const float DangerSlack = 0.5f;
+        private const float DangerSlack = 0.5f, DangerMeters = 3f;
         /// <summary>The blast box reaches this far past the larger radius; an enclave's grounds must be this far from the box.</summary>
         public const int BoxMargin = 1, EnclavePad = 30;
         /// <summary>The blast goes off this high over the top block it comes down on: half a block over its upper face, so the ground hides nobody near it.</summary>
@@ -90,7 +92,7 @@ namespace SurvivorCommunity
         /// <summary>The strikes in the air, and those whose impact line is still to come (this session only).</summary>
         private static readonly List<ScMilStrike> live = new List<ScMilStrike>();
 
-        /// <summary>A danger-close answer waiting for its second press: the target's column and until when (Time.unscaledTime).</summary>
+        /// <summary>A danger-close answer waiting for its second click: the first target's column and until when (Time.unscaledTime).</summary>
         private struct Danger
         {
             public int X, Z;
@@ -153,21 +155,58 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// radio.mil.drone's act (ScActionsMilitary, after the radio's checks), in the sender's community: the refusals in the order
-        /// of the class summary, the Influence, danger close, then the charge, the clock and the strike. hasMarker, x, z: the
-        /// sender's map marker as their game sent it - only ever a target to judge.
+        /// radio.mil.drone.aim's act: the radio's button. A strike that cannot be called now, or that the sender cannot pay, is
+        /// refused as the request would refuse it; Done: they may start aiming. Nothing is charged, held or remembered.
         /// </summary>
-        public static void Request(EntityPlayer sender, bool hasMarker, int x, int z, ScActionReply reply)
+        public static void Ready(EntityPlayer sender, ScActionReply reply)
+        {
+            if (Callable(sender, reply) && Payable(sender, reply)) reply.Done();
+        }
+
+        /// <summary>
+        /// radio.mil.drone.look's act: whether a strike on this column would be refused now - the ring's color. No voice, no log, no
+        /// danger-close question, no Influence asked.
+        /// </summary>
+        public static void Look(EntityPlayer sender, int x, int z, ScActionReply reply)
+        {
+            string refusal, why;
+            bool noFire;
+            string no = WhyNot(out refusal) ?? TargetWhyNot(ScCommunity.World, sender, x, z, out why, out noFire);
+            if (no != null) reply.Fail(no, "");
+            else reply.Done();
+        }
+
+        /// <summary>WhyNot as an answer: the refusal and GRANITE's line for it.</summary>
+        private static bool Callable(EntityPlayer sender, ScActionReply reply)
         {
             string refusal;
             string no = WhyNot(out refusal);
-            if (no != null)
-            {
-                reply.Fail(no);
-                if (refusal != null) ScMilVoice.ToCaller(sender, refusal);
-                return;
-            }
-            if (!hasMarker) { reply.Fail(L("scMilDroneNoMarker")); return; }
+            if (no == null) return true;
+            reply.Fail(no);
+            if (refusal != null) ScMilVoice.ToCaller(sender, refusal);
+            return false;
+        }
+
+        /// <summary>The sender's Influence as an answer: what is short and GRANITE's line for it.</summary>
+        private static bool Payable(EntityPlayer sender, ScActionReply reply)
+        {
+            int cost = Cost(), have, shortfall;
+            if (ScInfluenceSpend.CanPay(sender, cost, out have, out shortfall)) return true;
+            ScLog.Out("influence: " + ScInfluence.Who(ScPlayers.IdOf(sender)) + " cannot pay " + cost + " for GRANITE's drone strike - holds " + have + ", " + shortfall + " short: refused");
+            reply.Fail(ScInfluenceSpend.ShortText(ScInfluenceSpend.KeyRadioShort, cost, shortfall, L("scMilWhatDrone")));
+            ScMilVoice.ToCaller(sender, ScMilVoice.RefuseInfluence);
+            return false;
+        }
+
+        /// <summary>
+        /// radio.mil.drone's act (ScActionsMilitary, after the radio's checks), in the sender's community: the refusals in the order
+        /// of the class summary, the Influence, danger close, then the charge, the clock and the strike. x, z: the column the
+        /// sender aimed at, as their game sent it - only ever a target to judge.
+        /// </summary>
+        public static void Request(EntityPlayer sender, int x, int z, ScActionReply reply)
+        {
+            if (!Callable(sender, reply)) return;
+            string no;
             World w = ScCommunity.World;
             string why;
             bool noFire;
@@ -176,30 +215,24 @@ namespace SurvivorCommunity
             if (no != null)
             {
                 refusedTargets++;
-                reply.Fail(no);
+                reply.Fail(no).SetHint(ScDroneAim.Hint, ScDroneAim.AimOn);
                 if (noFire) ScMilVoice.ToCaller(sender, ScMilVoice.DroneRefuse);
                 ScLog.Out("military: " + who + "'s drone strike on " + x + ", " + z + " refused - " + why);
                 return;
             }
-            int cost = Cost(), have, shortfall, charged;
+            if (!Payable(sender, reply)) return;
+            int cost = Cost(), shortfall, charged;
             string pid = ScPlayers.IdOf(sender);
-            if (!ScInfluenceSpend.CanPay(sender, cost, out have, out shortfall))
-            {
-                ScLog.Out("influence: " + ScInfluence.Who(pid) + " cannot pay " + cost + " for GRANITE's drone strike - holds " + have + ", " + shortfall + " short: refused");
-                reply.Fail(ScInfluenceSpend.ShortText(ScInfluenceSpend.KeyRadioShort, cost, shortfall, L("scMilWhatDrone")));
-                ScMilVoice.ToCaller(sender, ScMilVoice.RefuseInfluence);
-                return;
-            }
             string names;
             int own = OwnInBox(w, x, z, out names);
             if (own > 0 && !Confirmed(sender, x, z))
             {
                 dangers++;
                 danger[sender.entityId] = new Danger { X = x, Z = z, Until = Time.unscaledTime + DangerSeconds + DangerSlack };
-                reply.Fail(string.Format(L("scMilDroneDanger"), own, DangerSeconds));
+                reply.Fail(string.Format(L("scMilDroneDanger"), own, DangerSeconds)).SetHint(ScDroneAim.Hint, ScDroneAim.AimDanger);
                 ScMilVoice.ToCaller(sender, ScMilVoice.DroneDanger);
                 ScLog.Out("military: " + who + "'s drone strike on " + x + ", " + z + " is danger close - " + own + " of their own in the blast box (" + names
-                          + "); a second press within " + DangerSeconds + " s sends it");
+                          + "); a second click within " + DangerSeconds + " s sends it");
                 return;
             }
             danger.Remove(sender.entityId);
@@ -234,11 +267,13 @@ namespace SurvivorCommunity
             reply.Done(string.Format(L(tell), where, seconds, clear, charged));
         }
 
-        /// <summary>This press is the second one: the same player's, on the same column, in time.</summary>
+        /// <summary>This click is the second one: the same player's, near the first target (a view never holds still on a column), in time.</summary>
         private static bool Confirmed(EntityPlayer sender, int x, int z)
         {
             Danger d;
-            return danger.TryGetValue(sender.entityId, out d) && d.X == x && d.Z == z && Time.unscaledTime <= d.Until;
+            if (!danger.TryGetValue(sender.entityId, out d) || Time.unscaledTime > d.Until) return false;
+            double dx = (double)x - d.X, dz = (double)z - d.Z;
+            return dx * dx + dz * dz <= DangerMeters * DangerMeters;
         }
 
         /// <summary>The strike into the air, called by this player, in the scope's community.</summary>
@@ -265,10 +300,20 @@ namespace SurvivorCommunity
             return Math.Max(Math.Max(1, ScConfig.MilitaryDroneRadiusEntities), Mathf.CeilToInt(ScConfig.MilitaryDroneRadiusBlocks)) + BoxMargin;
         }
 
+        /// <summary>Refusal 2, the range (null: in reach); a client can answer it too (ScDroneAim). In doubles, so a column no map has never reaches the block math.</summary>
+        internal static string ReachWhyNot(EntityPlayer sender, int x, int z, out string why)
+        {
+            why = null;
+            double dx = x + 0.5 - sender.position.x, dz = z + 0.5 - sender.position.z, dist = Math.Sqrt(dx * dx + dz * dz);
+            int range = Math.Max(1, ScConfig.MilitaryDroneRange);
+            if (dist <= range) return null;
+            why = "out of range (" + dist.ToString("0", CultureInfo.InvariantCulture) + " of " + range + " m)";
+            return string.Format(L("scMilDroneRange"), dist.ToString("0", CultureInfo.InvariantCulture), range);
+        }
+
         /// <summary>
         /// Why GRANITE cannot put the blast on this column for this player (null: it can): the refusals 2 to 8 of the class summary,
-        /// in their order. why: for the log. noFire: 4 to 8, the targets GRANITE refuses aloud. The distance is taken in doubles first,
-        /// so a column no map has never reaches the block math.
+        /// in their order. why: for the log. noFire: 4 to 8, the targets GRANITE refuses aloud.
         /// </summary>
         private static string TargetWhyNot(World w, EntityPlayer sender, int x, int z, out string why, out bool noFire)
         {
@@ -276,13 +321,8 @@ namespace SurvivorCommunity
             noFire = false;
             if (w == null) { why = "no world"; return L("scActionNotReady"); }
             // 2: the range
-            double dx = x + 0.5 - sender.position.x, dz = z + 0.5 - sender.position.z, dist = Math.Sqrt(dx * dx + dz * dz);
-            int range = Math.Max(1, ScConfig.MilitaryDroneRange);
-            if (dist > range)
-            {
-                why = "out of range (" + dist.ToString("0", CultureInfo.InvariantCulture) + " of " + range + " m)";
-                return string.Format(L("scMilDroneRange"), dist.ToString("0", CultureInfo.InvariantCulture), range);
-            }
+            string far = ReachWhyNot(sender, x, z, out why);
+            if (far != null) return far;
             // 3: the ground
             int half = BoxHalf(), x1 = x - half, x2 = x + half, z1 = z - half, z2 = z + half;
             if (!BoxLoaded(w, x, z)) { why = "the ground there is not loaded"; return L("scMilDroneNotLoaded"); }
@@ -355,7 +395,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Every chunk under the blast box is loaded, and 8 blocks round it (as World.IsChunkAreaLoaded looks round one column).</summary>
-        private static bool BoxLoaded(World w, int x, int z)
+        internal static bool BoxLoaded(World w, int x, int z)
         {
             int half = BoxHalf() + 8;
             int cx2 = World.toChunkXZ(x + half), cz2 = World.toChunkXZ(z + half);
@@ -365,23 +405,31 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>
-        /// Where the missile goes off on a loaded column: BlastHeight over the first block from the sky that stops it - a roof, the
-        /// ground, the top of the water; a tree, a plant and whatever stops no rocket (a block's Collide) is passed. False: nothing there.
-        /// </summary>
+        /// <summary>Where the missile goes off on a loaded column: BlastHeight over its top (TopOf). False: nothing there.</summary>
         private static bool BlastPoint(World w, int x, int z, out Vector3 at)
         {
             at = Vector3.zero;
-            int y = w.GetHeight(x, z);
+            int y;
+            if (!TopOf(w, x, z, out y)) return false;
+            at = new Vector3(x + 0.5f, y + BlastHeight, z + 0.5f);
+            return true;
+        }
+
+        /// <summary>
+        /// The first block from the sky that stops the missile on this column (its y) - a roof, the ground, the top of the water; a
+        /// tree, a plant and whatever stops no rocket (a block's Collide) is passed. False: nothing there, or the column is not
+        /// loaded. A client asks it of its own world, for the ring.
+        /// </summary>
+        internal static bool TopOf(World w, int x, int z, out int y)
+        {
+            y = w != null ? w.GetHeight(x, z) : 0;
             while (y > 0 && !w.IsWater(x, y, z))
             {
                 BlockValue bv = w.GetBlock(x, y, z);
                 if (!bv.isair && !(bv.Block is BlockPlant) && bv.Block.IsCollideRockets) break;
                 y--;
             }
-            if (y <= 0) return false;
-            at = new Vector3(x + 0.5f, y + BlastHeight, z + 0.5f);
-            return true;
+            return y > 0;
         }
 
         /// <summary>
@@ -670,7 +718,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// The Support section's drone line (the server's words; a client gets it in the view): the strike in the air and its seconds
         /// left, else why none can be called (ready false), else what it does and costs. ready: the button can be pressed - whether
-        /// the marker can be struck is the press's answer.
+        /// a spot can be struck is the aiming's answer.
         /// </summary>
         public static string Line(EntityPlayer p, out bool ready)
         {
@@ -694,8 +742,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// sc mil drone [status | check [x z] | strike [x z] [force]]: status (default) - the strike in the air, the blast's numbers,
-        /// the counters; check - what GRANITE would answer for my map marker (or this column) now, nothing sent; strike - a strike on it
-        /// now: free, no clock, any level, the target's refusals as in play (force: only the ground's), no danger-close question.
+        /// the counters; check - what GRANITE would answer for the spot I look at (or this column) now, nothing sent; strike - a strike
+        /// on it now: free, no clock, any level, the target's refusals as in play (force: only the ground's), no danger-close question.
         /// </summary>
         public static void ConsoleCmd(List<string> p, Action<string> output, EntityPlayer me)
         {
@@ -717,10 +765,11 @@ namespace SurvivorCommunity
             if (n == 0)
             {
                 EntityPlayerLocal lp = me as EntityPlayerLocal;
-                if (lp == null) { output("[SC] the server does not know a joined player's map marker: sc mil drone " + a + " <x> <z>"); return; }
-                if (lp.markerPosition == Vector3i.zero) { output("[SC] no map marker set: set one, or give the column (sc mil drone " + a + " <x> <z>)"); return; }
-                x = lp.markerPosition.x;
-                z = lp.markerPosition.z;
+                Vector3 spot;
+                if (lp == null) { output("[SC] the server does not know where a joined player looks: sc mil drone " + a + " <x> <z>"); return; }
+                if (!ScDroneAim.LookAt(lp, out spot)) { output("[SC] nothing there: look at the ground, or give the column (sc mil drone " + a + " <x> <z>)"); return; }
+                x = Mathf.FloorToInt(spot.x);
+                z = Mathf.FloorToInt(spot.z);
             }
             if (Math.Abs((long)x) > 100000L || Math.Abs((long)z) > 100000L) { output("[SC] " + x + ", " + z + " is no place on a map"); return; }
             World w = ScCommunity.World;

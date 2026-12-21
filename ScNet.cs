@@ -144,11 +144,12 @@ namespace SurvivorCommunity
         // client would show Support as not on the list yet and never mark recon's targets; a 39 server would know none of the
         // ops; the mismatch keeps them apart.
         // 41: round MIL5 (2026-12-21, GRANITE's drone strike) - a new package, NetPackageScSound (a sound of SC's own at a place in
-        // the world: the missile, to the clients near its target), the op radio.mil.drone (the sender's map marker in ints 4 to 7,
-        // which the game never sends to the server), radio.view's hints mdr and mdl (the drone strike's ready flag and its Support
-        // line), the clock milclock=drone: and the server-only [community] key mildrone= (a paid strike whose blast is still to
-        // come). A 40 client would not know the package and show no drone strike; a 40 server would not know the op; the mismatch
-        // keeps them apart.
+        // the world: the missile, to the clients near its target), the ops radio.mil.drone.aim (may the sender start aiming),
+        // radio.mil.drone.look (would this column be refused: the ring's color) and radio.mil.drone (the strike on the column the
+        // sender aims at, ints 4 and 5; the answer's hint aim), radio.view's hints mdr and mdl (the drone strike's ready flag and
+        // its Support line), the clock milclock=drone: and the server-only [community] key mildrone= (a paid strike whose blast
+        // is still to come). A 40 client would not know the package and show no drone strike; a 40 server would not know the
+        // ops; the mismatch keeps them apart.
 
         /// <summary>This build's id (the assembly's module version id, short) - logged beside a protocol mismatch.</summary>
         public static readonly string Build = MakeBuild();

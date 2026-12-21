@@ -33,8 +33,8 @@ namespace SurvivorCommunity
     /// radio.mil.overwatch, station controls), grayed while they can't be called; the line under them ({milhint}) is recon's and
     /// Overwatch's - on (the flyover's time left; the soldier on his way, with whom and how long, down, heading back), why not,
     /// or what it does and costs (the server's words: ScMilRecon.Line, ScMilOverwatch.Line; a client's from the view).
-    /// Round MIL5: Support's third plate is a button too (btnMilDrone: radio.mil.drone, a station control) - the drone strike on
-    /// this player's map marker, which goes with the request (the game never sends it to the server); its line is {milhint}'s third.
+    /// Round MIL5: Support's third plate is a button too (btnMilDrone: radio.mil.drone.aim, a station control) - the drone strike:
+    /// answered yes, the window closes and this player aims it by sight (ScDroneAim); its line is {milhint}'s third.
     /// </summary>
     public partial class XUiC_ScRadio
     {
@@ -95,18 +95,34 @@ namespace SurvivorCommunity
                 message = r.Text;
                 RefreshBindings();
             }));
-            // round MIL5: Support's drone strike on this player's map marker - only the target goes with it: whether it can be struck, and
-            // whether a danger-close press was the second one, is the server's
+            // round MIL5: Support's drone strike - refused as the other two, else this window closes and the player aims by sight
+            // (ScDroneAim), with the radio it was called from
             Hook("btnMilDrone", () =>
             {
-                EntityPlayerLocal p = Player;
-                Vector3i m = p != null ? p.markerPosition : Vector3i.zero;
-                Act(ScActionsMilitary.OpDrone, r =>
+                int opening = viewToken;
+                var at = new int[4];
+                FillRadio(at);
+                Act(ScActionsMilitary.OpDroneAim, r =>
                 {
-                    Sound(r);
-                    message = r.Text;
-                    RefreshBindings();
-                }, m != Vector3i.zero ? 1 : 0, m.x, m.y, m.z);
+                    if (opening != viewToken || !IsOpen) return;            // a late answer: the window was closed meanwhile
+                    if (!r.Ok)
+                    {
+                        Sound(r);
+                        message = r.Text;
+                        RefreshBindings();
+                        return;
+                    }
+                    EntityPlayerLocal p = Player;
+                    if (p != null && p.AttachedToEntity != null)            // aiming ends in a vehicle, so it does not start in one
+                    {
+                        p.PlayOneShot("ui_denied", true);
+                        message = Localization.Get("scMilAimVehicle");
+                        RefreshBindings();
+                        return;
+                    }
+                    Close();
+                    ScDroneAim.Start(p, at);
+                });
             });
             // round MIL2: each contract row's button - Accept on an offer, Abandon on this player's own (the row's contract id goes
             // with it, so a board renewed under the cursor refuses rather than takes another)

@@ -2822,18 +2822,20 @@
 			<!-- AWAITING APPROVAL (round MIL5): the comment below -->
 			<!-- GRANITE's drone strike (round MIL5), on the radio's Military tab (Support). It opens at level 4 (Honored) and has
 			     a price in Influence and a wait (game days) per community, as the drops do.
-			     Set a marker on your map, then press Drone strike: MilitaryDroneFlightSeconds seconds later (0-120, seconds of
-			     play) a missile is away and about 2 seconds after that it goes off on the marker, on whatever is highest there (a
-			     roof, the ground). One blast: MilitaryDroneEntityDamage at its center (0-1000000), falling evenly to nothing
-			     MilitaryDroneRadiusEntities meters out (1-30). Blocks take MilitaryDroneBlockDamagePercent percent of that
-			     (0-100), falling to nothing MilitaryDroneRadiusBlocks meters out (0-15). Walls and the ground shield what is
-			     behind them. The kills, and any harm done, are the caller's.
-			     GRANITE refuses, with nothing charged: a marker more than MilitaryDroneRange meters from the caller (50-10000)
-			     or on ground the game has not loaded (in practice, about as far as your view distance); a blast that would reach
-			     a community's home, an outpost, a trader or another player's land claim, or come within 30 m of an enclave's
-			     grounds; and a marker with any player within MilitaryDronePlayerGap meters of it (0-200). With members,
-			     followers or the Overwatch soldier of the caller's community in the blast GRANITE asks first: a second press
-			     within 5 seconds sends it. In multiplayer SharedOwnerOnly keeps it to the owner and admins.
+			     Press Drone strike and the radio closes: a ring on the ground shows where the strike would hit as you look
+			     around (red: GRANITE won't strike there). The attack button calls it in, the aim button cancels.
+			     MilitaryDroneFlightSeconds seconds later (0-120, seconds of play) a missile is away and about 2 seconds after
+			     that it goes off on that spot, on whatever is highest there (a roof, the ground). One blast:
+			     MilitaryDroneEntityDamage at its center (0-1000000), falling evenly to nothing MilitaryDroneRadiusEntities
+			     meters out (1-30). Blocks take MilitaryDroneBlockDamagePercent percent of that (0-100), falling to nothing
+			     MilitaryDroneRadiusBlocks meters out (0-15). Walls and the ground shield what is behind them. The kills, and
+			     any harm done, are the caller's.
+			     GRANITE refuses, with nothing charged: a spot more than MilitaryDroneRange meters from the caller (50-10000; the
+			     game loads about 190 m around a player at most, and a spot it has not loaded can't be struck); a blast that
+			     would reach a community's home, an outpost, a trader or another player's land claim, or come within 30 m of an
+			     enclave's grounds; and a spot with any player within MilitaryDronePlayerGap meters of it (0-200). With members,
+			     followers or the Overwatch soldier of the caller's community in the blast GRANITE asks first: confirming the
+			     same spot again within 5 seconds sends it. In multiplayer SharedOwnerOnly keeps it to the owner and admins.
 			     The strike is called off, with its Influence and wait back, when before the blast the caller leaves the game or
 			     the community, the community ends, GRANITE is switched off, the ground there unloads or the game is closed.
 			     MilitaryDroneParticle: which of the game's explosions it shows (1-99; 19 is the biggest, 5 the rocket's).
@@ -2841,13 +2843,13 @@
 			<property name="MilitaryCostDrone" value="800" />
 			<property name="MilitaryClockDrone" value="3" />
 			<property name="MilitaryLevelDrone" value="4" />
-			<property name="MilitaryDroneRange" value="1000" />
+			<property name="MilitaryDroneRange" value="200" />
 			<property name="MilitaryDronePlayerGap" value="25" />
 			<property name="MilitaryDroneEntityDamage" value="10000" />
 			<property name="MilitaryDroneBlockDamagePercent" value="5" />
 			<property name="MilitaryDroneRadiusEntities" value="10" />
 			<property name="MilitaryDroneRadiusBlocks" value="5" />
-			<property name="MilitaryDroneFlightSeconds" value="12" />
+			<property name="MilitaryDroneFlightSeconds" value="5" />
 			<property name="MilitaryDroneParticle" value="19" />
 			<!-- Influence for killing special zombies (round IN5). Each kill pays the player who made it, into their balance
 			     with their community (a player with no community holds it until they start or join one), with the leadership

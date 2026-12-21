@@ -1054,7 +1054,7 @@ def check():
                       ("scMilOwOffer", ("150 Influence", "24")), ("scMilOwOnWay", ("Somebody Long",)),
                       ("scMilOwWith", ("Bartholomew", "Somebody Long", "24")), ("scMilOwDownLine", ("Bartholomew", "3:00")),
                       ("scMilOwLeaving", ("Bartholomew",)),
-                      ("scMilDroneOffer", ("800 Influence", "1000")), ("scMilDroneActive", ("Somebody Long", "14")),      # MIL5
+                      ("scMilDroneOffer", ("800 Influence", "200")), ("scMilDroneActive", ("Somebody Long", "14")),      # MIL5
                       ("scMilSupportWhy", (loc["scMilSupportDrone"], loc["scActionDenied"])),
                       ("scMilSupportWhy", (loc["scMilSupportDrone"], loc["scMilNeedLevel"].replace("{0}", "Level 4 - Honored").replace("{1}", "500")))):
         assert key in loc, "no Localization row %s" % key

@@ -16,14 +16,16 @@ namespace SurvivorCommunity
     ///                   is refused). Not a station control: a handheld radio takes and gives up contracts with the home station off
     ///   radio.mil.recon (round MIL4) m x y z - ScMilRecon.Request: the recon flyover over the sender (a station control)
     ///   radio.mil.overwatch (round MIL4) m x y z - ScMilOverwatch.Request: the Overwatch soldier for the sender (a station control)
-    ///   radio.mil.drone (round MIL5) m x y z, 1 when the sender has a map marker, its x, y, z - ScMilDrone.Request: the drone strike
-    ///                   on it (a station control; Owner: SharedOwnerOnly applies). The game sends no marker to the server, so the
-    ///                   window does: a target position only - every refusal and the danger-close second press are the server's
+    ///   radio.mil.drone (round MIL5) m x y z, the column's x, z - ScMilDrone.Request: the drone strike on the spot the sender aims at
+    ///                   (a station control; Owner: SharedOwnerOnly applies). A target position only - every refusal and the
+    ///                   danger-close second click are the server's. The answer's hint aim= (ScDroneAim): 1 or 2, they go on aiming
+    ///   radio.mil.drone.aim   m x y z - ScMilDrone.Ready: the radio's button - may they start aiming (nothing charged, nothing sent)
+    ///   radio.mil.drone.look  m x y z, the column's x, z - ScMilDrone.Look: would that spot be refused now (the ring's color; quiet)
     /// All ride NetPackageScAction / NetPackageScResult (protocol 35 since round MIL2: the board is new
     /// registry data and the op is new; 38 since round MIL3: the drop's and the view's string, hint mv, the new call kinds;
     /// 39 since round VS1: the view's vehicle lineup, hints vl, vd and vp, and the server's lineup check on a vehicle drop;
     /// 40 since round MIL4: the recon and Overwatch ops, hints mrr, mrl, mor and mol, the synced cvars sc_recon and sc_milow;
-    /// 41 since round MIL5: the drone op, hints mdr and mdl, and one new package, NetPackageScSound: the missile's sound).
+    /// 41 since round MIL5: the three drone ops, hints mdr and mdl, and one new package, NetPackageScSound: the missile's sound).
     /// </summary>
     public static class ScActionsMilitary
     {
@@ -32,6 +34,8 @@ namespace SurvivorCommunity
         public const string OpRecon = "radio.mil.recon";             // round MIL4
         public const string OpOverwatch = "radio.mil.overwatch";
         public const string OpDrone = "radio.mil.drone";             // round MIL5
+        public const string OpDroneAim = "radio.mil.drone.aim";
+        public const string OpDroneLook = "radio.mil.drone.look";
 
         /// <summary>radio.mil.drop: GRANITE's drop for the sender (it lands by them), paid by them.</summary>
         [ScAction(OpDrop)]
@@ -58,14 +62,30 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round MIL5: radio.mil.drone - GRANITE's drone strike on the sender's map marker (ints 4 to 7: there is one, x, y, z; the
-        /// y is not used: the missile goes off on what it meets from the sky), paid by them. A destructive act: Owner.
+        /// Round MIL5: radio.mil.drone - GRANITE's drone strike on the column the sender aims at (ints 4 and 5: x, z; its height is the
+        /// server's to find: the missile goes off on what it meets from the sky), paid by them. A destructive act: Owner. The radio is
+        /// checked again here, the window being closed since: a station out of reach is no reason to stop aiming (they can step back).
         /// </summary>
         [ScAction(OpDrone, ScActionAccess.Owner)]
         private static void Drone(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
         {
+            if (ScActionsRadio.RadioLater(sender, args, reply)) ScMilDrone.Request(sender, args.Int(4, 0), args.Int(5, 0), reply);
+            else if (reply.Message == ScActionsRadio.TooFar) reply.SetHint(ScDroneAim.Hint, ScDroneAim.AimOn);
+        }
+
+        /// <summary>Round MIL5: radio.mil.drone.aim - the radio's Drone strike button: whether the sender may start aiming.</summary>
+        [ScAction(OpDroneAim, ScActionAccess.Owner)]
+        private static void DroneAim(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
+        {
             if (!ScActionsRadio.Radio(sender, args, true, reply)) return;
-            ScMilDrone.Request(sender, args.Int(4, 0) == 1, args.Int(5, 0), args.Int(7, 0), reply);
+            ScMilDrone.Ready(sender, reply);
+        }
+
+        /// <summary>Round MIL5: radio.mil.drone.look - whether a strike on this column (ints 4 and 5) would be refused now.</summary>
+        [ScAction(OpDroneLook, ScActionAccess.Owner, Quiet = true)]
+        private static void DroneLook(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
+        {
+            if (ScActionsRadio.RadioLater(sender, args, reply)) ScMilDrone.Look(sender, args.Int(4, 0), args.Int(5, 0), reply);
         }
 
         /// <summary>

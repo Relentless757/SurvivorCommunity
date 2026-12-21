@@ -266,7 +266,31 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>A remote sender's station: a radio station block at pos, within StationReach of them; null when it is, else the refusal's key.</summary>
+        /// <summary>
+        /// Round MIL5: Radio for a station control used after the window closed (the drone strike's aiming): the host's own player, whom
+        /// Radio takes at their word - their window was open at the radio - is asked for the radio as a joined player is, and for the
+        /// handheld in their bag.
+        /// </summary>
+        internal static bool RadioLater(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
+        {
+            if (!Radio(sender, args, true, reply)) return false;
+            if (!(sender is EntityPlayerLocal)) return true;
+            string why = null;
+            if (args.Int(0, ModeStation) == ModeHandheld) { if (!ScHandheld.Carries(sender)) why = "scMilAimNoHandheld"; }
+            else
+            {
+                why = WhyNotStation(sender, args.Pos(1));
+                if (why == null && !ScRadio.Online() && !ScRadio.IsPoweredAt(ScCommunity.World, args.Pos(1))) why = "scRadioNoPower";
+            }
+            if (why == null) return true;
+            reply.Fail(why);
+            return false;
+        }
+
+        /// <summary>WhyNotStation's "too far" (a key).</summary>
+        internal const string TooFar = "scRadioTooFar";
+
+        /// <summary>A sender's station: a radio station block at pos, within StationReach of them; null when it is, else the refusal's key.</summary>
         private static string WhyNotStation(EntityPlayer sender, Vector3i pos)
         {
             World w = ScCommunity.World;
@@ -274,7 +298,7 @@ namespace SurvivorCommunity
             BlockValue bv = w.GetBlock(pos);
             if (!(bv.Block is BlockScRadio)) return "scRadioGone";
             Vector3 c = new Vector3(pos.x + 0.5f, pos.y + 0.5f, pos.z + 0.5f);
-            if (Vector3.Distance(sender.position, c) > StationReach) return "scRadioTooFar";
+            if (Vector3.Distance(sender.position, c) > StationReach) return TooFar;
             if (ScGates.OutsiderAt(pos, sender)) return "scGateNotYourStation";     // round MP6 (part G): another community's station (decision 3)
             return null;
         }

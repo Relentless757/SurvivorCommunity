@@ -193,9 +193,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// One of the outline's materials: Hidden/Internal-Colored blending by alpha, both sides, no depth write, test zt.
+        /// One of the outline's materials: Hidden/Internal-Colored blending by alpha, both sides, no depth write, test zt (round MIL5:
+        /// and the drone ring's, ScDroneRing).
         /// </summary>
-        private static Material Make(Shader s, CompareFunction zt, int queue, Color tint, string name, ref bool depthTests)
+        internal static Material Make(Shader s, CompareFunction zt, int queue, Color tint, string name, ref bool depthTests)
         {
             var m = new Material(s) { name = name };
             m.color = tint;                          // _Color, times the vertex colors

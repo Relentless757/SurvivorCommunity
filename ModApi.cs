@@ -101,7 +101,8 @@ namespace SurvivorCommunity
                 ScFightMarkers.Reset();                // round PT2: the fight zombies' markers shown here, the counters
                 ScMilRecon.Reset();                    // round MIL4: the recon flyovers, the marks shown here
                 ScMilOverwatch.Reset();                // round MIL4: the Overwatch loans' session state
-                ScMilDrone.Reset();                    // round MIL5: the drone strikes in the air, the danger-close presses
+                ScMilDrone.Reset();                    // round MIL5: the drone strikes in the air, the danger-close clicks
+                ScDroneAim.Reset();                    // round MIL5: nobody aims into a new world
                 ScWorldSound.Reset();                  // round MIL5: SC's sounds in the world - the sources, the counters
                 ScArmorSets.Reset();                   // round MIL4: the ArmorGroup index (the next world's items)
                 ScEncRaids.Reset();
@@ -214,6 +215,8 @@ namespace SurvivorCommunity
                     try { XUiC_ScHudMove.FrameTick(); } catch (Exception e) { ScLog.Once("hud-move-tick", e); }
                     // round BX1: the facility area editor's draft - its outline, its debounced preview, its end (a bool test while none is open)
                     try { XUiC_ScFacilityArea.FrameTick(); } catch (Exception e) { ScLog.Once("area-editor-tick", e); }
+                    // round MIL5: the drone strike's aiming - the ring, the clicks, its end (two tests while nobody aims; its own try)
+                    ScDroneAim.FrameTick();
 #endif
                 });
                 ModEvents.WorldShuttingDown.RegisterHandler((ref ModEvents.SWorldShuttingDownData _d) =>
@@ -240,6 +243,7 @@ namespace SurvivorCommunity
                     ScRunnerCall.Reset();                    // round 29b: no runner's call for help (or its marker) into the next world
                     XUiC_ScHudMove.DropRequest();            // round HM1 (fix round): a waiting sc ui move never opens in the next world
                     try { XUiC_ScFacilityArea.DropDraft(); } catch (Exception e) { ScLog.Once("area-editor-drop", e); }   // round BX1: no draft or outline into the next world
+                    ScDroneAim.Reset();                      // round MIL5: no aiming or ring into the menu, the mouse buttons back (never throws)
                     // round AR1: practice arrows still out go without an item drop (the world's projectiles go with it)
                     try { ScRangePractice.DespawnAllArrows(); } catch (Exception e) { ScLog.Once("practice-arrows-shutdown", e); }
                     // round RD1: the drive test's watch and the session's role bookkeeping end with the world - NOT the Driver role
