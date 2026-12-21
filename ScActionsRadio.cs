@@ -60,6 +60,9 @@ namespace SurvivorCommunity
         /// </summary>
         public bool MilReconReady, MilOwReady;
         public string MilReconLine = "", MilOwLine = "";
+        /// <summary>Round MIL5: the drone strike can be called now (mdr), and its Support line (mdl), the same way.</summary>
+        public bool MilDroneReady;
+        public string MilDroneLine = "";
 
         public void Clear()
         {
@@ -81,6 +84,8 @@ namespace SurvivorCommunity
             VehLineup = "";
             MilReconReady = MilOwReady = false;             // round MIL4
             MilReconLine = MilOwLine = "";
+            MilDroneReady = false;                          // round MIL5
+            MilDroneLine = "";
             VehChangeDay = 0;
             VehPeriod = -1;
         }
@@ -154,6 +159,8 @@ namespace SurvivorCommunity
                     case "mor": MilOwReady = v == "1"; break;
                     case "mrl": MilReconLine = v; break;
                     case "mol": MilOwLine = v; break;
+                    case "mdr": MilDroneReady = v == "1"; break;      // round MIL5: the drone strike
+                    case "mdl": MilDroneLine = v; break;
                     // round MIL2: the contracts
                     case "ko": ContractsOn = v == "1"; break;
                     case "kr": ContractReady = v == "1"; break;

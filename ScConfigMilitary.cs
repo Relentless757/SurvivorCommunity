@@ -23,6 +23,8 @@ namespace SurvivorCommunity
     /// Round MIL4: the recon flyover (ScMilRecon: its price, clock and level, how long and how far it marks) and the Overwatch
     /// soldier (ScMilOverwatch: price, clock, level, the hours of the loan, his armor, rifle, melee weapon and rounds, how long
     /// he may lie downed and what losing him costs); the armor sets of GRANITE's soldiers take tiers (ScArmorSets: "|").
+    /// Round MIL5: the drone strike (ScMilDrone) - its price, clock and level, how far from the caller and how near a player it may
+    /// come down, its damage and radii, the drone's flight and the explosion shown.
     /// </summary>
     public static partial class ScConfig
     {
@@ -154,6 +156,25 @@ namespace SurvivorCommunity
         /// <summary>The armor sets of GRANITE's other soldiers (ScArmorSets): the patrols of a later round. Nothing reads it yet.</summary>
         public static string MilitarySoldierArmor = "ArmyCombat,Ghillie|Commando,Nomad";
 
+        // ---- round MIL5: the drone strike (ScMilDrone) ----
+        /// <summary>The drone strike's Influence, one per community every this many game days, from this level.</summary>
+        public static int MilitaryCostDrone = 800, MilitaryClockDrone = 3, MilitaryLevelDrone = 4;
+        /// <summary>The target lies within this many meters of the caller, and no player within the second many of it.</summary>
+        public static int MilitaryDroneRange = 1000, MilitaryDronePlayerGap = 25;
+        /// <summary>The blast's damage to a body at its center; its damage to a block there is this percent of that.</summary>
+        public static int MilitaryDroneEntityDamage = 10000;
+        public static float MilitaryDroneBlockDamagePercent = 5f;
+        /// <summary>How far the blast reaches bodies and blocks (meters): its damage falls evenly to nothing at the edge.</summary>
+        public static int MilitaryDroneRadiusEntities = 10;
+        public static float MilitaryDroneRadiusBlocks = 5f;
+        /// <summary>The drone's flight: from the call to the weapon away, in seconds of play. The blast comes about 2 s after.</summary>
+        public static float MilitaryDroneFlightSeconds = 12f;
+        /// <summary>
+        /// The game's explosion the blast shows (Prefabs/prefabExplosion&lt;n&gt;). 19 is the biggest it has: four barrel blasts in
+        /// one, which nothing in the game uses (the high-explosive rocket shows 5, dynamite 22). One the game lacks: the rocket's.
+        /// </summary>
+        public static int MilitaryDroneParticle = 19;
+
         private static void ResetMilitary()
         {
             Military = true;
@@ -238,6 +259,18 @@ namespace SurvivorCommunity
             MilitaryOverwatchLostRep = 5;
             MilitaryOverwatchFemaleChance = 0.5f;   // round MILVO
             MilitarySoldierArmor = "ArmyCombat,Ghillie|Commando,Nomad";
+            // round MIL5
+            MilitaryCostDrone = 800;
+            MilitaryClockDrone = 3;
+            MilitaryLevelDrone = 4;
+            MilitaryDroneRange = 1000;
+            MilitaryDronePlayerGap = 25;
+            MilitaryDroneEntityDamage = 10000;
+            MilitaryDroneBlockDamagePercent = 5f;
+            MilitaryDroneRadiusEntities = 10;
+            MilitaryDroneRadiusBlocks = 5f;
+            MilitaryDroneFlightSeconds = 12f;
+            MilitaryDroneParticle = 19;
         }
 
         private static void ParseMilitary(DynamicProperties p)
@@ -333,6 +366,18 @@ namespace SurvivorCommunity
             ParseInt(p, "MilitaryOverwatchLostRep", ref MilitaryOverwatchLostRep, 0, 1000);
             ParseFloat(p, "MilitaryOverwatchFemaleChance", ref MilitaryOverwatchFemaleChance, 0f, 1f);    // round MILVO
             if (p.Values.TryGetValue("MilitarySoldierArmor", out v)) MilitarySoldierArmor = (v ?? "").Trim();
+            // round MIL5: the drone strike
+            ParseInt(p, "MilitaryCostDrone", ref MilitaryCostDrone, 0, 100000);
+            ParseInt(p, "MilitaryClockDrone", ref MilitaryClockDrone, 1, 30);
+            ParseInt(p, "MilitaryLevelDrone", ref MilitaryLevelDrone, 1, 21);
+            ParseInt(p, "MilitaryDroneRange", ref MilitaryDroneRange, 50, 10000);
+            ParseInt(p, "MilitaryDronePlayerGap", ref MilitaryDronePlayerGap, 0, 200);
+            ParseInt(p, "MilitaryDroneEntityDamage", ref MilitaryDroneEntityDamage, 0, 1000000);
+            ParseFloat(p, "MilitaryDroneBlockDamagePercent", ref MilitaryDroneBlockDamagePercent, 0f, 100f);
+            ParseInt(p, "MilitaryDroneRadiusEntities", ref MilitaryDroneRadiusEntities, 1, 30);
+            ParseFloat(p, "MilitaryDroneRadiusBlocks", ref MilitaryDroneRadiusBlocks, 0f, 15f);
+            ParseFloat(p, "MilitaryDroneFlightSeconds", ref MilitaryDroneFlightSeconds, 0f, 120f);
+            ParseInt(p, "MilitaryDroneParticle", ref MilitaryDroneParticle, 1, 99);
         }
 
         /// <summary>
@@ -489,7 +534,7 @@ namespace SurvivorCommunity
                    + " " + MilitarySupportLine();                                                        // round MIL4
         }
 
-        /// <summary>Round MIL4: recon's and Overwatch's settings in one line (sc config, sc mil recon / overwatch).</summary>
+        /// <summary>Round MIL4: recon's and Overwatch's settings in one line (sc config, sc mil recon / overwatch); round MIL5: the drone strike's.</summary>
         internal static string MilitarySupportLine()
         {
             return "recon=" + MilitaryCostRecon + "/" + MilitaryClockRecon + "d/L" + MilitaryLevelRecon + " " + MilitaryReconMinutes + "min " + MilitaryReconRadius + "m"
@@ -498,7 +543,11 @@ namespace SurvivorCommunity
                    + ">=T" + MilitaryOverwatchGunTier + " else " + MilitaryOverwatchGun + " melee>=T" + MilitaryOverwatchMeleeTier + " ammo=" + MilitaryOverwatchAmmo + (MilitaryOverwatchInfiniteAmmo ? " (kept up)" : "")
                    + " down=" + MilitaryOverwatchDownMinutes + "min lost=-" + MilitaryOverwatchLostRep
                    + " women=" + MilitaryOverwatchFemaleChance.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)   // round MILVO
-                   + " soldiers=" + (MilitarySoldierArmor.Length > 0 ? MilitarySoldierArmor : "(rolled)");
+                   + " soldiers=" + (MilitarySoldierArmor.Length > 0 ? MilitarySoldierArmor : "(rolled)")
+                   + " drone=" + MilitaryCostDrone + "/" + MilitaryClockDrone + "d/L" + MilitaryLevelDrone + " " + MilitaryDroneRange + "m gap=" + MilitaryDronePlayerGap + "m damage="   // round MIL5
+                   + MilitaryDroneEntityDamage + "/" + MilitaryDroneRadiusEntities + "m blocks=" + MilitaryDroneBlockDamagePercent.ToString("0.##", CultureInfo.InvariantCulture) + "%/"
+                   + MilitaryDroneRadiusBlocks.ToString("0.##", CultureInfo.InvariantCulture) + "m flight=" + MilitaryDroneFlightSeconds.ToString("0.##", CultureInfo.InvariantCulture)
+                   + "s particle=" + MilitaryDroneParticle;
         }
 
         /// <summary>Round MILi: the intro's settings in one line (sc mil intro).</summary>

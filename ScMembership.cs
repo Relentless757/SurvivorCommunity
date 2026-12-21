@@ -999,6 +999,7 @@ namespace SurvivorCommunity
             ScMilDrops.RefundAll(from.Community, "the record joined " + into.Label);   // round MIL1: GRANITE's drops on their way, the same way
             ScMilContracts.RetireAll(from, "the record joined " + into.Label);       // round MIL2: its open contracts (none normally: records get no board)
             ScMilOverwatch.Retire(from, "the record joined " + into.Label, false);          // round MIL4 (review M1): its Overwatch loan (refunded before the Influence merges)
+            ScMilDrone.Retire(from, "the record joined " + into.Label, false);              // round MIL5: its drone strike in the air, the same way
             // round IN1: Influence adds up like the stockpile (the user's decision 4) - the record's balance goes into the player's entry with
             // the community (its shared pool while that is on) and the record's is 0 after; Move then gives the starting grant once
             try { infl = ScInfluence.MergeInto(from, into); }
@@ -1784,6 +1785,8 @@ namespace SurvivorCommunity
                         // DisbandMerged), a soldier who came taken out of the world (Retire catches its own failures)
                         step = "GRANITE's Overwatch soldier";
                         ScMilOverwatch.Retire(cs, "the community was disbanded", separate || zero);   // the delta review's NIT c: no "refunded" when it is lost next
+                        step = "GRANITE's drone strike";
+                        ScMilDrone.Retire(cs, "the community was disbanded", separate || zero);       // round MIL5: a strike in the air, the same way
                         step = "the Influence";
                         if (separate || zero) res.InfluenceLost = ScInfluence.OnDisbanded(cs, pids, whose);
                     }

@@ -138,7 +138,8 @@ namespace SurvivorCommunity
         {
             "btnMilRequest", "btnCall", "btnScoutFood", "btnScoutMeds", "btnScoutAmmo", "btnScoutMaterials", "btnScoutFuel", "btnBarterTrade",
             "btnAlert1A", "btnAlert1B", "btnAlert2A", "btnAlert2B", "btnAllyTrade", "btnAllyFighter", "btnAllyDrop",
-            "btnMilRecon", "btnMilOverwatch"                                    // round MIL4
+            "btnMilRecon", "btnMilOverwatch",                                   // round MIL4
+            "btnMilDrone"                                                       // round MIL5
         };
 #endif
 

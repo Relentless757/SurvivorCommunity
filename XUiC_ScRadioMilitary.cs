@@ -33,6 +33,8 @@ namespace SurvivorCommunity
     /// radio.mil.overwatch, station controls), grayed while they can't be called; the line under them ({milhint}) is recon's and
     /// Overwatch's - on (the flyover's time left; the soldier on his way, with whom and how long, down, heading back), why not,
     /// or what it does and costs (the server's words: ScMilRecon.Line, ScMilOverwatch.Line; a client's from the view).
+    /// Round MIL5: Support's third plate is a button too (btnMilDrone: radio.mil.drone, a station control) - the drone strike on
+    /// this player's map marker, which goes with the request (the game never sends it to the server); its line is {milhint}'s third.
     /// </summary>
     public partial class XUiC_ScRadio
     {
@@ -93,6 +95,19 @@ namespace SurvivorCommunity
                 message = r.Text;
                 RefreshBindings();
             }));
+            // round MIL5: Support's drone strike on this player's map marker - only the target goes with it: whether it can be struck, and
+            // whether a danger-close press was the second one, is the server's
+            Hook("btnMilDrone", () =>
+            {
+                EntityPlayerLocal p = Player;
+                Vector3i m = p != null ? p.markerPosition : Vector3i.zero;
+                Act(ScActionsMilitary.OpDrone, r =>
+                {
+                    Sound(r);
+                    message = r.Text;
+                    RefreshBindings();
+                }, m != Vector3i.zero ? 1 : 0, m.x, m.y, m.z);
+            });
             // round MIL2: each contract row's button - Accept on an offer, Abandon on this player's own (the row's contract id goes
             // with it, so a board renewed under the cursor refuses rather than takes another)
             for (int i = 1; i <= ScMilContracts.MaxSlots; i++)
@@ -459,34 +474,45 @@ namespace SurvivorCommunity
                 case "milwhen": value = MilOk(out why) ? MilWhenText() : why ?? ""; return true;
                 case "milwhencolor": value = MilOk(out why) ? Dim : Gold; return true;
                 case "milclocks": value = MilClocksText(); return true;
-                case "milreconready": value = (SupportLine(true, out why) && StationOk()).ToString(); return true;     // round MIL4
-                case "milowready": value = (SupportLine(false, out why) && StationOk()).ToString(); return true;
+                case "milreconready": value = (SupportLine(SupportRecon, out why) && StationOk()).ToString(); return true;     // round MIL4
+                case "milowready": value = (SupportLine(SupportOverwatch, out why) && StationOk()).ToString(); return true;
+                case "mildroneready": value = (SupportLine(SupportDrone, out why) && StationOk()).ToString(); return true;      // round MIL5
                 case "milhint":
                 {
-                    string recon, ow;
-                    SupportLine(true, out recon);
-                    SupportLine(false, out ow);
-                    value = recon + (recon.Length > 0 && ow.Length > 0 ? "\n" : "") + ow;
+                    value = "";
+                    for (int i = SupportRecon; i <= SupportDrone; i++)
+                    {
+                        string line;
+                        SupportLine(i, out line);
+                        if (line.Length > 0) value += (value.Length > 0 ? "\n" : "") + line;
+                    }
                     return true;
                 }
             }
             return false;
         }
 
+        /// <summary>Round MIL5: Support's plates left to right, as SupportLine takes them.</summary>
+        private const int SupportRecon = 0, SupportOverwatch = 1, SupportDrone = 2;
+
         /// <summary>
-        /// Round MIL4: Support's recon line (recon) or Overwatch line, and whether it can be called now - the host asks ScMilRecon /
-        /// ScMilOverwatch, a client the server's view (mrr/mrl, mor/mol). "" before any answer.
+        /// Round MIL4: one Support line (recon's or Overwatch's; round MIL5: the drone strike's), and whether it can be called now - the
+        /// host asks ScMilRecon, ScMilOverwatch or ScMilDrone, a client the server's view (mrr/mrl, mor/mol, mdr/mdl). "" before any
+        /// answer.
         /// </summary>
-        private bool SupportLine(bool recon, out string line)
+        private bool SupportLine(int which, out string line)
         {
+            bool ready = false;
+            line = "";
             if (Client)
             {
-                line = view.Has ? (recon ? view.MilReconLine : view.MilOwLine) : "";
-                return view.Has && (recon ? view.MilReconReady : view.MilOwReady);
+                if (!view.Has) return false;
+                line = which == SupportRecon ? view.MilReconLine : which == SupportOverwatch ? view.MilOwLine : view.MilDroneLine;
+                return which == SupportRecon ? view.MilReconReady : which == SupportOverwatch ? view.MilOwReady : view.MilDroneReady;
             }
-            bool ready = false;
-            line = !ScRegistry.Ready ? "" : recon ? ScMilRecon.Line(Player, out ready) : ScMilOverwatch.Line(Player, out ready);
-            line = line ?? "";
+            if (!ScRegistry.Ready) return false;
+            line = (which == SupportRecon ? ScMilRecon.Line(Player, out ready) : which == SupportOverwatch ? ScMilOverwatch.Line(Player, out ready)
+                    : ScMilDrone.Line(Player, out ready)) ?? "";
             return ready;
         }
     }

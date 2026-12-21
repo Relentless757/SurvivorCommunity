@@ -16,10 +16,14 @@ namespace SurvivorCommunity
     ///                   is refused). Not a station control: a handheld radio takes and gives up contracts with the home station off
     ///   radio.mil.recon (round MIL4) m x y z - ScMilRecon.Request: the recon flyover over the sender (a station control)
     ///   radio.mil.overwatch (round MIL4) m x y z - ScMilOverwatch.Request: the Overwatch soldier for the sender (a station control)
-    /// No new NetPackage: all ride NetPackageScAction / NetPackageScResult (protocol 35 since round MIL2: the board is new
+    ///   radio.mil.drone (round MIL5) m x y z, 1 when the sender has a map marker, its x, y, z - ScMilDrone.Request: the drone strike
+    ///                   on it (a station control; Owner: SharedOwnerOnly applies). The game sends no marker to the server, so the
+    ///                   window does: a target position only - every refusal and the danger-close second press are the server's
+    /// All ride NetPackageScAction / NetPackageScResult (protocol 35 since round MIL2: the board is new
     /// registry data and the op is new; 38 since round MIL3: the drop's and the view's string, hint mv, the new call kinds;
     /// 39 since round VS1: the view's vehicle lineup, hints vl, vd and vp, and the server's lineup check on a vehicle drop;
-    /// 40 since round MIL4: the recon and Overwatch ops, hints mrr, mrl, mor and mol, the synced cvars sc_recon and sc_milow).
+    /// 40 since round MIL4: the recon and Overwatch ops, hints mrr, mrl, mor and mol, the synced cvars sc_recon and sc_milow;
+    /// 41 since round MIL5: the drone op, hints mdr and mdl, and one new package, NetPackageScSound: the missile's sound).
     /// </summary>
     public static class ScActionsMilitary
     {
@@ -27,6 +31,7 @@ namespace SurvivorCommunity
         public const string OpContract = "radio.mil.contract";
         public const string OpRecon = "radio.mil.recon";             // round MIL4
         public const string OpOverwatch = "radio.mil.overwatch";
+        public const string OpDrone = "radio.mil.drone";             // round MIL5
 
         /// <summary>radio.mil.drop: GRANITE's drop for the sender (it lands by them), paid by them.</summary>
         [ScAction(OpDrop)]
@@ -53,6 +58,17 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round MIL5: radio.mil.drone - GRANITE's drone strike on the sender's map marker (ints 4 to 7: there is one, x, y, z; the
+        /// y is not used: the missile goes off on what it meets from the sky), paid by them. A destructive act: Owner.
+        /// </summary>
+        [ScAction(OpDrone, ScActionAccess.Owner)]
+        private static void Drone(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
+        {
+            if (!ScActionsRadio.Radio(sender, args, true, reply)) return;
+            ScMilDrone.Request(sender, args.Int(4, 0) == 1, args.Int(5, 0), args.Int(7, 0), reply);
+        }
+
+        /// <summary>
         /// Round MIL2: radio.mil.contract - take a slot's contract, or give up the sender's own (at the radio, or from the journal).
         /// Ints 4 the slot, 5 the action (1 accept, 2 abandon, 3 the journal's abandon), 6 the contract id, 7 (the journal's) the
         /// contract's community: ids are per community (the review's LOW-2); the radio's acts are on the board the tab shows.
@@ -75,7 +91,8 @@ namespace SurvivorCommunity
         /// round VS1, for the Vehicle category only: vl (the vehicle lineup, ScMilLineup.Encode: the server's roll, which the client
         /// shows whatever its own list says), vd (the day it changes) and vp (its period: a new one is a new lineup); round MIL4: mrr
         /// and mor (the recon flyover and the Overwatch soldier can be called now) with mrl and mol, their Support lines (the server's
-        /// words: on, why not, or the offer - ScMilRecon.Line, ScMilOverwatch.Line).
+        /// words: on, why not, or the offer - ScMilRecon.Line, ScMilOverwatch.Line); round MIL5: mdr and mdl, the drone strike's the
+        /// same way (ScMilDrone.Line).
         /// powered: the station the sender acts through has power (the drop grays with scRadioNoPower otherwise, as radio.drop's).
         /// </summary>
         internal static void View(EntityPlayer sender, ScActionArgs args, ScActionReply reply, bool powered)
@@ -110,6 +127,10 @@ namespace SurvivorCommunity
             reply.SetHint("mor", orr ? 1 : 0);
             if (rl.Length > 0) reply.SetHint("mrl", ScActionsRadio.Esc(rl));
             if (ol.Length > 0) reply.SetHint("mol", ScActionsRadio.Esc(ol));
+            bool dr;                                                            // round MIL5: the drone strike
+            string dl = Support(ScMilDrone.Line(sender, out dr), "scMilSupportDrone", ref dr, powered);
+            reply.SetHint("mdr", dr ? 1 : 0);
+            if (dl.Length > 0) reply.SetHint("mdl", ScActionsRadio.Esc(dl));
             if (cat == ScMilDrops.CatVehicle)                                   // round VS1: the vehicle lineup (the Select Vehicle window)
             {
                 reply.SetHint("vl", ScActionsRadio.Esc(ScMilLineup.Encode(ScMilLineup.Current())));

@@ -101,6 +101,8 @@ namespace SurvivorCommunity
                 ScFightMarkers.Reset();                // round PT2: the fight zombies' markers shown here, the counters
                 ScMilRecon.Reset();                    // round MIL4: the recon flyovers, the marks shown here
                 ScMilOverwatch.Reset();                // round MIL4: the Overwatch loans' session state
+                ScMilDrone.Reset();                    // round MIL5: the drone strikes in the air, the danger-close presses
+                ScWorldSound.Reset();                  // round MIL5: SC's sounds in the world - the sources, the counters
                 ScArmorSets.Reset();                   // round MIL4: the ArmorGroup index (the next world's items)
                 ScEncRaids.Reset();
                 ScEncMoves.Reset();

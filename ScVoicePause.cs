@@ -220,6 +220,7 @@ namespace SurvivorCommunity
         {
             scratch.Clear();
             ScVoice.OwnPlaying(scratch);
+            ScWorldSound.Playing(scratch);         // round MIL5: SC's sounds in the world (the drone strike's missile)
 #if SC_V34
             AudioSource radio = ScRadioTalk.PlayingSource();
             if (radio != null) scratch.Add(radio);

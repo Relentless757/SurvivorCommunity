@@ -832,4 +832,12 @@
     <Compile Include="ScMilOverwatch.cs" />
   </ItemGroup>
 
+  <!-- round MIL5 (2026-12-21): GRANITE's drone strike on the caller's map marker (ScMilDrone), SC's own sounds at a place in the
+       world (ScWorldSound: the missile, Resources/Sounds) and their package to the clients near it -->
+  <ItemGroup>
+    <Compile Include="ScMilDrone.cs" />
+    <Compile Include="ScWorldSound.cs" />
+    <Compile Include="NetPackageScSound.cs" />   <!-- protocol 41 -->
+  </ItemGroup>
+
 </Project>

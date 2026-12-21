@@ -12,14 +12,17 @@ namespace SurvivorCommunity
     /// Resources/MilitaryVoices - no resident or raider is ever dealt it, and GRANITE uses no other), beside the moment's text
     /// message, which stays as it was.
     ///
-    /// The moments (each a family mil.&lt;moment&gt;.&lt;n&gt;, a shuffle bag; MIL5's families are data only until its round):
+    /// The moments (each a family mil.&lt;moment&gt;.&lt;n&gt;, a shuffle bag; the mortar's families, mil.mortar.*, are data only until its
+    /// round):
     ///  - to the player who called (ToCaller): an air drop called by plane (dropplane), an aimed air drop (dropaimed) or a supply
     ///    drop (dropsupplies) called, its crate down (landed) or called off (calledoff), a request refused because of the wait
     ///    (refusewait), the level (refuseband: its clips keep MIL1's name), the closed channel (refuseclosed) or the Influence
     ///    (refuseinfluence); round MIL2: a contract taken (accepted), a hunt's spot marked (targetsighted), a contract abandoned
     ///    (abandoned); round MIL3: a weapon drop (dropweapons) or a vehicle drop (dropvehicle) called; round MIL4: the recon
     ///    flyover called (recon) and its first scan (reconresult: .1 and .3 when it marked any, .2 when not - ToCaller's
-    ///    numbers), the Overwatch soldier sent (overwatchsent) and his loan's end (overwatchend);
+    ///    numbers), the Overwatch soldier sent (overwatchsent) and his loan's end (overwatchend); round MIL5: the drone strike
+    ///    called (drone.inbound), asked about because the caller's own people are in the blast (drone.danger), its weapon away
+    ///    (drone.away) and its blast (drone.impact), or refused for its target (drone.refuse: a refusal like the ones above);
     ///  - to the community's players online (ToCommunity, the same audience as the text): reputation gained within a level
     ///    (repgain), a level reached (levels 2-4: bandup.recognized, .trusted, .honored - round MIL2 keeps MIL1's clip names; a
     ///    level past them has no line) or lost (banddown), the channel closed (closed) or open again (reopened); round MIL2: the
@@ -86,6 +89,13 @@ namespace SurvivorCommunity
         public const string OverwatchEnd = "mil.overwatchend";
         public const string SoldierLost = "mil.soldierlost";
 
+        // ---- round MIL5's moments: the drone strike (ScMilDrone) ----
+        public const string DroneInbound = "mil.drone.inbound";
+        public const string DroneDanger = "mil.drone.danger";
+        public const string DroneAway = "mil.drone.away";
+        public const string DroneImpact = "mil.drone.impact";
+        public const string DroneRefuse = "mil.drone.refuse";
+
         /// <summary>A refusal to the same player is voiced at most once in this many real seconds (Request pressed again and again).</summary>
         public const float RefuseGapSeconds = 10f;
 
@@ -104,7 +114,7 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Every moment hooked in the game (MIL1's, MIL2's, MILi's, MIL3's and MIL4's), for the console (sc mil voice say) and its status.</summary>
+        /// <summary>Every moment hooked in the game (MIL1's to MIL5's), for the console (sc mil voice say) and its status.</summary>
         private static readonly string[] Moments =
         {
             FirstContact, DropPlane, DropAimed, DropSupplies, Landed, CalledOff, RefuseWait, RefuseBand, RefuseClosed, RefuseInfluence,
@@ -112,7 +122,8 @@ namespace SurvivorCommunity
             OfferInfestation, OfferKills, OfferSpecial, Accepted, TargetSighted, Done, Failed, Abandoned,         // round MIL2
             FirstContactIntro,                                                                                   // round MILi
             DropWeapons, DropVehicle,                                                                            // round MIL3
-            Recon, ReconResult, OverwatchSent, OverwatchEnd, SoldierLost                                         // round MIL4
+            Recon, ReconResult, OverwatchSent, OverwatchEnd, SoldierLost,                                        // round MIL4
+            DroneInbound, DroneDanger, DroneAway, DroneImpact, DroneRefuse                                       // round MIL5
         };
 
         /// <summary>
@@ -154,6 +165,7 @@ namespace SurvivorCommunity
             { OverwatchSent, new[] { "scMilOwSent", "scMilOwSentFree" } },
             { OverwatchEnd, new[] { "scMilOwEnd" } },
             { SoldierLost, new[] { "scMilOwLost" } },
+            { DroneInbound, new[] { "scMilDroneCalled", "scMilDroneCalledFree" } },                                // round MIL5 (its other lines have no tell)
         };
 
         /// <summary>ScVoiceLines.Military read once: each key's Localization row, round and English, and each moment's keys in order.</summary>
@@ -287,7 +299,7 @@ namespace SurvivorCommunity
             try
             {
                 if (caller == null || !On) return;
-                if (stem.StartsWith("mil.refuse", StringComparison.Ordinal))
+                if (stem.StartsWith("mil.refuse", StringComparison.Ordinal) || stem == DroneRefuse)      // round MIL5: a target refused
                 {
                     float now = Time.unscaledTime, at;
                     if (refusedAt.TryGetValue(caller.entityId, out at) && now - at < RefuseGapSeconds)
@@ -511,7 +523,7 @@ namespace SurvivorCommunity
                 all += n;
                 sb.Append(sb.Length > 0 ? ", " : "").Append(m.Substring(4)).Append(' ').Append(r).Append('/').Append(n);
             }
-            o.Add("moments hooked (MIL1, MIL2, MILi, MIL3): " + Moments.Length + ", recorded " + have + " of " + all + " lines (" + sb + ")");
+            o.Add("moments hooked (MIL1, MIL2, MILi, MIL3, MIL4, MIL5): " + Moments.Length + ", recorded " + have + " of " + all + " lines (" + sb + ")");
             o.Add("first contact with " + ScRegistry.Current.Label + ": " + (c != null && c.Mil.Contact ? "made" : "not yet"));
             o.Add("this session: " + said + " moment(s) said, " + unheard + " line(s) unheard here, " + noClip + " with no recording, " + skipped + " refusal(s) not repeated");
             return o;

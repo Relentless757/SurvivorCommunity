@@ -22,11 +22,11 @@ namespace SurvivorCommunity
         public int Rep = -1;
         /// <summary>The world time a freeze ends (0: none).</summary>
         public ulong FreezeUntil;
-        /// <summary>The next world time each request kind may be made ("res": supply drops; round MIL3: "wpn" weapon drops, "veh" vehicle drops). The standard drop keeps Community.RadioNextDrop (radiodrop=). Unknown kinds are kept.</summary>
+        /// <summary>The next world time each request kind may be made ("res": supply drops; round MIL3: "wpn" weapon drops, "veh" vehicle drops; round MIL4: "rcn" recon, "ow" Overwatch; round MIL5: "drone" the drone strike). The standard drop keeps Community.RadioNextDrop (radiodrop=). Unknown kinds are kept.</summary>
         public readonly SortedDictionary<string, ulong> Clocks = new SortedDictionary<string, ulong>(StringComparer.Ordinal);
         /// <summary>The request clock's day the passive gains were last counted, and how much they gave that day (the cap's).</summary>
         public int PassDay = -1, PassGained;
-        /// <summary>Counters for the console and the tab ("drops": aimed crates landed). Unknown counters are kept.</summary>
+        /// <summary>Counters for the console and the tab ("drops": aimed crates landed; round MIL5: "strikes": drone strikes gone off). Unknown counters are kept.</summary>
         public readonly SortedDictionary<string, int> Stats = new SortedDictionary<string, int>(StringComparer.Ordinal);
         /// <summary>The aimed drops called and not landed yet (ScMilDrops), oldest first. The server's only.</summary>
         public readonly List<ScMilCall> Calls = new List<ScMilCall>();
@@ -48,6 +48,8 @@ namespace SurvivorCommunity
         public readonly ScMilIntroState Intro = new ScMilIntroState();
         /// <summary>Round MIL4: GRANITE's Overwatch loan (ScMilOverwatch). Saved as milow= (the server's only).</summary>
         public readonly ScMilOwState Ow = new ScMilOwState();
+        /// <summary>Round MIL5: the drone strike paid for whose blast has not gone off yet (ScMilDrone; null: none). Saved as mildrone= (the server's only).</summary>
+        public ScMilStrike Strike;
     }
 
     /// <summary>Round MIL1: one aimed drop on its way (ScMilDrops) - what, when, who called and paid, and the clock it set.</summary>
@@ -385,6 +387,7 @@ namespace SurvivorCommunity
             Clamp(c, ScMilDrops.KindSupplies, now + (ulong)Math.Max(1, ScConfig.MilitaryClockSupplies) * TicksPerDay);
             Clamp(c, ScMilDrops.KindWeapons, now + (ulong)Math.Max(1, ScConfig.MilitaryClockWeapons) * TicksPerDay);    // round MIL3
             Clamp(c, ScMilDrops.KindVehicle, now + (ulong)Math.Max(1, ScConfig.MilitaryClockVehicles) * TicksPerDay);
+            Clamp(c, ScMilDrone.Kind, now + (ulong)Math.Max(1, ScConfig.MilitaryClockDrone) * TicksPerDay);              // round MIL5
         }
 
         /// <summary>A clock set further out than its setting allows now (a shorter setting, the world clock set back) comes back to that.</summary>
@@ -396,7 +399,7 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the save ----
 
-        /// <summary>The [community] keys: milrep=, milfreeze=, milclock=, milpass=, milstat= (clients too), milcall= and round MILv's milcontact= (never to a client); round MIL2's milboard= (ScMilContracts.Write); round MILi's milintro= (never to a client); round MIL4's milow= (ScMilOverwatch.Write, never to a client).</summary>
+        /// <summary>The [community] keys: milrep=, milfreeze=, milclock=, milpass=, milstat= (clients too), milcall= and round MILv's milcontact= (never to a client); round MIL2's milboard= (ScMilContracts.Write); round MILi's milintro= (never to a client); round MIL4's milow= (ScMilOverwatch.Write, never to a client); round MIL5's mildrone= (ScMilDrone.Write, never to a client).</summary>
         internal static void WriteKeys(Community c, StringBuilder sb, bool forClients)
         {
             if (c == null || sb == null) return;
@@ -444,6 +447,7 @@ namespace SurvivorCommunity
             if (!forClients && m.Contact) sb.AppendLine("milcontact=1");          // round MILv: GRANITE's first contact made
             if (!forClients) ScMilIntro.Write(c, sb);                           // round MILi: milintro= (the intro's state)
             if (!forClients) ScMilOverwatch.Write(c, sb);                       // round MIL4: milow= (the Overwatch loan)
+            if (!forClients) ScMilDrone.Write(c, sb);                           // round MIL5: mildrone= (a paid drone strike in the air)
         }
 
         /// <summary>One of the keys into the community. A value that does not read is skipped, logged.</summary>
@@ -507,6 +511,9 @@ namespace SurvivorCommunity
                 case "milow":                                                       // round MIL4
                     ScMilOverwatch.Parse(c, val);
                     break;
+                case "mildrone":                                                    // round MIL5
+                    ScMilDrone.Parse(c, val);
+                    break;
                 case "milcall":
                     m.Calls.Clear();
                     foreach (string part in val.Split(';'))
@@ -554,6 +561,7 @@ namespace SurvivorCommunity
         /// [list | roll | done &lt;slot&gt; | fail &lt;slot&gt; | spawn &lt;slot&gt;] - the day's board (ScMilContracts.ConsoleCmd).
         /// Round MIL4: recon [start | stop | status] (ScMilRecon.ConsoleCmd), overwatch [send | end | lose | status]
         /// (ScMilOverwatch.ConsoleCmd) and armor - what the three armor-set settings pick in this game (ScArmorSets.Describe).
+        /// Round MIL5: drone [status | check [x z] | strike [x z] [force]] (ScMilDrone.ConsoleCmd).
         /// </summary>
         public static void ConsoleCmd(List<string> p, Action<string> output, EntityPlayer me)
         {
@@ -593,7 +601,7 @@ namespace SurvivorCommunity
                     c.RadioNextDrop = 0UL;
                     c.Mil.Clocks.Clear();
                     ScRegistry.SaveAtomic();
-                    output("[SC] GRANITE's clocks reset: the standard drop, supply, weapon and vehicle drops, recon and Overwatch are ready");
+                    output("[SC] GRANITE's clocks reset: the standard drop, supply, weapon and vehicle drops, recon, Overwatch and the drone strike are ready");
                     return;
                 case "drop":
                 {
@@ -656,6 +664,9 @@ namespace SurvivorCommunity
                 case "ow":
                     ScMilOverwatch.ConsoleCmd(p, output, me);
                     return;
+                case "drone":                                                       // round MIL5
+                    ScMilDrone.ConsoleCmd(p, output, me);
+                    return;
                 case "armor":                                                       // round MIL4: the armor-set settings' answers
                     foreach (string line in ScArmorSets.Describe("MilitaryIntroArmor", ScConfig.MilitaryIntroArmor)) output("[SC] " + line);
                     foreach (string line in ScArmorSets.Describe("MilitaryOverwatchArmor", ScConfig.MilitaryOverwatchArmor)) output("[SC] " + line);
@@ -664,7 +675,7 @@ namespace SurvivorCommunity
                 default:
                     output("[SC] usage: sc mil [rep <n|+n|-n> | freeze [days|off] | clocks reset | drop <standard | supplies [resource] | weapon <1-3> | vehicle <item>> | fail | vehicles | lineup [next | reset]"
                            + " | voice [say <moment> [force] | contact reset] | contract [list | roll | done <slot> | fail <slot> | spawn <slot>]"
-                           + " | intro [start [here] | skip | reset | granite] | recon [start | stop | status] | overwatch [send | end | lose | status] | armor]");
+                           + " | intro [start [here] | skip | reset | granite] | recon [start | stop | status] | overwatch [send | end | lose | status] | drone [status | check [x z] | strike [x z] [force]] | armor]");
                     return;
             }
         }
@@ -683,7 +694,8 @@ namespace SurvivorCommunity
             o.Add("freeze: " + (fh > 0 ? fh + " h left" : "none"));
             o.Add("clocks: standard drop " + ClockWords(c.RadioNextDrop) + ", supplies " + ClockWords(Clock(c, ScMilDrops.KindSupplies))
                   + ", weapons " + ClockWords(Clock(c, ScMilDrops.KindWeapons)) + ", vehicles " + ClockWords(Clock(c, ScMilDrops.KindVehicle))   // round MIL3
-                  + ", recon " + ClockWords(Clock(c, ScMilRecon.Kind)) + ", Overwatch " + ClockWords(Clock(c, ScMilOverwatch.Kind)));           // round MIL4
+                  + ", recon " + ClockWords(Clock(c, ScMilRecon.Kind)) + ", Overwatch " + ClockWords(Clock(c, ScMilOverwatch.Kind))             // round MIL4
+                  + ", drone strike " + ClockWords(Clock(c, ScMilDrone.Kind)));                                                                // round MIL5
             o.Add("on their way: " + (c.Mil.Calls.Count == 0 ? "none" : ""));
             foreach (ScMilCall k in c.Mil.Calls) o.Add("  " + ScMilDrops.Describe(k));
             var st = new StringBuilder();
@@ -693,6 +705,7 @@ namespace SurvivorCommunity
             o.Add(ScMilIntro.StatusLine(ScRegistry.Current));                    // round MILi
             o.AddRange(ScMilRecon.StatusLines());                               // round MIL4
             o.AddRange(ScMilOverwatch.StatusLines(ScRegistry.Current));
+            o.AddRange(ScMilDrone.StatusLines());                               // round MIL5
             ScMilContracts.StatusLines(c, o);                                   // round MIL2: the day's board
             o.Add("settings: " + ScConfig.MilitaryLine());
             return o;
@@ -712,6 +725,7 @@ namespace SurvivorCommunity
             ScMilState m = c.Mil;
             if (m.Rep > 0 || m.Calls.Count > 0) return true;
             if (m.Ow.Stage != ScMilOverwatch.StageNone) return true;            // round MIL4: a loan under way (a refund may be owed)
+            if (m.Strike != null) return true;                                 // round MIL5: a drone strike paid for (a refund may be owed)
             ulong now = LoadNow();
             if (m.FreezeUntil > now || c.RadioNextDrop > now) return true;
             foreach (KeyValuePair<string, ulong> kv in m.Clocks) if (kv.Value > now) return true;

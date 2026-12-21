@@ -2748,8 +2748,8 @@ scMilRepOf,UI,Menu,,,,{0} / {1}
 scMilNextLevel2,UI,Menu,,,,"{0} at {1}: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops and tier 1 weapons."
 # round MIL4 - the row below changed (was: {0} at {1}: tier 2 weapons and vehicles up to tier 2; recon and Overwatch come in later updates.) (approved 2026-12-20)
 scMilNextLevel3,UI,Menu,,,,"{0} at {1}: tier 2 weapons, vehicles up to tier 2, the recon flyover and the Overwatch soldier."
-# round MIL3 - the row below changed (was: {0} at {1}: the air drop two days sooner, then top-tier weapons and the mortar in later updates.) (approved 2026-12-18)
-scMilNextLevel4,UI,Menu,,,,"{0} at {1}: the air drop two days sooner, tier 3 weapons and tier 3-4 vehicles; the mortar comes in a later update."
+# round MIL5 - the row below changed (was: {0} at {1}: the air drop two days sooner, tier 3 weapons and tier 3-4 vehicles; the mortar comes in a later update.) (AWAITING approval)
+scMilNextLevel4,UI,Menu,,,,"{0} at {1}: the air drop two days sooner, tier 3 weapons, tier 3-4 vehicles and the drone strike."
 scMilNextLevel,UI,Menu,,,,{0} at {1}.
 scMilNextTop,UI,Menu,,,,{0}: GRANITE flies everything they have for your community.
 scMilOff,UI,Menu,,,,GRANITE is switched off in this game's settings.
@@ -2775,6 +2775,7 @@ scMilCallerUnknown,UI,Menu,,,,a caller
 scMilBadgeClosed,UI,Menu,,,,closed
 scMilSupportRecon,UI,Menu,,,,Recon flyover
 scMilSupportOverwatch,UI,Menu,,,,Overwatch
+# round MIL5 - the row below is unused for now: the drone strike took the mortar's place, and the mortar comes in a later round
 scMilSupportMortar,UI,Menu,,,,Mortar
 scMilWhatStandard,UI,Menu,,,,the air drop
 scMilWhatFood,UI,Menu,,,,a food supply drop
@@ -2805,8 +2806,8 @@ scMilRepDown,UI,Tooltip,,,,GRANITE: {0} reputation ({1}). Now {2}.
 scMilLevelUp2,UI,Tooltip,,,,"GRANITE recognizes your community: level 2 (reputation {0}). Aimed air drops, supply drops and tier 1 weapon drops are open on the radio's Military tab."
 # round MIL4 - the row below changed (was: GRANITE trusts your community now: level 3 (reputation {0}). Tier 2 weapon drops and vehicle drops are open on the radio's Military tab.) (approved 2026-12-20)
 scMilLevelUp3,UI,Tooltip,,,,"GRANITE trusts your community now: level 3 (reputation {0}). Tier 2 weapon drops, vehicle drops, the recon flyover and the Overwatch soldier are open on the radio's Military tab."
-# round MIL3 - the row below changed (was: GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner.) (approved 2026-12-18)
-scMilLevelUp4,UI,Tooltip,,,,"GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner, and tier 3 weapons and tier 3-4 vehicles are open."
+# round MIL5 - the row below changed (was: GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner, and tier 3 weapons and tier 3-4 vehicles are open.) (AWAITING approval)
+scMilLevelUp4,UI,Tooltip,,,,"GRANITE honors your community: level 4 (reputation {0}). Their air drop comes two days sooner, and tier 3 weapons, tier 3-4 vehicles and the drone strike are open."
 scMilLevelUp,UI,Tooltip,,,,"GRANITE: your community reached level {0}, {1} (reputation {2})."
 scMilLevelDown,UI,Tooltip,,,,"GRANITE: your community is back to level {0}, {1} (reputation {2})."
 scMilFrozen,UI,Tooltip,,,,GRANITE has closed the channel to your community for {0} days.
@@ -3079,6 +3080,25 @@ scMilOwHeadedBack,UI,Tooltip,,,,"{0} heads back to GRANITE early, at {1}'s word.
 scMilOwHeadBackNotYours,UI,Tooltip,,,,Only the player who called {0} can send the sniper back.
 # round MILVO - scMilGearStays no longer says he/his/him: the Overwatch soldier may be a woman now (approved 2026-12-20)
 scMilGearStays,UI,Tooltip,,,,"{0} is GRANITE's, and so is the gear."
+# round MIL5 - GRANITE's drone strike: the Support plate and its line, the tells, the refusals ({0} etc. as in the code) (AWAITING approval)
+scMilSupportDrone,UI,Menu,,,,Drone strike
+scMilWhatDrone,UI,Menu,,,,the drone strike
+scMilDroneOffer,UI,Menu,,,,"Drone strike ({0}): one missile on your map marker, within {1} m of you."
+scMilDroneActive,UI,Menu,,,,"Drone strike: inbound on {0}'s marker, {1} s to impact."
+scMilDroneCalled,UI,Tooltip,,,,"GRANITE: copy - a drone strikes your marker, {0} of you, in about {1} seconds. Keep everyone at least {2} m from it ({3} Influence)."
+scMilDroneCalledFree,UI,Tooltip,,,,"GRANITE: copy - a drone strikes your marker, {0} of you, in about {1} seconds. Keep everyone at least {2} m from it."
+scMilDroneBusy,UI,Tooltip,,,,GRANITE's drone is already in the air for your community.
+scMilDroneWait,UI,Tooltip,,,,Drone strike: GRANITE can fly again in {0} h.
+scMilDroneNoMarker,UI,Tooltip,,,,Set a marker on your map first: the drone strikes your map marker.
+scMilDroneRange,UI,Tooltip,,,,Your map marker is {0} m away. The drone strikes within {1} m of you.
+scMilDroneNotLoaded,UI,Tooltip,,,,GRANITE can't make out your marker from there. Get closer to it and call again.
+scMilDroneHome,UI,Tooltip,,,,GRANITE won't strike there: the blast would reach a community's home.
+scMilDroneOutpost,UI,Tooltip,,,,GRANITE won't strike there: the blast would reach an outpost.
+scMilDroneEnclave,UI,Tooltip,,,,GRANITE won't strike there: an enclave's grounds are less than {0} m from the blast.
+scMilDronePlayers,UI,Tooltip,,,,GRANITE won't strike there: you or another player are less than {0} m from your marker.
+scMilDroneTrader,UI,Tooltip,,,,GRANITE won't strike there: the blast would reach a trader.
+scMilDroneClaim,UI,Tooltip,,,,GRANITE won't strike there: the blast would reach another player's land claim.
+scMilDroneDanger,UI,Tooltip,,,,Danger close: {0} of your people are in the blast. Press Drone strike again within {1} seconds to send it anyway.
 # round MILVO - GRANITE's soldiers' new moments, spoken in their own voices (Tools/voice_lines.py SOLDIER): the captions of sol.<moment>.<n> and opener.soldier.<n> (the words approved by the user 2026-12-20)
 scSolGearStays_1Said,UI,Tooltip,,,,My gear stays with me. Unit's orders.
 scSolGearStays_2Said,UI,Tooltip,,,,Hands off the kit. It's signed out to me.

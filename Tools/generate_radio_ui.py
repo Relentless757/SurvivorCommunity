@@ -90,8 +90,9 @@ MIL1 (2026-12-16, the military design's sections 3.2, 3.3 and 3.10): the Militar
     lines in {milwhencolor}: what the drop is and when it lands, or why it can't be called now) and {milclocks} (three
     lines: the clocks, then the drops on their way);
   - SUPPORT: three locked plates (recon, Overwatch, the mortar: no buttons until their rounds) and a hint line (MIL4:
-    btnMilRecon and btnMilOverwatch, grayed by {milreconready} / {milowready}; the mortar's plate stays locked; {milhint}:
-    recon's line and Overwatch's);
+    btnMilRecon and btnMilOverwatch, grayed by {milreconready} / {milowready}; {milhint}: recon's line and Overwatch's; MIL5:
+    the drone strike, btnMilDrone, grayed by {mildroneready}, in the mortar's place - the mortar waits for a later round - and
+    its line, {milhint}'s third);
 MIL0's btnDrop is RETIRED: the Standard category's Request is the air drop now (vanilla's plane while the community is
 Unknown to GRANITE). New icons: none outside vanilla's atlas (ui_game_symbol_airdrop, _fork, _water, _medical, _shape_ammo,
 _brick, _gas, _beer, _rifle, _4x4, _sight, _hard_target, _explosion; the pick's icon is bound). The room under SUPPORT
@@ -156,7 +157,7 @@ RULES THAT MATTER (the community window's, unchanged):
   MIL1's btnMilCatStandard, btnMilCatSupplies, btnMilCatWeapons, btnMilCatVehicle, btnMilPick and btnMilRequest;
   MIL2's btnMilContract1, btnMilContract2, btnMilContract3 and btnMilContract4; MIL3's btnMilWeapon1, btnMilWeapon2 and
   btnMilWeapon3; VS1's btnMilVehSelect, btnMilVehClose, btnMilVehPrev, btnMilVehNext and btnMilVeh1 to btnMilVeh9; MIL4's
-  btnMilRecon and btnMilOverwatch. The texture views milVehTex1 to milVehTex9 and the catcher milVehWheel are the
+  btnMilRecon and btnMilOverwatch; MIL5's btnMilDrone. The texture views milVehTex1 to milVehTex9 and the catcher milVehWheel are the
   controller's too (GetChildById).
 - E6's rows are bound by index: enc<1..ENC_ROWS><name|standing|standingcolor|benefit|benefitcolor|where|visible>
   and req<1..REQ_ROWS><enc|what|due|duecolor|visible> - XUiC_ScRadio's EncRows / ReqRows must equal ENC_ROWS /
@@ -180,7 +181,7 @@ RULES THAT MATTER (the community window's, unchanged):
   milw<n>state and milw<n>color; VS1 binds milvehrow, milvehready, milvehpick, milvsopen, milvslayout1-3, milvstier,
   milvscost, milvslock, milvslockcolor, milvspage, milvsprevready, milvsnextready, milvsrotate and, per card slot n (1-9),
   milvs<n>visible, milvs<n>sel, milvs<n>tex, milvs<n>placeholder, milvs<n>locked, milvs<n>name, milvs<n>state and
-  milvs<n>statecolor; MIL4 binds milreconready, milowready and milhint (the Support section's two lines).
+  milvs<n>statecolor; MIL4 binds milreconready, milowready and milhint (the Support section's lines); MIL5 mildroneready.
 - Round 32b (U32): two looks in one <conditional> - the window above when AshfallUI is loaded, vanilla's look otherwise
   (Tools/vanilla_look.py: vanilla's message box for the window, a header bar under the title, [darkGrey] sections with
   black rims, vanilla's buttons - a control that cannot act keeps its rest color under the pointer - and white text).
@@ -220,7 +221,7 @@ HOOKED = ("btnClose", "btnCall",
           "btnMilContract1", "btnMilContract2", "btnMilContract3", "btnMilContract4",
           "btnMilWeapon1", "btnMilWeapon2", "btnMilWeapon3",
           "btnMilVehSelect", "btnMilVehClose", "btnMilVehPrev", "btnMilVehNext",
-          "btnMilRecon", "btnMilOverwatch") + tuple("btnMilVeh%d" % n for n in range(1, 10))
+          "btnMilRecon", "btnMilOverwatch", "btnMilDrone") + tuple("btnMilVeh%d" % n for n in range(1, 10))
 # MIL0: retired into the alert strip's btnAlert<n>A / B - none may come back. MIL1: btnDrop, into the Military tab's btnMilRequest
 RETIRED = ("btnDemandPay", "btnDemandRefuse", "btnSiegeGo", "btnSiegeCant", "btnDrop")
 
@@ -277,9 +278,9 @@ MILREP_Y, MILREP_H = 260, 88          # the header band carries the level line, 
 MILLEVEL_W, MILREP_W = 230, 100       # MIL2: the level line ("Level 2 - Recognized", 16 points) and the points ("140 / 300")
 MILBAR_W, MILBAR_H = 150, 14          # the reputation bar, at the header band's right end (MIL2: 150, MIL1's 180 less the level line's room)
 MILDROP_Y, MILDROP_H = 356, 220       # the categories, the pick row, {milwhen} (2 lines), {milclocks} (3 lines)
-MILSUP_Y, MILSUP_H = 584, 124         # recon and Overwatch (MIL4's buttons), the mortar's locked plate (MIL5), two lines under them
-MILCON_Y, MILCON_H = 716, 160         # MIL2: the contracts - the heading band ({milkhead} on it) and four rows
-MILK_ROWS, MILK_ROW = 4, 28           # MIL2: one row per board slot (XUiC_ScRadio's ScMilContracts.MaxSlots)
+MILSUP_Y, MILSUP_H = 584, 136         # recon and Overwatch (MIL4) and the drone strike (MIL5: its third line, 12 units more), a line for each under them
+MILCON_Y, MILCON_H = 726, 150         # MIL2: the contracts - the heading band ({milkhead} on it) and four rows (MIL5: 160 less Support's third line)
+MILK_ROWS, MILK_ROW = 4, 27           # MIL2: one row per board slot (XUiC_ScRadio's ScMilContracts.MaxSlots)
 # MIL2: a contract row's parts left to right - the High Priority star, what it asks, the reputation, the state, the button
 MILK_STAR_W, MILK_WHAT_W, MILK_REWARD_W, MILK_STATE_W, MILK_BTN_W = 22, 292, 56, 178, 112
 MILK_GAP = 6
@@ -315,10 +316,10 @@ MIL_CATS = (("btnMilCatStandard", "milcatstandard", "scMilCatStandard"),
             ("btnMilCatSupplies", "milcatsupplies", "scMilCatSupplies"),
             ("btnMilCatWeapons", "milcatweapons", "scMilCatWeapons"),
             ("btnMilCatVehicle", "milcatvehicle", "scMilCatVehicle"))
-# (icon, label key, button, its ready binding) - MIL4: recon and Overwatch are buttons; the mortar a locked plate until MIL5
+# (icon, label key, button, its ready binding) - MIL4: recon and Overwatch; MIL5: the drone strike, in the mortar's place
 MIL_SUPPORT = (("ui_game_symbol_sight", "scMilSupportRecon", "btnMilRecon", "milreconready"),
                ("ui_game_symbol_hard_target", "scMilSupportOverwatch", "btnMilOverwatch", "milowready"),
-               ("ui_game_symbol_explosion", "scMilSupportMortar", None, None))
+               ("ui_game_symbol_explosion", "scMilSupportDrone", "btnMilDrone", "mildroneready"))
 
 # ---------------------------------------------------------------- palette (the community window's)
 TITLE = "226,219,203,255"
@@ -748,8 +749,9 @@ def mil_drops():
 
 def mil_support():
     """MIL1: SUPPORT - recon, Overwatch and the mortar as locked plates and a hint line saying when each opens. MIL4: recon
-    (btnMilRecon) and Overwatch (btnMilOverwatch) are buttons, grayed by {milreconready} / {milowready}; the mortar stays a
-    locked plate (MIL5); {milhint} under them is two lines - recon's and Overwatch's (on, why not, or the offer)."""
+    (btnMilRecon) and Overwatch (btnMilOverwatch) are buttons, grayed by {milreconready} / {milowready}; MIL5: the drone strike
+    (btnMilDrone, {mildroneready}) in the mortar's place; {milhint} under them is a line for each (on, why not, or the offer). An
+    entry with no button is a locked plate (none now)."""
     x0 = M + PAD
     ry = MILSUP_Y + HEAD_H + 4
     o = section(MILSUP_Y, MILSUP_H, "ui_game_symbol_hard_target", "scMilSupportHeader")
@@ -763,7 +765,7 @@ def mil_support():
             o += [plate("scui_btn", x, -ry, MIL_SUP_W, MIL_ROW, depth=2),
                   icon(sprite, x + 22, -(ry + MIL_ROW // 2), 20, depth=4),
                   centred(x + 38, -ry, MIL_SUP_W - 44, MIL_ROW, 15, OFF, key=key, extra='upper_case="true" ' + ELLIPSIS)]
-    o.append(label(x0, -(ry + MIL_ROW + 6), CW, 2 * LINE + 2, 13, DIM, text="{milhint}", extra=ELLIPSIS))
+    o.append(label(x0, -(ry + MIL_ROW + 6), CW, len(MIL_SUPPORT) * LINE + 2, 13, DIM, text="{milhint}", extra=ELLIPSIS))
     return o
 
 
@@ -1037,7 +1039,7 @@ def check():
     for key in ("scMilVehSelected", "scMilVehNotInstalled", "scMilTierLevel"):
         assert len(loc[key].replace("{0}", "9")) * 8 <= 146, "the card state %r does not fit" % loc[key]
     assert len(loc["scMilVehOpensAt"].replace("{0}", "Level 4 - Honored")) * 10 <= 270, "the lock line %r does not fit" % loc["scMilVehOpensAt"]
-    assert HEAD_H + 4 + MIL_ROW + 6 + 2 * LINE + 2 <= MILSUP_H, "the support's hint runs past its plate"
+    assert HEAD_H + 4 + MIL_ROW + 6 + len(MIL_SUPPORT) * LINE + 2 <= MILSUP_H, "the support's hint runs past its plate"
     for _b, _s, key in MIL_CATS:
         assert key in loc, "no Localization row %s" % key
         assert len(loc[key]) * 10 <= MIL_CAT_W - 8, "the category %r does not fit" % loc[key]
@@ -1046,12 +1048,15 @@ def check():
         assert len(loc[key]) * 10 <= MIL_SUP_W - 44, "the support label %r does not fit" % loc[key]
     for key in ("scMilRepHeader", "scMilDropsHeader", "scMilSupportHeader"):
         assert key in loc, "no Localization row %s" % key
-    # MIL4: the Support lines ({milhint}: two lines, 13 points - about 7 units a letter) - each of the offers and the lines
+    # MIL4: the Support lines ({milhint}: one per button, 13 points - about 7 units a letter) - each of the offers and the lines
     # under way fits one line of the content's width with its numbers filled in
     for key, args in (("scMilReconOffer", ("75 Influence", "150", "10")), ("scMilReconActive", ("Somebody Long", "10:00")),
                       ("scMilOwOffer", ("150 Influence", "24")), ("scMilOwOnWay", ("Somebody Long",)),
                       ("scMilOwWith", ("Bartholomew", "Somebody Long", "24")), ("scMilOwDownLine", ("Bartholomew", "3:00")),
-                      ("scMilOwLeaving", ("Bartholomew",))):
+                      ("scMilOwLeaving", ("Bartholomew",)),
+                      ("scMilDroneOffer", ("800 Influence", "1000")), ("scMilDroneActive", ("Somebody Long", "14")),      # MIL5
+                      ("scMilSupportWhy", (loc["scMilSupportDrone"], loc["scActionDenied"])),
+                      ("scMilSupportWhy", (loc["scMilSupportDrone"], loc["scMilNeedLevel"].replace("{0}", "Level 4 - Honored").replace("{1}", "500")))):
         assert key in loc, "no Localization row %s" % key
         text = loc[key]
         for i, a in enumerate(args):
