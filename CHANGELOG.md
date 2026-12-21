@@ -2,6 +2,29 @@
 
 Changes since pre-release 6.
 
+<!-- AWAITING the user's approval (round MIL5, 2026-12-21): this section (new) -->
+## GRANITE's drone strike (round MIL5; sections 10, 20 and 21)
+
+- **Drone strike.** From level 4 (Honored), the Military tab's **Support** section calls a drone strike for **800
+  Influence**, one per community every **3 days**. Set a marker on your map and press **Drone strike**: about 14 seconds
+  later one missile hits the marker with one heavy blast, **10,000 damage** at the center, falling to nothing 10 m out;
+  blocks within 5 m take 500 at most. The kills are yours, with their experience and Influence.
+- **Where GRANITE won't strike:** more than 1,000 m from you or on ground your game hasn't loaded; where the blast would
+  reach a community's home, an outpost, a trader or another player's land claim; within 30 m of an enclave's grounds; or
+  with any player within 25 m of the marker. A refused strike costs nothing.
+- **Danger close.** With your own people in the blast GRANITE asks first: a second press within 5 seconds sends it.
+- GRANITE speaks at each step (the drone inbound, the weapon away, the hit, a refusal), and everyone near the marker
+  hears the missile come in.
+- A strike that can't go off (you leave the game or the community, the ground there unloads, the game is closed first)
+  is called off, and its Influence and wait go back.
+- It takes the place of the mortar on the Military tab: the mortar comes in a later update.
+- New settings (section 20): `MilitaryCostDrone`, `MilitaryLevelDrone`, `MilitaryClockDrone`, `MilitaryDroneRange`,
+  `MilitaryDronePlayerGap`, `MilitaryDroneEntityDamage`, `MilitaryDroneRadiusEntities`,
+  `MilitaryDroneBlockDamagePercent`, `MilitaryDroneRadiusBlocks`, `MilitaryDroneFlightSeconds` and
+  `MilitaryDroneParticle`. `SharedOwnerOnly` covers the drone strike too.
+- New console command: `sc mil drone`.
+- **Multiplayer:** the protocol is 41 now, so the host and every player need this version.
+
 ## GRANITE's soldiers speak in their own voices (round MILVO; sections 10, 16 and 20)
 
 - **Soldiers' voices.** GRANITE's soldiers speak in soldiers' voices of their own, a man's and a woman's for each race,

@@ -198,6 +198,85 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL5 (2026-12-21): GRANITE's drone strike
+
+The user's decisions of 2026-12-21: the mortar waits for a later round, and MIL5 is a **drone strike** in its place on
+the Military tab. Level 4 (Honored), 800 Influence, one every 3 days per community. One missile on the caller's map
+marker: 12 s after the call the weapon is away and the missile's sound starts at the target, 1.95 s later the blast -
+10,000 damage to bodies falling to nothing at 10 m, 5% of that (500) to blocks out to 5 m, the kills the caller's.
+Refused before any charge over 1,000 m, on unloaded ground, near a home, an outpost, an enclave (30 m), any player (25
+m), a trader or another player's claim; the community's own people in the blast ask for a second press within 5 s.
+**Protocol 41** (the new package `NetPackageScSound`, the op `radio.mil.drone`, two view hints, the clock `drone`, the
+server-only key `mildrone=`). No new Harmony or reflection target (321). The new wording is **AWAITING** the user's
+approval; the ten spoken lines are approved. **Not deployed; nothing here is tested in game.**
+
+Useful: `sc mil rep 500` (level 4), `sc influence <player> add 2000`, `sc mil clocks reset`, `sc mil drone` (the strike,
+the blast's numbers), `sc mil drone check` (what GRANITE would answer for your marker), `sc mil drone strike [x z]
+[force]` (free, no clock), the log (`military: ... drone strike ...`).
+
+**A. The radio.**
+
+1. Military tab at level 3: **Drone strike** is gray in the third plate, and the third line says "Drone strike: GRANITE
+   flies this from Level 4 - Honored (reputation 500)." `sc mil rep 500`: it lights up, and the line says "Drone strike
+   (800 Influence): one missile on your map marker, within 1000 m of you." The level 4 message names the drone strike,
+   and so does the level 3 tab's line about the next level. Both looks of the radio (with and without AshfallUI): three
+   lines fit under the buttons, and the four contract rows under them still fit (they are one unit lower each).
+2. Press it with no map marker: "Set a marker on your map first ...", nothing charged, GRANITE says nothing.
+
+**B. The strike.** Set a marker on open ground 40 to 100 m away with zombies round it (`sc mil drone check` says clear).
+
+3. Press: GRANITE's "inbound" line, the message with the direction, about 14 seconds, "at least 10 m" and 800 Influence;
+   the Influence down by 800; the line counts down ("inbound on <you>'s marker, 9 s to impact"). At 12 s "Weapon away."
+   or "Missile's off the rail. Brace."; the missile is heard coming in at the marker (stand 30 to 60 m from it), and
+   **the blast lands on the sound's loudest moment**. About 2 s later "Good hit ..." or "Direct impact ...".
+4. The blast looks big (particle 19), goes away by itself, and leaves a shallow crater. The log's "went off at" line:
+   entity damage 10000 within 10 m, block damage 500 within 5 m, how many bodies were in reach and dead.
+5. The damage: a feral, radiated or charged zombie at the center, 5 m and 9 m (about 9,700, 5,000 and 1,000 before
+   buffs): the game's own zombies die within about 6 m, one at 9 m may live. A zombie behind a thick wall is spared.
+6. The kills are yours: experience for each, and Influence for the special ones ("... special kills: +N Influence").
+7. The marker on a roof: the blast is on the roof. Under a tree: on the ground, not in the branches. In a lake: at the
+   surface.
+8. Press again at once: "GRANITE's drone is already in the air ..." during the flight, "Drone strike: GRANITE can fly
+   again in 72 h." with a refusal line after it.
+9. Pause (Esc) between "Weapon away" and the blast: the missile's sound stops and goes on after, and the blast still
+   lands on its peak.
+
+**C. Refusals** (nothing charged; GRANITE's "Negative ..." or "Can't clear that strike ..." from the home on; `sc mil
+drone check` gives each answer without pressing).
+
+10. The marker over 1,000 m away; then nearer but past your view distance ("Get closer to it and call again"): text
+    only.
+11. The marker 15 m outside your home zone, on an outpost, 25 m from an enclave's building, 20 m from you, by a trader,
+    and (multiplayer) by another player's claim: each its own message and the refusal line, at most one line every 10 s.
+12. 700 Influence: "Not enough Influence for the drone strike ..." and its line, before any danger-close question.
+
+**D. Danger close.**
+
+13. Leave a follower (stay) 5 m from the marker, yourself 30 m away: the first press answers "Danger close: 1 of your
+    people ..." and the spoken question, nothing charged. A second press within 5 s sends it; after 6 s it asks again;
+    the marker moved in between, it asks again.
+14. The follower, a member and the Overwatch soldier in the blast take nothing (`CommunityFriendlyFire` false), and the
+    soldier costs no reputation. With `CommunityFriendlyFire` true the member goes down or dies.
+15. A wild survivor 9 m from the marker who lives: hostile to you, with the usual message.
+
+**E. Called off.**
+
+16. Quit to the menu within 10 s of a call and load again: a moment after you are in, "GRANITE called off the drone
+    strike. 800 Influence refunded; you can call again.", and `sc mil`'s clocks say the drone strike is ready.
+17. Call one, then drive off until the ground there unloads (or `teleport` away): called off and refunded the same way.
+18. `sc mil drone strike` on a clear marker: free, the wait untouched, GRANITE's lines, the missile and the blast as in
+    play. On a refused one it says why; with `force` it goes anyway.
+
+**F. Multiplayer** (host and client, both on this build).
+
+19. A client's marker works as the host's does; the client and the host each hear the missile and see the blast when
+    within about 150 m of it, on time together.
+20. The danger-close question comes back to the client who pressed; another player's press on the same marker asks them.
+21. `SharedOwnerOnly` true: a player who is not the owner sees "Drone strike: Only the community's owner or an admin can
+    do that on this server." and a press is refused.
+22. A client who calls and leaves before the blast: called off, refunded (their balance when they are back).
+23. A client on the older build is told of the protocol mismatch at join (40 and 41).
+
 ## Round MILVO (2026-12-20): GRANITE's soldiers speak in their own voices
 
 The clips are in (f5f64989): 2,505 recordings, 284 for each of the 8 soldier voices and 233 new ones for the stranded
@@ -335,7 +414,8 @@ Useful: `sc mil rep 300` (level 3), `sc mil recon [start|stop]`, `sc mil overwat
 **A. The radio.**
 
 1. Military tab at level 2: Support shows Recon flyover and Overwatch gray; under them two lines, "Recon flyover:
-   GRANITE flies this from Level 3 ... (reputation 300)." and the same for Overwatch. The mortar plate stays locked.
+   GRANITE flies this from Level 3 ... (reputation 300)." and the same for Overwatch.
+   (Since round MIL5 the third plate is Drone strike, with a line of its own from level 4.)
 2. `sc mil rep 300`: both buttons light up (hover plate); the lines say "Recon flyover (75 Influence): every hostile
    within 150 m of you is marked for 10 minutes." and "Overwatch (150 Influence): a sniper follows you for 24 game
    hours." Both looks of the radio (with and without AshfallUI): the lines fit, nothing overlaps.
@@ -1355,8 +1435,8 @@ force` / `win`, `settime`, the sandbox options **Air Drop Frequency** and **Loot
    "Recognized at 20: the air drop lands by you and comes a day sooner, and GRANITE flies supply drops." **Drops** shows
    four categories with Standard selected, the pick row "Air drop: the usual crate", "100 Influence" and **Request**;
    under it the plane's description (as before MIL1) and "Air drop: ready. Supply drops: at Recognized (20)."
-   **Support** shows Recon flyover, Overwatch and Mortar grayed and the hint about later updates. No `radio window: no
-   control named` error in the log.
+   **Support** shows its plates grayed (since rounds MIL4 and MIL5: Recon flyover, Overwatch and Drone strike, a line
+   for each). No `radio window: no control named` error in the log.
 2. Press **Supplies**: the pick reads "2 x Large Food Bundle" with the food icon and an arrow; Request is grayed and the
    line says "GRANITE flies this from Recognized (reputation 20)." Press the pick: Water, Medical, Ammo, Materials,
    Fuel, Luxury, then Food again; the icon and the cost follow (250, 300 for Medical and Ammo).

@@ -109,6 +109,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc mil contract [list\|roll\|done <slot>\|fail <slot>\|spawn <slot> [here]]` | GRANITE's contract board: list it, post a new one now, finish or fail a taken contract, make a hunt's zombie now. [HOST] [READ; the rest: CHEAT] |
 | `sc mil recon [start\|stop\|status]` | GRANITE's recon flyover for your community: whether one is up, its time left and marks; start a free one round you now; end it now. [HOST] [READ; start, stop: CHEAT] |
 | `sc mil overwatch [send\|end\|lose\|status]` | GRANITE's Overwatch soldier for your community: the loan and the rifles the soldier can carry; send one to you now (free); end the soldier's time now; have GRANITE count the soldier lost now. [HOST] [READ; the rest: CHEAT] |
+| `sc mil drone [status\|check [x z]\|strike [x z] [force]]` | GRANITE's drone strike for your community: the one in the air and the blast's numbers; whether your map marker (or that spot) can be struck now; a free strike on it. [HOST] [READ; strike: CHEAT] |
 | `sc mil armor` | The armor sets GRANITE's soldiers wear in this game: each setting's tiers, what is installed and its pieces. [HOST] [READ] |
 | `sc mil intro [start [here]\|skip\|reset\|granite]` | GRANITE's first contact, the stranded soldier: where your community is; send the distress call now (`here`: the building you are in); skip it; start it over; GRANITE's call now. [HOST] [READ; the rest: CHEAT] |
 | `sc outpost list` / `yield` | Outposts and tonight's yield, staff and who is on the way. [READ] |
@@ -780,6 +781,10 @@ default vehicle tier and the two exclude lists.
 Round MIL4: the clocks line adds the recon and Overwatch clocks; the recon and Overwatch lines of `sc mil recon` and `sc
 mil overwatch` follow; the settings end with recon's and Overwatch's prices, levels, clocks, minutes, radius, hours and
 the Overwatch soldier's armor, rifle, melee, rounds and down rule.
+<!-- AWAITING the user's approval (round MIL5, 2026-12-21): the next sentence -->
+Round MIL5: the clocks line adds the drone strike's; the lines of `sc mil drone` follow; the counters add `strikes`
+(drone strikes gone off); the settings end with the drone strike's price, level, clock, range, player gap, damage,
+radii, flight and particle.
 
 ### `sc mil rep <n | +n | -n>` [CHEAT] [HOST]
 Sets the reputation (0 to the last `MilitaryLevels` number, 500 by default), or raises or lowers it, through the same
@@ -797,6 +802,8 @@ version.
 ### `sc mil clocks reset` [CHEAT] [HOST]
 Makes the air drop and GRANITE's supply, weapon and vehicle drops ready again for your community (it clears `radiodrop=`
 and `milclock=`). Round MIL4: recon and Overwatch too.
+<!-- AWAITING the user's approval (round MIL5, 2026-12-21): the next sentence -->
+Round MIL5: the drone strike too.
 
 ### `sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury] | weapon <1-3> | vehicle <item>>` [CHEAT] [HOST]
 A forced aimed drop to you: free, no clock set, at any level (Military must be on). It is due at once and comes down 20
@@ -869,6 +876,23 @@ play, and the soldier leaves. Needs you in the world for `send`. Round MILVO: a 
 `MilitaryOverwatchFemaleChance`, as in play.
 Example: `sc mil overwatch send`, `sc mil overwatch end`
 
+<!-- AWAITING the user's approval (round MIL5, 2026-12-21): this command's two sections below (new), and its table row above -->
+### `sc mil drone` (also `sc mil drone status`) [READ] [HOST] (round MIL5)
+GRANITE's drone strike for the community you act for: the strike in the air (its spot, who called it, the Influence paid
+or "(forced)", and the seconds to the missile's release or to the blast) or "none in the air"; the blast's numbers as
+the settings make them (its damage to bodies and to blocks, both radii, the explosion shown, the box around the target
+that the refusals look at, how clear it stays of enclaves and players); and the counters (strikes sent, blasts, targets
+refused, danger-close questions, strikes called off, missile sounds played here and sent to clients).
+
+### `sc mil drone check [x z]` [READ] / `sc mil drone strike [x z] [force]` [CHEAT] [HOST]
+`check`: what GRANITE would answer now for your map marker, or for the column `x z`, with nothing sent or charged:
+whether the call is open (level, channel, wait), whether the target can be struck and why not, and how many of your
+community's own people are in the blast. `strike`: a drone strike there now - free, no clock set, at any level (Military
+must be on), with GRANITE's lines, the missile and the blast as in play. The target's refusals hold, but nobody asks
+about danger close; `force` skips every refusal but the ground's (it must be loaded). Needs you in the world: the kills
+are yours. A joined player's map marker is not known to the server, so an admin who joined types the column.
+Example: `sc mil drone check`, `sc mil drone strike`, `sc mil drone strike 1204 -380 force`
+
 ### `sc mil armor` [READ] [HOST] (round MIL4)
 What the three armor-set settings (`MilitaryIntroArmor`, `MilitaryOverwatchArmor`, `MilitarySoldierArmor`) give in this
 game: each setting, the sets it picks from now (the first tier with an installed set) or "none installed (the rolled
@@ -889,11 +913,13 @@ Says one of the moment's lines to you now, from its shuffle bag, through your ra
 contact first while it is not made). Moments: `firstcontact`, `dropplane`, `dropaimed`, `dropsupplies`, `landed`,
 `calledoff`, `refusewait`, `refuseband`, `refuseclosed`, `refuseinfluence`, `repgain`, `bandup.recognized`,
 `bandup.trusted`, `bandup.honored`, `banddown`, `closed`, `reopened`; round MIL2's `offer.infestation`, `offer.kills`,
-`offer.special`, `accepted`, `targetsighted`, `done`, `failed`, `abandoned`; round MIL3's `dropweapons`, `dropvehicle`. (Round MIL2 turned the bands into levels;
-the moments keep MIL1's names: `refuseband` is a refusal for the level, `bandup.recognized` is level 2 reached,
-`bandup.trusted` level 3, `bandup.honored` level 4, `banddown` a level lost.) Without `force` it follows the radio's rule (a
-handheld, or a powered station within 30 m) and needs GRANITE's voice on; `force` plays it anyway. `say firstcontact`
-plays one without spending first contact. Not said when it has no recording or a line of the same moment still waits.
+`offer.special`, `accepted`, `targetsighted`, `done`, `failed`, `abandoned`; round MIL3's `dropweapons`, `dropvehicle`;
+round MIL4's `recon`, `reconresult`, `overwatchsent`, `overwatchend`, `soldierlost`; round MIL5's `drone.inbound`,
+`drone.danger`, `drone.away`, `drone.impact`, `drone.refuse`. (Round MIL2 turned the bands into levels; the moments keep
+MIL1's names: `refuseband` is a refusal for the level, `bandup.recognized` is level 2 reached, `bandup.trusted` level 3,
+`bandup.honored` level 4, `banddown` a level lost.) Without `force` it follows the radio's rule (a handheld, or a
+powered station within 30 m) and needs GRANITE's voice on; `force` plays it anyway. `say firstcontact` plays one without
+spending first contact. Not said when it has no recording or a line of the same moment still waits.
 Round MILi: `firstcontact.intro` is GRANITE's intro call (the military intro's first contact); without `force`, GRANITE
 says nothing to a community before its first contact (`sc mil intro`).
 

@@ -12000,13 +12000,14 @@ alone (Q7).
 (Round MIL2, below, replaced the bands with levels - 100/300/500 by default - and added the contracts; this section
 describes MIL1 as it shipped.)
 
-The second round of the military design (`research/mil/MIL_DESIGN.md` in the dev workspace, sections 0, 1, 3.1-3.3,
-3.9, 3.10, 4 and 6, with the user's answers of 2026-12-16 in section 7: the call sign is **GRANITE**, the prices are as
+The second round of the military design (`research/mil/MIL_DESIGN.md` in the dev workspace, sections 0, 1, 3.1-3.3, 3.9,
+3.10, 4 and 6, with the user's answers of 2026-12-16 in section 7: the call sign is **GRANITE**, the prices are as
 proposed, every other open question takes the recommended answer). It adds the faction's reputation, the Military tab's
 reputation, drops and support sections, the aimed standard drop, seven supply drops, the shared aimed-crate arrival,
 refunds, the NoLoot fix, the settings and `sc mil`. Contracts (MIL2), weapon and vehicle drops (MIL3), recon and
-Overwatch (MIL4), the mortar (MIL5) and patrols are later rounds: the tab shows them locked. **Protocol 34.** No voiced
-lines: every GRANITE line is text (round MILv, below, adds GRANITE's voice beside it).
+Overwatch (MIL4), the mortar (MIL5 then; the drone strike took its place, and the mortar waits for a later round) and
+patrols are later rounds: the tab shows them locked. **Protocol 34.** No voiced lines: every GRANITE line is text (round
+MILv, below, adds GRANITE's voice beside it).
 
 **Files.** New: `ScConfigMilitary.cs` (the settings), `ScMilitary.cs` (`MilBand`, `ScMilState` on `Community.Mil`,
 `ScMilCall`, the reputation, the save keys, `sc mil`), `ScMilDrops.cs` (the catalog, the checks, the requests, the
@@ -12259,8 +12260,8 @@ voice` (host): the switches, the folder, MIL1's moments recorded (`n/m` each), f
 heard whatever the radio rule, and with `MilitaryVoice` off); `sc mil voice contact reset`. `sc mil`'s status gains a
 `voice:` line.
 
-**9. Adding a later round's lines** (MIL2's contracts, MIL3's drops, MIL4's recon and Overwatch, MIL5's mortar). The
-lines are already in `MILITARY` with their round, captioned (the rows exist) and recorded with the rest:
+**9. Adding a later round's lines** (MIL2's contracts, MIL3's drops, MIL4's recon and Overwatch, the shelved mortar's).
+The lines are already in `MILITARY` with their round, captioned (the rows exist) and recorded with the rest:
 1. Hook the moment: a stem const in `ScMilVoice` (`mil.offer.kills`, ...), then `ToCaller(player, stem)` or
    `ToCommunity(stem)` right after the moment's tell; add the tell's keys to `Beside` (and to `ScRadioLog.Keys` if the tell
    is new) so On the air pairs them; add the stem to `Moments` for the console.
@@ -13362,6 +13363,102 @@ try (`radio-vehicles-frame`), so a preview's error can't skip the radio's 1 Hz r
 with its lights off (no light of its own lights it; the rig's three lights do). The lineup has no save key, so changing
 `MilitaryVehicleLineup` or the days mid-game reshuffles what is on offer.
 
+## GRANITE's drone strike (round MIL5)
+
+The user's decisions of 2026-12-21. The mortar (`research/mil/MIL_DESIGN.md` 3.7) is shelved until the mortar mod it
+builds on is updated for the game, and MIL5 is a drone strike with its request flow: one far stronger blast at a far
+higher price. The mortar's lines, captions and `scMilSupportMortar` stay as data. The player-facing text is **AWAITING**
+the user's approval (`research/mil/MIL5_WORDING.md`), except the ten spoken lines and their captions (approved
+2026-12-21).
+
+**Protocol 41** (the new package `NetPackageScSound`; the op `radio.mil.drone`; the view's hints `mdr` and `mdl`; the
+clock `milclock=drone:`; the server-only `[community]` key `mildrone=`). **No new Harmony or reflection target** (321
+stays): every game member used is public (`GameManager.ExplosionServer`, `ItemActionProjectile.Explosion`,
+`WorldStaticData.prefabExplosions`, `EntityPlayer.markerPosition`, `PersistentPlayerList.m_lpBlockMap`).
+
+**Files.** New: `ScMilDrone.cs` (with `ScMilStrike`), `ScWorldSound.cs`, `NetPackageScSound.cs`,
+`Resources/Sounds/scDroneMissile.ogg`, the ten `mil.drone.*` clips. Changed: `ScConfigMilitary.cs` (the settings),
+`ScMilitary.cs` (`ScMilState.Strike`, `mildrone=`, the clock's clamp, `sc mil drone`, the status, `HoldsAnything`),
+`ScRegistry.cs` (`mildrone` among the mil keys), `ScMilVoice.cs` (five moments), `ScActionsMilitary.cs` (the op, the
+hints), `ScActionsRadio.cs` (`ScRadioView`), `XUiC_ScRadioMilitary.cs` and `XUiC_ScRadio.cs` (the button, the third
+line), `ScMembership.cs` (`Retire`), `ScVoicePause.cs` (`ScWorldSound.Playing`), `ScTicker.cs`, `ModApi.cs`, `ScNet.cs`
+(41), `SurvivorCommunity.csproj`, `Tools/generate_radio_ui.py`, `Tools/voice_lines.py` (`MILITARY_MIL5`),
+`Config/blocks.xml`, `Config/Localization.csv`, `Config/XUi_InGame/windows.xml`.
+
+**1. The request** (`ScMilDrone.Request`, `ScActionAccess.Owner`). The game sends a player's map marker to nobody
+(`markerPosition` is the player file's), so the window sends it: ints 4 (there is one) and 5 to 7 (x, y, z; the y is not
+used). It is a target position and nothing else: the server works out every refusal from its own world, and nothing a
+client sends can stand for a check passed or a confirmation given. In order, before any charge: `WhyNot` (host, loaded,
+Military, contact, `MilitaryLevelDrone`, the freeze, a strike in the air, the clock `drone`); no marker; then
+`TargetWhyNot`: the range (XZ, in doubles, so an absurd column never reaches the block math), the ground loaded
+(`BoxLoaded`: every chunk under the box and 8 blocks round it), any community's home zone (`ScZone.ClaimRects` of each
+`Community.Home`, so LandClaimUpgrade's pieces count), any held outpost's footprint, an enclave's grounds within 30 m of
+the box (`ScEnclaves.FirstIn`), a living player within `MilitaryDronePlayerGap` of the marker, a trader area
+(`World.IsWithinTraderArea(min, max)`: false while the sandbox makes trader areas claimable) and another player's land
+claim (`m_lpBlockMap`, an expired one not counted). The box is the larger blast radius + 1 each way. The last five play
+`mil.drone.refuse` (rate-limited with the other refusals); the range and the ground answer in text alone. Then the
+Influence, before danger close, so "press again" never ends in "not enough Influence". *Danger close* (`OwnInBox`): the
+community's members and stand-ins, its players' followers and its Overwatch soldier in the box - the first press answers
+`scMilDroneDanger` and `mil.drone.danger` and notes the caller's entity id, the column and the time (`danger`, the
+server's own, cleared per world); a press by the same player on the same column within 5 s (and 0.5 s for the trip)
+sends it, every refusal checked again first.
+
+**2. The strike** (`Step`, every frame from `ScTicker.OnGameUpdate`, the server; `Time.time`, so a paused single-player
+game holds it). `MilitaryDroneFlightSeconds` after the call: `BlastPoint` (down the column from `World.GetHeight` past
+air, trees, plants and blocks that stop no rocket, to a roof, the ground or water; 1.5 over that block, half a block
+over its face, because the game tests each body part's cover with a ray from the blast point), `ScWorldSound.At` and
+`mil.drone.away`. `MissilePeakSeconds` (1.95) after that very frame: the blast; 2.2 s later `mil.drone.impact`. The
+blast is SC's own step, not `ExplosionServer`'s delay (a coroutine nobody can call off), so `WhyOff` holds to the last
+frame.
+
+**3. The blast's data** (`Data`). `ExplosionData` is a struct: `ammoRocketHE`'s own (its `ItemActionProjectile`, as the
+game read it) is copied, then `EntityDamage` (10000), `BlockDamage` (`MilitaryDroneBlockDamagePercent` of it: 500), both
+radii and `ParticleIndex` are set; the rocket's `DamageBonus` (no water), blast power, heat damage and buffs stay.
+`Explosion.AttackEntites` gives each body part `EntityDamage` x the class's explosion multiplier (1 for a zombie, 2 for
+a Cop, 0.85 for a few, 0.41 for a player) x (1 - distance / `EntityRadius`), the distance to that part's own transform,
+and the body takes its worst part's: a zombie at the center about 9,700 to 9,900, at 5 m about 5,000, at 9 m about
+1,000, before its buffs' `ExplosionIncomingDamage`. The game's toughest zombie has 4,000 health (dead within about 6 m).
+With no item passed, no item's or perk's explosion bonus applies. Block damage falls the same way from 500, and is
+divided by the block's hardness. **The particle**: 19, `prefabExplosion19`: four barrel blasts in one (124 particle
+systems, start sizes up to 60, four lights, sound `explosion1`, a `TemporaryObject` of 10 s), used by nothing in the
+game's config and with far more to it than any other of the 54 it ships (the next has 37 systems; the rocket's 5 has 16
+and dynamite's 22 has 18, sizes up to 12). An index the game lacks: 5. With SCore's fire on (off by default), the blast
+lights blocks as the game's rockets do.
+
+**4. The blame.** The explosion's entity id is the caller, so vanilla's kill experience, the party's share and SC's
+`InfluenceKills` pay them. Nothing exempts friends beyond the rules already there: SCore's `CanTakeDamage` refuses a hit
+by a player on their own followers (so on their Overwatch soldier), and `Patch_FriendlyFire` one on their community's
+members and stand-ins unless `CommunityFriendlyFire`. Everyone else SC lets a player hurt takes it, and the usual rules
+follow (`Patches_Trust.Patch_DamageResponse`): a wild survivor who lives is hostile for good, a band turns, an enclave
+warns and then turns (a killing blow goes through the death rules instead), another community's member draws its grudge.
+Traders take nothing. An Overwatch soldier following a player of another community is SCore's player-against-player
+rule; torn apart, he costs his community the usual 5 reputation. The refusals keep most of it from happening.
+
+**5. Called off** (`WhyOff`, `Fail`, as `ScMilOverwatch.Fail`): Military off; the community gone (`Retire`, beside
+Overwatch's in `ScMembership`: a disband before its Influence step, a record joining another); the caller no longer in
+it; the caller out of the world; the ground unloaded. The Influence goes back to the community it was charged in, the
+clock back if unchanged, a ledger line, the caller told (`scMilDropRefund`; no `mil.calledoff`: its lines are about a
+crate). The caller out of the world is the one SC adds: with no entity behind the blast SCore's and SC's friendly-fire
+rules shield nobody, and nobody would answer for it. A paid strike is saved as
+`mildrone=chargecid:charge:clockbefore:clockset:payer` until its blast, so a game closed in those seconds refunds it at
+the first `Tick` after the load.
+
+**6. The missile's sound** (`ScWorldSound`, `Resources/Sounds/scDroneMissile.ogg`: mono, 2.2 s, loudest at 1.95 s). A
+sound at a place, on every machine: the server plays it (not a dedicated one) and sends `NetPackageScSound` (a name, x,
+y, z) to matching clients within 200 m; a client plays only names in `Names`. The clip comes through `ScClipCache`
+(preloaded on the host at the call); the source is an instance of the game's `AudioSource_Explosion` (3D, silent from
+150 m, the game's mixer group), at `at - Origin.position`, destroyed as it ends. A slow load starts the clip as far in
+as it was late, so the peak stays on the blast. The blast itself is the game's own package, on the same channel.
+`ScVoicePause` pauses and resumes the source with the game.
+
+**7. The radio** (generator: `MIL_SUPPORT`, `mil_support`). `btnMilDrone` (`mildroneready`) in the mortar's plate's
+place, a station control; `{milhint}` is three lines (13 points, asserted to fit with the longest words). Support grew
+by 12 units, taken from the contracts' section (four rows of 27, not 28).
+
+**Not done.** The strike's target and time are not saved: a load refunds it instead of flying it. Nothing re-checks the
+target's refusals during the flight: a player who walks into the blast in those 14 seconds is in it. A drone that shows
+in the sky: none, by the user's decision (too high to see or hear).
+
 ## GRANITE's recon flyover and Overwatch soldier (round MIL4)
 
 The user's design of 2026-12-20, which overrides `research/mil/MIL_DESIGN.md` 3.5 and 3.6 where they differ. The prices
@@ -13518,7 +13615,8 @@ with ammo, never `IntroOnly`) with the tag and tier >= 3. In the test install: `
 none at the tier) it is `gunRifleT3SniperRifle`, which the roll list carries.
 
 **5. The radio** (generator: `mil_support`). Recon and Overwatch are buttons (`btnMilRecon`, `btnMilOverwatch`) with the
-ready bindings `milreconready`/`milowready` (the line is ready and the station is OK); the mortar stays a locked plate.
+ready bindings `milreconready`/`milowready` (the line is ready and the station is OK); the mortar stayed a locked plate
+(round MIL5: the drone strike took its place).
 The hint label is `{milhint}`: recon's line, then Overwatch's (the server's words: `Line`; a client gets them in the
 view as `mrl`/`mol`, escaped, with `mrr`/`mor`). `scMilSupportHint` is retired. The fit asserts cover the offer, active,
 on-the-way, with, down and leaving lines at 13 px.
