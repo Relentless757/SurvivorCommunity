@@ -201,81 +201,112 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Round MIL5 (2026-12-21): GRANITE's drone strike
 
 The user's decisions of 2026-12-21: the mortar waits for a later round, and MIL5 is a **drone strike** in its place on
-the Military tab. Level 4 (Honored), 800 Influence, one every 3 days per community. One missile on the caller's map
-marker: 12 s after the call the weapon is away and the missile's sound starts at the target, 1.95 s later the blast -
-10,000 damage to bodies falling to nothing at 10 m, 5% of that (500) to blocks out to 5 m, the kills the caller's.
-Refused before any charge over 1,000 m, on unloaded ground, near a home, an outpost, an enclave (30 m), any player (25
-m), a trader or another player's claim; the community's own people in the blast ask for a second press within 5 s.
-**Protocol 41** (the new package `NetPackageScSound`, the op `radio.mil.drone`, two view hints, the clock `drone`, the
-server-only key `mildrone=`). No new Harmony or reflection target (321). The new wording is **AWAITING** the user's
-approval; the ten spoken lines are approved. **Not deployed; nothing here is tested in game.**
+the Military tab. Level 4 (Honored), 800 Influence, one every 3 days per community. The button closes the radio and
+starts an **aiming mode** on the caller's own machine: a ring of the blast's radius where the strike would hit, the
+attack button to call it in, the aim button to cancel. 5 s after the call the weapon is away and the missile's sound
+starts at the target, 1.95 s later the blast - 10,000 damage to bodies falling to nothing at 10 m, 5% of that (500) to
+blocks out to 5 m, the kills the caller's. Refused before any charge over 200 m, on unloaded ground, near a home, an
+outpost, an enclave (30 m), any player (25 m), a trader or another player's claim; the community's own people in the
+blast ask for a second confirm within 5 s and 3 m. **Protocol 41** (the new package `NetPackageScSound`, the ops
+`radio.mil.drone`, `radio.mil.drone.aim` and `radio.mil.drone.look`, two view hints, the clock `drone`, the server-only
+key `mildrone=`). No new Harmony or reflection target (321). The new wording is **AWAITING** the user's approval; the
+ten spoken lines are approved. **Not deployed; nothing here is tested in game.**
 
 Useful: `sc mil rep 500` (level 4), `sc influence <player> add 2000`, `sc mil clocks reset`, `sc mil drone` (the strike,
-the blast's numbers), `sc mil drone check` (what GRANITE would answer for your marker), `sc mil drone strike [x z]
-[force]` (free, no clock), the log (`military: ... drone strike ...`).
+the blast's numbers), `sc mil drone check` (what GRANITE would answer for the spot you look at), `sc mil drone strike
+[x z] [force]` (free, no clock), the log (`drone aim: ...` with why it ended, `military: ... drone strike ...`).
 
 **A. The radio.**
 
 1. Military tab at level 3: **Drone strike** is gray in the third plate, and the third line says "Drone strike: GRANITE
    flies this from Level 4 - Honored (reputation 500)." `sc mil rep 500`: it lights up, and the line says "Drone strike
-   (800 Influence): one missile on your map marker, within 1000 m of you." The level 4 message names the drone strike,
-   and so does the level 3 tab's line about the next level. Both looks of the radio (with and without AshfallUI): three
-   lines fit under the buttons, and the four contract rows under them still fit (they are one unit lower each).
-2. Press it with no map marker: "Set a marker on your map first ...", nothing charged, GRANITE says nothing.
+   (800 Influence): one missile on the spot you aim at, within 200 m of you." The level 4 message names the drone
+   strike, and so does the level 3 tab's line about the next level. Both looks of the radio (with and without
+   AshfallUI): three lines fit under the buttons, and the four contract rows under them still fit (they are one unit
+   lower each).
+2. With 700 Influence, press it: "Not enough Influence for the drone strike ..." and its line, the radio stays open, no
+   aiming.
 
-**B. The strike.** Set a marker on open ground 40 to 100 m away with zombies round it (`sc mil drone check` says clear).
+**B. Aiming** (a gun in hand, on open ground, zombies 40 to 100 m away; at the station and over a handheld radio).
 
-3. Press: GRANITE's "inbound" line, the message with the direction, about 14 seconds, "at least 10 m" and 800 Influence;
-   the Influence down by 800; the line counts down ("inbound on <you>'s marker, 9 s to impact"). At 12 s "Weapon away."
-   or "Missile's off the rail. Brace."; the missile is heard coming in at the marker (stand 30 to 60 m from it), and
-   **the blast lands on the sound's loudest moment**. About 2 s later "Good hit ..." or "Direct impact ...".
-4. The blast looks big (particle 19), goes away by itself, and leaves a shallow crater. The log's "went off at" line:
-   entity damage 10000 within 10 m, block damage 500 within 5 m, how many bodies were in reach and dead.
-5. The damage: a feral, radiated or charged zombie at the center, 5 m and 9 m (about 9,700, 5,000 and 1,000 before
-   buffs): the game's own zombies die within about 6 m, one at 9 m may live. A zombie behind a thick wall is spared.
-6. The kills are yours: experience for each, and Influence for the special ones ("... special kills: +N Influence").
-7. The marker on a roof: the blast is on the roof. Under a tree: on the ground, not in the branches. In a lake: at the
-   surface.
-8. Press again at once: "GRANITE's drone is already in the air ..." during the flight, "Drone strike: GRANITE can fly
-   again in 72 h." with a refusal line after it.
-9. Pause (Esc) between "Weapon away" and the blast: the missile's sound stops and goes on after, and the blast still
-   lands on its peak.
+3. Press **Drone strike**: the radio closes and a pale teal ring, 10 m in radius, lies on the ground where you look and
+   follows your view without lagging or flickering. Under the crosshair: "Drone strike: 63 m away" and the two buttons
+   as you have them bound. Nothing is charged. The ring follows a slope, shows faint through a hill, and reads at 150 m.
+4. **The clicks.** Call it in with a loaded gun in hand: no shot, no dry click, no muzzle flash, not on the click and
+   not on the release; hold the button for a second as well. Aim again (`sc mil clocks reset`) and cancel with the aim
+   button: no aiming down the sights, not even for a moment. Then the same with a melee weapon (no swing, no power
+   attack, no block; with Close Quarters its block and special on the right button too), a bow, a block in hand (nothing
+   placed) and a grenade. A moment after either button is up, both work again: shoot, aim, swing.
+5. The same clicks with a mod's guns (EFTX, L&L), with Primary or Secondary bound to a key, and with a controller.
+6. **Every way out**, each with "Drone strike canceled. Nothing was charged.", the ring and the hint gone at once, the
+   weapon working after, and the Influence untouched: the aim button; Esc (the pause menu opens); the backpack; the map;
+   chat; the console; a radial menu (hold E or R); getting into a vehicle; being knocked down; 30 seconds. Dying ends it
+   without the message.
+7. Quit to the menu while aiming, and load again: no ring, no hint, the weapon works. The same as a client that leaves,
+   and one the host kicks.
+8. Look at a zombie: the ring is on the ground under it, not far behind it. In third person: your own body never takes
+   the ring.
+9. Look at a wall or through a window into a house: the ring is on the roof over that spot, with "It hits the roof
+   there, 7 m above the spot you look at." Under a tree: on the ground, no such line. At a lake: on the water.
+10. Look at the sky: no ring, "look at the ground where it should hit", and a click does nothing (and fires nothing).
+11. **The red ring**, with the reason under the crosshair: closer than 25 m to you; a spot over 200 m away (from a hill
+    or a tower); your home zone's edge; an outpost; an enclave's surroundings; a trader. A click there says the same
+    with GRANITE's refusal line (not for the distance), nothing is charged, and you go on aiming: look elsewhere and it
+    is teal again.
+12. Walk more than 10 m from the station while aiming: red, "You are too far from the radio station ..."; back in reach
+    it is teal. Drop the handheld radio while aiming with one and click: "You no longer carry a handheld radio ...",
+    aiming is over. Cut the station's power (no other at home) and click: "The radio has no power.", over.
+13. In a vehicle, over a handheld radio, press **Drone strike**: "Get out of the vehicle first ...", the radio stays.
+14. Alt-tab out while aiming and click back into the game: that click calls nothing in.
 
-**C. Refusals** (nothing charged; GRANITE's "Negative ..." or "Can't clear that strike ..." from the home on; `sc mil
-drone check` gives each answer without pressing).
+**C. The strike.**
 
-10. The marker over 1,000 m away; then nearer but past your view distance ("Get closer to it and call again"): text
-    only.
-11. The marker 15 m outside your home zone, on an outpost, 25 m from an enclave's building, 20 m from you, by a trader,
-    and (multiplayer) by another player's claim: each its own message and the refusal line, at most one line every 10 s.
-12. 700 Influence: "Not enough Influence for the drone strike ..." and its line, before any danger-close question.
+15. Call it in: GRANITE's "inbound" line, the message with the direction, about 7 seconds, "at least 10 m" and 800
+    Influence; the Influence down by 800; the radio's line counts down ("inbound on <you>'s target, 4 s to impact"). At
+    5 s "Weapon away." or "Missile's off the rail. Brace.", never over the inbound line; the missile is heard coming in
+    at the spot (stand 30 to 60 m from it), and **the blast lands on the sound's loudest moment**, in the middle of
+    where the ring was. About 2 s later "Good hit ..." or "Direct impact ...".
+16. The blast looks big (particle 19), goes away by itself, and leaves a shallow crater. The log's "went off at" line:
+    entity damage 10000 within 10 m, block damage 500 within 5 m, how many bodies were in reach and dead.
+17. The damage: a feral, radiated or charged zombie at the center, 5 m and 9 m (about 9,700, 5,000 and 1,000 before
+    buffs): the game's own zombies die within about 6 m, one at 9 m may live. A zombie behind a thick wall is spared.
+18. The kills are yours: experience for each, and Influence for the special ones ("... special kills: +N Influence").
+19. On a roof: the blast is on the roof. Under a tree: on the ground, not in the branches. In a lake: at the surface.
+20. Press the button again at once: "GRANITE's drone is already in the air ..." during the flight, "Drone strike:
+    GRANITE can fly again in 72 h." with a refusal line after it, and no aiming.
+21. Pause (Esc) between "Weapon away" and the blast: the missile's sound stops and goes on after, and the blast still
+    lands on its peak.
 
 **D. Danger close.**
 
-13. Leave a follower (stay) 5 m from the marker, yourself 30 m away: the first press answers "Danger close: 1 of your
-    people ..." and the spoken question, nothing charged. A second press within 5 s sends it; after 6 s it asks again;
-    the marker moved in between, it asks again.
-14. The follower, a member and the Overwatch soldier in the blast take nothing (`CommunityFriendlyFire` false), and the
+22. Leave a follower (stay) 5 m from the spot, yourself 30 m away, and call it in: "Danger close: 1 of your people ..."
+    in amber and the spoken question, nothing charged, still aiming. A second click within 5 s, the view moved a little
+    (under 3 m), sends it. After 6 s, or 5 m away, it asks again.
+23. The follower, a member and the Overwatch soldier in the blast take nothing (`CommunityFriendlyFire` false), and the
     soldier costs no reputation. With `CommunityFriendlyFire` true the member goes down or dies.
-15. A wild survivor 9 m from the marker who lives: hostile to you, with the usual message.
+24. A wild survivor 9 m from the spot who lives: hostile to you, with the usual message.
 
-**E. Called off.**
+**E. Called off, and the console.**
 
-16. Quit to the menu within 10 s of a call and load again: a moment after you are in, "GRANITE called off the drone
+25. Quit to the menu within 5 s of a call and load again: a moment after you are in, "GRANITE called off the drone
     strike. 800 Influence refunded; you can call again.", and `sc mil`'s clocks say the drone strike is ready.
-17. Call one, then drive off until the ground there unloads (or `teleport` away): called off and refunded the same way.
-18. `sc mil drone strike` on a clear marker: free, the wait untouched, GRANITE's lines, the missile and the blast as in
-    play. On a refused one it says why; with `force` it goes anyway.
+26. With `MilitaryDroneFlightSeconds` 60, call one, then drive off until the ground there unloads (or `teleport` away):
+    called off and refunded the same way.
+27. `sc mil drone strike` looking at a clear spot: free, the wait untouched, GRANITE's lines, the missile and the blast
+    as in play, where you looked. On a refused one it says why; with `force` it goes anyway. `sc mil drone check` gives
+    each answer.
 
 **F. Multiplayer** (host and client, both on this build).
 
-19. A client's marker works as the host's does; the client and the host each hear the missile and see the blast when
-    within about 150 m of it, on time together.
-20. The danger-close question comes back to the client who pressed; another player's press on the same marker asks them.
-21. `SharedOwnerOnly` true: a player who is not the owner sees "Drone strike: Only the community's owner or an admin can
+28. A client aims and calls as the host does. The ring turns red on a refused spot within about half a second of the
+    view resting there (the distance at once); a click before that is refused all the same. The other players see no
+    ring.
+29. The client and the host each hear the missile and see the blast when within about 150 m of it, on time together.
+30. The danger-close question comes back to the client who clicked; another player's click on the same spot asks them.
+31. `SharedOwnerOnly` true: a player who is not the owner sees "Drone strike: Only the community's owner or an admin can
     do that on this server." and a press is refused.
-22. A client who calls and leaves before the blast: called off, refunded (their balance when they are back).
-23. A client on the older build is told of the protocol mismatch at join (40 and 41).
+32. A client who calls and leaves before the blast: called off, refunded (their balance when they are back).
+33. A client on the older build is told of the protocol mismatch at join (40 and 41).
 
 ## Round MILVO (2026-12-20): GRANITE's soldiers speak in their own voices
 

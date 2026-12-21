@@ -2498,26 +2498,37 @@ tab is the third one.
     out, they are gone at once. One soldier per community at a time, and one every **3 days**. Saving and quitting is
     safe: the sniper is back with you when you load.
   <!-- AWAITING the user's approval (round MIL5, 2026-12-21): this bullet (new) -->
-  - **Drone strike (800 Influence, from level 4).** GRANITE puts one missile on your **map marker**: set a marker on
-    your map, then press **Drone strike**. About **14 seconds** later it hits, with one heavy blast on whatever is
-    highest at the marker, a roof or the ground: **10,000 damage** at the center, falling evenly to nothing **10 m** out
+  - **Drone strike (800 Influence, from level 4).** GRANITE puts one missile on the spot you look at. Press **Drone
+    strike**: the radio closes, and a ring on the ground shows where the strike would hit and how far its blast reaches
+    as you look around. The attack button (left mouse) calls it in, the aim button (right mouse) cancels, and what you
+    hold doesn't fire or swing meanwhile. About **7 seconds** later it hits, with one heavy blast on whatever is highest
+    there, a roof or the ground: **10,000 damage** at the center, falling evenly to nothing **10 m** out
     (about half at 5 m, a tenth at 9 m), enough to kill any of the game's own zombies within about 6 m. Blocks within
     **5 m** take **500** at most. Walls and the ground shield what is behind them. The kills are yours, their experience
-    and their Influence (section 5) too. The drone flies too high to see or hear; anyone near the marker hears the
+    and their Influence (section 5) too. The drone flies too high to see or hear; anyone near the spot hears the
     missile come in. One strike per community every **3 days**.
-    - **Where GRANITE won't strike** (nothing is charged): more than **1,000 m** from you, or on ground your game hasn't
-      loaded, so in practice about as far as your view distance; where the blast would reach a community's home, an
+    - **Aiming.** Three lines under the crosshair give the distance, why a spot is refused, and the two buttons. The
+      ring lies where the missile would really hit: look into a house and it is on the roof, and a line says so. Look at
+      a zombie and it is on the ground under the zombie. No ring means there is nothing to hit there (the sky, or ground
+      your game hasn't loaded). Nothing is charged until you call the strike in, and aiming ends by itself, free, after
+      30 seconds, when any window opens (Esc, chat, your backpack), when you get into a vehicle, or when you are knocked
+      down or die. The radio must still be in reach when you call it in: carry a handheld radio, or stay within 10 m of
+      the station.
+    - **Where GRANITE won't strike** (the ring is red, and nothing is charged): more than **200 m** from you, or on
+      ground your game hasn't loaded; where the blast would reach a community's home, an
       outpost, a trader or another player's land claim; within **30 m** of an enclave's grounds; or with you or another
-      player within **25 m** of the marker.
+      player within **25 m** of the spot.
     - **Danger close.** With your community's members, followers or Overwatch soldier in the blast, GRANITE asks first:
-      press **Drone strike** again within 5 seconds to send it anyway. SC's own rules still hold: your blast doesn't
-      hurt your community's members unless `CommunityFriendlyFire` is on, nor your followers or your Overwatch soldier.
-      Anyone else it reaches takes it, and remembers who sent it: a survivor who lives through it turns hostile to you.
-    - **Called off.** If you leave the game or the community before it hits, or the ground at the marker unloads, the
+      call the strike in again on the same spot within 5 seconds to send it anyway. SC's own rules still hold: your
+      blast doesn't hurt your community's members unless `CommunityFriendlyFire` is on, nor your followers or your
+      Overwatch soldier. Anyone else it reaches takes it, and remembers who sent it: a survivor who lives through it
+      turns hostile to you.
+    - **Called off.** If you leave the game or the community before it hits, or the ground there unloads, the
       strike is called off, and the Influence and the wait go back. Closing the game in those seconds does the same:
       they are back when you load.
-    - Multiplayer: every player near the marker hears the missile and sees the blast. In Shared mode, `SharedOwnerOnly`
-      keeps the drone strike to the owner and admins; in PerPlayer and PerParty it is one of the owner's orders.
+    - Multiplayer: every player near the spot hears the missile and sees the blast; only you see your ring. In Shared
+      mode, `SharedOwnerOnly` keeps the drone strike to the owner and admins; in PerPlayer and PerParty it is one of the
+      owner's orders.
     - `sc mil drone` shows and tests it ([CONSOLE_COMMANDS.md](CONSOLE_COMMANDS.md)); its price, wait, damage, reach and
       the rest are settings (section 20).
   - Multiplayer: the host runs recon and Overwatch. A flyover's marks are its community's players' only, wherever they
@@ -4017,11 +4028,11 @@ These are the ones you are most likely to change. The file has many more.
 | `MilitaryOverwatchDownMinutes` / `MilitaryOverwatchLostRep` | 3 / 5 | Left down this many minutes (1-60), GRANITE counts the soldier lost: this much reputation off (0-1000), and the loan ends |
 | `MilitarySoldierArmor` | ArmyCombat,Ghillie\|Commando,Nomad | The armor sets of GRANITE's other soldiers, in a later update (nothing uses it yet) |
 | `MilitaryCostDrone` / `MilitaryLevelDrone` / `MilitaryClockDrone` | 800 / 4 / 3 | The drone strike's Influence, the level it opens at (1-21) and the days between strikes, per community (1-30) |
-| `MilitaryDroneRange` | 1000 | How far from the caller the map marker may be, in meters (50-10000). The ground there must be loaded too: in practice about your view distance |
-| `MilitaryDronePlayerGap` | 25 | No strike with any player this near the marker, the caller included, in meters (0-200) |
+| `MilitaryDroneRange` | 200 | How far from the caller the strike may hit, in meters (50-10000). The ground there must be loaded too, and the game loads about 190 m around a player at most |
+| `MilitaryDronePlayerGap` | 25 | No strike with any player this near the spot, the caller included, in meters (0-200) |
 | `MilitaryDroneEntityDamage` / `MilitaryDroneRadiusEntities` | 10000 / 10 | The blast's damage at its center (0-1000000) and how far it reaches, in meters (1-30): it falls evenly to nothing at that distance |
 | `MilitaryDroneBlockDamagePercent` / `MilitaryDroneRadiusBlocks` | 5 / 5 | The blast's damage to blocks, as a percent of the entity damage (0-100; 5 is 500), and how far it reaches them, in meters (0-15) |
-| `MilitaryDroneFlightSeconds` | 12 | From the call to the missile's release, in seconds (0-120); it hits about 2 seconds after that |
+| `MilitaryDroneFlightSeconds` | 5 | From the call to the missile's release, in seconds (0-120); it hits about 2 seconds after that |
 | `MilitaryDroneParticle` | 19 | Which of the game's explosions the blast shows (1-99): 19 is the biggest, 5 the rocket's |
 
 **Which vehicles GRANITE flies.** Each machine works it out by itself, from the vehicle mods it has installed, when a

@@ -109,7 +109,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc mil contract [list\|roll\|done <slot>\|fail <slot>\|spawn <slot> [here]]` | GRANITE's contract board: list it, post a new one now, finish or fail a taken contract, make a hunt's zombie now. [HOST] [READ; the rest: CHEAT] |
 | `sc mil recon [start\|stop\|status]` | GRANITE's recon flyover for your community: whether one is up, its time left and marks; start a free one round you now; end it now. [HOST] [READ; start, stop: CHEAT] |
 | `sc mil overwatch [send\|end\|lose\|status]` | GRANITE's Overwatch soldier for your community: the loan and the rifles the soldier can carry; send one to you now (free); end the soldier's time now; have GRANITE count the soldier lost now. [HOST] [READ; the rest: CHEAT] |
-| `sc mil drone [status\|check [x z]\|strike [x z] [force]]` | GRANITE's drone strike for your community: the one in the air and the blast's numbers; whether your map marker (or that spot) can be struck now; a free strike on it. [HOST] [READ; strike: CHEAT] |
+| `sc mil drone [status\|check [x z]\|strike [x z] [force]]` | GRANITE's drone strike for your community: the one in the air and the blast's numbers; whether the spot you look at (or that column) can be struck now; a free strike on it. [HOST] [READ; strike: CHEAT] |
 | `sc mil armor` | The armor sets GRANITE's soldiers wear in this game: each setting's tiers, what is installed and its pieces. [HOST] [READ] |
 | `sc mil intro [start [here]\|skip\|reset\|granite]` | GRANITE's first contact, the stranded soldier: where your community is; send the distress call now (`here`: the building you are in); skip it; start it over; GRANITE's call now. [HOST] [READ; the rest: CHEAT] |
 | `sc outpost list` / `yield` | Outposts and tonight's yield, staff and who is on the way. [READ] |
@@ -885,12 +885,12 @@ that the refusals look at, how clear it stays of enclaves and players); and the 
 refused, danger-close questions, strikes called off, missile sounds played here and sent to clients).
 
 ### `sc mil drone check [x z]` [READ] / `sc mil drone strike [x z] [force]` [CHEAT] [HOST]
-`check`: what GRANITE would answer now for your map marker, or for the column `x z`, with nothing sent or charged:
+`check`: what GRANITE would answer now for the spot you look at, or for the column `x z`, with nothing sent or charged:
 whether the call is open (level, channel, wait), whether the target can be struck and why not, and how many of your
 community's own people are in the blast. `strike`: a drone strike there now - free, no clock set, at any level (Military
 must be on), with GRANITE's lines, the missile and the blast as in play. The target's refusals hold, but nobody asks
 about danger close; `force` skips every refusal but the ground's (it must be loaded). Needs you in the world: the kills
-are yours. A joined player's map marker is not known to the server, so an admin who joined types the column.
+are yours. The server doesn't know where a joined player looks, so an admin who joined types the column.
 Example: `sc mil drone check`, `sc mil drone strike`, `sc mil drone strike 1204 -380 force`
 
 ### `sc mil armor` [READ] [HOST] (round MIL4)

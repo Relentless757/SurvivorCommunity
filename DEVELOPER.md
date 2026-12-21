@@ -13366,52 +13366,91 @@ with its lights off (no light of its own lights it; the rig's three lights do). 
 ## GRANITE's drone strike (round MIL5)
 
 The user's decisions of 2026-12-21. The mortar (`research/mil/MIL_DESIGN.md` 3.7) is shelved until the mortar mod it
-builds on is updated for the game, and MIL5 is a drone strike with its request flow: one far stronger blast at a far
-higher price. The mortar's lines, captions and `scMilSupportMortar` stay as data. The player-facing text is **AWAITING**
-the user's approval (`research/mil/MIL5_WORDING.md`), except the ten spoken lines and their captions (approved
-2026-12-21).
+builds on is updated for the game, and MIL5 is a drone strike: one far stronger blast at a far higher price, aimed by
+sight (the first draft struck the caller's map marker; the user changed it the same day, before any deploy). The
+mortar's lines, captions and `scMilSupportMortar` stay as data. The player-facing text is **AWAITING** the user's
+approval (`research/mil/MIL5_WORDING.md`), except the ten spoken lines and their captions (approved 2026-12-21).
 
-**Protocol 41** (the new package `NetPackageScSound`; the op `radio.mil.drone`; the view's hints `mdr` and `mdl`; the
+**Protocol 41** (the new package `NetPackageScSound`; the ops `radio.mil.drone`, `radio.mil.drone.aim` and
+`radio.mil.drone.look`; the view's hints `mdr` and `mdl`; the
 clock `milclock=drone:`; the server-only `[community]` key `mildrone=`). **No new Harmony or reflection target** (321
 stays): every game member used is public (`GameManager.ExplosionServer`, `ItemActionProjectile.Explosion`,
-`WorldStaticData.prefabExplosions`, `EntityPlayer.markerPosition`, `PersistentPlayerList.m_lpBlockMap`).
+`WorldStaticData.prefabExplosions`, `PersistentPlayerList.m_lpBlockMap`, `Voxel.Raycast`, InControl's
+`PlayerAction.Enabled`, `UnfilteredBindings` and `ClearInputState`).
 
-**Files.** New: `ScMilDrone.cs` (with `ScMilStrike`), `ScWorldSound.cs`, `NetPackageScSound.cs`,
-`Resources/Sounds/scDroneMissile.ogg`, the ten `mil.drone.*` clips. Changed: `ScConfigMilitary.cs` (the settings),
-`ScMilitary.cs` (`ScMilState.Strike`, `mildrone=`, the clock's clamp, `sc mil drone`, the status, `HoldsAnything`),
-`ScRegistry.cs` (`mildrone` among the mil keys), `ScMilVoice.cs` (five moments), `ScActionsMilitary.cs` (the op, the
-hints), `ScActionsRadio.cs` (`ScRadioView`), `XUiC_ScRadioMilitary.cs` and `XUiC_ScRadio.cs` (the button, the third
-line), `ScMembership.cs` (`Retire`), `ScVoicePause.cs` (`ScWorldSound.Playing`), `ScTicker.cs`, `ModApi.cs`, `ScNet.cs`
-(41), `SurvivorCommunity.csproj`, `Tools/generate_radio_ui.py`, `Tools/voice_lines.py` (`MILITARY_MIL5`),
-`Config/blocks.xml`, `Config/Localization.csv`, `Config/XUi_InGame/windows.xml`.
+**Files.** New: `ScMilDrone.cs` (with `ScMilStrike`), `ScDroneAim.cs`, `ScDroneRing.cs`, `XUiC_ScDroneAim.cs`,
+`ScWorldSound.cs`, `NetPackageScSound.cs`, `Resources/Sounds/scDroneMissile.ogg`, the ten `mil.drone.*` clips. Changed:
+`ScConfigMilitary.cs` (the settings), `ScMilitary.cs` (`ScMilState.Strike`, `mildrone=`, the clock's clamp, `sc mil
+drone`, the status, `HoldsAnything`), `ScRegistry.cs` (`mildrone` among the mil keys), `ScMilVoice.cs` (five moments),
+`ScActionsMilitary.cs` (the ops, the hints), `ScActionsRadio.cs` (`ScRadioView`, `RadioLater`), `ScAreaOutline.cs`
+(`Make` is internal), `XUiC_ScRadioMilitary.cs` and `XUiC_ScRadio.cs` (the button, the third line), `ScMembership.cs`
+(`Retire`), `ScVoicePause.cs` (`ScWorldSound.Playing`), `ScTicker.cs`, `ModApi.cs`, `ScNet.cs` (41),
+`SurvivorCommunity.csproj`, `Tools/generate_radio_ui.py`, `Tools/voice_lines.py` (`MILITARY_MIL5`), `Config/blocks.xml`,
+`Config/Localization.csv`, `Config/XUi_InGame/windows.xml` and `xui.xml` (`windowScDroneAim`).
 
-**1. The request** (`ScMilDrone.Request`, `ScActionAccess.Owner`). The game sends a player's map marker to nobody
-(`markerPosition` is the player file's), so the window sends it: ints 4 (there is one) and 5 to 7 (x, y, z; the y is not
-used). It is a target position and nothing else: the server works out every refusal from its own world, and nothing a
-client sends can stand for a check passed or a confirmation given. In order, before any charge: `WhyNot` (host, loaded,
-Military, contact, `MilitaryLevelDrone`, the freeze, a strike in the air, the clock `drone`); no marker; then
-`TargetWhyNot`: the range (XZ, in doubles, so an absurd column never reaches the block math), the ground loaded
-(`BoxLoaded`: every chunk under the box and 8 blocks round it), any community's home zone (`ScZone.ClaimRects` of each
-`Community.Home`, so LandClaimUpgrade's pieces count), any held outpost's footprint, an enclave's grounds within 30 m of
-the box (`ScEnclaves.FirstIn`), a living player within `MilitaryDronePlayerGap` of the marker, a trader area
+**1. The aiming** (`ScDroneAim`, the caller's own machine). `btnMilDrone` asks `radio.mil.drone.aim`
+(`ScMilDrone.Ready`: the radio, `WhyNot`, the Influence; refused as any button is). Yes: the window closes and
+`ScDroneAim.Start` keeps the radio it was called from. `FrameTick` (ModApi's GameUpdate) then, each frame:
+
+- *The look* (`LookAt`): `GetLookRay` into `Voxel.Raycast` with `PlayerMoveController`'s own mask without grass (layer
+  18), items (13) or the local player (24), and with water (4). A hit on a creature gives its feet, so the ground under
+  it. The column's impact is `ScMilDrone.TopOf`, the same rule as the blast's. Nothing hit, or the blast box not loaded
+  here: no ring, and a click does nothing. All displayed chunks have colliders, so the look reaches as far as the view.
+- *The ring* (`ScDroneRing`): the entity radius, at the impact, each of its 72 points on its own column's top (within 4
+  m of the center), with a low curtain so it reads from far off; solid in view, faint behind blocks (`ScAreaOutline`'s
+  materials). *The hint* (`XUiC_ScDroneAim`, `windowScDroneAim` in the toolbelt group): the distance; the refusal, the
+  danger-close question, or that a roof 3 m or more above the spot takes the hit; the buttons as bound.
+- *Red or not*: the range is known here. The rest is `radio.mil.drone.look` (`ScMilDrone.Look`: every refusal of section
+  2, with no voice, no log and no danger-close memory). The host's own player gets it in place, on every new column and
+  every 0.25 s. A client asks when the column changes, one request at a time and at most two a second, and uses an
+  answer for columns within 2 of it; until one comes the ring has the normal color, and the confirm's answer decides.
+- *The confirm*: `radio.mil.drone` with x and z. The answer's hint `aim` keeps the mode on (1 a refused spot or a
+  station out of reach, 2 the danger-close question); done, or a refusal without the hint, ends it.
+
+*It ends* on an accepted strike, a refusal that is not about the spot, the secondary action, Esc, any modal or cursor
+window or text input (`ScAreaKeys.InputFree`), death, a ragdoll, a vehicle, 30 s (the danger-close question keeps it on
+for its own 5), another player entity, an exception, and `Reset` (world start and `WorldShuttingDown`). `End` hides the
+ring and the hint on each; the ring's keeper hides it anyway the frame nobody shows it.
+
+*The clicks* (`Mute`, `Unmute`). `PlayerMoveController.Update` drives the held item from `playerInput.Primary` and
+`Secondary` (`IsPressed`, `WasReleased`), and InControl answers false for an action whose `Enabled` is false. So both
+are switched off at the start, with every action that shares a binding with them in the player's set and in the sets
+other mods registered in `PlayerInputManager.ActionSets` (never the game's own GUI, permanent or vehicle sets). The mode
+reads the bindings themselves (`UnfilteredBindings`, `GetValue` over the action's `StateThreshold`), so rebinding and a
+controller work, and takes a press only from a button it has seen up. After the end the actions stay off until all of
+them have been up for two frames, then `ClearInputState` and `Enabled` as before: neither the last click nor its release
+reaches the item. A world's end gives them back at once. Not covered: a mod that reads the mouse from Unity
+(`Input.GetMouseButton`) or through a set it never registered.
+
+**2. The request** (`ScMilDrone.Request`, `ScActionAccess.Owner`). Ints 4 and 5 are the column aimed at, and nothing
+else: the server works out every refusal and the height from its own world, and nothing a client sends can stand for a
+check passed or a confirmation given. First the radio again (`ScActionsRadio.RadioLater`: the window is closed by now,
+so the host's own player is asked for the station within 10 m and its power, or for the handheld, as a joined player is;
+a joined player's bag is their own machine's to know, as everywhere). Then, before any charge: `WhyNot` (host, loaded,
+Military, contact, `MilitaryLevelDrone`, the freeze, a strike in the air, the clock `drone`); then `TargetWhyNot`: the
+range (XZ, in doubles, so an absurd column never reaches the block math), the ground loaded (`BoxLoaded`: every chunk
+under the box and 8 blocks round it), any community's home zone (`ScZone.ClaimRects` of each `Community.Home`, so
+LandClaimUpgrade's pieces count), any held outpost's footprint, an enclave's grounds within 30 m of the box
+(`ScEnclaves.FirstIn`), a living player within `MilitaryDronePlayerGap` of the target, a trader area
 (`World.IsWithinTraderArea(min, max)`: false while the sandbox makes trader areas claimable) and another player's land
 claim (`m_lpBlockMap`, an expired one not counted). The box is the larger blast radius + 1 each way. The last five play
 `mil.drone.refuse` (rate-limited with the other refusals); the range and the ground answer in text alone. Then the
-Influence, before danger close, so "press again" never ends in "not enough Influence". *Danger close* (`OwnInBox`): the
-community's members and stand-ins, its players' followers and its Overwatch soldier in the box - the first press answers
-`scMilDroneDanger` and `mil.drone.danger` and notes the caller's entity id, the column and the time (`danger`, the
-server's own, cleared per world); a press by the same player on the same column within 5 s (and 0.5 s for the trip)
-sends it, every refusal checked again first.
+Influence, before danger close, so "confirm again" never ends in "not enough Influence". *Danger close* (`OwnInBox`):
+the community's members and stand-ins, its players' followers and its Overwatch soldier in the box - the first click
+answers `scMilDroneDanger` and `mil.drone.danger` and notes the caller's entity id, the column and the time (`danger`,
+the server's own, cleared per world); a click by the same player within 5 s (and 0.5 s for the trip) and 3 m of that
+column sends it, every refusal checked again first.
 
-**2. The strike** (`Step`, every frame from `ScTicker.OnGameUpdate`, the server; `Time.time`, so a paused single-player
-game holds it). `MilitaryDroneFlightSeconds` after the call: `BlastPoint` (down the column from `World.GetHeight` past
-air, trees, plants and blocks that stop no rocket, to a roof, the ground or water; 1.5 over that block, half a block
-over its face, because the game tests each body part's cover with a ray from the blast point), `ScWorldSound.At` and
-`mil.drone.away`. `MissilePeakSeconds` (1.95) after that very frame: the blast; 2.2 s later `mil.drone.impact`. The
-blast is SC's own step, not `ExplosionServer`'s delay (a coroutine nobody can call off), so `WhyOff` holds to the last
-frame.
+**3. The strike** (`Step`, every frame from `ScTicker.OnGameUpdate`, the server; `Time.time`, so a paused single-player
+game holds it). `MilitaryDroneFlightSeconds` (5) after the call: `BlastPoint` (down the column from `World.GetHeight`
+past air, trees, plants and blocks that stop no rocket, to a roof, the ground or water; 1.5 over that block, half a
+block over its face, because the game tests each body part's cover with a ray from the blast point), `ScWorldSound.At`
+and `mil.drone.away`. `MissilePeakSeconds` (1.95) after that very frame: the blast; 2.2 s later `mil.drone.impact`. The
+lines never talk over each other: the inbound one is 3 s at most, and a shorter flight or a danger-close question still
+being said only makes the next one wait (`ScRadioTalk`'s queue plays one at a time). The blast is SC's own step, not
+`ExplosionServer`'s delay (a coroutine nobody can call off), so `WhyOff` holds to the last frame.
 
-**3. The blast's data** (`Data`). `ExplosionData` is a struct: `ammoRocketHE`'s own (its `ItemActionProjectile`, as the
+**4. The blast's data** (`Data`). `ExplosionData` is a struct: `ammoRocketHE`'s own (its `ItemActionProjectile`, as the
 game read it) is copied, then `EntityDamage` (10000), `BlockDamage` (`MilitaryDroneBlockDamagePercent` of it: 500), both
 radii and `ParticleIndex` are set; the rocket's `DamageBonus` (no water), blast power, heat damage and buffs stay.
 `Explosion.AttackEntites` gives each body part `EntityDamage` x the class's explosion multiplier (1 for a zombie, 2 for
@@ -13425,7 +13464,7 @@ game's config and with far more to it than any other of the 54 it ships (the nex
 and dynamite's 22 has 18, sizes up to 12). An index the game lacks: 5. With SCore's fire on (off by default), the blast
 lights blocks as the game's rockets do.
 
-**4. The blame.** The explosion's entity id is the caller, so vanilla's kill experience, the party's share and SC's
+**5. The blame.** The explosion's entity id is the caller, so vanilla's kill experience, the party's share and SC's
 `InfluenceKills` pay them. Nothing exempts friends beyond the rules already there: SCore's `CanTakeDamage` refuses a hit
 by a player on their own followers (so on their Overwatch soldier), and `Patch_FriendlyFire` one on their community's
 members and stand-ins unless `CommunityFriendlyFire`. Everyone else SC lets a player hurt takes it, and the usual rules
@@ -13434,7 +13473,7 @@ warns and then turns (a killing blow goes through the death rules instead), anot
 Traders take nothing. An Overwatch soldier following a player of another community is SCore's player-against-player
 rule; torn apart, he costs his community the usual 5 reputation. The refusals keep most of it from happening.
 
-**5. Called off** (`WhyOff`, `Fail`, as `ScMilOverwatch.Fail`): Military off; the community gone (`Retire`, beside
+**6. Called off** (`WhyOff`, `Fail`, as `ScMilOverwatch.Fail`): Military off; the community gone (`Retire`, beside
 Overwatch's in `ScMembership`: a disband before its Influence step, a record joining another); the caller no longer in
 it; the caller out of the world; the ground unloaded. The Influence goes back to the community it was charged in, the
 clock back if unchanged, a ledger line, the caller told (`scMilDropRefund`; no `mil.calledoff`: its lines are about a
@@ -13443,7 +13482,7 @@ rules shield nobody, and nobody would answer for it. A paid strike is saved as
 `mildrone=chargecid:charge:clockbefore:clockset:payer` until its blast, so a game closed in those seconds refunds it at
 the first `Tick` after the load.
 
-**6. The missile's sound** (`ScWorldSound`, `Resources/Sounds/scDroneMissile.ogg`: mono, 2.2 s, loudest at 1.95 s). A
+**7. The missile's sound** (`ScWorldSound`, `Resources/Sounds/scDroneMissile.ogg`: mono, 2.2 s, loudest at 1.95 s). A
 sound at a place, on every machine: the server plays it (not a dedicated one) and sends `NetPackageScSound` (a name, x,
 y, z) to matching clients within 200 m; a client plays only names in `Names`. The clip comes through `ScClipCache`
 (preloaded on the host at the call); the source is an instance of the game's `AudioSource_Explosion` (3D, silent from
@@ -13451,12 +13490,12 @@ y, z) to matching clients within 200 m; a client plays only names in `Names`. Th
 as it was late, so the peak stays on the blast. The blast itself is the game's own package, on the same channel.
 `ScVoicePause` pauses and resumes the source with the game.
 
-**7. The radio** (generator: `MIL_SUPPORT`, `mil_support`). `btnMilDrone` (`mildroneready`) in the mortar's plate's
+**8. The radio** (generator: `MIL_SUPPORT`, `mil_support`). `btnMilDrone` (`mildroneready`) in the mortar's plate's
 place, a station control; `{milhint}` is three lines (13 points, asserted to fit with the longest words). Support grew
 by 12 units, taken from the contracts' section (four rows of 27, not 28).
 
 **Not done.** The strike's target and time are not saved: a load refunds it instead of flying it. Nothing re-checks the
-target's refusals during the flight: a player who walks into the blast in those 14 seconds is in it. A drone that shows
+target's refusals during the flight: a player who walks into the blast in those 7 seconds is in it. A drone that shows
 in the sky: none, by the user's decision (too high to see or hear).
 
 ## GRANITE's recon flyover and Overwatch soldier (round MIL4)
