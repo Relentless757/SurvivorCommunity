@@ -335,7 +335,8 @@ namespace SurvivorCommunity
         /// Round MILv: GRANITE's lines (ScMilVoice), as key, Localization row, round, English, ... - the families
         /// mil.&lt;moment&gt;, recorded in GRANITE's voice alone (Resources/MilitaryVoices/male_White_Granite). The round is
         /// the one that plays them: MIL1's moments play from round MILv, MIL2's from round MIL2, MIL3's from round MIL3,
-        /// MIL4's from round MIL4; the MIL5 ones are data until that round hooks them. ScMilVoice captions them from the row (each machine
+        /// MIL4's from round MIL4, MIL5's (the drone strike) from round MIL5; the mortar's (round MORTAR) are data until a later
+        /// round hooks them. ScMilVoice captions them from the row (each machine
         /// in its own language), the English when the row is missing.
         /// </summary>
         public static readonly string[] Military =
@@ -411,16 +412,26 @@ namespace SurvivorCommunity
             "mil.overwatchend.2", "scMilOverwatchEnd_2Said", "MIL4", "Time's up. We need our soldier back.",
             "mil.soldierlost.1", "scMilSoldierLost_1Said", "MIL4", "We lost our soldier. We'll talk about this.",
             "mil.soldierlost.2", "scMilSoldierLost_2Said", "MIL4", "Our soldier didn't make it. That goes on your record.",
-            "mil.mortar.danger.1", "scMilMortarDanger_1Said", "MIL5", "Danger close. Confirm again to fire.",
-            "mil.mortar.danger.2", "scMilMortarDanger_2Said", "MIL5", "That's right on top of you, station. Confirm again.",
-            "mil.mortar.shot.1", "scMilMortarShot_1Said", "MIL5", "Shot, over.",
-            "mil.mortar.shot.2", "scMilMortarShot_2Said", "MIL5", "Rounds away.",
-            "mil.mortar.splash.1", "scMilMortarSplash_1Said", "MIL5", "Splash.",
-            "mil.mortar.splash.2", "scMilMortarSplash_2Said", "MIL5", "Splash, over.",
-            "mil.mortar.done.1", "scMilMortarDone_1Said", "MIL5", "Rounds complete.",
-            "mil.mortar.done.2", "scMilMortarDone_2Said", "MIL5", "Fire mission complete.",
-            "mil.mortar.refuse.1", "scMilMortarRefuse_1Said", "MIL5", "Can't put rounds there.",
-            "mil.mortar.refuse.2", "scMilMortarRefuse_2Said", "MIL5", "Negative on that target.",
+            "mil.drone.inbound.1", "scMilDroneInbound_1Said", "MIL5", "Copy. Drone is inbound to your marker.",
+            "mil.drone.inbound.2", "scMilDroneInbound_2Said", "MIL5", "Bird's up and armed. Keep your heads down.",
+            "mil.drone.danger.1", "scMilDroneDanger_1Said", "MIL5", "Danger close. Your people are in the blast. Confirm again to release.",
+            "mil.drone.danger.2", "scMilDroneDanger_2Said", "MIL5", "That's on top of your own, station. Confirm and we send it.",
+            "mil.drone.away.1", "scMilDroneAway_1Said", "MIL5", "Weapon away.",
+            "mil.drone.away.2", "scMilDroneAway_2Said", "MIL5", "Missile's off the rail. Brace.",
+            "mil.drone.impact.1", "scMilDroneImpact_1Said", "MIL5", "Good hit. Nothing's walking away from that.",
+            "mil.drone.impact.2", "scMilDroneImpact_2Said", "MIL5", "Direct impact. Drone's heading home.",
+            "mil.drone.refuse.1", "scMilDroneRefuse_1Said", "MIL5", "Negative. We won't put a drone on that position.",
+            "mil.drone.refuse.2", "scMilDroneRefuse_2Said", "MIL5", "Can't clear that strike, station.",
+            "mil.mortar.danger.1", "scMilMortarDanger_1Said", "MORTAR", "Danger close. Confirm again to fire.",
+            "mil.mortar.danger.2", "scMilMortarDanger_2Said", "MORTAR", "That's right on top of you, station. Confirm again.",
+            "mil.mortar.shot.1", "scMilMortarShot_1Said", "MORTAR", "Shot, over.",
+            "mil.mortar.shot.2", "scMilMortarShot_2Said", "MORTAR", "Rounds away.",
+            "mil.mortar.splash.1", "scMilMortarSplash_1Said", "MORTAR", "Splash.",
+            "mil.mortar.splash.2", "scMilMortarSplash_2Said", "MORTAR", "Splash, over.",
+            "mil.mortar.done.1", "scMilMortarDone_1Said", "MORTAR", "Rounds complete.",
+            "mil.mortar.done.2", "scMilMortarDone_2Said", "MORTAR", "Fire mission complete.",
+            "mil.mortar.refuse.1", "scMilMortarRefuse_1Said", "MORTAR", "Can't put rounds there.",
+            "mil.mortar.refuse.2", "scMilMortarRefuse_2Said", "MORTAR", "Negative on that target.",
         };
 
         /// <summary>

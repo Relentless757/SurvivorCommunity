@@ -2953,6 +2953,18 @@ scMilOverwatchEnd_1Said,UI,Tooltip,,,,Recalling our shooter. Thanks for the loan
 scMilOverwatchEnd_2Said,UI,Tooltip,,,,Time's up. We need our soldier back.
 scMilSoldierLost_1Said,UI,Tooltip,,,,We lost our soldier. We'll talk about this.
 scMilSoldierLost_2Said,UI,Tooltip,,,,Our soldier didn't make it. That goes on your record.
+# round MIL5 - GRANITE's drone strike lines (Tools/voice_lines.py: mil.drone.<moment>.<n>), their captions (the words approved by the user 2026-12-21)
+scMilDroneInbound_1Said,UI,Tooltip,,,,Copy. Drone is inbound to your marker.
+scMilDroneInbound_2Said,UI,Tooltip,,,,Bird's up and armed. Keep your heads down.
+scMilDroneDanger_1Said,UI,Tooltip,,,,Danger close. Your people are in the blast. Confirm again to release.
+scMilDroneDanger_2Said,UI,Tooltip,,,,"That's on top of your own, station. Confirm and we send it."
+scMilDroneAway_1Said,UI,Tooltip,,,,Weapon away.
+scMilDroneAway_2Said,UI,Tooltip,,,,Missile's off the rail. Brace.
+scMilDroneImpact_1Said,UI,Tooltip,,,,Good hit. Nothing's walking away from that.
+scMilDroneImpact_2Said,UI,Tooltip,,,,Direct impact. Drone's heading home.
+scMilDroneRefuse_1Said,UI,Tooltip,,,,Negative. We won't put a drone on that position.
+scMilDroneRefuse_2Said,UI,Tooltip,,,,"Can't clear that strike, station."
+# the mortar's lines (shelved: data only until a later round)
 scMilMortarDanger_1Said,UI,Tooltip,,,,Danger close. Confirm again to fire.
 scMilMortarDanger_2Said,UI,Tooltip,,,,"That's right on top of you, station. Confirm again."
 scMilMortarShot_1Said,UI,Tooltip,,,,"Shot, over."
