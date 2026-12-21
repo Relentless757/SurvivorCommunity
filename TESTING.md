@@ -210,8 +210,8 @@ outpost, an enclave (30 m), any player (25 m), a trader or another player's clai
 blast ask for a second confirm within 5 s and 3 m. **Protocol 41** (the new package `NetPackageScSound`, the ops
 `radio.mil.drone`, `radio.mil.drone.aim` and `radio.mil.drone.look`, two view hints, the clock `drone`, the server-only
 key `mildrone=`). No new Harmony or reflection target (321). All its wording is approved (2026-12-21).
-Review DEPLOYABLE (its M1 and L1, the double-click and the sights, and its nits are fixed). **Not deployed; nothing
-here is tested in game.**
+Review DEPLOYABLE (its M1 and L1, the double-click and the sights, and its nits are fixed). **Deployed to 3.5 on
+2026-12-21 at 16:09** (cb78a23d, DLL 57e3655f); untested in game (task t226).
 
 Useful: `sc mil rep 500` (level 4), `sc influence <player> add 2000`, `sc mil clocks reset`, `sc mil drone` (the strike,
 the blast's numbers), `sc mil drone check` (what GRANITE would answer for the spot you look at), `sc mil drone strike
