@@ -19,8 +19,8 @@ namespace SurvivorCommunity
     ///    spot looked at. The sky, or ground this machine has not loaded: no ring, and a click does nothing.
     ///  - The ring's color. Out of reach is known here. The rest is the server's answer to radio.mil.drone.look, the full check a
     ///    strike gets, with nothing sent, charged or said: on the host and in single player it is asked in place as the spot changes,
-    ///    and again every HostAgainSeconds; a client asks when the column changes, at most once every ClientAskSeconds, and shows
-    ///    the normal color until the first answer near the spot.
+    ///    and again every HostAgainSeconds; a client asks when the column changes, at most once every ClientAskSeconds, and
+    ///    again every ClientAgainSeconds on the same one; it shows the normal color until the first answer near the spot.
     ///  - The primary action (left mouse) confirms: radio.mil.drone with the column. Accepted ends the mode. A refused spot, a danger
     ///    close question and a radio station out of reach keep it on (the answer's hint aim=1 or 2); any other refusal ends it.
     ///
@@ -40,9 +40,14 @@ namespace SurvivorCommunity
     {
         /// <summary>The mode ends by itself after this long (real seconds); a danger-close question keeps it on for its own time.</summary>
         public const float AimSeconds = 30f;
+        /// <summary>
+        /// No click confirms this soon after the player gets the view back, or after a danger-close question: the second press of
+        /// a double-click on the radio's button, or on the spot, is no order (the review's M1). A cancel always counts.
+        /// </summary>
+        private const float ReadySeconds = 0.5f;
         /// <summary>An impact this far above the spot looked at is told as a roof.</summary>
         private const float RoofMeters = 3f;
-        private const float ClientAskSeconds = 0.5f, HostAgainSeconds = 0.25f, AnswerSeconds = 5f, NoteSeconds = 4f, OpenSeconds = 1f, FocusSeconds = 0.3f;
+        private const float ClientAskSeconds = 0.5f, ClientAgainSeconds = 2f, HostAgainSeconds = 0.25f, AnswerSeconds = 5f, NoteSeconds = 4f, OpenSeconds = 1f, FocusSeconds = 0.3f;
         /// <summary>
         /// The look's layers and hits: vanilla's own look at the world without grass (PlayerMoveController's first ray: neither items nor
         /// the local player's own layer), and water; it stops at see-through blocks, water and whatever stops a body.
@@ -58,7 +63,7 @@ namespace SurvivorCommunity
         private static EntityPlayerLocal player;
         /// <summary>The radio it was started from, as the window's requests name it (mode, x, y, z).</summary>
         private static int[] radio;
-        private static float until, openBy, quietUntil;
+        private static float until, openBy, quietUntil, readyAt;
         /// <summary>The input was the player's at least once since the start (the radio's own window is gone).</summary>
         private static bool opened;
         /// <summary>The button was seen up since its last press (a button held from before the start is no click).</summary>
@@ -77,6 +82,8 @@ namespace SurvivorCommunity
         private static float askedAt, noteUntil;
         private static string note = "";
         private static bool noteDanger;
+        /// <summary>The column the note is about.</summary>
+        private static int noteX, noteZ;
 
         // ---- what the hint shows (XUiC_ScDroneAim) ----
         internal static string Title { get; private set; } = "";
@@ -111,12 +118,13 @@ namespace SurvivorCommunity
             radio = radioInts;
             until = now + AimSeconds;
             openBy = now + OpenSeconds;
-            quietUntil = now;
+            quietUntil = readyAt = now;
             opened = primaryUp = secondaryUp = false;
             lookAsking = lookHas = asking = noteDanger = false;
             lookAt = -100f;
             note = "";
             noteUntil = 0f;
+            if (p.AimingGun) p.AimingGun = false;             // as vanilla's blocks do when one is used: the aim button is about to go (the review's L1)
             Mute(p.playerInput);
             On = true;
             Publish(L("scMilAimNone"), "", false);
@@ -129,7 +137,13 @@ namespace SurvivorCommunity
         {
             if (!On)
             {
-                if (muted.Count > 0) Unmute(false);
+                if (muted.Count == 0) return;
+                try { Unmute(false); }
+                catch (Exception e)
+                {
+                    ScLog.Once("drone-aim-buttons", e);
+                    Unmute(true);
+                }
                 return;
             }
             try { Step(); }
@@ -154,13 +168,18 @@ namespace SurvivorCommunity
                 if (opened || now > openBy) End("a window opened", "scMilAimCanceled");      // (the radio's own may need a frame to go)
                 return;
             }
-            opened = true;
+            if (!opened)
+            {
+                opened = true;
+                readyAt = now + ReadySeconds;
+            }
             if (UnityEngine.Input.GetKeyDown(KeyCode.Escape)) { End("Esc", "scMilAimCanceled"); return; }
             if (now >= until) { End("the time ran out", "scMilAimCanceled"); return; }
 
             bool confirm = Pressed(p.playerInput.Primary, ref primaryUp), cancel = Pressed(p.playerInput.Secondary, ref secondaryUp);
             if (!Application.isFocused) quietUntil = now + FocusSeconds;                    // the click that brings the game to the front is no order
             if (now < quietUntil) confirm = cancel = false;
+            if (now < readyAt) confirm = false;
             if (cancel) { End("canceled", "scMilAimCanceled"); return; }
 
             World w = ScCommunity.World;
@@ -189,6 +208,8 @@ namespace SurvivorCommunity
             ScDroneRing.Show(w, x, z, top, Math.Max(1, ScConfig.MilitaryDroneRadiusEntities), away, no == null);
             string line = "";
             bool warning = false;
+            // the view moved on from a refused spot to one that is allowed: its refusal goes at once
+            if (no == null && !noteDanger && (Math.Abs(noteX - x) > 2 || Math.Abs(noteZ - z) > 2)) noteUntil = 0f;
             if (now < noteUntil) { line = note; warning = noteDanger; }
             else if (no != null) line = no;
             else if (above >= RoofMeters && !w.IsWater(x, top, z))
@@ -243,7 +264,7 @@ namespace SurvivorCommunity
         {
             bool host = ScCommunity.IsHost, same = lookHas && lookX == x && lookZ == z;
             if (lookAsking && now - lookAt > AnswerSeconds) lookAsking = false;            // no answer came: ask again
-            if (!lookAsking && (host ? !same || now - lookAt >= HostAgainSeconds : !same && now - lookAt >= ClientAskSeconds))
+            if (!lookAsking && now - lookAt >= (host ? (same ? HostAgainSeconds : 0f) : same ? ClientAgainSeconds : ClientAskSeconds))
             {
                 int mine = session;
                 lookAsking = true;
@@ -292,8 +313,14 @@ namespace SurvivorCommunity
                 float t = Time.unscaledTime;
                 note = r.Text;
                 noteDanger = stay == AimDanger;
+                noteX = x;
+                noteZ = z;
                 noteUntil = t + (noteDanger ? ScMilDrone.DangerSeconds : NoteSeconds);
-                if (noteDanger) until = Mathf.Max(until, t + ScMilDrone.DangerSeconds + 1f); // time for the second click
+                if (noteDanger)
+                {
+                    until = Mathf.Max(until, t + ScMilDrone.DangerSeconds + 1f);           // time for the second click
+                    readyAt = t + ReadySeconds;                                            // and time to see the question
+                }
             }, radio[0], radio[1], radio[2], radio[3], x, z);
         }
 

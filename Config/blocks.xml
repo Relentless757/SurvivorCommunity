@@ -2819,7 +2819,6 @@
 			<property name="MilitaryOverwatchLostRep" value="5" />
 			<property name="MilitaryOverwatchFemaleChance" value="0.5" />
 			<property name="MilitarySoldierArmor" value="ArmyCombat,Ghillie|Commando,Nomad" />
-			<!-- AWAITING APPROVAL (round MIL5): the comment below -->
 			<!-- GRANITE's drone strike (round MIL5), on the radio's Military tab (Support). It opens at level 4 (Honored) and has
 			     a price in Influence and a wait (game days) per community, as the drops do.
 			     Press Drone strike and the radio closes: a ring on the ground shows where the strike would hit as you look

@@ -2472,8 +2472,6 @@ is the third one.
 - Reputation and levels. Each community has its own reputation with GRANITE, starting at 0 (a game saved before this
   version too), and its level from it:
 
-  <!-- AWAITING the user's approval (round MIL5, 2026-12-21): the drone strike in the level 4 row below -->
-
   | Level | Reputation | What it opens | |---|---|---| | 1 Unknown | 0-99 | The air drop as before (vanilla's plane) | |
   2 Recognized | 100-299 | The aimed air drop, a day sooner; supply drops; tier 1 weapons | | 3 Trusted | 300-499 | Tier
   2 weapons; vehicles up to tier 2; the recon flyover; the Overwatch soldier | | 4 Honored | 500 | The aimed air drop
@@ -2537,8 +2535,7 @@ is the third one.
     undone, so it can be called again. Once GRANITE's plane is on its way, the crate comes down at the spot even if the
     player who called it leaves or dies.
   - With the sandbox's loot turned off (loot abundance 0) the radio refuses the air drop and GRANITE's drops. Before
-    this version it took the Influence and started the wait, but no crate came. <!-- AWAITING the user's approval (round
-    MIL5, 2026-12-21): the Support paragraph below -->
+    this version it took the Influence and started the wait, but no crate came.
 - Support. From level 3 (Trusted) GRANITE lends a hand in the field: press Recon flyover or Overwatch, and from level 4
   (Honored) Drone strike. The three lines under the buttons say, for each, what it does and costs, what is under way, or
   why it can't be called now (the level, the wait, a radio station without power).
@@ -2573,7 +2570,7 @@ is the third one.
     minutes of the call (time you are offline counts too), or you leave the community before the sniper comes, the call
     is called off and the Influence and the wait go back. If the community is disbanded while the sniper is out, they
     are gone at once. One soldier per community at a time, and one every 3 days. Saving and quitting is safe: the sniper
-    is back with you when you load. <!-- AWAITING the user's approval (round MIL5, 2026-12-21): this bullet (new) -->
+    is back with you when you load.
   - Drone strike (800 Influence, from level 4). GRANITE puts one missile on the spot you look at. Press Drone strike:
     the radio closes, and a ring on the ground shows where the strike would hit and how far its blast reaches as you
     look around. The attack button (left mouse) calls it in, the aim button (right mouse) cancels, and what you hold
@@ -2590,9 +2587,9 @@ is the third one.
       30 seconds, when any window opens (Esc, chat, your backpack), when you get into a vehicle, or when you are knocked
       down or die. The radio must still be in reach when you call it in: carry a handheld radio, or stay within 10 m of
       the station.
-    - Where GRANITE won't strike (the ring is red, and nothing is charged): more than 200 m from you, or on ground your
-      game hasn't loaded; where the blast would reach a community's home, an outpost, a trader or another player's land
-      claim; within 30 m of an enclave's grounds; or with you or another player within 25 m of the spot.
+    - Where GRANITE won't strike (the ring is red, and nothing is charged): more than 200 m from you; where the blast
+      would reach a community's home, an outpost, a trader or another player's land claim; within 30 m of an enclave's
+      grounds; or with you or another player within 25 m of the spot.
     - Danger close. With your community's members, followers or Overwatch soldier in the blast, GRANITE asks first: call
       the strike in again on the same spot within 5 seconds to send it anyway. SC's own rules still hold: your blast
       doesn't hurt your community's members unless "CommunityFriendlyFire" is on, nor your followers or your Overwatch
@@ -3861,9 +3858,6 @@ These are the ones you are most likely to change. The file has many more.
 Community
 ~~~~~~~~~
 
-<!-- AWAITING the user's approval (round MIL5, 2026-12-21): in the table below, the drone strike in the SharedOwnerOnly
-row -->
-
 - MaxMembers = 12: Most members the community can hold
 - MaxFollowers = 2: Most members following you at once
 - SharePartyCap = true: "Come with me." also respects 0-XNPCCore's party cap (8, paid companions included); false: only
@@ -4284,8 +4278,6 @@ Supply runs and radio
 
 The military (GRANITE)
 ~~~~~~~~~~~~~~~~~~~~~~
-
-<!-- AWAITING the user's approval (round MIL5, 2026-12-21): in the table below, the new Drone rows -->
 
 - Military = true: GRANITE answers on the radio's Military tab: reputation, the aimed air drop, supply, weapon and
   vehicle drops, contracts. false: the air drop works as before (vanilla's plane) and reputation stands still
@@ -4848,8 +4840,7 @@ In a community
 - Disband community is the owner's, also under Players, and also takes two presses. Call everyone home first; it is
   refused during a blood moon, a siege or a base attack. Members go back to the wild; the outposts, the stockpile and
   the Influence held with the community are lost (its players online are told how much); storage boxes keep their items,
-  and every player keeps the community's relations with the enclaves. <!-- AWAITING the user's approval (round MIL5,
-  2026-12-21): the drone strike among the owner's orders below -->
+  and every player keeps the community's relations with the enclaves.
 - The owner's orders: in PerPlayer and PerParty only the owner and the server's admins dismiss members, disband
   outposts, move the home, order rationing, call GRANITE's drone strike and edit a facility's area, the roam area or the
   safe area. In PerParty the leader of a party holding one of the community's players may too while the owner is

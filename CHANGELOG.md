@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING the user's approval (round MIL5, 2026-12-21): this section (new) -->
 ## GRANITE's drone strike (round MIL5; sections 10, 20 and 21)
 
 - **Drone strike.** From level 4 (Honored), the Military tab's **Support** section calls a drone strike for **800

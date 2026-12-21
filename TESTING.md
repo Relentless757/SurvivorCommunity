@@ -209,8 +209,9 @@ blocks out to 5 m, the kills the caller's. Refused before any charge over 200 m,
 outpost, an enclave (30 m), any player (25 m), a trader or another player's claim; the community's own people in the
 blast ask for a second confirm within 5 s and 3 m. **Protocol 41** (the new package `NetPackageScSound`, the ops
 `radio.mil.drone`, `radio.mil.drone.aim` and `radio.mil.drone.look`, two view hints, the clock `drone`, the server-only
-key `mildrone=`). No new Harmony or reflection target (321). The new wording is **AWAITING** the user's approval; the
-ten spoken lines are approved. **Not deployed; nothing here is tested in game.**
+key `mildrone=`). No new Harmony or reflection target (321). All its wording is approved (2026-12-21).
+Review DEPLOYABLE (its M1 and L1, the double-click and the sights, and its nits are fixed). **Not deployed; nothing
+here is tested in game.**
 
 Useful: `sc mil rep 500` (level 4), `sc influence <player> add 2000`, `sc mil clocks reset`, `sc mil drone` (the strike,
 the blast's numbers), `sc mil drone check` (what GRANITE would answer for the spot you look at), `sc mil drone strike
@@ -237,6 +238,8 @@ the blast's numbers), `sc mil drone check` (what GRANITE would answer for the sp
    button: no aiming down the sights, not even for a moment. Then the same with a melee weapon (no swing, no power
    attack, no block; with Close Quarters its block and special on the right button too), a bow, a block in hand (nothing
    placed) and a grenade. A moment after either button is up, both work again: shoot, aim, swing.
+   **A double-click** on the radio's Drone strike button, looking at clear ground 40 m away, must only start aiming:
+   nothing is called in or charged. Open the station while aiming down a scope: the view is back to normal at once.
 5. The same clicks with a mod's guns (EFTX, L&L), with Primary or Secondary bound to a key, and with a controller.
 6. **Every way out**, each with "Drone strike canceled. Nothing was charged.", the ring and the hint gone at once, the
    weapon working after, and the Influence untouched: the aim button; Esc (the pause menu opens); the backpack; the map;

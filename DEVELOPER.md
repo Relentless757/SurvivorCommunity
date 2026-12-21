@@ -13368,8 +13368,10 @@ with its lights off (no light of its own lights it; the rig's three lights do). 
 The user's decisions of 2026-12-21. The mortar (`research/mil/MIL_DESIGN.md` 3.7) is shelved until the mortar mod it
 builds on is updated for the game, and MIL5 is a drone strike: one far stronger blast at a far higher price, aimed by
 sight (the first draft struck the caller's map marker; the user changed it the same day, before any deploy). The
-mortar's lines, captions and `scMilSupportMortar` stay as data. The player-facing text is **AWAITING** the user's
-approval (`research/mil/MIL5_WORDING.md`), except the ten spoken lines and their captions (approved 2026-12-21).
+mortar's lines, captions and `scMilSupportMortar` stay as data. The user approved the ten spoken lines and
+all the other player-facing text on 2026-12-21, and kept SC's friendly-fire rules for the blast. The review: a click
+in the first half second of aiming, or after a danger-close question, does not confirm (a double-click on the radio's
+button sent the strike), and aiming down sights ends as aiming starts.
 
 **Protocol 41** (the new package `NetPackageScSound`; the ops `radio.mil.drone`, `radio.mil.drone.aim` and
 `radio.mil.drone.look`; the view's hints `mdr` and `mdl`; the

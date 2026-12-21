@@ -781,7 +781,6 @@ default vehicle tier and the two exclude lists.
 Round MIL4: the clocks line adds the recon and Overwatch clocks; the recon and Overwatch lines of `sc mil recon` and `sc
 mil overwatch` follow; the settings end with recon's and Overwatch's prices, levels, clocks, minutes, radius, hours and
 the Overwatch soldier's armor, rifle, melee, rounds and down rule.
-<!-- AWAITING the user's approval (round MIL5, 2026-12-21): the next sentence -->
 Round MIL5: the clocks line adds the drone strike's; the lines of `sc mil drone` follow; the counters add `strikes`
 (drone strikes gone off); the settings end with the drone strike's price, level, clock, range, player gap, damage,
 radii, flight and particle.
@@ -802,7 +801,6 @@ version.
 ### `sc mil clocks reset` [CHEAT] [HOST]
 Makes the air drop and GRANITE's supply, weapon and vehicle drops ready again for your community (it clears `radiodrop=`
 and `milclock=`). Round MIL4: recon and Overwatch too.
-<!-- AWAITING the user's approval (round MIL5, 2026-12-21): the next sentence -->
 Round MIL5: the drone strike too.
 
 ### `sc mil drop <standard | supplies [food|water|meds|ammo|mats|fuel|luxury] | weapon <1-3> | vehicle <item>>` [CHEAT] [HOST]
@@ -876,7 +874,6 @@ play, and the soldier leaves. Needs you in the world for `send`. Round MILVO: a 
 `MilitaryOverwatchFemaleChance`, as in play.
 Example: `sc mil overwatch send`, `sc mil overwatch end`
 
-<!-- AWAITING the user's approval (round MIL5, 2026-12-21): this command's two sections below (new), and its table row above -->
 ### `sc mil drone` (also `sc mil drone status`) [READ] [HOST] (round MIL5)
 GRANITE's drone strike for the community you act for: the strike in the air (its spot, who called it, the Influence paid
 or "(forced)", and the seconds to the missile's release or to the blast) or "none in the air"; the blast's numbers as
