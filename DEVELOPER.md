@@ -13430,7 +13430,8 @@ marksman in Ghillie in half the patrols, and 50 rounds or 2 bandages as supplies
     no leader. `NoteFell` (from `OnHitBy`, before the band turns) keeps whose hit it was on the `BandPerson` while they lie there,
     and `Died` bills that player's community as for any kill.
   - *We'll take it.* takes the contract the line named, by its id. Gone meanwhile: the answer leads back to the contracts
-    (`DialogActionScPatrol` sets its own answer's next statement, which `Dialog.SelectResponse` reads after the actions).
+    (`TakeLeadsBack` sets that answer's next statement, which `Dialog.SelectResponse` reads after the actions; an action read from
+    the XML has no `Owner`, so the answer is found in the open dialog).
 - **The save.** `[patrol]` and `[patrolperson]` after the bands: sections of their own, so a build from before the round skips them
   (counted as unreadable lines: a degraded load, no loss of anything else) where `[band] kind=patrol` would be refused the same way.
   `rel=` holds every community's row, community 0's too: known, day, trust, asked, supplied, billed. `milclock=ptw:` the walk's

@@ -267,6 +267,21 @@ namespace SurvivorCommunity
             return true;
         }
 
+        /// <summary>
+        /// Where "We'll take it." leads, set while its action runs: Dialog.SelectResponse reads the answer's next statement after its
+        /// actions. None (dialogs.xml: the talk closes), or back to the contracts. The answer is looked up in the open dialog: the
+        /// game gives an action read from the XML no Owner.
+        /// </summary>
+        internal static void TakeLeadsBack(EntityPlayer player, bool back)
+        {
+            EntityPlayerLocal lp = player as EntityPlayerLocal;
+            XUi xui = lp != null && lp.PlayerUI != null ? lp.PlayerUI.xui : null;
+            XUiC_DialogWindowGroup g = xui != null && xui.Dialog != null ? xui.Dialog.DialogWindowGroup : null;
+            DialogResponse r = g != null && g.CurrentDialog != null ? g.CurrentDialog.GetResponse("scPatrolTake") : null;
+            if (r != null) r.NextStatementID = back ? "scPatrolWorkSt" : null;
+            else if (back) ScLog.Once("patrol-take-back", "the talk's answer scPatrolTake was not found - it closes instead of going back to the contracts");
+        }
+
         /// <summary>One of the other questions: the answer's line under the reply statement, "..." until it comes.</summary>
         internal static void Ask(EntityPlayer player, EntityAlive npc, string op, int arg)
         {
@@ -469,8 +484,7 @@ public class DialogRequirementScPatrol : BaseDialogRequirement
 /// <summary>
 /// Round MIL6: a row of a patrol's talk (value): "work" the contracts from the first, "next" the next one, "take" the one shown;
 /// "seen", "ammo", "aid", "walk", "back" ask the server (ScMilPatrol). Host and client. The answer of "take" has no next statement in
-/// dialogs.xml, so the talk closes; with the contract gone it leads back to the contracts instead (the game reads the answer's
-/// next statement after its actions).
+/// dialogs.xml, so the talk closes; with the contract gone it leads back to the contracts instead (TakeLeadsBack).
 /// </summary>
 public class DialogActionScPatrol : BaseDialogAction
 {
@@ -485,12 +499,7 @@ public class DialogActionScPatrol : BaseDialogAction
             {
                 case "work": SurvivorCommunity.ScMilPatrol.Work(npc, false); break;
                 case "next": SurvivorCommunity.ScMilPatrol.Work(npc, true); break;
-                case "take":
-                {
-                    bool asked = SurvivorCommunity.ScMilPatrol.Take(player, npc);
-                    if (Owner != null) Owner.NextStatementID = asked ? null : "scPatrolWorkSt";
-                    break;
-                }
+                case "take": SurvivorCommunity.ScMilPatrol.TakeLeadsBack(player, !SurvivorCommunity.ScMilPatrol.Take(player, npc)); break;
                 case "seen": SurvivorCommunity.ScMilPatrol.Ask(player, npc, SurvivorCommunity.ScMilPatrol.OpSeen, 0); break;
                 case "ammo": SurvivorCommunity.ScMilPatrol.Ask(player, npc, SurvivorCommunity.ScMilPatrol.OpSupply, SurvivorCommunity.ScMilPatrol.SupplyAmmo); break;
                 case "aid": SurvivorCommunity.ScMilPatrol.Ask(player, npc, SurvivorCommunity.ScMilPatrol.OpSupply, SurvivorCommunity.ScMilPatrol.SupplyAid); break;
