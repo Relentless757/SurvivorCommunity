@@ -13368,18 +13368,20 @@ with its lights off (no light of its own lights it; the rig's three lights do). 
 
 The user, 2026-12-22: "in combat, for all friendly NPCs, there needs to be at least 5 warnings. As an additional safety
 measure, dealing damage to a friendly NPC does 99% reduced damage until all warnings are given", after a swing at a
-zombie in an enclave's siege clipped a resident, who went for them at once. The new wording is **AWAITING** the user's
-approval.
+zombie in an enclave's siege clipped a resident, who went for them at once. And later that day: a player's turrets and
+traps are cut by 99% too (7). The user approved the wording; the lines the turret decision changed are **AWAITING**.
 
-**Protocol 42 stays** (no packet's layout changed), but host and players need this build: a client with it on a server
-without it takes its own hits on friendly NPCs for soft ones and is never sent the outcome (`Echo`), so it would not see
-one die by its own hand. **Six new Harmony targets** (321 -> 327): `EntityAlive::damageEntityLocal`,
+**Protocol 43**, though no packet's layout changed: what a hit on someone friendly means did. A 42 client on this server
+would work its hits out as ever, see deaths and knockdowns the server refused, and get no notice that it is out of date
+(the review's M2). **Nine new Harmony targets** (321 -> 330, or 329 without Close Quarters):
+`EntityAlive::damageEntityLocal`,
 `EntityAliveSDX::ProcessDamageResponse`, `EntityAliveSDXV4::ProcessDamageResponse`,
-`EntityAliveSDX::ProcessDamageResponseLocal`, `EModelBase::DoRagdoll` (its last overload) and
-`MinEventActionRagdoll::Execute`. New: `ScFriendlyFire.cs` (the rules), `Patches_FriendlyFire.cs` (the hooks),
+`EntityAliveSDX::ProcessDamageResponseLocal`, `EModelBase::DoRagdoll` (its last overload),
+`MinEventActionRagdoll::Execute`, `MinEventActionModifyCVar::Execute`, `EntityVehicle::OnCollisionForward` and, with
+Close Quarters installed, its `Patch_Shove::ScanTargets` (8). New: `ScFriendlyFire.cs` (the rules), `Patches_FriendlyFire.cs` (the hooks),
 `ScConfigFriendly.cs`. Changed: `Patches_Trust.cs`, `ScTrust.cs`, `ScEnclavePeople.cs`, `ScEnclaves.cs`, `ScBands.cs`,
-`ScRelations.cs`, `ScConfig.cs`, `ConsoleCmdSc.cs`, `ModApi.cs`, the csproj, `Config/blocks.xml`,
-`Config/Localization.csv`.
+`ScRelations.cs`, `ScConfig.cs`, `ScTrapImmunity.cs`, `ScNet.cs`, `ConsoleCmdSc.cs`, `ModApi.cs`, the csproj,
+`Config/blocks.xml`, `Config/Localization.csv`.
 
 **1. Why one swing was enough.** Two things. An enclave's second hit within 120 s turned it, bands, survivors and other
 communities turned on the first; and under all of that, `EntityAlive.ProcessDamageResponseLocal` makes whoever landed a
@@ -13393,9 +13395,17 @@ stranded soldier (spared), the lone survivor (a favor's partner: spared). **GRAN
 and call `ScFriendlyFire.Add` in `InitMod`**; it is asked before the others, so its `Stand` must test its own mark
 first. Its `Stand` must also answer on a client (`ScRegistry.Loaded` false) from synced cvars; if a client can't tell
 that they have turned, `ClientCanTell` returns false. Nothing else is needed: `Patches_Trust.Patch_DamageResponse` hands
-every landed hit to `ScFriendlyFire.Landed`, which calls the rule's `Turn`. Unprotected before any rule is asked:
-raiders, whoever `ScTrust.PlayerMayHurt` keeps from the player anyway (own people, hired companions, traders), and
-whoever SCore's faction test names the player's enemy.
+every landed hit to `ScFriendlyFire.Landed`, which calls the rule's `Turn` (never while a warning is due, however the
+hit got there). Unprotected before any rule is asked: raiders, whoever `ScTrust.PlayerMayHurt` keeps from the player
+anyway (own people and followers, traders), and whoever SCore's faction test names the player's enemy.
+
+*Somebody else's follower* (`ScTrust.FollowsAnother`: `ScCommunity.HiredBy` names anyone but this player) does go to the
+rules. `PlayerMayHurt` says no for them, but that only means SC doesn't open the hit; SCore's own PvP rule may
+(`EntityPlayer.FriendlyFireCheck`: "Player Killing" on Kill Everyone, which a server's config ships with). Such a hit
+landed with no warning and turned a resident's whole enclave (the review's M1). So a resident another player escorts, or
+a drifter who follows another player, warns for their group; another's hired companion warns for themselves, and after
+the last warning a hit lands as SCore has it and nobody turns (`ScTrust.OnHitBy` leaves a hire alone); another's
+Overwatch soldier is spared. A player's own follower is as before.
 
 **3. The count** (`Judge`): per player (entity id) and group, in memory only. `Limit` is `FriendlyWarningsCombat` when
 this hit is in combat or an earlier warning of the count was, else `FriendlyWarnings`. The attack after the last warning
@@ -13425,7 +13435,14 @@ Beside the damage: `EntityBuffs.AddBuff` refuses a buff whose instigator is the 
 over time is cut: its ticks (`EntityStats.UpdateNPCStatsOverTime`) name no attacker, so it must not start.
 `MinEventActionRagdoll.Execute` drops them from its targets (it fires on the ray hit, before the damage), and
 `EModelBase.DoRagdoll` is refused for 0.5 s after a soft hit unless a landed hit is being handled on that body, it is
-dead or it is down (`EntityVehicle` orders one right after its damage).
+dead or it is down (`EntityVehicle` orders one right after its damage). A vehicle above 3.2 m/s also orders one when
+the touch is too light to hurt, so with no hit at all (the review's L2): `Patch_Bump` notes the vehicle whose collision
+is being worked out, and `RefuseRagdoll` refuses while its first occupant (whom the game names for its damage) is owed a
+warning. No warning is given for it. An empty vehicle rolling into someone is nobody's.
+
+A weapon's or a perk's bleeding is a count on the body, `bleedCounter`, raised by `ModifyCVar` just before the buff that
+reads it. With only the buff refused the count stayed, and a zombie's first bleeding would have started with all of it:
+`MinEventActionModifyCVar.Execute` drops them from its targets for `bleedCounter` and `$bleedSlowdown` alone.
 
 **5. Where, and why a client can't skip it.** The server judges every hit where it comes through:
 
@@ -13450,16 +13467,43 @@ after the last warning. `EnclaveWarnWindow` and `EnclaveHitDebounce` are gone (a
 the log). The trust hook now covers SCore's older class too (`EntityAliveSDX`), so those survivors warn and turn like
 the rest. A hit that only downs them (0-XNPCCore's catch) turns them now; it used to be skipped as a killing blow.
 
-**7. Turrets and traps** are not counted and not cut, as before. But their hit made the owner the body's revenge target,
-the same trap as in 1; `AfterLocal` takes that back when the body is friendly to the owner. A stray turret bullet still
-does its full damage, and a kill by one is its owner's (`entityThatKilledMe`), which turns an enclave, a band or another
-community: the one way left to turn them with no warning. Cutting that damage too would take one more test in `Hitter`.
+**7. A player's turrets and traps** (the user's decision, 2026-12-22). Nobody aimed, so nothing is counted and
+no warning is given; `Judge` makes every hit of theirs soft for as long as the group is friendly to the *owner*, the
+owner's warnings used up or not. A kill by one used to be its owner's (`entityThatKilledMe`) and turned the group with
+no warning; now there is none. `Soften` also clears the owner as revenge target and as attack target
+(`EntityTrader.ProcessDamageResponseLocal` sets that one for 600 ticks), so nobody goes for them. A group against the
+owner takes it whole.
+
+`ByTrap` tells such a hit: `bTrapKillXP`, or a creator that isn't the attacker.
+
+| Source | How it is told |
+|---|---|
+| SMG, shotgun and M60 auto turret, manned or not; blade trap | `bTrapKillXP` (`Hit` with flags 3). The only mark in `NetPackageDamageEntity`, so also when a client mans the turret |
+| Dart trap | `bTrapKillXP`, creator -1. Every machine works out the dart, so clients send theirs too; the owner's id used to make it the owner's own hit |
+| Robotic turret, sledge and drone (gun) | The owner with their own entity id as creator; all fire on the server |
+| Electric fence, the drone's stun | No damage, only `buffShocked` with the owner as instigator and `_fromElectrical`: `ScTrapImmunity.Patch_FenceTouch` skips the fence's touch (no wear either), `RefuseBuff` refuses the shock |
+| Mine, spikes, barbed wire | Attacker -1: nobody's. **Not covered** |
+| Any of the above with its owner offline | The id is -1 or no loaded player. **Not covered** |
+
+What comes with a turret's hit in the same frame (its buffs, the sledge's `Ragdoll` action, its owner's perks) is
+refused with it (`TrapJustHit`), also with the warnings used up. A turret mod that explodes with its owner's id is taken
+for the owner's own blast: warnings, then the whole of it.
+
+**8. Close Quarters** (the melee mod; read, not changed). Its swings and special attacks go through the game's `Hit`, so
+they are covered like any other; its launches and stuns leave every `EntityTrader` out (both of SCore's NPC classes are
+one), and its hit reactions are for zombies or run on a landed hit. Its **shove**, and the swing with no stamina left,
+make no hit: everyone in front but players is staggered or knocked down (on the server for a joined player's). So nobody
+warned or turned, but a resident beside the zombie went down. `Patch_Shove` takes whoever is owed a warning out of the
+list it makes on the shover's machine (`ScanTargets`), before anything is done or sent. Without the mod, or with that
+method in another shape, nothing is patched (the second says so in the log). Own members and followers can still be
+shoved over.
 
 **How it was checked without the game.** `ScFriendlyFire.cs` as it is, with stand-ins for the types it names: the user's
 case, the fight that ends, pellets, 12 s of held fire, a blast over four groups, two players, both ends of a joined
-player's hit, turrets, raiders, own people, each combat test. Then the same file with `Patches_FriendlyFire.cs`, patched
-by the game's own Harmony onto stand-ins shaped like the game's methods. The six targets and every patch's argument
-names resolve against the 3.5 assemblies. Not covered: the game itself.
+player's hit, others' followers, turrets and traps, a vehicle's touch, the bleeding's count, a shove, raiders, own
+people, each combat test. Then the same file with `Patches_FriendlyFire.cs`, patched by the game's own Harmony onto
+stand-ins shaped like the game's methods. The targets (Close Quarters' too) and every patch's argument names resolve
+against the installed 3.5 assemblies. Not covered: the game itself.
 
 ## The drone strike hits and looks bigger (round MIL5a)
 

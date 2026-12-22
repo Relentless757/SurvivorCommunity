@@ -110,7 +110,7 @@ namespace SurvivorCommunity
                     DamageSource src = _dmResponse.Source;
                     if (_dmResponse.Fatal)
                     {
-                        if (__instance.IsDead() || src == null || src.BuffClass != null || (src.CreatorEntityId != -1 && src.CreatorEntityId != src.getEntityId())) return;
+                        if (__instance.IsDead() || src == null || src.BuffClass != null || ScFriendlyFire.ByTrap(src)) return;
                         EntityPlayer downer = ScCommunity.World != null ? ScCommunity.World.GetEntity(src.getEntityId()) as EntityPlayer : null;
                         if (downer != null) ScFriendlyFire.Landed(__instance, downer);
                         return;
@@ -122,8 +122,8 @@ namespace SurvivorCommunity
                     ScRunnerCall.OnHit(__instance, src);
                     ScHidden.OnHitTaken(__instance, src);     // round H2: a zombie's or a raider's hit is her first fight (Crack Shot)
 #endif
-                    // a turret's or a dart trap's hit names its owner as the attacker, with the turret as the creator
-                    if (src.CreatorEntityId != -1 && src.CreatorEntityId != src.getEntityId()) return;
+                    // a turret's or a trap's hit names its owner as the attacker (round FF1: ByTrap knows the dart trap's too)
+                    if (ScFriendlyFire.ByTrap(src)) return;
                     World w = ScCommunity.World;
                     Entity by = w != null ? w.GetEntity(src.getEntityId()) : null;
                     // round MILVO: an enemy's hit on one of GRANITE's soldiers - their hit, stagger or wounded callout (ScTaunts)

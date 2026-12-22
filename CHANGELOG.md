@@ -2,7 +2,6 @@
 
 Changes since pre-release 6.
 
-<!-- AWAITING the user's approval (round FF1, 2026-12-22): this section (new) -->
 ## Friendly people warn you before they turn on you (round FF1; sections 3, 10, 12, 13 and 20)
 
 - **Warnings.** Survivors you meet, an enclave's people, a band of drifters and another community's people now warn you
@@ -11,14 +10,19 @@ Changes since pre-release 6.
 - **Your hits do 99% less damage to them until the warnings are used up**, explosions and GRANITE's drone strike
   included. They never kill them, knock them down or leave them bleeding or burning, and they don't fight back. Before,
   the one you clipped went for you at once, even when it was only a warning.
+<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): the next bullet -->
+- **Your turrets and traps do 99% less damage to friendly people too**, whether your warnings are used up or not, and
+  never kill them, knock them down or turn them on you. They give no warnings. Mines, spikes and barbed wire hurt them
+  as before.
 - **One attack is one warning:** a swing through several people, a shotgun blast, an explosion or a held trigger.
 - A warning in a fight costs no standing with an enclave; out of a fight it still costs 10.
 - After 2 minutes without a hit on them the warnings start over.
 - New settings (section 20): `FriendlyWarnings`, `FriendlyWarningsCombat`, `FriendlyWarnReset`, `FriendlyWarnGap` and
   `FriendlyWarnDamageCut`. They replace `EnclaveWarnWindow` and `EnclaveHitDebounce`.
 - `sc trust warnings` shows the counts near you; `sc trust warnings clear` empties yours.
-- **Multiplayer:** each player has their own warnings, and the server counts them. The host and every player need this
-  version.
+<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): the protocol in the next bullet -->
+- **Multiplayer:** each player has their own warnings, and the server counts them. The protocol is 43 now, so the host
+  and every player need this version.
 
 ## GRANITE's drone strike (rounds MIL5 and MIL5a; sections 10, 20 and 21)
 
@@ -48,7 +52,8 @@ Changes since pre-release 6.
   `MilitaryDroneParticle` and `MilitaryDroneBlastScale`. `SharedOwnerOnly` covers the drone strike too.
 - New console command: `sc mil drone`; its `show [scale]` plays the blast where you look, with no damage and nothing
   charged, to try out `MilitaryDroneBlastScale`.
-- **Multiplayer:** the protocol is 42 now, so the host and every player need this version.
+<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): the protocol in the next bullet (it was 42) -->
+- **Multiplayer:** the protocol is 43 now, so the host and every player need this version.
 
 ## GRANITE's soldiers speak in their own voices (round MILVO; sections 10, 16 and 20)
 

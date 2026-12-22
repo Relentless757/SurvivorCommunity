@@ -214,14 +214,14 @@ Example: `sc favor Mara roll partner`, take it on, then `sc favor partner Mara s
 Without `forgive`: where the survivor stands with you (trust level, hostile to anyone, whether you can melee them, whether they are your enemy). With `forgive`: clears a grudge so they are neutral again [CHEAT]. With no name: usage and a summary.
 Example: `sc trust 4521 forgive`
 
-<!-- AWAITING the user's approval (round FF1, 2026-12-22): the section below (new) -->
+<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): in the section below, the counters in brackets -->
 ### `sc trust warnings [clear]` [HOST] (round FF1)
 The warnings friendly people give you before they turn on you: the settings; then each group within 60 m of you (an
 enclave, a band, another community, a lone survivor) with how many warnings of yours are given and of how many, the
 seconds until the count is empty, and whether you would be in combat now and why; then your other counts, farther off;
-then this session's counters (warnings, counts used up, hits cut, harmful buffs and knockdowns refused, grudges over a
-turret or trap cleared, outcomes sent to joined players). `clear`: your counts are empty, so everyone starts from the
-first warning. It does not make anyone who has turned on you friendly again (`sc trust <id|name> forgive` does, for a
+then this session's counters (warnings, counts used up, hits cut and how many of them a turret's or a trap's, harmful
+buffs and knockdowns refused, outcomes sent to joined players). `clear`: your counts are empty, so everyone starts from
+the first warning. It does not make anyone who has turned on you friendly again (`sc trust <id|name> forgive` does, for a
 survivor).
 Example: `sc trust warnings`, `sc trust warnings clear`
 

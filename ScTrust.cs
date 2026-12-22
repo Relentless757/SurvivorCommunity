@@ -45,10 +45,15 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool Subject(EntityAlive npc)
         {
+            return Loner(npc) && ScCommunity.HiredBy(npc) <= 0;      // not somebody's hired companion
+        }
+
+        /// <summary>Round FF1: Subject, somebody's hired companion included.</summary>
+        internal static bool Loner(EntityAlive npc)
+        {
             if (npc == null || npc.Buffs == null || !ScNpc.IsFramework(npc)) return false;
             if (ScXnpc.IsRaider(npc) || ScXnpc.IsCommunity(npc) || ScEnclavePeople.IsEnclaveNpc(npc) || ScBands.IsBandNpc(npc)) return false;
             if (ScMilitary.IsGraniteBody(npc)) return false;      // round MILi: the stranded soldier; round MIL4: the Overwatch soldier
-            if (ScCommunity.HiredBy(npc) > 0) return false;      // somebody's hired companion
             return !IsTrader(npc);
         }
 
@@ -134,6 +139,17 @@ namespace SurvivorCommunity
                 return ScConfig.CommunityFriendlyFire;
             }
             return ScCommunity.HiredBy(npc) <= 0;
+        }
+
+        /// <summary>
+        /// Round FF1: this body follows somebody other than this player - another player's companion, one another player escorts
+        /// (ScEncSearch), an NPC's follower. PlayerMayHurt leaves them to SCore, whose PvP rule may let the player's hit land
+        /// (EntityPlayer.FriendlyFireCheck: "Player Killing"), so ScFriendlyFire has to know them.
+        /// </summary>
+        internal static bool FollowsAnother(EntityAlive npc, EntityPlayer player)
+        {
+            int by = ScCommunity.HiredBy(npc);
+            return by > 0 && player != null && by != player.entityId && !IsTrader(npc);
         }
 
         /// <summary>

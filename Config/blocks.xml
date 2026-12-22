@@ -1255,7 +1255,7 @@
 			<!-- Survivors in your community are safe from your own shots; everyone else is not. True lets you
 			     hurt your own people too. -->
 			<property name="CommunityFriendlyFire" value="false" />
-			<!-- AWAITING the user's approval (round FF1, 2026-12-22): the comment below -->
+			<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): in the comment below, the sentence on turrets and traps -->
 			<!-- Round FF1: friendly people warn you before they turn on you: an enclave's, a drifter band's, another
 			     community's and lone survivors. FriendlyWarnings (0-100): how many warnings you get out of combat;
 			     FriendlyWarningsCombat (0-100, never fewer than that): how many while there is a fight - an enemy near you or
@@ -1263,8 +1263,10 @@
 			     group's, whichever of them you hit, and starts over after FriendlyWarnReset seconds (10-3600) without a hit.
 			     FriendlyWarnGap (0-30): hits this many seconds after a warning are still the same attack, as is a held trigger.
 			     FriendlyWarnDamageCut (0-1): the share taken off your damage to them until the last warning is used up; until
-			     then you never kill them, knock them down or leave them bleeding or burning. A warning out of combat costs
-			     EnclaveWarnPenalty standing with an enclave. sc trust warnings shows the counts near you. -->
+			     then you never kill them, knock them down or leave them bleeding or burning. Your turrets' and traps' damage to
+			     them is cut the same way, always and with no warnings; mines, spikes and barbed wire, which have no owner, hurt
+			     them as usual. A warning out of combat costs EnclaveWarnPenalty standing with an enclave. sc trust warnings
+			     shows the counts near you. -->
 			<property name="FriendlyWarnings" value="1" />
 			<property name="FriendlyWarningsCombat" value="5" />
 			<property name="FriendlyWarnReset" value="120" />
@@ -1277,10 +1279,12 @@
 			     always hit, and players never are (vanilla). Decided on the server (a dedicated server's or the host's
 			     config). -->
 			<property name="FallingTreesHurtSurvivors" value="false" />
+			<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): in the comment below, "by this setting" and what follows it in brackets -->
 			<!-- Round TI1: whether traps spare your members. True (the default): no trap hurts a member of your community -
 			     spikes, barbed and razor wire, blade traps, electric fences (no shock either), dart traps, turrets (they do not
 			     aim at her) and land mines (she does not set one off). Outpost and rescue stand-ins count as members; enclave
-			     people, hired companions, recruits, raiders and strangers do not. Zombies and everyone else are hurt as
+			     people, hired companions, recruits, raiders and strangers are not spared by this setting (a player's own turrets
+			     and traps barely hurt the friendly ones: FriendlyWarnDamageCut, above). Zombies and everyone else are hurt as
 			     always, and the traps wear down on them as always. False: as in the vanilla game, traps hurt members like
 			     anyone else. Decided on the server (a dedicated server's or the host's config). -->
 			<property name="MemberTrapImmunity" value="true" />

@@ -75,8 +75,15 @@ namespace SurvivorCommunity
     /// UNTIL THEN a hit is soft (Soften): the game's own handling of it never runs. The body loses 1% of the damage - of its own
     /// whole health at most, so no blast's 40,000 matters - and never its last point; no knockdown, stagger, stun, lost limb or
     /// limp, no revenge target, no "damaged target" for the player's followers to pick up, no event for a weapon's bleeding to
-    /// answer. A harmful buff the player's attack puts on them is refused by itself (RefuseBuff), as is a knockdown an item or a
-    /// vehicle orders beside the damage (RefuseRagdoll).
+    /// answer. A harmful buff the player's attack puts on them is refused by itself (RefuseBuff), with the bleeding it would have
+    /// stacked (SpareFromCVar), as is a knockdown an item or a vehicle orders beside the damage, or without any (RefuseRagdoll).
+    ///
+    /// A PLAYER'S TURRETS AND TRAPS (the user, 2026-12-22): nobody aimed, so no warning and no count - and every hit of theirs is
+    /// soft for as long as the group is friendly to the owner, the owner's own warnings used up or not. So they never kill one,
+    /// knock one down or make the owner their enemy; a group against the owner already takes them whole. ByTrap tells them:
+    /// auto turrets, SMG and shotgun turrets, the junk sledge, the robotic drone, blade and dart traps. The electric fence only
+    /// gives a buff: ScTrapImmunity.Patch_FenceTouch spares them its touch, RefuseBuff its shock (and the drone's stun). Not
+    /// told apart from anyone's, for they name no owner: mines, spikes and barbed wire, and every trap whose owner is offline.
     ///
     /// WHERE (Patches_FriendlyFire). The server decides, always, at the one of three places a hit comes through:
     ///  - EntityAlive.damageEntityLocal: the host's own player and every blast (GRANITE's drone strike) - after every refusal of the
@@ -88,8 +95,11 @@ namespace SurvivorCommunity
     /// friendly as soft too (OnOwnHit), so it never shows a death that isn't one; when the server lets a hit through that the client
     /// may have taken for soft, it sends that client the outcome (Echo), as it does the other players.
     ///
-    /// Not covered, as before: a player's turrets and traps (never counted, their damage whole; but the one they hit no longer takes
-    /// the owner for an enemy), one's own members and followers, traders.
+    /// SOMEBODY ELSE'S FOLLOWER (ScTrust.FollowsAnother) is whoever they were before: a resident escorted home warns for the
+    /// enclave, a drifter for the band, a hired companion for themselves (after the last warning a hit lands, by SCore's PvP rule
+    /// as ever, and nobody turns).
+    ///
+    /// Not covered, as before: one's own members and followers, traders.
     /// </summary>
     public static class ScFriendlyFire
     {
@@ -134,7 +144,7 @@ namespace SurvivorCommunity
             public override bool ClientCanTell(EntityAlive npc, EntityPlayer player) { return ScRelations.OwnPeople(npc, player); }   // a grudge is never sent (ScRelations.HoldsGrudge)
         }
 
-        /// <summary>GRANITE's stranded soldier: turns on nobody, and is only ever downed. (The Overwatch soldier is a hired companion: no player's damage lands on them.)</summary>
+        /// <summary>GRANITE's stranded soldier: turns on nobody, and is only ever downed. And the Overwatch soldier on loan to another player.</summary>
         private sealed class SoldierRule : ScFriendlyRule
         {
             public override string Name { get { return "soldier"; } }
@@ -146,14 +156,14 @@ namespace SurvivorCommunity
             public override void Turn(EntityAlive npc, EntityPlayer player) { }
         }
 
-        /// <summary>A lone survivor (ScTrust.Subject: anyone on the NPC framework who is none of the above).</summary>
+        /// <summary>A lone survivor (ScTrust.Subject: anyone on the NPC framework who is none of the above), and another's hired companion.</summary>
         private sealed class SurvivorRule : ScFriendlyRule
         {
             public override string Name { get { return "survivor"; } }
             public override ScStand Stand(EntityAlive npc, EntityPlayer player, out int group)
             {
                 group = npc.entityId;
-                if (!ScTrust.Subject(npc)) return ScStand.NotTheirs;
+                if (!ScTrust.Loner(npc) || (ScCommunity.HiredBy(npc) > 0 && !ScTrust.FollowsAnother(npc, player))) return ScStand.NotTheirs;
                 if (ScTrust.IsHostileTo(npc, player)) return ScStand.Unprotected;
                 return ScRegistry.Loaded && ScFavorPartner.SparedTrust(npc) ? ScStand.Spared : ScStand.Friendly;
             }
@@ -162,14 +172,15 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// How this body stands to this player, and whose rule says so. Unprotected for everyone no warning is due from: raiders,
-        /// whoever a player can't hurt anyway (ScTrust.PlayerMayHurt), and whoever SCore's faction test names the player's enemy
+        /// the player's own people and traders (ScTrust.PlayerMayHurt), and whoever SCore's faction test names the player's enemy
         /// (0-XNPCCore's own bandits, a group turned hostile). Any machine.
         /// </summary>
         private static ScStand StandOf(EntityAlive npc, EntityPlayer p, out ScFriendlyRule rule, out int group)
         {
             rule = null;
             group = 0;
-            if (npc == null || p == null || npc.Buffs == null || npc.IsDead() || !ScNpc.IsFramework(npc) || ScXnpc.IsRaider(npc) || !ScTrust.PlayerMayHurt(npc, p))
+            if (npc == null || p == null || npc.Buffs == null || npc.IsDead() || !ScNpc.IsFramework(npc) || ScXnpc.IsRaider(npc)
+                || !(ScTrust.PlayerMayHurt(npc, p) || ScTrust.FollowsAnother(npc, p)))
                 return ScStand.Unprotected;
             for (int i = 0; i < rules.Count; i++)
             {
@@ -225,7 +236,7 @@ namespace SurvivorCommunity
         /// <summary>So long after they turned a joined player's machine may still take them for friendly (the synced marks are on their way).</summary>
         private const float ClientLearnSeconds = 3f;
 
-        private static int warned, turned, softHits, buffsRefused, ragdollsRefused, echoes, grudgesCleared;
+        private static int warned, turned, softHits, trapHits, buffsRefused, ragdollsRefused, echoes;
 
         private static Count Find(int playerId, ScFriendlyRule rule, int group)
         {
@@ -267,23 +278,42 @@ namespace SurvivorCommunity
             fought.Clear();
             shields.Clear();
             learned.Clear();
-            ownHit = processing = null;
+            ownHit = processing = trapBody = null;
+            bumping = null;
             cleared = null;
-            warned = turned = softHits = buffsRefused = ragdollsRefused = echoes = grudgesCleared = 0;
+            warned = turned = softHits = trapHits = buffsRefused = ragdollsRefused = echoes = 0;
         }
 
         // ------------------------------------------------------------------ the verdict (the server) ----
 
         /// <summary>
-        /// The player behind a hit: null for none, and for a turret's or a dart trap's (it names its owner as the attacker and itself
-        /// as the creator).
+        /// A turret's or a trap's hit, which names its owner as the attacker: by the game's own mark (the auto turret, the blade and
+        /// the dart trap; the only one that reaches the server with a joined player's hit) or by its creator (the junk turrets, the
+        /// junk sledge and the drone, which all fire on the server).
         /// </summary>
-        private static EntityPlayer Hitter(EntityAlive npc, DamageSource src)
+        internal static bool ByTrap(DamageSource src)
         {
+            return src.bTrapKillXP || (src.CreatorEntityId != -1 && src.CreatorEntityId != src.getEntityId());
+        }
+
+        /// <summary>The player behind a hit, or null; trap: their turret's or trap's, not their own.</summary>
+        private static EntityPlayer Hitter(EntityAlive npc, DamageSource src, out bool trap)
+        {
+            trap = false;
             if (src == null || npc == null || npc.world == null) return null;
             int id = src.getEntityId();
-            if (id < 0 || (src.CreatorEntityId != -1 && src.CreatorEntityId != id)) return null;
+            if (id < 0) return null;
+            trap = ByTrap(src);
             return npc.world.GetEntity(id) as EntityPlayer;
+        }
+
+        /// <summary>The last soft hit of a turret or trap: whatever its owner does to this body in the same frame came with it (its buffs, its knockdown).</summary>
+        private static EntityAlive trapBody;
+        private static int trapOwner, trapFrame;
+
+        private static bool TrapJustHit(EntityAlive npc, EntityPlayer p)
+        {
+            return ReferenceEquals(trapBody, npc) && trapOwner == p.entityId && trapFrame == Time.frameCount;
         }
 
         /// <summary>SCore refuses this body's damage itself (away on a run, invulnerable): no hit, so nothing to count.</summary>
@@ -294,15 +324,29 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Server, once for each hit that is about to land: true when it is soft. Counts it, warns, or finds every warning given and
-        /// lets it (and the rest) through. tell: the hitter's own machine will have taken it for a soft one - Echo it.
+        /// lets it (and the rest) through. tell: the hitter's own machine will have taken it for a soft one - Echo it. A turret's or a
+        /// trap's (trap): soft on anyone friendly to its owner, nothing counted.
         /// </summary>
-        private static bool Judge(EntityAlive npc, EntityPlayer p, DamageSource src, out bool tell)
+        private static bool Judge(EntityAlive npc, EntityPlayer p, DamageSource src, bool trap, out bool tell)
         {
             tell = false;
             ScFriendlyRule rule;
             int group;
             ScStand stand = StandOf(npc, p, out rule, out group);
             if (rule == null) return false;
+            if (trap)
+            {
+                if (!Friendly(stand))
+                {
+                    tell = !rule.ClientCanTell(npc, p);
+                    return false;
+                }
+                trapHits++;
+                trapBody = npc;
+                trapOwner = p.entityId;
+                trapFrame = Time.frameCount;
+                return true;
+            }
             float t = Time.time;
             Count c = Find(p.entityId, rule, group);
             if (!Friendly(stand))
@@ -423,11 +467,13 @@ namespace SurvivorCommunity
         internal static bool OnOwnHit(EntityAlive npc, DamageSource src, int strength, ref DamageResponse result, out bool mark)
         {
             mark = false;
-            EntityPlayer p = Hitter(npc, src);
+            bool trap;
+            EntityPlayer p = Hitter(npc, src, out trap);
             if (p == null) return false;
             if (!ScCommunity.IsHost)
             {
-                if (!npc.isEntityRemote || !(p is EntityPlayerLocal) || src.BuffClass != null || !ScNet.ServerMatches) return false;
+                // (a trap's too: every machine works out a dart, and whoever mans an auto turret its shots)
+                if (!npc.isEntityRemote || !(trap || p is EntityPlayerLocal) || src.BuffClass != null || !ScNet.ServerMatches) return false;
                 ScFriendlyRule rule;
                 int group;
                 ownQuiet = Friendly(StandOf(npc, p, out rule, out group));
@@ -437,7 +483,7 @@ namespace SurvivorCommunity
             }
             if (!ScRegistry.Loaded || npc.isEntityRemote) return false;
             bool tell;
-            if (Judge(npc, p, src, out tell))
+            if (Judge(npc, p, src, trap, out tell))
             {
                 result = Soften(npc, p, src, strength, src.GetEntityDamageBodyPart(npc));
                 return true;
@@ -462,10 +508,11 @@ namespace SurvivorCommunity
         {
             tell = false;
             if (!ScCommunity.IsHost || !ScRegistry.Loaded || npc == null || npc.isEntityRemote) return false;
-            EntityPlayer p = Hitter(npc, dr.Source);
+            bool trap;
+            EntityPlayer p = Hitter(npc, dr.Source, out trap);
             // (the game drops a hit in a body's first second, SCore one on a body it protects: nothing lands, nothing counts)
-            if (p == null || p is EntityPlayerLocal || Time.time - npc.lastAliveTime < 1f || Untouchable(npc)) return false;
-            if (Judge(npc, p, dr.Source, out tell))
+            if (p == null || (!trap && p is EntityPlayerLocal) || Time.time - npc.lastAliveTime < 1f || Untouchable(npc)) return false;
+            if (Judge(npc, p, dr.Source, trap, out tell))
             {
                 Soften(npc, p, dr.Source, dr.Strength, dr.HitBodyPart);
                 return true;
@@ -480,7 +527,8 @@ namespace SurvivorCommunity
         /// </summary>
         internal static void Echo(EntityAlive npc, DamageResponse dr)
         {
-            EntityPlayer p = Hitter(npc, dr.Source);
+            bool trap;
+            EntityPlayer p = Hitter(npc, dr.Source, out trap);
             if (p == null || p is EntityPlayerLocal) return;
             dr.MovementState = (dr.MovementState & (EchoMark - 1)) | EchoMark;
             if (ScNet.ToPlayer(p, () => NetPackageManager.GetPackage<NetPackageDamageEntity>().Setup(npc.entityId, dr), null)) echoes++;
@@ -513,9 +561,9 @@ namespace SurvivorCommunity
                 cleared = null;
                 return false;
             }
-            EntityPlayer p = Hitter(npc, dr.Source);
-            bool tell;
-            if (p == null || Untouchable(npc) || !Judge(npc, p, dr.Source, out tell)) return false;
+            bool trap, tell;
+            EntityPlayer p = Hitter(npc, dr.Source, out trap);
+            if (p == null || Untouchable(npc) || !Judge(npc, p, dr.Source, trap, out tell)) return false;
             Soften(npc, p, dr.Source, dr.Strength, dr.HitBodyPart);
             return true;
         }
@@ -526,7 +574,8 @@ namespace SurvivorCommunity
         /// </summary>
         private static bool OnEcho(EntityAlive npc, DamageResponse dr)
         {
-            EntityPlayer me = Hitter(npc, dr.Source);
+            bool trap;
+            EntityPlayer me = Hitter(npc, dr.Source, out trap);
             if (!(me is EntityPlayerLocal)) return false;
             ScFriendlyRule rule;
             int group;
@@ -546,26 +595,12 @@ namespace SurvivorCommunity
         internal static void Leave(EntityAlive was) { processing = was; }
 
         /// <summary>
-        /// ...and after it, on the server: a player's turret or trap hit a friendly one. It isn't counted, as before, but the game
-        /// has just made its owner the body's revenge target, and they would fight for it: that goes.
+        /// Patches_Trust: a player's hit landed whole, not a killing one - the group's own rule (a no-op when they are against the
+        /// player already). Never while a warning is still due: such a hit did nothing (SCore's invulnerable bodies) or was not judged.
         /// </summary>
-        internal static void AfterLocal(EntityAlive npc, DamageResponse dr)
-        {
-            DamageSource src = dr.Source;
-            if (src == null || src.CreatorEntityId == -1 || src.CreatorEntityId == src.getEntityId()) return;
-            if (!ScCommunity.IsHost || !ScRegistry.Loaded || npc == null || npc.isEntityRemote || npc.world == null) return;
-            EntityPlayer owner = npc.world.GetEntity(src.getEntityId()) as EntityPlayer;
-            if (owner == null || npc.GetRevengeTarget() != owner) return;
-            ScFriendlyRule rule;
-            int group;
-            if (!Friendly(StandOf(npc, owner, out rule, out group))) return;
-            npc.SetRevengeTarget(null);
-            grudgesCleared++;
-        }
-
-        /// <summary>Patches_Trust: a player's hit landed whole, not a killing one - the group's own rule (a no-op when they are against the player already).</summary>
         internal static void Landed(EntityAlive npc, EntityPlayer p)
         {
+            if (WarningDue(npc, p)) return;
             for (int i = 0; i < rules.Count; i++)
             {
                 int group;
@@ -588,23 +623,47 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// EntityBuffs.AddBuff: a harmful buff from a player's attack on someone friendly is refused, on the attacker's machine and
-        /// on the server, for as long as a warning is due (a hit's own buffs may come before the hit itself).
+        /// on the server, for as long as a warning is due (a hit's own buffs may come before the hit itself). A turret's or a trap's,
+        /// for as long as they are friendly to its owner: those that came with its hit, and a shock (electrical: the game's own word
+        /// for an electric fence's and the drone's).
         /// </summary>
         internal static bool RefuseBuff(EntityAlive npc, string buff, int instigator, bool electrical)
         {
-            if (instigator < 0 || electrical || npc == null || npc.world == null || instigator == npc.entityId || !ScNpc.IsFramework(npc)) return false;
+            if (instigator < 0 || npc == null || npc.world == null || instigator == npc.entityId || !ScNpc.IsFramework(npc)) return false;
             EntityPlayer p = npc.world.GetEntity(instigator) as EntityPlayer;
             if (p == null) return false;
             BuffClass bc = BuffManager.GetBuff(buff);
-            if (bc == null || (bc.DamageType == EnumDamageTypes.None && !HarmfulNames.Contains(bc.Name)) || !WarningDue(npc, p)) return false;
+            if (bc == null || (bc.DamageType == EnumDamageTypes.None && !HarmfulNames.Contains(bc.Name))) return false;
+            if (!(electrical ? FriendlyTo(npc, p) : SoftNow(npc, p))) return false;
             buffsRefused++;
             return true;
         }
 
+        /// <summary>SC decides here: the server with its records, or a client of a server that runs this SC.</summary>
+        private static bool Live { get { return ScCommunity.IsHost ? ScRegistry.Loaded : ScNet.ServerMatches; } }
+
+        /// <summary>This body is friendly to this player, whatever warnings were given.</summary>
+        private static bool FriendlyTo(EntityAlive npc, EntityPlayer p)
+        {
+            ScFriendlyRule rule;
+            int group;
+            return Live && Friendly(StandOf(npc, p, out rule, out group));
+        }
+
+        /// <summary>ScTrapImmunity's electric fence: the touch of one owned by this player (an entity id) does nothing to this body.</summary>
+        internal static bool SparedByTrapOf(EntityAlive npc, int ownerId)
+        {
+            EntityPlayer p = ownerId >= 0 && npc != null && npc.world != null ? npc.world.GetEntity(ownerId) as EntityPlayer : null;
+            return p != null && FriendlyTo(npc, p);
+        }
+
+        /// <summary>What comes beside this player's hit on this body is refused now: the hit is soft, or it was their turret's.</summary>
+        private static bool SoftNow(EntityAlive npc, EntityPlayer p) { return WarningDue(npc, p) || TrapJustHit(npc, p); }
+
         /// <summary>This player's hits on this body are soft now (on a client: by what its machine knows).</summary>
         internal static bool WarningDue(EntityAlive npc, EntityPlayer p)
         {
-            if (ScCommunity.IsHost ? !ScRegistry.Loaded : !ScNet.ServerMatches) return false;
+            if (!Live) return false;
             ScFriendlyRule rule;
             int group;
             if (!Friendly(StandOf(npc, p, out rule, out group))) return false;
@@ -624,31 +683,79 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// EModelBase.DoRagdoll: a knockdown ordered right after a soft hit, beside its damage (a vehicle's bump, a weapon's or a
-        /// perk's own, another mod's) - refused on the attacker's machine and on the server. Never one that a landed hit causes (a
-        /// zombie's), a death's or a down's, nor one the server sent.
+        /// perk's own, another mod's) - refused on the attacker's machine and on the server. And one a player's vehicle orders with no
+        /// hit at all: a fast one's touch too light to hurt (EntityVehicle.OnCollisionForward), while a warning is due. Never one that
+        /// a landed hit causes (a zombie's), a death's or a down's, nor one the server sent.
         /// </summary>
         internal static bool RefuseRagdoll(EntityAlive npc, bool sent)
         {
+            if (npc == null || (shields.Count == 0 && bumping == null)) return false;
             float until;
-            if (shields.Count == 0 || npc == null || !shields.TryGetValue(npc.entityId, out until)) return false;
-            if (Time.time >= until) { shields.Remove(npc.entityId); return false; }
+            bool shielded = shields.TryGetValue(npc.entityId, out until);
+            if (shielded && Time.time >= until)
+            {
+                shields.Remove(npc.entityId);
+                shielded = false;
+            }
+            if (!shielded && (bumping == null || !ScNpc.IsFramework(npc))) return false;
             if ((sent && !ScCommunity.IsHost) || ReferenceEquals(processing, npc) || npc.IsDead() || ScDowned.IsDown(npc)) return false;
+            if (!shielded)
+            {
+                EntityPlayer driver = bumping.GetFirstAttached() as EntityPlayer;      // whom the game names for the vehicle's damage
+                if (driver == null || !WarningDue(npc, driver)) return false;
+            }
             ragdollsRefused++;
             return true;
         }
 
+        /// <summary>The vehicle whose collision the game is working out now (on the machine that drives it).</summary>
+        private static EntityVehicle bumping;
+
+        /// <summary>A vehicle's collision begins (Patches_FriendlyFire.Patch_Bump), and ends with what this returned.</summary>
+        internal static EntityVehicle Bump(EntityVehicle v)
+        {
+            EntityVehicle was = bumping;
+            bumping = v;
+            return was;
+        }
+
         /// <summary>MinEventActionRagdoll (a stun baton's, a heavy swing's): fires before the hit itself, so the friendly ones leave its targets here.</summary>
-        internal static void SpareFromRagdoll(EntityAlive by, List<EntityAlive> targets)
+        internal static void SpareFromRagdoll(EntityAlive by, List<EntityAlive> targets) { ragdollsRefused += Spare(by, targets); }
+
+        /// <summary>
+        /// MinEventActionModifyCVar: a weapon's or a perk's bleeding is a count on the body (bleedCounter, and the slowdown that goes
+        /// with it) and then the buff that reads it. RefuseBuff refuses the buff; the count would stay, and the first bleeding that
+        /// did take - a zombie's - would start with all of it.
+        /// </summary>
+        internal static void SpareFromCVar(EntityAlive by, string cvar, List<EntityAlive> targets)
+        {
+            if (cvar == "bleedCounter" || cvar == "$bleedSlowdown") Spare(by, targets);
+        }
+
+        private static int Spare(EntityAlive by, List<EntityAlive> targets)
         {
             EntityPlayer p = by as EntityPlayer;
-            if (p == null || targets == null) return;
+            if (p == null || targets == null) return 0;
+            int n = 0;
             for (int i = targets.Count - 1; i >= 0; i--)
             {
                 EntityAlive npc = targets[i];
-                if (npc == null || !ScNpc.IsFramework(npc) || !WarningDue(npc, p)) continue;
+                if (npc == null || !ScNpc.IsFramework(npc) || !SoftNow(npc, p)) continue;
                 targets.RemoveAt(i);
-                ragdollsRefused++;
+                n++;
             }
+            return n;
+        }
+
+        /// <summary>
+        /// Close Quarters (the melee mod): a shove, or a swing with no stamina left, staggers or knocks down everyone in front of the
+        /// player without a hit. Its list of them, on the shover's machine: whoever a warning is due from is passed by.
+        /// </summary>
+        internal static void SpareFromShove(EntityPlayer p, List<(EntityAlive za, float dist, Vector3 dir)> targets)
+        {
+            if (p == null || targets == null) return;
+            for (int i = targets.Count - 1; i >= 0; i--)
+                if (ScNpc.IsFramework(targets[i].za) && WarningDue(targets[i].za, p)) targets.RemoveAt(i);
         }
 
         // ------------------------------------------------------------------ in combat ----
@@ -825,8 +932,8 @@ namespace SurvivorCommunity
                 if (c.PlayerId != me.entityId || c.Turned || Over(c, t) || !shown.Add(c)) continue;
                 output("  farther off, " + c.Whose + " (last " + c.Who + "): " + State(c, false, t));
             }
-            output("  this session: " + warned + " warning(s), " + turned + " time(s) the last one was used up, " + softHits + " hit(s) cut, " + buffsRefused + " harmful buff(s) and "
-                   + ragdollsRefused + " knockdown(s) refused, " + grudgesCleared + " grudge(s) over a turret or trap cleared, " + echoes + " outcome(s) sent to joined players");
+            output("  this session: " + warned + " warning(s), " + turned + " time(s) the last one was used up, " + softHits + " hit(s) cut (" + trapHits + " of them a turret's or a trap's), " + buffsRefused + " harmful buff(s) and "
+                   + ragdollsRefused + " knockdown(s) refused, " + echoes + " outcome(s) sent to joined players");
         }
 
         private const float ListRange = 60f;

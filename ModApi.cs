@@ -686,6 +686,9 @@ namespace SurvivorCommunity
             Add(t, "EntityAliveSDXV4::ProcessDamageResponse", AccessTools.DeclaredMethod(typeof(EntityAliveSDXV4), "ProcessDamageResponse", new[] { typeof(DamageResponse) }));
             Add(t, "EModelBase::DoRagdoll", Patches_FriendlyFire.RagdollTarget());
             Add(t, "MinEventActionRagdoll::Execute", Patches_FriendlyFire.ItemRagdollTarget());
+            Add(t, "MinEventActionModifyCVar::Execute", Patches_FriendlyFire.BleedCountTarget());
+            Add(t, "EntityVehicle::OnCollisionForward", Patches_FriendlyFire.BumpTarget());
+            if (Patches_FriendlyFire.ShoveType != null) Add(t, "Patch_Shove::ScanTargets", Patches_FriendlyFire.ShoveTarget());     // Close Quarters
             // ScTeam.cs (round k1) - a player's landed hit on an enemy: you count in the team verdict only while you fight
             Add(t, "EntityAlive::ProcessDamageResponseLocal", AccessTools.DeclaredMethod(typeof(EntityAlive), "ProcessDamageResponseLocal", new[] { typeof(DamageResponse) }));
             // round IN5 (ScInfluenceKills): each entity class's parent noted as the game builds it - a special zombie's variants pay as it does

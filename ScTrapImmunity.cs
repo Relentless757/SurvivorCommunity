@@ -984,7 +984,7 @@ namespace SurvivorCommunity
             return buffs.AddBuff(name, instigatorId, netSync, fromElectrical, duration, instigatorItemName);
         }
 
-        /// <summary>The electric fence: no shock on a member, no ETrapHit, no wear on the post.</summary>
+        /// <summary>The electric fence: no shock on a member, no ETrapHit, no wear on the post. Round FF1: nor on anyone friendly to its owner, whatever the setting.</summary>
         [HarmonyPatch]
         public static class Patch_FenceTouch
         {
@@ -1002,9 +1002,11 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (!ScConfig.MemberTrapImmunity || __instance == null || collider == null) return true;
+                    if (__instance == null || collider == null) return true;
                     EntityAlive a = Touching(collider);
-                    if ((object)a == null || !ScNpc.IsFramework(a) || !IsMember(a)) return true;
+                    if ((object)a == null || !ScNpc.IsFramework(a)) return true;
+                    if (!ScConfig.MemberTrapImmunity || !IsMember(a))
+                        return __instance.TileEntityParent == null || !ScFriendlyFire.SparedByTrapOf(a, __instance.TileEntityParent.OwnerEntityID);
                     // counted only for a touch vanilla would shock her with: both posts powered, the wire whole, no shock on her
                     TileEntityPoweredMeleeTrap te = __instance.TileEntityParent;
                     bool live = te != null && __instance.TileEntityChild != null && te.IsPowered
@@ -1085,7 +1087,7 @@ namespace SurvivorCommunity
                    ? "counts as a member (" + why + ") - "
                      + (ScConfig.MemberTrapImmunity ? "traps do not hurt her" : "MemberTrapImmunity is off: traps hurt her")
                    : "not a member (a player, an enclave's person, a hire, a prospect, a raider, a stranger or a dead body)"
-                     + " - traps hurt this body as in vanilla"));
+                     + " - MemberTrapImmunity does not cover this body (a player's own turrets and traps still barely hurt friendly people)"));
         }
     }
 }

@@ -17,7 +17,9 @@ namespace SurvivorCommunity
     ///                                 [Patch_SentHit] -> ProcessDamageResponseLocal, and on to every player but the hitter
     ///
     /// Patch_Local is also the server's last gate, for a hit that came neither way. Beside the damage: EntityBuffs.AddBuff
-    /// [Patch_Buff], MinEventActionRagdoll [Patch_ItemRagdoll] and EModelBase.DoRagdoll [Patch_Ragdoll].
+    /// [Patch_Buff], MinEventActionModifyCVar [Patch_BleedCount], MinEventActionRagdoll [Patch_ItemRagdoll] and
+    /// EModelBase.DoRagdoll [Patch_Ragdoll], with EntityVehicle.OnCollisionForward [Patch_Bump] to say whose vehicle ordered it.
+    /// With Close Quarters installed, its list of whom a shove reaches [Patch_Shove].
     /// EntityAlive's own two methods are patched where they are declared and leave everyone but SCore's two NPC classes at the
     /// first test.
     /// </summary>
@@ -47,6 +49,28 @@ namespace SurvivorCommunity
         internal static MethodBase ItemRagdollTarget()
         {
             return AccessTools.DeclaredMethod(typeof(MinEventActionRagdoll), "Execute", new[] { typeof(MinEventParams) });
+        }
+
+        /// <summary>EntityVehicle's own OnCollisionForward: every vehicle's.</summary>
+        internal static MethodBase BumpTarget()
+        {
+            return AccessTools.DeclaredMethod(typeof(EntityVehicle), "OnCollisionForward", new[] { typeof(Transform), typeof(Collision), typeof(bool) });
+        }
+
+        internal static MethodBase BleedCountTarget()
+        {
+            return AccessTools.DeclaredMethod(typeof(MinEventActionModifyCVar), "Execute", new[] { typeof(MinEventParams) });
+        }
+
+        /// <summary>Close Quarters' shove, or null without that mod.</summary>
+        internal static Type ShoveType { get { return ScTypes.Find("MeleeProto.Patch_Shove"); } }
+
+        /// <summary>Its ScanTargets(EntityPlayerLocal, out Vector3): whom a shove reaches, on the shover's machine. Null when it is another shape.</summary>
+        internal static MethodBase ShoveTarget()
+        {
+            Type t = ShoveType;
+            MethodInfo m = t != null ? AccessTools.DeclaredMethod(t, "ScanTargets", new[] { typeof(EntityPlayerLocal), typeof(Vector3).MakeByRefType() }) : null;
+            return m != null && m.ReturnType == typeof(List<(EntityAlive za, float dist, Vector3 dir)>) ? m : null;
         }
 
         private static bool Found(bool there, string what, string without)
@@ -156,14 +180,6 @@ namespace SurvivorCommunity
                 return true;
             }
 
-            [HarmonyPostfix]
-            public static void Postfix(EntityAlive __instance, DamageResponse _dmResponse, State __state)
-            {
-                if (!__state.In) return;
-                try { ScFriendlyFire.AfterLocal(__instance, _dmResponse); }
-                catch (Exception e) { ScLog.Once("ff-after-local", e); }
-            }
-
             [HarmonyFinalizer]
             public static void Finalizer(State __state)
             {
@@ -245,6 +261,58 @@ namespace SurvivorCommunity
             {
                 try { if (_params != null) ScFriendlyFire.SpareFromRagdoll(_params.Self, __instance.targets); }
                 catch (Exception e) { ScLog.Once("ff-item-ragdoll", e); }
+            }
+        }
+
+        /// <summary>Which vehicle orders a knockdown (ScFriendlyFire.RefuseRagdoll).</summary>
+        [HarmonyPatch]
+        public static class Patch_Bump
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return Found(BumpTarget() != null, "EntityVehicle.OnCollisionForward(Transform, Collision, bool)", "a fast vehicle's light touch can knock a friendly NPC down"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return BumpTarget(); }
+
+            [HarmonyPrefix]
+            public static void Prefix(EntityVehicle __instance, out EntityVehicle __state) { __state = ScFriendlyFire.Bump(__instance); }
+
+            [HarmonyFinalizer]
+            public static void Finalizer(EntityVehicle __state) { ScFriendlyFire.Bump(__state); }
+        }
+
+        [HarmonyPatch]
+        public static class Patch_BleedCount
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return Found(BleedCountTarget() != null, "MinEventActionModifyCVar.Execute(MinEventParams)", "a hit that is cut still adds to a friendly NPC's next bleeding"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return BleedCountTarget(); }
+
+            [HarmonyPrefix]
+            public static void Prefix(MinEventActionModifyCVar __instance, MinEventParams _params)
+            {
+                try { if (_params != null) ScFriendlyFire.SpareFromCVar(_params.Self, __instance.cvarName, __instance.targets); }
+                catch (Exception e) { ScLog.Once("ff-bleed-count", e); }
+            }
+        }
+
+        /// <summary>Close Quarters, when it is installed.</summary>
+        [HarmonyPatch]
+        public static class Patch_Shove
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return ShoveType != null && Found(ShoveTarget() != null, "Close Quarters' ScanTargets(EntityPlayerLocal, out Vector3)", "its shove can knock a friendly NPC down"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return ShoveTarget(); }
+
+            [HarmonyPostfix]
+            public static void Postfix(EntityPlayerLocal __0, List<(EntityAlive za, float dist, Vector3 dir)> __result)
+            {
+                try { ScFriendlyFire.SpareFromShove(__0, __result); }
+                catch (Exception e) { ScLog.Once("ff-shove", e); }
             }
         }
     }

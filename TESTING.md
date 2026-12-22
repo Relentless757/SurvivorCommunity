@@ -202,9 +202,10 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 The user hit this in a real game: in an enclave's siege a swing at a zombie clipped the resident beside it, who went for
 the user at once. Now friendly people (lone survivors, an enclave's, a drifter band, another community's) give 5
-warnings in a fight, 1 otherwise; the next hit turns them. Until then a hit does 1% of its damage and nothing else.
-**Protocol 42 stays, but the host and every player need this build.** Six new Harmony targets (321 -> 327). **Not
-deployed; untested in game.** The new wording is AWAITING the user's approval. These steps replace step 8 of the enclave
+warnings in a fight, 1 otherwise; the next hit turns them. Until then a hit does 1% of its damage and nothing else. A
+player's turrets and traps do 1% to them always. **Protocol 43**: the host and every player need this build. Nine new
+Harmony targets (321 -> 330, or 329 without Close Quarters). **Not deployed; untested in game.** The user approved the
+wording (2026-12-22); the lines the turret decision changed are AWAITING. These steps replace step 8 of the enclave
 people's (E2) and "Hostile on the first hit" of the trust round's.
 
 Useful: `sc trust warnings` (the counts near you, whether you are in combat and why, the counters), `sc trust warnings
@@ -213,7 +214,7 @@ log's `friendly fire:` lines (one per warning, with the reason it was or wasn't 
 
 **A. The user's case (single player or the host).**
 
-1. [ ] Start-up: `patch verification: all 327 targets patched`, and `config: friendly fire FF1 friendlyWarnings=1/5 in
+1. [ ] Start-up: `patch verification: all 330 targets patched` (329 without Close Quarters), and `config: friendly fire FF1 friendlyWarnings=1/5 in
    combat ...`.
 2. [ ] **An enclave under siege, zombies among its people.** Fight beside a resident and swing so that you hit both.
    "<name>: Watch it! 4 warnings left.", the resident keeps fighting the zombies, doesn't turn to you, doesn't flinch,
@@ -239,7 +240,7 @@ log's `friendly fire:` lines (one per warning, with the reason it was or wasn't 
 10. [ ] A pipe bomb and a molotov among residents with a zombie beside them: one warning, nobody dies or burns.
     GRANITE's strike (`sc mil drone strike <x> <z> force`) on a lone survivor: alive, one warning.
 11. [ ] Weapons that bleed, stun, shock or knock down (a machete, a stun baton, a sledgehammer's power attack), and
-    driving into one: none of it takes. The same weapons on a raider and on zombies work as ever, and so do they on an
+    driving into one, slowly and fast, head-on and a graze: none of it takes, nobody falls. The same weapons on a raider and on zombies work as ever, and so do they on an
     enclave that has turned.
 12. [ ] A zombie can still hurt, knock down and kill the resident you have just clipped.
 
@@ -247,19 +248,30 @@ log's `friendly fire:` lines (one per warning, with the reason it was or wasn't 
 
 13. [ ] Raiders take full damage from the first hit. Your own members and followers can't be hurt (with
     `CommunityFriendlyFire` on, members in full and with no warnings). Traders take nothing.
-14. [ ] A turret of yours that hits a resident by accident: full damage, no warning, and the resident doesn't go for
-    you.
+14. [ ] Your auto turret, robotic turret, robotic sledge, blade trap and dart trap on a resident (or a lone survivor):
+    their health barely moves, nobody falls or dies however long it goes on, no warning, and they don't go for you. Your
+    electric fence doesn't shock them. The same on zombies, raiders and an enclave that has turned: as ever.
+    `sc trust warnings`: "N hit(s) cut (M of them a turret's or a trap's)".
+15. [ ] A mine, spikes and barbed wire hurt them as before.
+16. [ ] With Close Quarters: shove a zombie with a resident beside it, and swing with no stamina left. The zombie
+    staggers or falls, the resident stands. A shove still works on a raider and on an enclave that has turned.
 
 **E. Multiplayer** (a joined player on a listen host, then both on a dedicated server).
 
-15. [ ] Steps 2 to 4 as the joined player: the same, with the messages on their screen only. On their screen the
+17. [ ] Steps 2 to 4 as the joined player: the same, with the messages on their screen only. On their screen the
     resident never falls over dead and gets up again, nor lies dead while the host sees them stand.
-16. [ ] As the joined player, a sniper shot to a resident's head: they live, on both screens. After the last warning the
+18. [ ] As the joined player, a sniper shot to a resident's head: they live, on both screens. After the last warning the
     same shot kills them on both screens (on the joined player's a moment later).
-17. [ ] The host and the joined player each have their own count for one enclave.
-18. [ ] Two communities (`sc community new`): a hit on the other community's member warns; after the last warning the
+19. [ ] The host and the joined player each have their own count for one enclave.
+20. [ ] Two communities (`sc community new`): a hit on the other community's member warns; after the last warning the
     grudge message comes, and from then on the joined player's hits show flinches and blood on their screen as usual.
-19. [ ] The joined player's rocket among residents: one warning, nobody dies.
+21. [ ] The joined player's rocket among residents: one warning, nobody dies.
+22. [ ] "Player Killing" on Kill Everyone, one player escorting a missing person home (or with a hired companion): the
+    other player's hits on them give warnings like anyone's. For the missing person the hit after the last one turns the
+    enclave; for the companion it just lands.
+23. [ ] The joined player mans the host's auto turret and shoots a resident; the joined player's own dart trap and
+    robotic turret hit one: barely hurt, on both screens.
+24. [ ] A player on the build before this one (protocol 42) is told at join.
 
 ## Round MIL5a (2026-12-21): the drone strike hits and looks bigger
 

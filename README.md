@@ -294,10 +294,10 @@ Your community holds up to **12 members**. When it is full, nobody else can join
 
 A survivor who is not in your community is **Neutral** toward you, and **Friendly** once their favor is done.
 
-<!-- AWAITING the user's approval (round FF1, 2026-12-22): the next bullet, the partner's bullet, and the Warnings section below (new) -->
+<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): the last sentence of the next bullet -->
 - **Keep hurting them and they are Hostile for good.** They warn you first (see Warnings, below). Any hit of yours
-  counts: melee, a shot, a thrown weapon, an explosion, running them over. Your turrets and traps do not count, nor
-  does a molotov's fire.
+  counts: melee, a shot, a thrown weapon, an explosion, running them over. Your turrets and traps never count and barely
+  hurt them, and a molotov's fire does not count either.
 - A hostile survivor attacks you on sight, cannot be talked to, drops any favor they offered and will never join you.
 - Your own members cannot be hurt by you (unless you turn on `CommunityFriendlyFire`), nor can hired companions, so a
   stray shot cannot turn them. Traders keep their protection.
@@ -306,10 +306,11 @@ A survivor who is not in your community is **Neutral** toward you, and **Friendl
 - A falling tree does not hurt your members, stand-ins, recruits, enclave people who aren't hostile or anyone's hired
   companion (turn on `FallingTreesHurtSurvivors` for the vanilla crush). Raiders, bandits and strangers nobody hired are
   still hit.
+<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): the last sentence of the next bullet -->
 - No trap hurts your members or your outposts' stand-ins: spikes, barbed and razor wire, blade traps, electric fences (no
   shock either), dart traps, turrets (they do not aim at a member, and a turret a player is manning does not hurt her
-  either) and land mines (a member does not set one off). Turn off `MemberTrapImmunity` for vanilla traps. Recruits,
-  enclave people, hired companions, raiders, strangers and zombies are hurt as always.
+  either) and land mines (a member does not set one off). Turn off `MemberTrapImmunity` for vanilla traps. Raiders,
+  zombies and anyone who is against you are hurt as always; for other friendly people, see Warnings, below.
 
 ### Warnings
 
@@ -328,7 +329,12 @@ another community's people.
   After 2 minutes without a hit it starts over.
 - **Until the warnings are used up, your hits do 99% less damage to them.** They never kill, knock down or stun them, or
   leave them bleeding or burning, and they don't fight back.
-- Your turrets and traps give no warnings and do their full damage.
+<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): the next bullet -->
+- **Your turrets and traps do 99% less damage to friendly people too**, whether your warnings are used up or not. They
+  never kill them, knock them down or turn them on you, and they give no warnings, because you didn't aim. That covers
+  auto turrets, robotic turrets, sledges and drones, blade traps, dart traps and electric fences (no shock at all).
+  Mines, spikes and barbed wire hurt them as always, because the game doesn't record whose they are; so does any turret
+  or trap whose owner is not in the game.
 - In multiplayer each player has their own warnings, and the server counts them.
 
 ### The snapshot card
@@ -2541,7 +2547,7 @@ tab is the third one.
     - **Danger close.** With your community's members, followers or Overwatch soldier in the blast, GRANITE asks first:
       call the strike in again on the same spot within 5 seconds to send it anyway. SC's own rules still hold: your
       blast doesn't hurt your community's members unless `CommunityFriendlyFire` is on, nor your followers or your
-      Overwatch soldier. <!-- AWAITING the user's approval (round FF1, 2026-12-22): the next sentence -->
+      Overwatch soldier.
       Friendly people it reaches take it as one of your warnings (section 3) and are barely hurt; with every warning
       used up they take it in full, and turn on you.
     - **Called off.** If you leave the game or the community before it hits, or the ground there unloads, the
@@ -2812,7 +2818,6 @@ raiders. Each group is an **enclave** with a name and a building of its own.
 Standing goes from -30 to 100: **Neutral** below 30, **Friendly** from 30, **Allied** from 70. It moves with how you
 answer their requests, with gifts, and with how you treat their people.
 
-<!-- AWAITING the user's approval (round FF1, 2026-12-22): the next two bullets -->
 - **Hitting one of them** gets you a warning ("Watch it!"): 1 out of combat, which costs 10 standing, or 5 in a fight,
   which cost nothing (section 3, Warnings).
 - **A hit after the last warning, or a death** (by you or your companion) turns the **whole enclave hostile for good**.
@@ -2985,7 +2990,6 @@ crew.
   Those who join make their own way to your home, like a joining enclave.
 - **Trouble:** about a third of drifter bands have zombies on them when you meet them. Kill one of those zombies and the
   band trusts you.
-<!-- AWAITING the user's approval (round FF1, 2026-12-22): the next bullet -->
 - **Keep hurting one of a drifter band** after their warnings (section 3), or kill one, and the whole band turns on you
   for good.
 - **Raider bands** attack on sight: once one sees you within 60 m, the whole crew comes for you until you are 180 m away.
@@ -3748,7 +3752,7 @@ These are the ones you are most likely to change. The file has many more.
 
 ### Community
 
-<!-- AWAITING the user's approval (round FF1, 2026-12-22): in the table below, the four rows that start with Friendly (new) -->
+<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): in the table below, the FriendlyWarnDamageCut row -->
 | Setting | Default | What it does |
 |---|---|---|
 | `MaxMembers` | 12 | Most members the community can hold |
@@ -3780,7 +3784,7 @@ These are the ones you are most likely to change. The file has many more.
 | `FriendlyWarnings` / `FriendlyWarningsCombat` | 1 / 5 | How many warnings friendly people give you before the next hit turns them on you, out of combat and in a fight (0-100 each; section 3, Warnings). In a fight it is never fewer than out of combat; 0 and 0: the first hit turns them |
 | `FriendlyWarnReset` | 120 | Seconds without a hit on them after which the warnings start over (10-3600) |
 | `FriendlyWarnGap` | 2 | Hits within this many seconds of a warning are still the same attack (0-30) |
-| `FriendlyWarnDamageCut` | 0.99 | The share taken off your damage to them until the warnings are used up (0-1): 0.99 leaves 1%. Whatever it is, those hits never kill them or knock them down |
+| `FriendlyWarnDamageCut` | 0.99 | The share taken off your damage to them until the warnings are used up, and off your turrets' and traps' damage to them always (0-1): 0.99 leaves 1%. Whatever it is, those hits never kill them or knock them down |
 | `FallingTreesHurtSurvivors` | false | true lets a falling tree hurt friendly survivors (members, stand-ins, recruits, enclave people who aren't hostile, hired companions) as in the vanilla game |
 | `MemberTrapImmunity` | true | No trap hurts members or stand-ins (section 3) |
 | `DefendBaseRadius` | 22 | Residents attack enemies inside the base within this many meters of their post (0: only what they see); beyond it a resident leaves an enemy alone unless it comes at her |
