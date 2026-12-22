@@ -2570,8 +2570,7 @@ is the third one.
     minutes of the call (time you are offline counts too), or you leave the community before the sniper comes, the call
     is called off and the Influence and the wait go back. If the community is disbanded while the sniper is out, they
     are gone at once. One soldier per community at a time, and one every 3 days. Saving and quitting is safe: the sniper
-    is back with you when you load. <!-- AWAITING the user's approval (round MIL5a, 2026-12-21): in this bullet, the two
-    rings, the damage and its radii, and the sentence on how big the blast looks -->
+    is back with you when you load.
   - Drone strike (800 Influence, from level 4). GRANITE puts one missile on the spot you look at. Press Drone strike:
     the radio closes, and two rings on the ground show where the strike would hit as you look around: the bright one is
     its full damage, the faint one how far the blast reaches at all. The attack button (left mouse) calls it in, the aim
@@ -4281,9 +4280,6 @@ Supply runs and radio
 
 The military (GRANITE)
 ~~~~~~~~~~~~~~~~~~~~~~
-
-<!-- AWAITING the user's approval (round MIL5a, 2026-12-21): in the table below, the Drone rows for the player gap, the
-damage and its radii, the particle and the blast's look -->
 
 - Military = true: GRANITE answers on the radio's Military tab: reputation, the aimed air drop, supply, weapon and
   vehicle drops, contracts. false: the air drop works as before (vanilla's plane) and reputation stands still

@@ -13366,7 +13366,8 @@ with its lights off (no light of its own lights it; the rig's three lights do). 
 ## The drone strike hits and looks bigger (round MIL5a)
 
 After a first test (2026-12-21) the user asked for a visually bigger explosion with full damage out to about 15 m. This
-section overrides round MIL5's below where they differ. The new wording is **AWAITING** the user's approval.
+section overrides round MIL5's below where they differ. The user approved the new wording and the look's size (scale 5) the same
+day.
 
 **Protocol 42**: `NetPackageScSound` carries one more single, the look's scale, and two more names. **No new Harmony or
 reflection target** (321 stays): `EntityPlayerLocal.vp_FPCamera`, `vp_FPCamera.ShakeSpeed2` and `ShakeAmplitude2` are
@@ -13376,7 +13377,7 @@ public. New: `ScDroneBlast.cs` (with `ScDroneBlastRig`). Changed: `ScMilDrone.cs
 
 **1. The damage** (`ScMilDrone.CenterDamage`, `Data`). `Explosion.AttackEntites` (3.5) gives a body part `EntityDamage`
 x its class's multiplier x (1 - distance / `EntityRadius`). So the game is handed the setting x reach / (reach - full):
-10,000 at 15 of 20 m is 40,000 at the center. A plain zombie, before its buffs: 40,000 at 0 m, 30,000 at 5, 20,000 at
+10,000 at 15 of 20 m is 41,700 at the center (the slant from the raised point, below, is counted in). A plain zombie, before its buffs: 40,000 at 0 m, 30,000 at 5, 20,000 at
 10, 10,000 at 15, 6,000 at 17, 2,000 at 19 (the distance is to its nearest part in view of the blast). `BlockDamage` is
 still 5% of the *setting*: 500 at most, within 5 m. `ParseMilitary` keeps the full radius under the reach (with a
 warning) and warns, changing nothing, when the player gap is under the reach. The blast box, danger close, the call's
@@ -13389,7 +13390,7 @@ to 65,535 first; nothing wraps. A Cop (multiplier 2) at the center takes 80,000 
 no matter, since the server owns the zombie and the `Fatal` flag says who died. A joined player's own body takes the
 number on their machine, 16,400 at most (0.41), many times their health. (`ArmorDamage` is cast without a cut and read
 back signed; over 32,767 a client would skip that hit's armor wear. The defaults stay far under it.) The settings'
-limits keep the center at 40 million, so no int runs over either.
+limits keep the center at 80 million, so no int runs over either.
 
 **2. The rings** (`ScDroneRing.Fill`, `Circle`): a bright one at the full radius, one at the reach with 0.4 of its
 strength and half its curtain. A circle drapes over the ground up to 0.4 of its radius (4 m at least), 90 points each.
@@ -13444,9 +13445,14 @@ by day and by night: every part found, no fault, no NaN in the HDR image, the si
 at the end, nothing left behind; also a set shown with none prepared, a reset mid-blast, a NaN scale, and prefabs
 missing. Not covered: the game's sky, fog, exposure and bloom, and its frame rate.
 
-**Not done.** Cover still shields, as the game does it: a ray from the blast point, half a block over the ground, to
-each body part. At 15 m a rise in the ground hides more than it did at 10; a higher blast point would reach over it but
-take from the block damage. The game casts those rays in the blast's own frame, for every part of every body within 20 m
+**Two explosions in one frame** (after the review). The game shields a body part when the line to it from the blast's
+point meets terrain or a block, so from half a block over the ground a curb or a bump near the middle hid zombies 15 m
+out. A higher point reaches over them but takes from the block damage. So `Blast` hands the game two: the first hits
+bodies only (block damage 0), from `Rise` higher (2.5 m over the ground), with the sound, light and push; the second hits
+blocks only (entity damage 0, reach 1, no particle), from the old point. The preview shows the game's explosion at the
+higher point too.
+
+**Not done.** Walls, houses and real rises in the ground still shield. The game casts those rays in the blast's own frame, for every part of every body within 20 m
 (10 before): in a dense horde that is the game's own cost, and the log's slowest frame has it in it.
 
 ## GRANITE's drone strike (round MIL5)

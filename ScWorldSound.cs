@@ -79,13 +79,15 @@ namespace SurvivorCommunity
                         EntityPlayer p = w.GetEntity(ci.entityId) as EntityPlayer;
                         if (p == null || (p.position - at).sqrMagnitude > RelayMeters * RelayMeters) continue;
                         ci.SendPackage(NetPackageManager.GetPackage<NetPackageScSound>().Setup(name, at, scale));
-                        sent++;
+                        if (name == DroneMissile) sent++;
                     }
             }
             catch (Exception e)
             {
                 ScLog.Once("world-sound-send", e);
             }
+            EntityPlayerLocal me = ScCommunity.LocalPlayer;
+            if (me != null && (me.position - at).sqrMagnitude > RelayMeters * RelayMeters) return;    // the host's own player as a client's
             Here(name, at, scale);
         }
 

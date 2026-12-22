@@ -2494,8 +2494,6 @@ tab is the third one.
     the call is called off and the Influence and the wait go back. If the community is disbanded while the sniper is
     out, they are gone at once. One soldier per community at a time, and one every **3 days**. Saving and quitting is
     safe: the sniper is back with you when you load.
-  <!-- AWAITING the user's approval (round MIL5a, 2026-12-21): in this bullet, the two rings, the damage and its
-  radii, and the sentence on how big the blast looks -->
   - **Drone strike (800 Influence, from level 4).** GRANITE puts one missile on the spot you look at. Press **Drone
     strike**: the radio closes, and two rings on the ground show where the strike would hit as you look around: the
     bright one is its full damage, the faint one how far the blast reaches at all. The attack button (left mouse) calls
@@ -3962,9 +3960,6 @@ These are the ones you are most likely to change. The file has many more.
 | `EnclaveVoiceLines` | true | Enclaves and drifters speak their messages to you: in person within 30 m, else on the radio while you carry a handheld or stand within 30 m of one of your radio stations with power |
 
 ### The military (GRANITE)
-
-<!-- AWAITING the user's approval (round MIL5a, 2026-12-21): in the table below, the Drone rows for the player gap, the
-damage and its radii, the particle and the blast's look -->
 
 | Setting | Default | What it does |
 |---|---|---|

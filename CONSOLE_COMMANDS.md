@@ -874,8 +874,6 @@ play, and the soldier leaves. Needs you in the world for `send`. Round MILVO: a 
 `MilitaryOverwatchFemaleChance`, as in play.
 Example: `sc mil overwatch send`, `sc mil overwatch end`
 
-<!-- AWAITING the user's approval (round MIL5a, 2026-12-21): in the two sections below, the blast's numbers; the section
-on `show` after them (new), and its part of the table row above -->
 ### `sc mil drone` (also `sc mil drone status`) [READ] [HOST] (round MIL5)
 GRANITE's drone strike for the community you act for: the strike in the air (its spot, who called it, the Influence paid
 or "(forced)", and the seconds to the missile's release or to the blast) or "none in the air"; the blast's numbers as

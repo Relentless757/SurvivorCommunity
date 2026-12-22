@@ -148,7 +148,9 @@ namespace SurvivorCommunity
         {
             Transform prefab = GamesOwn(ScMilDrone.Particle());
             if (prefab == null) return;
-            GameObject go = UnityEngine.Object.Instantiate(prefab.gameObject, at - Origin.position, Quaternion.identity);
+            GameObject go = UnityEngine.Object.Instantiate(prefab.gameObject, at + Vector3.up * ScMilDrone.Rise() - Origin.position, Quaternion.identity);
+            // its loose solid pieces (19: the bottoms of four barrels): a strike's push throws them, and without one they would lie there
+            foreach (Rigidbody piece in go.GetComponentsInChildren<Rigidbody>(true)) piece.gameObject.SetActive(false);
             foreach (ExplosionDamageArea area in go.GetComponentsInChildren<ExplosionDamageArea>(true)) UnityEngine.Object.Destroy(area);    // a fire's burning ground
             if (go.GetComponent<TemporaryObject>() == null) UnityEngine.Object.Destroy(go, 15f);
         }

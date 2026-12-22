@@ -90,6 +90,12 @@ namespace SurvivorCommunity
         public const int BoxMargin = 1, EnclavePad = 30;
         /// <summary>The blast goes off this high over the top block it comes down on: half a block over its upper face, so the ground hides nobody near it.</summary>
         private const float BlastHeight = 1.5f;
+        /// <summary>
+        /// Round MIL5a: what hits bodies goes off this much higher still, 2.5 m over the ground: the game shields a body part whose line
+        /// from the blast's point meets terrain or a block, and from half a block up a curb or a bump near the middle would hide a
+        /// zombie 15 m out. What hits blocks stays at BlastHeight, so their damage is what it was (Blast). Less for a small reach.
+        /// </summary>
+        private const float BodyRise = 2f;
         /// <summary>The rocket whose explosion the strike's starts from, and its particle: the fallback for MilitaryDroneParticle.</summary>
         private const string RocketItem = "ammoRocketHE";
         private const int RocketParticle = 5;
@@ -566,20 +572,32 @@ namespace SurvivorCommunity
             using (ScRegistry.Use(k.Cid)) ScMilVoice.ToCaller(caller, stem);
         }
 
-        /// <summary>The blast, the caller's (every machine shows it: the game's own explosion package, and round MIL5a's look). The log says how many bodies it reached and killed.</summary>
+        /// <summary>
+        /// The blast, the caller's (every machine shows it: the game's own explosion package, and round MIL5a's look). Two of the game's
+        /// explosions in one frame: the first hits bodies only, from Rise higher, with the sound, light and push; the second hits blocks
+        /// only, from the blast's own point, and shows nothing. The log says how many bodies it reached and killed.
+        /// </summary>
         private static void Blast(World w, ScMilStrike k, EntityPlayer caller)
         {
-            ExplosionData d = Data();
+            ExplosionData d = Data(), blocks = d;
+            d.BlockDamage = 0f;
+            d.BlockRadius = 0f;
+            blocks.EntityDamage = 0f;
+            blocks.EntityRadius = 1;
+            blocks.ParticleIndex = 0;
+            Vector3 body = k.At + Vector3.up * Rise();
             var near = new List<EntityAlive>();
             float r2 = (float)d.EntityRadius * d.EntityRadius;
             List<Entity> all = w.Entities.list;
             for (int i = 0; i < all.Count; i++)
             {
                 EntityAlive e = all[i] as EntityAlive;
-                if (e != null && !e.IsDead() && (e.position - k.At).sqrMagnitude <= r2) near.Add(e);
+                if (e != null && !e.IsDead() && (e.position - body).sqrMagnitude <= r2) near.Add(e);
             }
             blasts++;
-            GameManager.Instance.ExplosionServer(k.At, World.worldToBlockPos(k.At), Quaternion.identity, d, caller.entityId, 0f, false, null);
+            GameManager.Instance.ExplosionServer(body, World.worldToBlockPos(body), Quaternion.identity, d, caller.entityId, 0f, false, null);
+            if (blocks.BlockDamage > 0f && blocks.BlockRadius > 0f)
+                GameManager.Instance.ExplosionServer(k.At, World.worldToBlockPos(k.At), Quaternion.identity, blocks, caller.entityId, 0f, false, null);
             if (ScDroneBlast.Bigger(ScConfig.MilitaryDroneBlastScale)) ScWorldSound.At(ScWorldSound.DroneBlast, k.At, ScConfig.MilitaryDroneBlastScale);
             int dead = 0;
             foreach (EntityAlive e in near) if (e == null || e.IsDead()) dead++;
@@ -590,12 +608,16 @@ namespace SurvivorCommunity
 
         private static string Num(float f) { return f.ToString("0.##", CultureInfo.InvariantCulture); }
 
+        /// <summary>How far over a blast's own point the part that hits bodies goes off (BodyRise), as the settings make the reach.</summary>
+        internal static float Rise() { return Mathf.Min(BodyRise, Math.Max(1, ScConfig.MilitaryDroneRadiusEntities) * 0.1f); }
+
         /// <summary>
         /// Round MIL5a: the damage the game is handed for the blast's center. The game takes a body part's damage as that x its class's
         /// explosion multiplier x (1 - its distance / the reach) (Explosion.AttackEntites, 3.5), so only the center would get the
-        /// setting's number. This one makes it the setting's number at MilitaryDroneRadiusFull: x reach / (reach - full), 40,000 for
-        /// 10,000 at 15 of 20 m; nearer it is more, 0 at the reach.
-        /// Large numbers: the settings' limits keep it to 40 million, and a class's multiplier (2 at most in the game's own) far
+        /// setting's number. This one makes it the setting's number at MilitaryDroneRadiusFull along the ground, down to a crawler's
+        /// height: x reach / (reach - full), full being the slant from the blast's point (Rise) - 41,700 for 10,000 at 15 of 20 m;
+        /// nearer it is more, 0 at the reach.
+        /// Large numbers: the settings' limits keep it to 80 million, and a class's multiplier (2 at most in the game's own) far
         /// from an int's end. On the wire it is a ushort (NetPackageDamageEntity.Setup), which the game cuts to 65,535 and does not
         /// let run over: a client reads a smaller number than the server used, for a zombie the server owns and has killed already
         /// (the Fatal flag travels beside it). A joined player's own body takes that number on their machine: many times their health.
@@ -603,7 +625,8 @@ namespace SurvivorCommunity
         internal static float CenterDamage()
         {
             int reach = Math.Max(1, ScConfig.MilitaryDroneRadiusEntities), full = Math.Max(0, Math.Min(ScConfig.MilitaryDroneRadiusFull, reach - 1));
-            return Math.Max(0, ScConfig.MilitaryDroneEntityDamage) * (float)reach / (reach - full);
+            float up = Rise() + BlastHeight - 1f, slant = Mathf.Min(Mathf.Sqrt((float)full * full + up * up), reach - 0.5f);
+            return Mathf.Round(Math.Max(0, ScConfig.MilitaryDroneEntityDamage) * (float)reach / (reach - slant));
         }
 
         /// <summary>
@@ -881,6 +904,7 @@ namespace SurvivorCommunity
             Vector3 at;
             if (w == null || Math.Abs((long)x) > 100000L || Math.Abs((long)z) > 100000L || !BlastPoint(w, x, z, out at)) { output("[SC] the ground at " + x + ", " + z + " is not loaded"); return; }
             var watcher = me as EntityPlayerLocal;
+            previews.RemoveAll(v => v.BlastAt < 0f && ReferenceEquals(v.Watcher, watcher));       // one waits at a time: the last one typed
             previews.Add(new Preview { At = at, Scale = scale, Watcher = watcher, Until = Time.time + 120f });
             ScDroneBlast.Prepare(scale);
             output("[SC] the blast at " + x + ", " + z + " about 2 s " + (watcher != null ? "after you close the console" : "from now") + ", scale " + Num(scale) + (ScDroneBlast.Bigger(scale) ? " (about " + Num(Mathf.Round(ScDroneBlast.Meters(scale))) + " m in radius)" : " (the game's own explosion alone)")

@@ -201,10 +201,10 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Round MIL5a (2026-12-21): the drone strike hits and looks bigger
 
 The user after a first test of MIL5: the blast should look bigger and do full damage out to about 15 m. Now everything
-within 15 m takes at least 10,000 (40,000 at the center, nothing at 20 m); blocks as before. Two rings while aiming. On
+within 15 m takes at least 10,000 (41,700 at the center, nothing at 20 m); blocks as before. Two rings while aiming. On
 top of the game's explosion a look of its own, about 15 m in radius (`MilitaryDroneBlastScale` 5), with a shaking view.
-**Protocol 42** (`NetPackageScSound` has the scale). No new Harmony or reflection target (321). **Not deployed; untested
-in game.** The new wording is AWAITING the user's approval. These steps replace round MIL5's 3 (one ring of 10 m), the
+**Protocol 42** (`NetPackageScSound` has the scale). No new Harmony or reflection target (321). Its wording is approved
+(2026-12-21), and the review is DEPLOYABLE (its L1, L2 and two nits fixed). **Not deployed; untested in game.** These steps replace round MIL5's 3 (one ring of 10 m), the
 "at least 10 m" of 15, 16, 17, 24, 29 and 33.
 
 Useful: `sc mil drone show [scale]` (looks only: no damage, no charge, no wait), `sc mil drone strike [force]` (a real
@@ -231,12 +231,13 @@ shown at".
 
 **B. The damage.**
 
-11. `sc mil drone`: "entity damage 10000 or more within 15 m (40000 at the center), nothing from 20 m; block damage 500
+11. `sc mil drone`: "entity damage 10000 or more within 15 m (41729 at the center), nothing from 20 m; block damage 500
     within 5 m ... look x5 (about 15 m in radius); the box 21 m each way".
 12. Zombies at 5, 10, 14 and 17 m on flat ground, `sc mil drone strike`: all dead (30,000, 20,000, 12,000 and
     6,000); one at 19 m takes about 2,000. One behind a thick wall or a rise in the ground is spared. The crater is no
     larger than MIL5's.
-13. The log's "went off at" line has the same numbers.
+13. The log's "went off at" line has the same numbers. Then on rough ground: zombies 12 to 15 m out behind curbs, small
+    bumps, a car or a waist-high wall are dead too; one behind a house is not. The hole in the ground is the size it was.
 
 **C. Aiming.**
 
