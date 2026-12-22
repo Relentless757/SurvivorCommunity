@@ -280,6 +280,39 @@ def xnpc_child_ops():
                    % (xp.replace("'", "&quot;"), xp, xml))
     return "".join(out), children
 
+# Round MIL6: GRANITE's soldiers - every one of them (the patrols, the Overwatch soldier, the stranded soldier) - are classes
+# of their own, one per sex, on the community's top-tier survivors. Emitted after the ops above on purpose: XNPC_SURVIVOR_OPS
+# reach them through the extends chain (no preset look, an empty bag, SC's names and armor scale), while xnpc_child_ops, which
+# give a child of the six 0-XNPCCore's own ways back, have run before these classes exist. Keep in step with
+# ScXnpc.DefaultSoldierClasses in the DLL and XnpcSoldierClasses in Config/blocks.xml. A name must hold "Female" for a woman
+# (ScLooks.ClassIsMale) and no T<n> (ScXnpc.TierOf: the top tier).
+SOLDIERS = [("scSoldierMale", "npcSdcsSurvivorMaleT3"), ("scSoldierFemale", "npcSdcsSurvivorFemaleT3")]
+SOLDIER_HEAD = """
+\t<!-- HAND-WRITTEN BLOCK, emitted verbatim by Tools/gen_arsenal.py (SOLDIERS): edit it there, not here.
+
+\t     Round MIL6: GRANITE's soldiers, one class per sex on SurvivorCommunity's top-tier survivors: the same body, names, armor
+\t     scale and AI. The DLL gives them their stars (6 or 7 in every skill), their looks and their gear (ScMilSoldier), and
+\t     only the DLL makes them: they are in no spawn group and on no spawn menu, and nothing of SurvivorCommunity's picks
+\t     them as a survivor (ScXnpc.IsSoldierClass). LootDropProb 0: no loot bag of their own - a patrol soldier's backpack
+\t     (some ammo and first aid) is the DLL's. These classes stand after the block above, so 0-XNPCCore's look applier and
+\t     weapon rolls never come back on them. -->
+\t<append xpath="/entity_classes">
+"""
+SOLDIER_XML = """\t\t<entity_class name="%(name)s" extends="%(base)s">
+\t\t\t<property name="UserSpawnType" value="None"/>
+\t\t\t<property name="LootDropProb" value="0"/>
+\t\t</entity_class>
+"""
+
+def soldier_classes():
+    out = [SOLDIER_HEAD]
+    for name, base in SOLDIERS:
+        if base not in XNPC_SURVIVORS: raise SystemExit("MIL6: %s is not one of the six survivor classes" % base)
+        if ("Female" in name) != ("Female" in base): raise SystemExit("MIL6: %s on the other sex's %s" % (name, base))
+        out.append(SOLDIER_XML % {"name": name, "base": base})
+    out.append("\t</append>\n")
+    return "".join(out)
+
 # E9 (the ideas design, radio commands): the supply crate an Allied enclave drops when the player calls
 # it on the radio, one class per kind of group (ScEnclaves.Kinds; ScEncCalls.CrateClass names them, Config/loot.xml holds
 # their containers). Hand-written like XNPC_SURVIVOR_OPS: this script rewrites the whole entityclasses.xml, and the game
@@ -510,6 +543,7 @@ for n in XNPC_SURVIVORS:                          # the ops below would silently
 out.append(xnpc_survivor_ops())
 child_ops, xnpc_children = xnpc_child_ops()
 out.append(child_ops)
+out.append(soldier_classes())            # round MIL6: after the child ops (their comment)
 if not ET.parse(os.path.join(VAN, "entityclasses.xml")).getroot().xpath("//entity_class[@name=$n]", n=VANILLA_CRATE):
     raise SystemExit("the vanilla supply crate %s is not in entityclasses.xml - update VANILLA_CRATE" % VANILLA_CRATE)
 # round R1: the raider-bandit block (bandit_block, below) needs the weapon tables built further down, so the file is
@@ -2093,7 +2127,7 @@ lp = os.path.join(MOD, "Localization.csv")
 raw = io.open(lp, encoding="utf-8").read()
 nl = "\r\n" if "\r\n" in raw else "\n"
 lines = raw.split(nl)
-managed = set(RAIDERS)
+managed = set(RAIDERS) | set(n for n, _ in SOLDIERS)      # round MIL6: GRANITE's soldiers
 # the rows of SC's old survivor classes go too (no longer generated, D11), those of the old per-weapon raider classes
 # scRaider<Sex><Weapon> (M10: only the six T1-T3 classes are left), and those of the old raiders' NPC weapon copies
 # meleeNPCSC*/gunNPCSC* (gone in M10 round 2)
@@ -2106,6 +2140,8 @@ while kept and kept[-1] == "": kept.pop()
 rows = []
 for n in RAIDERS:
     rows.append("%s,entityclasses,Entity,,,,Raider" % n)
+for n, _ in SOLDIERS:
+    rows.append("%s,entityclasses,Entity,,,,GRANITE Soldier" % n)
 io.open(lp, "w", encoding="utf-8", newline="").write(nl.join(kept + rows) + nl)
 
 print("classes: %d raider leaves + %d templates (M10, on 0-XNPCCore's body)" % (len(RAIDERS), len(RAIDER_TEMPLATE)))

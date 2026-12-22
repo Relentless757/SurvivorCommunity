@@ -100,6 +100,8 @@ namespace SurvivorCommunity
                 ScMilIntro.Reset();                    // round MILi: the military intro's session state (zombies, timers, the host's marker)
                 ScFightMarkers.Reset();                // round PT2: the fight zombies' markers shown here, the counters
                 ScMilRecon.Reset();                    // round MIL4: the recon flyovers, the marks shown here
+                ScMilSoldier.Reset();                  // round MIL6: the soldiers' drops and refills counted
+                ScMilPatrol.Reset();                   // round MIL6: the patrol talk
                 ScMilOverwatch.Reset();                // round MIL4: the Overwatch loans' session state
                 ScMilDrone.Reset();                    // round MIL5: the drone strikes in the air, the danger-close clicks
                 ScDroneAim.Reset();                    // round MIL5: nobody aims into a new world

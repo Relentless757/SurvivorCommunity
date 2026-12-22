@@ -136,9 +136,30 @@ namespace SurvivorCommunity
         /// Round MIL4: one of GRANITE's soldiers - the stranded soldier (ScMilIntro) or the Overwatch soldier on loan
         /// (ScMilOverwatch). Synced cvars: true on a client too. Never a member, a prospect, a trust subject or a hungry mouth.
         /// </summary>
+        /// Round MIL6: and every body of the soldiers' own classes (ScXnpc.IsSoldierClass), whatever cvar it carries - the patrols'
+        /// (IsPatrolBody) among them.
         public static bool IsGraniteBody(EntityAlive e)
         {
-            return ScMilIntro.IsSoldierBody(e) || ScMilOverwatch.IsSoldierBody(e);
+            return ScXnpc.IsSoldier(e) || ScMilIntro.IsSoldierBody(e) || ScMilOverwatch.IsSoldierBody(e);
+        }
+
+        /// <summary>
+        /// Round MIL6: one of GRANITE's soldiers who speaks in the soldiers' own voices (ScVoice.SoldierChain) and says what SC
+        /// refuses in their words: the Overwatch soldier (the old class's too) and every soldier of the new classes but the stranded
+        /// soldier, who has a voice of his own.
+        /// </summary>
+        public static bool SpeaksAsSoldier(EntityAlive e)
+        {
+            return ScMilOverwatch.IsSoldierBody(e) || (ScXnpc.IsSoldier(e) && !ScMilIntro.IsSoldierBody(e));
+        }
+
+        /// <summary>
+        /// Round MIL6: one of GRANITE's patrol soldiers - a soldier's class with a band's mark (ScBands.BandCvar, synced; the patrol is
+        /// a band of its own kind: Band.Patrol). True on a client too.
+        /// </summary>
+        public static bool IsPatrolBody(EntityAlive e)
+        {
+            return ScXnpc.IsSoldier(e) && ScBands.IsBandNpc(e);
         }
 
         /// <summary>Where a level begins (level 1: 0; past the top: the top).</summary>
@@ -388,6 +409,7 @@ namespace SurvivorCommunity
             Clamp(c, ScMilDrops.KindWeapons, now + (ulong)Math.Max(1, ScConfig.MilitaryClockWeapons) * TicksPerDay);    // round MIL3
             Clamp(c, ScMilDrops.KindVehicle, now + (ulong)Math.Max(1, ScConfig.MilitaryClockVehicles) * TicksPerDay);
             Clamp(c, ScMilDrone.Kind, now + (ulong)Math.Max(1, ScConfig.MilitaryClockDrone) * TicksPerDay);              // round MIL5
+            Clamp(c, ScMilPatrol.WalkClock, now + (ulong)Math.Max(1, ScConfig.MilitaryClockPatrolWalk) * TicksPerDay);   // round MIL6
         }
 
         /// <summary>A clock set further out than its setting allows now (a shorter setting, the world clock set back) comes back to that.</summary>
@@ -562,6 +584,7 @@ namespace SurvivorCommunity
         /// Round MIL4: recon [start | stop | status] (ScMilRecon.ConsoleCmd), overwatch [send | end | lose | status]
         /// (ScMilOverwatch.ConsoleCmd) and armor - what the three armor-set settings pick in this game (ScArmorSets.Describe).
         /// Round MIL5: drone [status | check [x z] | strike [x z] [force] | show [scale] [x z]] (ScMilDrone.ConsoleCmd; show: round MIL5a).
+        /// Round MIL6: patrol [status | spawn [ghillie] | roll | here | go | walk | back | end | reset | gear] (ScBands.PatrolCommand).
         /// </summary>
         public static void ConsoleCmd(List<string> p, Action<string> output, EntityPlayer me)
         {
@@ -667,6 +690,10 @@ namespace SurvivorCommunity
                 case "drone":                                                       // round MIL5
                     ScMilDrone.ConsoleCmd(p, output, me);
                     return;
+                case "patrol":                                                      // round MIL6
+                case "patrols":
+                    ScBands.PatrolCommand(p, output, me);
+                    return;
                 case "armor":                                                       // round MIL4: the armor-set settings' answers
                     foreach (string line in ScArmorSets.Describe("MilitaryIntroArmor", ScConfig.MilitaryIntroArmor)) output("[SC] " + line);
                     foreach (string line in ScArmorSets.Describe("MilitaryOverwatchArmor", ScConfig.MilitaryOverwatchArmor)) output("[SC] " + line);
@@ -695,7 +722,8 @@ namespace SurvivorCommunity
             o.Add("clocks: standard drop " + ClockWords(c.RadioNextDrop) + ", supplies " + ClockWords(Clock(c, ScMilDrops.KindSupplies))
                   + ", weapons " + ClockWords(Clock(c, ScMilDrops.KindWeapons)) + ", vehicles " + ClockWords(Clock(c, ScMilDrops.KindVehicle))   // round MIL3
                   + ", recon " + ClockWords(Clock(c, ScMilRecon.Kind)) + ", Overwatch " + ClockWords(Clock(c, ScMilOverwatch.Kind))             // round MIL4
-                  + ", drone strike " + ClockWords(Clock(c, ScMilDrone.Kind)));                                                                // round MIL5
+                  + ", drone strike " + ClockWords(Clock(c, ScMilDrone.Kind))                                                                  // round MIL5
+                  + ", a patrol's walk " + ClockWords(Clock(c, ScMilPatrol.WalkClock)));                                                       // round MIL6
             o.Add("on their way: " + (c.Mil.Calls.Count == 0 ? "none" : ""));
             foreach (ScMilCall k in c.Mil.Calls) o.Add("  " + ScMilDrops.Describe(k));
             var st = new StringBuilder();
@@ -706,6 +734,7 @@ namespace SurvivorCommunity
             o.AddRange(ScMilRecon.StatusLines());                               // round MIL4
             o.AddRange(ScMilOverwatch.StatusLines(ScRegistry.Current));
             o.AddRange(ScMilDrone.StatusLines());                               // round MIL5
+            o.Add(ScBands.PatrolLine() + "; " + ScMilPatrol.Report());           // round MIL6
             ScMilContracts.StatusLines(c, o);                                   // round MIL2: the day's board
             o.Add("settings: " + ScConfig.MilitaryLine());
             return o;

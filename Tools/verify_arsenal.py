@@ -359,13 +359,27 @@ for n in xnpc_survivors:
     if "EntityAliveSDXV4" not in (resolved(n, "Class") or ""): errors.append("%s: Class %s, want EntityAliveSDXV4" % (n, resolved(n, "Class")))
     if not re.search(r"T[123]$", n): errors.append(n + ": no T1-T3 tier in the name - the DLL's weapon tier cap reads it")
 print("  XNPC survivors checked: %d" % len(xnpc_survivors))
+# Round MIL6: GRANITE's soldiers (gen_arsenal.py SOLDIERS) - one class per sex on a top-tier survivor, with SC's bag, look and
+# names from it, never 0-XNPCCore's look applier back on them (xnpc_child_ops), no loot bag, off the spawn menu, in no spawn group
+soldiers = _gen_const("SOLDIERS") or []
+if sorted("Female" in n for n, b in soldiers) != [False, True]: errors.append("gen_arsenal.py SOLDIERS: %s, want one man's and one woman's class" % (soldiers,))
+for n, base in soldiers:
+    e = names.get(n)
+    if e is None: errors.append("the soldier class %s does not exist after the replay" % n); continue
+    if e.get("extends") != base or base not in xnpc_survivors or not base.endswith("T3"): errors.append("%s: extends %s, want a T3 survivor (%s)" % (n, e.get("extends"), base))
+    if chain_groups(n, "SDCS Look"): errors.append(n + ": has XNPC's 'SDCS Look' applier")
+    for k, want in (("BagItems", "none"), ("HarvestItems", survivor_harvest), ("Names", gen_names.get(("s", "Female" not in n))), ("LootDropProb", "0"), ("UserSpawnType", "None")):
+        if resolved(n, k) != want: errors.append("%s: %s is %r, want %r" % (n, k, resolved(n, k), want))
+    if (resolved(n, "IsMale") == "true") != ("Female" not in n): errors.append(n + ": IsMale does not match the name")
+    if re.search(r"T\d+$", n): errors.append(n + ": a tier in the name - the DLL's class-by-gamestage swap would take it for a survivor's")
+print("  GRANITE's soldier classes checked: %d" % len(soldiers))
 # Round ar1: worn armor protection is the cvar ARMOR_CVAR (Config/blocks.xml SurvivorArmorResist / RaiderArmorResist, put
 # on each body by the DLL). Along every class's extends chain, the PhysicalDamageResist perc_add / perc_subtract of the cvar
 # in SC's effect groups must net to exactly +1 on SC's classes (the six survivors, the raider templates and leaves) and to 0
 # on every other class (0-XNPCCore's own children of the six cancel what they inherit), and no SC group may still carry a
 # fixed PhysicalDamageResist number.
 if not armor_cvar: errors.append("gen_arsenal.py ARMOR_CVAR is missing")
-sc_armor_classes = set(xnpc_survivors) | set(leaves) | set(want_templates)
+sc_armor_classes = set(xnpc_survivors) | set(leaves) | set(want_templates) | set(n for n, b in soldiers)      # round MIL6
 def _armor_chain(n):
     seen = []
     while n and n in names and n not in seen:
@@ -1191,6 +1205,9 @@ if bandit_mode:
 xsc = (cfg.xpath("property[@name='XnpcSurvivorClasses']/@value") if cfg is not None else []) or [""]
 if [x.strip() for x in xsc[0].split(",") if x.strip()] != list(xnpc_survivors):
     errors.append("blocks.xml XnpcSurvivorClasses %s is not gen_arsenal.py's XNPC_SURVIVORS" % xsc[0])
+xso = (cfg.xpath("property[@name='XnpcSoldierClasses']/@value") if cfg is not None else []) or [""]        # round MIL6
+if [x.strip() for x in xso[0].split(",") if x.strip()] != [n for n, b in soldiers]:
+    errors.append("blocks.xml XnpcSoldierClasses %s is not gen_arsenal.py's SOLDIERS" % xso[0])
 xrc = (cfg.xpath("property[@name='XnpcRaiderClasses']/@value") if cfg is not None else []) or [""]
 if [x.strip() for x in xrc[0].split(",") if x.strip()] != list(raiders):
     errors.append("blocks.xml XnpcRaiderClasses %s is not gen_arsenal.py's RAIDERS" % xrc[0])
@@ -1205,6 +1222,9 @@ print("entity groups")
 eg = load(G + r"\Data\Config\entitygroups.xml")
 apply(eg, XNPC + r"\entitygroups.xml", "0-XNPCCore")
 apply(eg, SC + r"\entitygroups.xml", "SurvivorCommunity")
+for n, base in soldiers:                    # round MIL6: GRANITE's soldiers are in no spawn group
+    in_groups = eg.getroot().xpath("//entitygroup[e[@n=$n]]/@name", n=n)
+    if in_groups: errors.append("%s: in the spawn group(s) %s - only the DLL makes soldiers" % (n, ", ".join(in_groups[:5])))
 def is_ours(n):
     return bool(n) and (n in raiders or n in xnpc_survivors)
 for grp in eg.getroot().iter("entitygroup"):

@@ -32,7 +32,7 @@ public class DialogRequirementScBand : BaseDialogRequirement
             }
             Band b;
             BandPerson p;
-            if (!ScBands.Talking(player, talkingTo, out b, out p) || b.IsRaiders || b.Trust < 0) return false;
+            if (!ScBands.Talking(player, talkingTo, out b, out p) || b.IsPatrol || b.IsRaiders || b.Trust < 0) return false;       // round MIL6: a GRANITE patrol has phases of its own (ScPatrol)
             if (v == "trusted") return b.Trust > 0;
             if (v == "wary") return b.Trust == 0;
             return true;

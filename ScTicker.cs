@@ -813,6 +813,9 @@ namespace SurvivorCommunity
             ScInfestations.Daily(day, player);       // cleared ones end, old ones may spread, the day's roll for a new one (I1)
             ScEncMoves.Daily(day, player);           // a group that lost people, or has the dead next door, may move (E11)
             ScBands.Daily(day, player);              // old trips end, the day's roll for a new band on the road (E13a)
+#if SC_V34
+            ScBands.DailyPatrols(player);            // the day's roll for a GRANITE patrol (round MIL6)
+#endif
             ScEncAllies.Daily(day, player, summary); // allies' bundles, refills of lost enclaves, allies telling of more (E6)
         }
 

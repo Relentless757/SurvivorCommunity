@@ -3209,6 +3209,53 @@ scSolPatrolGreet_3Said,UI,Tooltip,,,,Stay safe out here.
 scSolPatrolGreet_4Said,UI,Tooltip,,,,Need something? Make it quick.
 scSolPatrolBye_1Said,UI,Tooltip,,,,Move along.
 scSolPatrolBye_2Said,UI,Tooltip,,,,Watch the roads.
+# round MIL6 - GRANITE's patrols: what a patrol soldier says to the four things you can ask (sol.pt.<moment>.<n>, Tools/voice_lines.py SOLDIER; the words approved by the user 2026-12-22)
+scSolPtContract_1Said,UI,Tooltip,,,,Command's got a job for you. Here's the brief.
+scSolPtContract_2Said,UI,Tooltip,,,,Something needs doing. You in?
+scSolPtNoContract_1Said,UI,Tooltip,,,,Nothing for you right now.
+scSolPtSeen_1Said,UI,Tooltip,,,,We passed something. Marking your map.
+scSolPtSeen_2Said,UI,Tooltip,,,,Trouble out that way. Stay sharp.
+scSolPtClear_1Said,UI,Tooltip,,,,Nothing new. Road's quiet.
+scSolPtSupply_1Said,UI,Tooltip,,,,Take it. Make it count.
+scSolPtNoSupply_1Said,UI,Tooltip,,,,That's all we can spare.
+scSolPtWalk_1Said,UI,Tooltip,,,,All right. We'll walk with you a while.
+scSolPtWalk_2Said,UI,Tooltip,,,,On you. Lead the way.
+scSolPtNoWalk_1Said,UI,Tooltip,,,,Negative. We've got a route to keep.
+scSolPtWalkEnd_1Said,UI,Tooltip,,,,This is where we split off. Good luck.
+# round MIL6 - talking to a GRANITE patrol: your choices, and what an answer adds beside the spoken line ({0} what or how long, {1} where: "420 m north"; an offer: {0} the contract, {1} reputation, {2} Influence) (AWAITING approval)
+scPatrolWork,Dialog,Response,,,,Got any work for us?
+scPatrolTake,Dialog,Response,,,,We'll take it.
+scPatrolNext,Dialog,Response,,,,Anything else?
+scPatrolOther,Dialog,Response,,,,Not this one.
+scPatrolSeenAsk,Dialog,Response,,,,What have you seen out there?
+scPatrolAmmo,Dialog,Response,,,,Can you spare some ammo for this?
+scPatrolAid,Dialog,Response,,,,Can you spare some first aid?
+scPatrolWalk,Dialog,Response,,,,Walk with us.
+scPatrolBack,Dialog,Response,,,,Head back. We'll manage from here.
+scPatrolOffer,Dialog,Response,,,,"({0}: +{1} reputation, +{2} Influence)"
+scPatrolOfferHigh,Dialog,Response,,,,"(High Priority. {0}: +{1} reputation, +{2} Influence)"
+scPatrolSawInfest,Dialog,Response,,,,"(Infested: {0}, {1})"
+scPatrolSawRaiders,Dialog,Response,,,,"(Raiders heading for {0}, {1})"
+scPatrolSawEnclave,Dialog,Response,,,,"(An enclave: {0}, {1})"
+scPatrolWalkWait,Dialog,Response,,,,(Ask again in {0} hours.)
+# round MIL6 - the talk's lines are put in as it runs (tokens only: nothing to translate or approve)
+scPatrolSt_text,Dialog,Statement,,,,{ptgreet}
+scPatrolAgainSt_text,Dialog,Statement,,,,{ptback}
+scPatrolReplySt_text,Dialog,Statement,,,,{ptreply}
+scPatrolWorkSt_text,Dialog,Statement,,,,{ptwork}
+# round MIL6 - GRANITE's patrols on the road: the messages, the ledger, the map marker ({0} the building they head for; in scPatrolDied {0} the soldier's name; in the two "are dead" rows {1} the building) and the reputation's reasons (AWAITING approval)
+scPatrolKind,UI,Tooltip,,,,GRANITE patrol
+scPatrolSeen,UI,Tooltip,,,,"A GRANITE patrol on the road, heading for {0}."
+scPatrolLedger,UI,Tooltip,,,,You met a GRANITE patrol heading for {0}
+scPatrolMarker,UI,Tooltip,,,,"GRANITE patrol, heading for {0}"
+scPatrolDied,UI,Tooltip,,,,"{0}, one of the patrol's soldiers, is dead."
+scPatrolGone,UI,Tooltip,,,,The GRANITE patrol heading for {1} is dead.
+scPatrolLedgerGone,UI,Tooltip,,,,The GRANITE patrol heading for {1} is dead
+scPatrolTurned,UI,Tooltip,,,,The whole patrol is against you now.
+scPatrolWalkOver,UI,Tooltip,,,,The patrol goes back to its route.
+scPatrolNoGun,UI,Tooltip,,,,Hold the gun you need rounds for.
+scMilWhyPatrolKilled,UI,Tooltip,,,,you killed a patrol soldier
+scMilWhyPatrolLost,UI,Tooltip,,,,a patrol soldier died walking with you
 # round MP6 (part relations) - grudges between communities
 scRelGrudgeHitter,UI,Tooltip,,,,{0}'s people won't forget that - they're hostile to you now.
 scRelGrudgeHit,UI,Tooltip,,,,{0} attacked {1} - our people will fight them on sight.
@@ -4205,3 +4252,5 @@ scRaiderMaleT3,entityclasses,Entity,,,,Raider
 scRaiderFemaleT1,entityclasses,Entity,,,,Raider
 scRaiderFemaleT2,entityclasses,Entity,,,,Raider
 scRaiderFemaleT3,entityclasses,Entity,,,,Raider
+scSoldierMale,entityclasses,Entity,,,,GRANITE Soldier
+scSoldierFemale,entityclasses,Entity,,,,GRANITE Soldier

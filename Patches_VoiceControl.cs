@@ -410,8 +410,9 @@ namespace SurvivorCommunity
                         SetActionSubtitle(__instance, __result);   // round m1p: SC's answer is the subtitle too
                         return false;
                     }
-                    // E13a: one of a band on the road is nobody's to dismiss either (SCore's Dismiss would end the Guard that walks them)
-                    if (ScBands.IsBandNpc(npc))
+                    // E13a: one of a band on the road is nobody's to dismiss either (SCore's Dismiss would end the Guard that walks them).
+                    // Round MIL6: a GRANITE patrol's soldier says it in the soldiers' words, below
+                    if (ScBands.IsBandNpc(npc) && !ScMilitary.IsPatrolBody(npc))
                     {
                         Count("dismiss-refused-enclave");
                         __result = Localization.Get("scEncVoiceStays");
@@ -434,7 +435,7 @@ namespace SurvivorCommunity
                     // round MILVO (the user's question 1): GRANITE's Overwatch soldier is nobody's to dismiss - the loan ends by its clock
                     // or the talk's "Head back" (the caller only). SCore's Dismiss would leave them nobody's follower: refused, in the
                     // soldiers' words (sol.nodismiss: Voice Control says them, ScBarks.SubstituteSpeech plays the soldier's clip)
-                    if (ScMilOverwatch.IsSoldierBody(npc))
+                    if (ScMilitary.SpeaksAsSoldier(npc))           // round MIL6: nor a patrol's soldier (a walk ends by its clock or "Head back")
                     {
                         Count("dismiss-refused-soldier");
                         string w = ScBarks.SoldierWordsOf(ScBarks.SoldierNoDismiss);
@@ -951,7 +952,7 @@ namespace SurvivorCommunity
             if (commandId.StartsWith("vc", StringComparison.Ordinal) && XUiC_ScMemberInvGroup.IsForeign(npc)) return true;
 #endif
             if (string.Equals(commandId, RingPickupId, StringComparison.Ordinal)) return PickupRefusal(npc) != null;
-            if (OverwatchRingHidden.Contains(commandId) && ScMilOverwatch.IsSoldierBody(npc)) return true;    // round MIL4
+            if (OverwatchRingHidden.Contains(commandId) && ScMilitary.SpeaksAsSoldier(npc)) return true;    // round MIL4; round MIL6: a patrol's soldier
 #if SC_V34
             // only while the ring's Equipment entry is the redirected one (0-XNPCCore 3.4.06+ AND the redirect patched - the Fable
             // review of U1, finding 4): otherwise Inventory is the ring's only way into her inventory

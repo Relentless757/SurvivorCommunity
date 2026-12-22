@@ -599,8 +599,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// radio.mil.contract (ScActionsMilitary): Accept a slot's offer, or Abandon the sender's taken contract (at the radio, or
         /// from the journal). The contract id names the row the client saw: another one there now answers scMilContractGone.
+        /// Round MIL6: inPerson - taken from a patrol's soldier (ScMilPatrol): the same board and limits, no radio, no word from GRANITE on it.
         /// </summary>
-        public static void Act(EntityPlayer sender, int slot, int action, int id, int cid, ScActionReply reply)
+        public static void Act(EntityPlayer sender, int slot, int action, int id, int cid, ScActionReply reply, bool inPerson = false)
         {
             try
             {
@@ -619,7 +620,7 @@ namespace SurvivorCommunity
                 if (why != null && action == ActAccept) { reply.Fail(why); return; }
                 MilContract k = AtSlot(slot);
                 if (k == null || k.Id != id) { reply.Fail("scMilContractGone"); return; }
-                if (action == ActAccept) Accept(sender, k, reply);
+                if (action == ActAccept) Accept(sender, k, reply, inPerson);
                 else Abandon(sender, k, action == ActJournal, reply);
             }
             catch (Exception e)
@@ -678,7 +679,7 @@ namespace SurvivorCommunity
 
         private static string TakerWords(MilContract k) { return string.IsNullOrEmpty(k.TakerName) ? L("scMilCallerUnknown") : k.TakerName; }
 
-        private static void Accept(EntityPlayer sender, MilContract k, ScActionReply reply)
+        private static void Accept(EntityPlayer sender, MilContract k, ScActionReply reply, bool inPerson)
         {
             if (k.State == MilContract.Taken) { reply.Fail(string.Format(L("scMilContractTakenAlready"), TakerWords(k))); return; }
             if (k.State != MilContract.Offered) { reply.Fail("scMilContractGone"); return; }
@@ -743,12 +744,12 @@ namespace SurvivorCommunity
                 case MilContract.KindInfest: ScPlayers.TellCommunityKey("scMilTakenInfest", "", k.TakerName, ScQuests.SafeName(place)); break;
                 default: ScPlayers.TellCommunityKey("scMilTakenHunt", "", k.TakerName, ScCommunity.LocArg(k.ZombieClass), BiomeArg(k.Biome)); break;
             }
-            ScMilVoice.ToCaller(sender, ScMilVoice.Accepted);
+            if (!inPerson) ScMilVoice.ToCaller(sender, ScMilVoice.Accepted);        // round MIL6: taken from a patrol, nobody is on the radio
             if (k.Kind == MilContract.KindHunt)
             {
                 int m = Mathf.RoundToInt(Vector2.Distance(new Vector2(sender.position.x, sender.position.z), new Vector2(k.At.x, k.At.z)));
                 ScCommunity.TellKey(sender, "scMilContractSighted", "", ScCommunity.LocArg(k.ZombieClass), m);
-                ScMilVoice.ToCaller(sender, ScMilVoice.TargetSighted);
+                if (!inPerson) ScMilVoice.ToCaller(sender, ScMilVoice.TargetSighted);
             }
             ScLog.Out("military: " + k.TakerName + " took contract #" + k.Id + " (" + Describe(k) + (k.Hp ? ", high priority" : "") + ") for " + ScRegistry.Current.Label);
             reply.Done("scMilContractInJournal");

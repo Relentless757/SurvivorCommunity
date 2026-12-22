@@ -1062,6 +1062,9 @@ namespace SurvivorCommunity
                 if (pr.CopyFrom >= 0 && pr.CopyFrom == into.Id) tr.Trust = Math.Max(-1, Math.Min(1, tr.Trust + Math.Max(0, pr.Trust - pr.CopyBase)));
                 else tr.Trust = Math.Max(tr.Trust, pr.Trust);
                 pr.CopyFrom = -1;
+                tr.Asked |= pr.Asked;           // round MIL6: a patrol gives a community once, whoever asked
+                tr.Spared |= pr.Spared;
+                tr.Billed |= pr.Billed;
                 bands++;
             }
             // the record's own rows and hostility cvars go with it (Retire drops them)
@@ -2255,7 +2258,7 @@ namespace SurvivorCommunity
             {
                 BandRel r = b.Rels.Peek(cid);
                 if (r == null || !r.HasSaved) continue;
-                s.Band.Add(new KeyValuePair<Band, BandRel>(b, new BandRel { Known = r.Known, KnownDay = r.KnownDay, Trust = r.Trust }));
+                s.Band.Add(new KeyValuePair<Band, BandRel>(b, new BandRel { Known = r.Known, KnownDay = r.KnownDay, Trust = r.Trust, Asked = r.Asked, Spared = r.Spared, Billed = r.Billed }));
             }
             foreach (Scout sc in cs.Community.Scouts)
                 if (sc != null) s.Scouts.Add(new Scout { Poi = sc.Poi, Size = sc.Size, Name = sc.Name, Res = sc.Res, ExpireDay = sc.ExpireDay });

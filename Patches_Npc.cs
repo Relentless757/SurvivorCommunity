@@ -76,6 +76,10 @@ namespace SurvivorCommunity
                     // member's - ScMilIntro empties his bag and window, logs it, and makes him again
                     if (ScMilIntro.OnBodyDied(__instance)) return;
                     if (ScMilOverwatch.OnBodyDied(__instance)) return;     // round MIL4: the Overwatch soldier's, the same way
+                    // round MIL6: any other GRANITE soldier (a patrol's): never their gun, armor or what they carried - one backpack with some
+                    // ammo and first aid, whoever killed them (ScMilSoldier.DropPack), then the patrol's own record of it (below)
+                    if (ScMilitary.IsGraniteBody(__instance)) ScMilSoldier.DropPack(__instance);
+                    else
                     // V2: a raider's last words (ScTaunts: once, though SetDead runs again for every hit on the body)
                     if (ScXnpc.IsRaider(__instance))
                     {
@@ -216,7 +220,7 @@ namespace SurvivorCommunity
             /// Drops stacks as one backpack (BackpackNPC when it exists, else vanilla's Backpack) at a spot, labelled with
             /// the NPC's name - the drop SCore's EntityAliveSDX.SetDead makes. Nothing for an empty list.
             /// </summary>
-            private static void DropBackpack(List<ItemStack> drop, UnityEngine.Vector3 at, string label)
+            internal static void DropBackpack(List<ItemStack> drop, UnityEngine.Vector3 at, string label)
             {
                 if (drop == null || drop.Count == 0) return;
                 string className = ScCommunity.ClassExists(EntityClass.FromString("BackpackNPC")) ? "BackpackNPC" : "Backpack";

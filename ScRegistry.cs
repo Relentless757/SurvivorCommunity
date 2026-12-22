@@ -863,6 +863,8 @@ namespace SurvivorCommunity
                         else if (section == "encrequest") rq = new EnclaveRequest { CommunityId = defaultCid };
                         else if (section == "band") bd = new Band();
                         else if (section == "bandperson") bp = new BandPerson();
+                        else if (section == "patrol") bd = new Band { Kind = Band.Patrol };           // round MIL6: a band of its own kind, in sections an older build skips
+                        else if (section == "patrolperson") bp = new BandPerson();
                         continue;
                     }
                     int eq = line.IndexOf('=');
@@ -885,6 +887,8 @@ namespace SurvivorCommunity
                         else if (section == "encrequest" && rq != null) ParseRequest(rq, key, val);
                         else if (section == "band" && bd != null) ParseBand(bd, key, val);
                         else if (section == "bandperson" && bp != null) ParseBandPerson(bp, key, val);
+                        else if (section == "patrol" && bd != null) ParsePatrol(bd, key, val);       // round MIL6
+                        else if (section == "patrolperson" && bp != null) ParseBandPerson(bp, key, val);
                         else bad++;
                     }
                     catch (Exception)
@@ -1292,7 +1296,7 @@ namespace SurvivorCommunity
         {
             if (bd != null)
             {
-                if (bd.Id > 0 && bd.Size > 0 && (bd.Kind == Band.Drifters || bd.Kind == Band.Raiders)) Bands.Add(bd); else degraded = true;
+                if (bd.Id > 0 && bd.Size > 0 && (bd.Kind == Band.Drifters || bd.Kind == Band.Raiders || bd.Kind == Band.Patrol)) Bands.Add(bd); else degraded = true;
             }
             bd = null;
         }
@@ -1335,6 +1339,33 @@ namespace SurvivorCommunity
                     break;
                 }
                 case "relbase": ScRelations.ParseBandBase(b, val); break;        // round en1 (review): EN1-M1
+            }
+        }
+
+        /// <summary>
+        /// Round MIL6: one [patrol] line (ScBandsPatrol) - a band's trip and walk keys, and its own: mark= (the marksman's place), walk=
+        /// (until:community:platform id, while it walks with a player), rel= (every community's row). Its kind is the section's.
+        /// </summary>
+        private static void ParsePatrol(Band b, string key, string val)
+        {
+            switch (key)
+            {
+                case "kind": break;
+                case "mark": b.Marksman = I(val); break;
+                case "walk":
+                {
+                    string[] f = val.Split(new[] { ':' }, 3);
+                    ulong u;
+                    if (f.Length == 3 && ulong.TryParse(f[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out u) && u > 0UL)
+                    {
+                        b.WalkUntil = u;
+                        b.WalkCid = I(f[1]);
+                        b.WalkFor = f[2].Trim();
+                    }
+                    break;
+                }
+                case "rel": ScRelations.ParsePatrolRow(b, val); break;
+                default: ParseBand(b, key, val); break;
             }
         }
 
@@ -2706,8 +2737,17 @@ namespace SurvivorCommunity
                 foreach (var rq in cs.EncRequests) WriteRequest(sb, rq, forClients, withCid ? cs.Id : -1);
             foreach (var inf in Infestations) WriteInfestation(sb, inf, forClients);       // round MP6 (part relations): forClients
             // E13a: bands on the road and their people (forward-only sections)
-            foreach (var bd in Bands) WriteBand(sb, bd, forClients);                       // round MP6 (part relations): forClients
-            if (!forClients) foreach (var bp in BandPeople) WriteBandPerson(sb, bp, forClients);     // round MP1: as the enclave people
+            foreach (var bd in Bands) if (!bd.IsPatrol) WriteBand(sb, bd, forClients);                       // round MP6 (part relations): forClients
+            if (!forClients)
+            {
+                var patrols = new HashSet<int>();
+                foreach (var bd in Bands) if (bd.IsPatrol) patrols.Add(bd.Id);
+                foreach (var bp in BandPeople) if (!patrols.Contains(bp.BandId)) WriteBandPerson(sb, bp, forClients);     // round MP1: as the enclave people
+                // round MIL6: GRANITE's patrols in sections of their own - a build from before the round skips them (as [band] it would
+                // refuse the kind); never to a client (what one shows comes with the talk's facts and the markers)
+                foreach (var bd in Bands) if (bd.IsPatrol) WritePatrol(sb, bd);
+                foreach (var bp in BandPeople) if (patrols.Contains(bp.BandId)) WriteBandPerson(sb, bp, forClients, "[patrolperson]");
+            }
             foreach (CommunityState cs in communities)
                 foreach (var p in cs.Prospects.Values) WriteProspect(sb, p, withCid ? cs.Id : -1, forClients);
         }
@@ -3023,10 +3063,35 @@ namespace SurvivorCommunity
             if (!forClients) ScRelations.WriteBandBases(sb, bd);              // round en1 (review): EN1-M1 - relbase= (only while set)
         }
 
-        /// <summary>Round MP6 (core): one [bandperson] section, as BuildText wrote it inline before MP6 (a world record: no cid).</summary>
-        private static void WriteBandPerson(StringBuilder sb, BandPerson bp, bool forClients)
+        /// <summary>Round MIL6: one [patrol] section (ParsePatrol): a band's trip keys, the marksman, the walk with a player, every community's row.</summary>
+        private static void WritePatrol(StringBuilder sb, Band bd)
         {
-            sb.AppendLine("[bandperson]");
+            sb.AppendLine("[patrol]");
+            sb.AppendLine("id=" + bd.Id.ToString(CultureInfo.InvariantCulture));
+            if (bd.Name.Length > 0) sb.AppendLine("name=" + Clean(bd.Name));
+            sb.AppendLine("size=" + bd.Size.ToString(CultureInfo.InvariantCulture));
+            sb.AppendLine("made=" + (bd.PeopleMade ? 1 : 0));
+            sb.AppendLine("from=" + Vec(bd.From));
+            sb.AppendLine("fromname=" + Clean(bd.FromName));
+            sb.AppendLine("to=" + Vec(bd.To));
+            sb.AppendLine("toname=" + Clean(bd.ToName));
+            sb.AppendLine("toat=" + Vec(bd.ToAt));
+            sb.AppendLine("at=" + Vec(bd.At));
+            sb.AppendLine("depart=" + bd.Depart.ToString(CultureInfo.InvariantCulture));
+            if (bd.HasVia) sb.AppendLine("via=" + Vec(bd.Via));
+            sb.AppendLine("day=" + bd.StartDay.ToString(CultureInfo.InvariantCulture));
+            sb.AppendLine("seed=" + bd.Seed.ToString(CultureInfo.InvariantCulture));
+            if (bd.Arrived) sb.AppendLine("arrived=1");
+            if (bd.Marksman >= 0) sb.AppendLine("mark=" + bd.Marksman.ToString(CultureInfo.InvariantCulture));
+            if (bd.Walking) sb.AppendLine("walk=" + bd.WalkUntil.ToString(CultureInfo.InvariantCulture) + ":" + bd.WalkCid.ToString(CultureInfo.InvariantCulture) + ":" + Clean(bd.WalkFor));
+            ScRelations.WritePatrolRows(sb, bd);
+            ScRelations.WriteBandBases(sb, bd);
+        }
+
+        /// <summary>Round MP6 (core): one [bandperson] section, as BuildText wrote it inline before MP6 (a world record: no cid).</summary>
+        private static void WriteBandPerson(StringBuilder sb, BandPerson bp, bool forClients, string section = "[bandperson]")
+        {
+            sb.AppendLine(section);
             sb.AppendLine("pid=" + bp.Id.ToString(CultureInfo.InvariantCulture));
             sb.AppendLine("band=" + bp.BandId.ToString(CultureInfo.InvariantCulture));
             sb.AppendLine("role=" + Clean(bp.Role));

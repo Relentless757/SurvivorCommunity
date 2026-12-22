@@ -142,6 +142,10 @@ namespace SurvivorCommunity
             m.Specialty = preferred;
             m.SpecLevel = 1;
             m.SpecXp = 0;
+#if SC_V34
+            // round MIL6 (the user, 2026-12-22): one of GRANITE's soldiers - at least 6 stars in everything, traits or not
+            if (ScXnpc.IsSoldierClass(m.Class)) { ScMilSoldier.RollStars(m, rnd); return; }
+#endif
             for (int i = 0; i < Member.SkillCount; i++) m.Skills[i].Xp = NeededFor((Skill)i, m.Skills[i].Level);
         }
 

@@ -46,7 +46,8 @@ namespace SurvivorCommunity
         /// <summary>Host: roll this survivor's profile unless they have one (or are not a survivor trust applies to).</summary>
         public static void Ensure(EntityAlive npc)
         {
-            if (!ScCommunity.IsHost || Has(npc) || !ScTrust.Subject(npc)) return;
+            // round MIL6: GRANITE's soldiers too - never a trust subject (ScMilitary.IsGraniteBody), but their stars are a profile's
+            if (!ScCommunity.IsHost || Has(npc) || (!ScTrust.Subject(npc) && !ScXnpc.IsSoldier(npc))) return;
             try
             {
                 ScConfig.EnsureParsed();

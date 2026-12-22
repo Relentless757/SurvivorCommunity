@@ -240,6 +240,12 @@ namespace SurvivorCommunity
                 }
                 if (m != null) return "bye.stranger";                       // another community's member: as any stranger
                 if (ScVisit.EscortLeader(npc) == player.entityId || ScCommunity.HiredBy(npc) == player.entityId) return "bye.follower";
+                if (ScMilitary.IsPatrolBody(npc))              // round MIL6: a GRANITE patrol's soldier, in the soldiers' words
+                {
+                    if (!ScTrust.IsHostileTo(npc, player)) return ScMilPatrol.Bye;
+                    why = "a patrol against them";
+                    return null;
+                }
                 if (ScBands.IsBandNpc(npc))
                 {
                     BandPerson bp = ScBands.PersonOf(npc);

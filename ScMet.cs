@@ -135,6 +135,7 @@ namespace SurvivorCommunity
         internal static bool Eligible(EntityAlive npc, EntityPlayer player)
         {
             if (npc == null || player == null || npc.IsDead() || !ScXnpc.IsSurvivorBody(npc)) return false;
+            if (ScMilitary.IsPatrolBody(npc)) return false;            // round MIL6: a GRANITE patrol's greetings are the soldiers' own
             if (ScGates.IsOwnMember(npc, player) || ScGates.IsForeignMember(npc, player)) return false;
             if (ScRegistry.Loaded && ScRegistry.GetMember(npc.entityId) != null) return false;
             if (ScEnclavePeople.IsEnclaveNpc(npc)) return false;

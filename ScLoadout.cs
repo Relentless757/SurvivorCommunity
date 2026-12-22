@@ -514,6 +514,52 @@ namespace SurvivorCommunity
             return o;
         }
 
+        /// <summary>
+        /// Round MIL6: the patrol soldiers' guns - the roll list's firearms (as TaggedFirearms: an NPC body wields them, their ammo
+        /// can be had) with any of the tags whose tier is at least minTier, and those also names whatever their tier or tags,
+        /// without exclude's. The tier: the trader stage's (EFTX's baseTierN) or the T&lt;n&gt; in the item's name (the game's own),
+        /// the higher. Names and tags separated by commas; read from the items' config, so it follows the installed weapon packs.
+        /// </summary>
+        internal static List<string> MilitaryFirearms(string tags, int minTier, string also, string exclude)
+        {
+            var o = new List<string>();
+            bool tagged = !string.IsNullOrEmpty(tags);
+            FastTags<TagGroup.Global> want = tagged ? FastTags<TagGroup.Global>.Parse(tags) : FastTags<TagGroup.Global>.none;
+            HashSet<string> yes = NameSet(also), no = NameSet(exclude);
+            foreach (Weapon w in Catalogue())
+            {
+                if (w.Family != "firearm" || w.NoAmmo || no.Contains(w.Token) || o.Contains(w.Token)) continue;
+                ItemClass ic = ItemClass.GetItemClass(w.Token, true);
+                if (ic == null || WieldableFamily(ic) == null || IntroOnly(ic)) continue;
+                if (yes.Contains(w.Token)) { o.Add(w.Token); continue; }
+                if (tagged && ic.HasAnyTags(want) && Math.Max(StageTier(ic), NameTier(w.Token)) >= minTier) o.Add(w.Token);
+            }
+            return o;
+        }
+
+        /// <summary>Round MIL6: the patrol soldiers' melee weapons - the roll list's with any of the tags, of the game's tier minTier or above (ScEncRequests.TierOf, as RandomMelee).</summary>
+        internal static List<string> TaggedMelee(string tags, int minTier)
+        {
+            var o = new List<string>();
+            if (string.IsNullOrEmpty(tags)) return o;
+            FastTags<TagGroup.Global> want = FastTags<TagGroup.Global>.Parse(tags);
+            foreach (Weapon w in Catalogue())
+            {
+                if (w.Family != "melee" || w.NoAmmo || o.Contains(w.Token)) continue;
+                ItemClass ic = ItemClass.GetItemClass(w.Token, true);
+                if (ic == null || IntroOnly(ic) || !ic.HasAnyTags(want)) continue;
+                if (ScEncRequests.TierOf(ic) >= minTier) o.Add(w.Token);
+            }
+            return o;
+        }
+
+        private static HashSet<string> NameSet(string list)
+        {
+            var s = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string part in (list ?? "").Split(',')) { string n = part.Trim(); if (n.Length > 0) s.Add(n); }
+            return s;
+        }
+
         /// <summary>Round MIL4: an item's trader-stage tier (its TraderStageTemplate "baseTierN"), -1 without one.</summary>
         internal static int StageTier(ItemClass ic)
         {

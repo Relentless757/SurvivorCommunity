@@ -292,6 +292,18 @@
 				<property name="offset" value="0,0,0" />
 			</compass_settings>
 		</nav_object_class>
+		<!-- A GRANITE patrol on the road (round MIL6, ScBandsPatrol): as a band's, once seen, on the map only, in GRANITE's olive.
+		     None while it walks with one of the community's players (its soldiers carry a follower's own mark then). -->
+		<nav_object_class name="sc_patrol">
+			<property name="requirement_type" value="IsOwner" />
+			<map_settings>
+				<property name="sprite_name" value="ui_game_symbol_rifle"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="-1"/>
+				<property name="color" value="150,175,95,255"/>
+				<property name="offset" value="0,0,0" />
+			</map_settings>
+		</nav_object_class>
 		<!-- Residents (round FV1, ScResidentArrows): owner-only, a pale-blue arrow labeled with the resident's name while her
 		     body is loaded - the sprite and color of 0-XNPCCore's sdcs_hire_marker, which runners get, with no rotation.
 		     ResidentMapArrows picks the class: sc_resident (Both) on the map and on the compass within 150 m, the compass icon

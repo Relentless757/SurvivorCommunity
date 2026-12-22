@@ -154,8 +154,50 @@ namespace SurvivorCommunity
         /// (ScVoice.SoldierChain). The armor and the weapons are the same either way.
         /// </summary>
         public static float MilitaryOverwatchFemaleChance = 0.5f;
-        /// <summary>The armor sets of GRANITE's other soldiers (ScArmorSets): the patrols of a later round. Nothing reads it yet.</summary>
+        /// <summary>The armor sets of GRANITE's patrol soldiers (ScArmorSets; ScMilSoldier.Armor: Ghillie by MilitarySoldierGhillieChance).</summary>
         public static string MilitarySoldierArmor = "ArmyCombat,Ghillie|Commando,Nomad";
+
+        // ---- round MIL6: GRANITE's soldiers (ScMilSoldier) and their patrols (ScBandsPatrol, ScMilPatrol) ----
+        /// <summary>
+        /// The least stars every GRANITE soldier has in each core skill and their specialty (the user, 2026-12-22: at least 6); each
+        /// is this or one more, never above 7. Every soldier: the patrols, the Overwatch soldier, the stranded soldier.
+        /// </summary>
+        public static int MilitarySoldierStars = 6;
+        /// <summary>The chance one soldier of a patrol wears the Ghillie set (the user: less often than Combat Army) and so carries a sniper rifle; never two in a patrol.</summary>
+        public static float MilitarySoldierGhillieChance = 0.2f;
+        /// <summary>The chance each patrol soldier is a woman (the Overwatch soldier has MilitaryOverwatchFemaleChance).</summary>
+        public static float MilitarySoldierFemaleChance = 0.5f;
+        /// <summary>
+        /// A patrol soldier's gun: a firearm of the NPC weapons list with any of the tags at the tier or above (the trader stage's or
+        /// the T&lt;n&gt; in its name, the higher), or named in the third, and never one named in the fourth. The tags are the game's:
+        /// machine guns and assault rifles, submachine guns, shotguns.
+        /// </summary>
+        public static string MilitarySoldierGunTags = "perkMachineGunner,9mmGun,perkBoomstick";
+        public static int MilitarySoldierGunTier = 3;
+        public static string MilitarySoldierGuns = "gunMGT2TacticalAR";
+        public static string MilitarySoldierGunExclude = "guntoz106";
+        /// <summary>A patrol soldier's melee weapon: one of the list's with any of the tags (blades, batons) at this tier or above.</summary>
+        public static string MilitarySoldierMeleeTags = "perkDeepCuts,perkElectrocutioner";
+        public static int MilitarySoldierMeleeTier = 2;
+        /// <summary>A patrol soldier's loose rounds, kept there (MilitarySoldierInfiniteAmmo; with Locked and Loaded their magazines are refilled instead).</summary>
+        public static int MilitarySoldierAmmo = 120;
+        public static bool MilitarySoldierInfiniteAmmo = true;
+        /// <summary>What a patrol soldier's backpack holds, whoever killed them (the user: some ammo and first aid): rounds for their gun, bandages.</summary>
+        public static int MilitarySoldierDropAmmo = 20, MilitarySoldierDropBandages = 2;
+        /// <summary>GRANITE's patrols on the road: at most this many, a new one with this chance each day, of this many soldiers.</summary>
+        public static bool MilitaryPatrols = true;
+        public static int MilitaryPatrolMax = 2, MilitaryPatrolSizeMin = 2, MilitaryPatrolSizeMax = 3;
+        public static float MilitaryPatrolDailyChance = 0.5f;
+        /// <summary>They help whoever is fighting zombies, hostile animals or raiders within this many meters (0: they only fight what comes at them).</summary>
+        public static int MilitaryPatrolHelpRange = 50;
+        /// <summary>Killing one of a patrol: this much reputation, once per patrol and community (and the channel closed MilitaryFreezeDays days).</summary>
+        public static int MilitaryPatrolKillRep = 50;
+        /// <summary>"Can you spare anything?": the level it opens at, the rounds for the gun held, or the bandages; once per patrol and community.</summary>
+        public static int MilitaryLevelPatrolSupplies = 3, MilitaryPatrolSuppliesAmmo = 50, MilitaryPatrolSuppliesBandages = 2;
+        /// <summary>"What have you seen?": how far from the patrol, in meters, an infestation, a raider band or an enclave may be.</summary>
+        public static int MilitaryPatrolSeenRange = 1000;
+        /// <summary>"Walk with us.": the level it opens at, how long in game hours, one per community every this many game days, a soldier lost on the way.</summary>
+        public static int MilitaryLevelPatrolWalk = 4, MilitaryPatrolWalkHours = 4, MilitaryClockPatrolWalk = 3, MilitaryPatrolLostRep = 5;
 
         // ---- round MIL5: the drone strike (ScMilDrone) ----
         /// <summary>The drone strike's Influence, one per community every this many game days, from this level.</summary>
@@ -270,6 +312,35 @@ namespace SurvivorCommunity
             MilitaryOverwatchLostRep = 5;
             MilitaryOverwatchFemaleChance = 0.5f;   // round MILVO
             MilitarySoldierArmor = "ArmyCombat,Ghillie|Commando,Nomad";
+            // round MIL6
+            MilitarySoldierStars = 6;
+            MilitarySoldierGhillieChance = 0.2f;
+            MilitarySoldierFemaleChance = 0.5f;
+            MilitarySoldierGunTags = "perkMachineGunner,9mmGun,perkBoomstick";
+            MilitarySoldierGunTier = 3;
+            MilitarySoldierGuns = "gunMGT2TacticalAR";
+            MilitarySoldierGunExclude = "guntoz106";
+            MilitarySoldierMeleeTags = "perkDeepCuts,perkElectrocutioner";
+            MilitarySoldierMeleeTier = 2;
+            MilitarySoldierAmmo = 120;
+            MilitarySoldierInfiniteAmmo = true;
+            MilitarySoldierDropAmmo = 20;
+            MilitarySoldierDropBandages = 2;
+            MilitaryPatrols = true;
+            MilitaryPatrolMax = 2;
+            MilitaryPatrolSizeMin = 2;
+            MilitaryPatrolSizeMax = 3;
+            MilitaryPatrolDailyChance = 0.5f;
+            MilitaryPatrolHelpRange = 50;
+            MilitaryPatrolKillRep = 50;
+            MilitaryLevelPatrolSupplies = 3;
+            MilitaryPatrolSuppliesAmmo = 50;
+            MilitaryPatrolSuppliesBandages = 2;
+            MilitaryPatrolSeenRange = 1000;
+            MilitaryLevelPatrolWalk = 4;
+            MilitaryPatrolWalkHours = 4;
+            MilitaryClockPatrolWalk = 3;
+            MilitaryPatrolLostRep = 5;
             // round MIL5
             MilitaryCostDrone = 800;
             MilitaryClockDrone = 3;
@@ -379,6 +450,40 @@ namespace SurvivorCommunity
             ParseInt(p, "MilitaryOverwatchLostRep", ref MilitaryOverwatchLostRep, 0, 1000);
             ParseFloat(p, "MilitaryOverwatchFemaleChance", ref MilitaryOverwatchFemaleChance, 0f, 1f);    // round MILVO
             if (p.Values.TryGetValue("MilitarySoldierArmor", out v)) MilitarySoldierArmor = (v ?? "").Trim();
+            // round MIL6: the soldiers and their patrols
+            ParseInt(p, "MilitarySoldierStars", ref MilitarySoldierStars, 1, Member.MaxStars);
+            ParseFloat(p, "MilitarySoldierGhillieChance", ref MilitarySoldierGhillieChance, 0f, 1f);
+            ParseFloat(p, "MilitarySoldierFemaleChance", ref MilitarySoldierFemaleChance, 0f, 1f);
+            if (p.Values.TryGetValue("MilitarySoldierGunTags", out v)) MilitarySoldierGunTags = (v ?? "").Trim();
+            ParseInt(p, "MilitarySoldierGunTier", ref MilitarySoldierGunTier, 0, 6);
+            if (p.Values.TryGetValue("MilitarySoldierGuns", out v)) MilitarySoldierGuns = (v ?? "").Trim();
+            if (p.Values.TryGetValue("MilitarySoldierGunExclude", out v)) MilitarySoldierGunExclude = (v ?? "").Trim();
+            if (p.Values.TryGetValue("MilitarySoldierMeleeTags", out v)) MilitarySoldierMeleeTags = (v ?? "").Trim();
+            ParseInt(p, "MilitarySoldierMeleeTier", ref MilitarySoldierMeleeTier, 0, 6);
+            ParseInt(p, "MilitarySoldierAmmo", ref MilitarySoldierAmmo, 0, 1000);
+            ParseBoolKey(p, "MilitarySoldierInfiniteAmmo", ref MilitarySoldierInfiniteAmmo);
+            ParseInt(p, "MilitarySoldierDropAmmo", ref MilitarySoldierDropAmmo, 0, 1000);
+            ParseInt(p, "MilitarySoldierDropBandages", ref MilitarySoldierDropBandages, 0, 100);
+            ParseBoolKey(p, "MilitaryPatrols", ref MilitaryPatrols);
+            ParseInt(p, "MilitaryPatrolMax", ref MilitaryPatrolMax, 0, 10);
+            ParseInt(p, "MilitaryPatrolSizeMin", ref MilitaryPatrolSizeMin, 1, 6);
+            ParseInt(p, "MilitaryPatrolSizeMax", ref MilitaryPatrolSizeMax, 1, 6);
+            if (MilitaryPatrolSizeMax < MilitaryPatrolSizeMin)
+            {
+                ScLog.Warn("config MilitaryPatrolSizeMax=" + MilitaryPatrolSizeMax + " is below MilitaryPatrolSizeMin=" + MilitaryPatrolSizeMin + " - using " + MilitaryPatrolSizeMin + " for both");
+                MilitaryPatrolSizeMax = MilitaryPatrolSizeMin;
+            }
+            ParseFloat(p, "MilitaryPatrolDailyChance", ref MilitaryPatrolDailyChance, 0f, 1f);
+            ParseInt(p, "MilitaryPatrolHelpRange", ref MilitaryPatrolHelpRange, 0, 100);
+            ParseInt(p, "MilitaryPatrolKillRep", ref MilitaryPatrolKillRep, 0, 1000);
+            ParseInt(p, "MilitaryLevelPatrolSupplies", ref MilitaryLevelPatrolSupplies, 1, 21);
+            ParseInt(p, "MilitaryPatrolSuppliesAmmo", ref MilitaryPatrolSuppliesAmmo, 0, 1000);
+            ParseInt(p, "MilitaryPatrolSuppliesBandages", ref MilitaryPatrolSuppliesBandages, 0, 100);
+            ParseInt(p, "MilitaryPatrolSeenRange", ref MilitaryPatrolSeenRange, 50, 20000);
+            ParseInt(p, "MilitaryLevelPatrolWalk", ref MilitaryLevelPatrolWalk, 1, 21);
+            ParseInt(p, "MilitaryPatrolWalkHours", ref MilitaryPatrolWalkHours, 1, 48);
+            ParseInt(p, "MilitaryClockPatrolWalk", ref MilitaryClockPatrolWalk, 1, 30);
+            ParseInt(p, "MilitaryPatrolLostRep", ref MilitaryPatrolLostRep, 0, 1000);
             // round MIL5: the drone strike
             ParseInt(p, "MilitaryCostDrone", ref MilitaryCostDrone, 0, 100000);
             ParseInt(p, "MilitaryClockDrone", ref MilitaryClockDrone, 1, 30);
@@ -567,11 +672,25 @@ namespace SurvivorCommunity
                    + ">=T" + MilitaryOverwatchGunTier + " else " + MilitaryOverwatchGun + " melee>=T" + MilitaryOverwatchMeleeTier + " ammo=" + MilitaryOverwatchAmmo + (MilitaryOverwatchInfiniteAmmo ? " (kept up)" : "")
                    + " down=" + MilitaryOverwatchDownMinutes + "min lost=-" + MilitaryOverwatchLostRep
                    + " women=" + MilitaryOverwatchFemaleChance.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)   // round MILVO
-                   + " soldiers=" + (MilitarySoldierArmor.Length > 0 ? MilitarySoldierArmor : "(rolled)")
+                   + " soldierArmor=" + (MilitarySoldierArmor.Length > 0 ? MilitarySoldierArmor : "(rolled)")
                    + " drone=" + MilitaryCostDrone + "/" + MilitaryClockDrone + "d/L" + MilitaryLevelDrone + " " + MilitaryDroneRange + "m gap=" + MilitaryDronePlayerGap + "m damage="   // round MIL5
                    + MilitaryDroneEntityDamage + "/" + MilitaryDroneRadiusFull + "-" + MilitaryDroneRadiusEntities + "m blocks=" + MilitaryDroneBlockDamagePercent.ToString("0.##", CultureInfo.InvariantCulture) + "%/"
                    + MilitaryDroneRadiusBlocks.ToString("0.##", CultureInfo.InvariantCulture) + "m flight=" + MilitaryDroneFlightSeconds.ToString("0.##", CultureInfo.InvariantCulture)
-                   + "s particle=" + MilitaryDroneParticle + " look=x" + MilitaryDroneBlastScale.ToString("0.##", CultureInfo.InvariantCulture);
+                   + "s particle=" + MilitaryDroneParticle + " look=x" + MilitaryDroneBlastScale.ToString("0.##", CultureInfo.InvariantCulture)
+                   + " " + MilitaryPatrolLine();                                                         // round MIL6
+        }
+
+        /// <summary>Round MIL6: the soldiers' and patrols' settings in one line (sc config, sc mil patrol).</summary>
+        internal static string MilitaryPatrolLine()
+        {
+            return "soldiers=" + MilitarySoldierStars + "+ stars ghillie=" + MilitarySoldierGhillieChance.ToString("0.##", CultureInfo.InvariantCulture) + " women="
+                   + MilitarySoldierFemaleChance.ToString("0.##", CultureInfo.InvariantCulture) + " guns=" + (MilitarySoldierGunTags.Length > 0 ? MilitarySoldierGunTags : "-")
+                   + ">=T" + MilitarySoldierGunTier + " and " + (MilitarySoldierGuns.Length > 0 ? MilitarySoldierGuns : "-") + " not " + (MilitarySoldierGunExclude.Length > 0 ? MilitarySoldierGunExclude : "-")
+                   + " melee=" + (MilitarySoldierMeleeTags.Length > 0 ? MilitarySoldierMeleeTags : "-") + ">=T" + MilitarySoldierMeleeTier + " ammo=" + MilitarySoldierAmmo
+                   + (MilitarySoldierInfiniteAmmo ? " (kept up)" : "") + " drops=" + MilitarySoldierDropAmmo + "+" + MilitarySoldierDropBandages
+                   + " patrols=" + (MilitaryPatrols ? MilitaryPatrolDailyChance.ToString("0.##", CultureInfo.InvariantCulture) + "/day up to " + MilitaryPatrolMax + ", " + MilitaryPatrolSizeMin + "-" + MilitaryPatrolSizeMax : "OFF")
+                   + " help=" + MilitaryPatrolHelpRange + "m killed=-" + MilitaryPatrolKillRep + " supplies=L" + MilitaryLevelPatrolSupplies + " " + MilitaryPatrolSuppliesAmmo + "/" + MilitaryPatrolSuppliesBandages
+                   + " seen=" + MilitaryPatrolSeenRange + "m walk=L" + MilitaryLevelPatrolWalk + " " + MilitaryPatrolWalkHours + "h/" + MilitaryClockPatrolWalk + "d lost=-" + MilitaryPatrolLostRep;
         }
 
         /// <summary>Round MILi: the intro's settings in one line (sc mil intro).</summary>

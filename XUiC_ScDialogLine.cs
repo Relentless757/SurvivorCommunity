@@ -71,6 +71,7 @@ namespace SurvivorCommunity
             talkNpc = null;
             ScTalkContext.OnTalkWindowClosed();     // the TG1 review's S3: a client tells the server its talk is over (the base tour waits on it)
             ScVoice.OnTalkClosed();
+            ScMilPatrol.Closed();           // round MIL6
             ScOpeners.TalkClosed();         // round vo10: the next talk rolls its opener again (round vo11: ScOpeners keeps the talk's state)
             Clear();
         }
@@ -102,7 +103,9 @@ namespace SurvivorCommunity
                 // key comes from the fill; with both off nothing is read, so a fill's side effects (a thanks spent, an
                 // infestation made known) wait for a line that is shown or heard (the vo2 review's L2)
                 string text = st != null && npc != null && (ScConfig.DialogLine || ScConfig.VoiceLines) && !ScNpc.IsSdx(npc) ? (st.Text ?? "") : "";
-                bool newStatement = !ReferenceEquals(st, shown);
+                // round MIL6: a GRANITE patrol's answer or next offer under the same statement counts as a new one
+                bool again = ScMilPatrol.TakeFresh(npc, text);
+                bool newStatement = !ReferenceEquals(st, shown) || again;
                 if (!newStatement && text == raw) return;
                 shown = st;
                 raw = text;

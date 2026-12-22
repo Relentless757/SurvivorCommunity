@@ -201,9 +201,11 @@ SPOKEN = {
     "scBandComeConfirm": "You'd take in strangers off the road? All of us? Then we'll come, and gladly.",
 }
 
-# Statements that hold only a line picked at runtime ({reqask}, {reqwait}, {reqreply}, {reqnone}; E7's {giftreply}): no
-# clip of their own.
-RUNTIME_STATEMENTS = {"scEncReqNothing", "scEncReqOffer", "scEncReqWaiting", "scEncReqReply", "scEncGiftReply"}
+# Statements that hold only a line picked at runtime ({reqask}, {reqwait}, {reqreply}, {reqnone}; E7's {giftreply}; round
+# MIL6: a GRANITE patrol's {ptgreet}, {ptback}, {ptreply}, {ptwork}, the soldiers' own lines: SOLDIER's PT): no clip of
+# their own.
+RUNTIME_STATEMENTS = {"scEncReqNothing", "scEncReqOffer", "scEncReqWaiting", "scEncReqReply", "scEncGiftReply",
+                      "scPatrolSt", "scPatrolAgainSt", "scPatrolReplySt", "scPatrolWorkSt"}
 
 # Round vo10 (2026-11-28): statements that say another statement's words, so they play that one's clip (ScVoice.ClipFor
 # tries the alias after the statement's own keys; gencs writes this as ScVoiceLines.Aliases). An alias is no line of its
@@ -1541,8 +1543,8 @@ SCOUT_STATEMENTS = {
 # (SOLDIER_EXTRA, and the families sol.* and opener.soldier: the new moments, captioned from Localization.csv's
 # scSol<Moment>_<n>Said / scOpenerSoldier_<n>Said rows; check says when a row and the table differ). Who: OW the Overwatch
 # soldier, IS the stranded soldier, IS4 the stranded soldier's line kept off while the intro runs (the user's question 4: his
-# mili.* lines say those moments), PT the patrols of round MIL6 (sol.patrolgreet and sol.patrolbye are data until that round
-# hooks them). The delivery is the recording's direction (an audio tag), not part of the words.
+# mili.* lines say those moments), PT the patrols of round MIL6 (sol.patrolgreet, sol.patrolbye and the sol.pt.<moment> family
+# are theirs alone: ScMilPatrol, ScGreetings, ScGoodbyes). The delivery is the recording's direction (an audio tag), not part of the words.
 SOLDIER_WHO = ("OW", "IS", "IS4", "PT")
 # The keys of the residents' families that no resident voice has: the soldiers' more variants (ScBarks gives them only to a
 # soldier's chain).
@@ -2050,7 +2052,7 @@ SOLDIER = (
         ("Eyes up. Rooftops too.", "low"),
         ("Nice to work with someone who listens.", "warm"),
     ], row="scSolIdle")
-    # 3.5 questions 2 and 3: the spoken job refusal (hooked) and the patrols' greeting and goodbye (data until MIL6)
+    # 3.5 questions 2 and 3: the spoken job refusal and the patrols' greeting and goodbye (said from round MIL6 on)
     + sol_rows("sol.nojob", "OW", [
         ("Negative. I'm here to shoot, not to scavenge.", "dry"),
         ("Not my job. I've got your back, that's it.", "calm"),
@@ -2065,6 +2067,38 @@ SOLDIER = (
         ("Move along.", "clipped"),
         ("Watch the roads.", "calm"),
     ], row="scSolPatrolBye")
+    # round MIL6 (the user approved the words and the recording, 2026-12-22): what a patrol's soldier says to the four things a
+    # player can ask (ScMilPatrol): a contract, what they've seen, supplies, walking along
+    + sol_rows("sol.pt.contract", "PT", [
+        ("Command's got a job for you. Here's the brief.", "calm"),
+        ("Something needs doing. You in?", "calm"),
+    ], row="scSolPtContract")
+    + sol_rows("sol.pt.nocontract", "PT", [
+        ("Nothing for you right now.", "calm"),
+    ], row="scSolPtNoContract")
+    + sol_rows("sol.pt.seen", "PT", [
+        ("We passed something. Marking your map.", "calm"),
+        ("Trouble out that way. Stay sharp.", "low"),
+    ], row="scSolPtSeen")
+    + sol_rows("sol.pt.clear", "PT", [
+        ("Nothing new. Road's quiet.", "calm"),
+    ], row="scSolPtClear")
+    + sol_rows("sol.pt.supply", "PT", [
+        ("Take it. Make it count.", "calm"),
+    ], row="scSolPtSupply")
+    + sol_rows("sol.pt.nosupply", "PT", [
+        ("That's all we can spare.", "calm"),
+    ], row="scSolPtNoSupply")
+    + sol_rows("sol.pt.walk", "PT", [
+        ("All right. We'll walk with you a while.", "calm"),
+        ("On you. Lead the way.", "calm"),
+    ], row="scSolPtWalk")
+    + sol_rows("sol.pt.nowalk", "PT", [
+        ("Negative. We've got a route to keep.", "firm"),
+    ], row="scSolPtNoWalk")
+    + sol_rows("sol.pt.walkend", "PT", [
+        ("This is where we split off. Good luck.", "calm"),
+    ], row="scSolPtWalkEnd")
 )
 
 NEW = [("greet", GREET), ("chatter", CHATTER), ("taunt", TAUNT), ("xn", XN), ("ack", ACK), ("vc", VC)]
@@ -2427,7 +2461,7 @@ def soldier_lines(problems, every):
     caption row, and a Localization row missing or with other words than the table's go to problems. SOLDIER_STATEMENTS are
     the soldiers' alone too (lines() leaves them out of the residents' set)."""
     words = english()
-    alone_pat = re.compile(r"^(sol\.[a-z]+|opener\.soldier)\.\d+$")
+    alone_pat = re.compile(r"^(sol\.(?:pt\.)?[a-z]+|opener\.soldier)\.\d+$")
     out = {}
     for k, row, who, tag, said in SOLDIER:
         if k in out:
@@ -2822,7 +2856,7 @@ def cs_table():
     o.append("        /// voice is a military one. The families sol.&lt;moment&gt; and opener.soldier and a few more variants are the soldiers'")
     o.append("        /// alone; their row (sc&lt;Moment&gt;_&lt;n&gt;Said) captions them in each machine's language, the English when the row is")
     o.append("        /// missing or empty. Who: OW the Overwatch soldier, IS the stranded soldier, IS4 his line kept off while the intro")
-    o.append("        /// runs, PT the patrols of a later round (sol.patrolgreet, sol.patrolbye: data until then).")
+    o.append("        /// runs, PT GRANITE's patrols (round MIL6; sol.patrolgreet, sol.patrolbye and sol.pt.* are theirs alone).")
     o.append("        /// </summary>")
     o.append("        public static readonly string[] Soldier =")
     o.append("        {")

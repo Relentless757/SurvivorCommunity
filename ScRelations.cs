@@ -105,7 +105,11 @@ namespace SurvivorCommunity
         public bool Engaged;
         public int EngagedId = -1;
 
-        internal bool HasSaved { get { return Known || KnownDay != -1 || Trust != 0; } }
+        // ---- round MIL6: a GRANITE patrol's (saved with [patrol] rel=) ----
+        /// <summary>This community asked them what they've seen; was given supplies; paid for one it killed (each once a patrol).</summary>
+        public bool Asked, Spared, Billed;
+
+        internal bool HasSaved { get { return Known || KnownDay != -1 || Trust != 0 || Asked || Spared || Billed; } }
     }
 
     /// <summary>
@@ -761,6 +765,33 @@ namespace SurvivorCommunity
             if (f.Length > 1) r.Known = f[1].Trim() == "1";
             if (f.Length > 2) r.KnownDay = I(f[2]);
             if (f.Length > 3) r.Trust = Mathf.Clamp(I(f[3]), -1, 1);
+        }
+
+        /// <summary>Round MIL6: [patrol] rel=cid:known:knownday:trust:asked:spared:billed, one per community with anything to keep (community 0's too).</summary>
+        internal static void WritePatrolRows(StringBuilder sb, Band b)
+        {
+            RelRows<BandRel> rows = b.Rels;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                BandRel r = rows.At(i);
+                if (!r.HasSaved) continue;
+                sb.AppendLine("rel=" + S(rows.IdAt(i)) + ":" + (r.Known ? "1" : "0") + ":" + S(r.KnownDay) + ":" + S(r.Trust) + ":" + (r.Asked ? "1" : "0") + ":"
+                              + (r.Spared ? "1" : "0") + ":" + (r.Billed ? "1" : "0"));
+            }
+        }
+
+        internal static void ParsePatrolRow(Band b, string val)
+        {
+            string[] f = val.Split(':');
+            int cid = I(f[0]);
+            if (cid < 0) return;
+            BandRel r = b.Rels.Get(cid);
+            if (f.Length > 1) r.Known = f[1].Trim() == "1";
+            if (f.Length > 2) r.KnownDay = I(f[2]);
+            if (f.Length > 3) r.Trust = Mathf.Clamp(I(f[3]), -1, 1);
+            if (f.Length > 4) r.Asked = f[4].Trim() == "1";
+            if (f.Length > 5) r.Spared = f[5].Trim() == "1";
+            if (f.Length > 6) r.Billed = f[6].Trim() == "1";
         }
 
         /// <summary>[community] grudge=&lt;platform id&gt;, one line per player its people hold a grudge against (never to a client).</summary>

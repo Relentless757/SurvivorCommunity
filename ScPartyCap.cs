@@ -98,17 +98,28 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round MIL6: a GRANITE patrol walking with this player follows by the game's own hire, so 0-XNPCCore counts it in the
+        /// party; it is no follower of theirs and takes nobody's place: is there room without it?
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool RoomPastPatrol(EntityPlayer player)
+        {
+            int walkers = ScBands.WalkersWith(player);
+            return walkers > 0 && SdcsParty.Members(player) - walkers + 1 <= SdcsParty.Cap;
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool Overflows(EntityAlive npc, EntityPlayer player)
         {
-            return SdcsParty.WouldOverflow(player, npc);
+            return SdcsParty.WouldOverflow(player, npc) && !RoomPastPatrol(player);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool Full(EntityAlive npc, EntityPlayer player, out string error)
         {
             error = null;
-            if (!SdcsParty.WouldOverflow(player, npc)) return false;
+            if (!SdcsParty.WouldOverflow(player, npc) || RoomPastPatrol(player)) return false;
             string text = Localization.Get("vcPartyFull");
             if (string.IsNullOrEmpty(text) || text == "vcPartyFull") text = "Your party is full ({0}/{1}).";
             error = string.Format(text, SdcsParty.Members(player), SdcsParty.Cap);

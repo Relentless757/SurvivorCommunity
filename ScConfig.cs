@@ -1489,6 +1489,8 @@ namespace SurvivorCommunity
         // ---- 0-XNPCCore's survivors (ScXnpc, Patches_Xnpc) ----
         /// <summary>The 0-XNPCCore survivor classes the community owns: SC's looks, names, healing and aim pose on them.</summary>
         public static readonly List<string> XnpcSurvivorClasses = new List<string>(ScXnpc.DefaultClasses);
+        /// <summary>Round MIL6: GRANITE's soldiers' classes (ScXnpc.DefaultSoldierClasses). Never one of the survivor or raider classes.</summary>
+        public static readonly List<string> XnpcSoldierClasses = new List<string>(ScXnpc.DefaultSoldierClasses);
         /// <summary>Their knock-down recovery runs as a player's (Patches_Sdcs ragdoll fixes); the raiders' too (every switch below covers both sets).</summary>
         public static bool XnpcBodyGetUp = true;
         /// <summary>While one of them plays its get-up clip, IsMoving is held false so the locomotion layer cannot cut it short (Patches_Sdcs.GetUp).</summary>
@@ -1835,6 +1837,8 @@ namespace SurvivorCommunity
             ResetFriendly();                       // round FF1 (ScConfigFriendly.cs): a friendly NPC's warnings
             XnpcSurvivorClasses.Clear();
             XnpcSurvivorClasses.AddRange(ScXnpc.DefaultClasses);
+            XnpcSoldierClasses.Clear();                // round MIL6
+            XnpcSoldierClasses.AddRange(ScXnpc.DefaultSoldierClasses);
             XnpcBodyGetUp = true;
             XnpcGetUpGuard = true;
             XnpcGetUpTrace = true;
@@ -3209,6 +3213,7 @@ namespace SurvivorCommunity
                 if (p.Values.TryGetValue("GearTierWeights", out s) && !string.IsNullOrEmpty(s)) ParseGearTierWeights(s);
                 if (p.Values.TryGetValue("GearQualityByTier", out s) && !string.IsNullOrEmpty(s)) ParseGearQuality(s);
                 if (p.Values.TryGetValue("XnpcSurvivorClasses", out s) && !string.IsNullOrEmpty(s)) { XnpcSurvivorClasses.Clear(); XnpcSurvivorClasses.AddRange(SplitList(s)); }
+                if (p.Values.TryGetValue("XnpcSoldierClasses", out s) && !string.IsNullOrEmpty(s)) { XnpcSoldierClasses.Clear(); XnpcSoldierClasses.AddRange(SplitList(s)); }   // round MIL6
                 if (p.Values.TryGetValue("XnpcRaiderClasses", out s) && !string.IsNullOrEmpty(s)) { XnpcRaiderClasses.Clear(); XnpcRaiderClasses.AddRange(SplitList(s)); }
                 // an empty value is meaningful here: raiders then dress from SurvivorGearSets
                 if (p.Values.TryGetValue("RaiderGearSets", out s)) { RaiderGearSets.Clear(); if (!string.IsNullOrEmpty(s)) RaiderGearSets.AddRange(SplitList(s)); }

@@ -77,7 +77,7 @@ namespace SurvivorCommunity
         private static int RoadCount()
         {
             int n = 0;
-            foreach (Band b in ScRegistry.Bands) if (!b.Holed) n++;
+            foreach (Band b in ScRegistry.Bands) if (!b.Holed && !b.IsPatrol) n++;       // round MIL6: the patrols have their own count
             return n;
         }
 
@@ -308,11 +308,11 @@ namespace SurvivorCommunity
         }
 
         // the words: a crew holed up is met at its building, not on the road
-        private static string SeenKey(Band b) { return b.Holed ? "scBandSeenRaidersHeld" : b.IsRaiders ? "scBandSeenRaiders" : "scBandSeenDrifters"; }
-        private static string LedgerKey(Band b) { return b.Holed ? "scBandLedgerRaidersHeld" : b.IsRaiders ? "scBandLedgerRaiders" : "scBandLedgerDrifters"; }
-        private static string MarkerKey(Band b) { return b.Holed ? "scBandMarkerRaidersHeld" : b.IsRaiders ? "scBandMarkerRaiders" : "scBandMarkerDrifters"; }
-        private static string GoneKey(Band b) { return b.Holed ? "scBandGoneHeld" : "scBandGone"; }
-        private static string LedgerGoneKey(Band b) { return b.Holed ? "scBandLedgerGoneHeld" : "scBandLedgerGone"; }
+        private static string SeenKey(Band b) { return b.IsPatrol ? "scPatrolSeen" : b.Holed ? "scBandSeenRaidersHeld" : b.IsRaiders ? "scBandSeenRaiders" : "scBandSeenDrifters"; }
+        private static string LedgerKey(Band b) { return b.IsPatrol ? "scPatrolLedger" : b.Holed ? "scBandLedgerRaidersHeld" : b.IsRaiders ? "scBandLedgerRaiders" : "scBandLedgerDrifters"; }
+        private static string MarkerKey(Band b) { return b.IsPatrol ? "scPatrolMarker" : b.Holed ? "scBandMarkerRaidersHeld" : b.IsRaiders ? "scBandMarkerRaiders" : "scBandMarkerDrifters"; }
+        private static string GoneKey(Band b) { return b.IsPatrol ? "scPatrolGone" : b.Holed ? "scBandGoneHeld" : "scBandGone"; }
+        private static string LedgerGoneKey(Band b) { return b.IsPatrol ? "scPatrolLedgerGone" : b.Holed ? "scBandLedgerGoneHeld" : "scBandLedgerGone"; }
 
         /// <summary>sc band here / advance: a crew holed up for a favor travels nowhere.</summary>
         private static bool HeldRefused(Band b, List<string> into)

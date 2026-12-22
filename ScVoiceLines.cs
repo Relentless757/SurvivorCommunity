@@ -460,7 +460,7 @@ namespace SurvivorCommunity
         /// voice is a military one. The families sol.&lt;moment&gt; and opener.soldier and a few more variants are the soldiers'
         /// alone; their row (sc&lt;Moment&gt;_&lt;n&gt;Said) captions them in each machine's language, the English when the row is
         /// missing or empty. Who: OW the Overwatch soldier, IS the stranded soldier, IS4 his line kept off while the intro
-        /// runs, PT the patrols of a later round (sol.patrolgreet, sol.patrolbye: data until then).
+        /// runs, PT GRANITE's patrols (round MIL6; sol.patrolgreet, sol.patrolbye and sol.pt.* are theirs alone).
         /// </summary>
         public static readonly string[] Soldier =
         {
@@ -748,6 +748,18 @@ namespace SurvivorCommunity
             "sol.patrolgreet.4", "scSolPatrolGreet_4Said", "PT", "Need something? Make it quick.",
             "sol.patrolbye.1", "scSolPatrolBye_1Said", "PT", "Move along.",
             "sol.patrolbye.2", "scSolPatrolBye_2Said", "PT", "Watch the roads.",
+            "sol.pt.contract.1", "scSolPtContract_1Said", "PT", "Command's got a job for you. Here's the brief.",
+            "sol.pt.contract.2", "scSolPtContract_2Said", "PT", "Something needs doing. You in?",
+            "sol.pt.nocontract.1", "scSolPtNoContract_1Said", "PT", "Nothing for you right now.",
+            "sol.pt.seen.1", "scSolPtSeen_1Said", "PT", "We passed something. Marking your map.",
+            "sol.pt.seen.2", "scSolPtSeen_2Said", "PT", "Trouble out that way. Stay sharp.",
+            "sol.pt.clear.1", "scSolPtClear_1Said", "PT", "Nothing new. Road's quiet.",
+            "sol.pt.supply.1", "scSolPtSupply_1Said", "PT", "Take it. Make it count.",
+            "sol.pt.nosupply.1", "scSolPtNoSupply_1Said", "PT", "That's all we can spare.",
+            "sol.pt.walk.1", "scSolPtWalk_1Said", "PT", "All right. We'll walk with you a while.",
+            "sol.pt.walk.2", "scSolPtWalk_2Said", "PT", "On you. Lead the way.",
+            "sol.pt.nowalk.1", "scSolPtNoWalk_1Said", "PT", "Negative. We've got a route to keep.",
+            "sol.pt.walkend.1", "scSolPtWalkEnd_1Said", "PT", "This is where we split off. Good luck.",
         };
 
         public static readonly string[] Lines =

@@ -2252,6 +2252,88 @@
 		</response>
 	</append>
 
+	<!-- Round MIL6 (GRANITE's patrols, ScBandsPatrol; the talk: ScMilPatrol). Any soldier of a patrol at peace with the player's
+	     community starts here (ScPatrol "peace": known from the body's synced marks on every machine) and the patrol halts while
+	     the talk is open. A drifter band's phases above never match one. Their lines are recorded and come through tokens
+	     (ScMilPatrol.Fill): {ptgreet} a greeting, {ptback} "Need something? Make it quick.", {ptwork} the contract offered or that
+	     there is none, {ptreply} the answer to the last thing asked, "..." until the server's word is here. Rows a community's
+	     reputation does not open yet are hidden (ScPatrol "ammo", "aid", "walk"). Rows: 6 on screen at most. The goodbye as the
+	     talk closes is a patrol's own too (ScGoodbyes). The stranger rows are hidden on their bodies (%sc_band, above). -->
+	<append xpath="/dialogs/dialog[@id='SdcsNPC']">
+		<phase id="scPatrolPeace" startstatementid="scPatrolSt">
+			<requirement type="ScPatrol, SurvivorCommunity" value="peace" />
+		</phase>
+
+		<statement id="scPatrolSt" text="scPatrolSt_text">
+			<response_entry id="scPatrolWork" />
+			<response_entry id="scPatrolSeen" />
+			<response_entry id="scPatrolAmmo" />
+			<response_entry id="scPatrolAid" />
+			<response_entry id="scPatrolWalk" />
+			<response_entry id="scPatrolBack" />
+			<response_entry id="scBandBye" />
+		</statement>
+		<!-- the same rows again under "Need something? Make it quick." -->
+		<statement id="scPatrolAgainSt" text="scPatrolAgainSt_text">
+			<response_entry id="scPatrolWork" />
+			<response_entry id="scPatrolSeen" />
+			<response_entry id="scPatrolAmmo" />
+			<response_entry id="scPatrolAid" />
+			<response_entry id="scPatrolWalk" />
+			<response_entry id="scPatrolBack" />
+			<response_entry id="scBandBye" />
+		</statement>
+		<statement id="scPatrolReplySt" text="scPatrolReplySt_text">
+			<response_entry id="scPatrolWork" />
+			<response_entry id="scPatrolSeen" />
+			<response_entry id="scPatrolAmmo" />
+			<response_entry id="scPatrolAid" />
+			<response_entry id="scPatrolWalk" />
+			<response_entry id="scPatrolBack" />
+			<response_entry id="scBandBye" />
+		</statement>
+		<!-- the community's contract board, one offer at a time -->
+		<statement id="scPatrolWorkSt" text="scPatrolWorkSt_text">
+			<response_entry id="scPatrolTake" />
+			<response_entry id="scPatrolNext" />
+			<response_entry id="scPatrolOther" />
+			<response_entry id="scBandBye" />
+		</statement>
+
+		<response id="scPatrolWork" text="scPatrolWork" nextstatementid="scPatrolWorkSt">
+			<action type="ScPatrol, SurvivorCommunity" value="work" />
+		</response>
+		<!-- no next statement: the talk closes, the contract in the journal -->
+		<response id="scPatrolTake" text="scPatrolTake">
+			<requirement type="ScPatrol, SurvivorCommunity" requirementtype="Hide" value="offer" />
+			<action type="ScPatrol, SurvivorCommunity" value="take" />
+		</response>
+		<response id="scPatrolNext" text="scPatrolNext" nextstatementid="scPatrolWorkSt">
+			<requirement type="ScPatrol, SurvivorCommunity" requirementtype="Hide" value="next" />
+			<action type="ScPatrol, SurvivorCommunity" value="next" />
+		</response>
+		<response id="scPatrolOther" text="scPatrolOther" nextstatementid="scPatrolAgainSt" />
+		<response id="scPatrolSeen" text="scPatrolSeenAsk" nextstatementid="scPatrolReplySt">
+			<action type="ScPatrol, SurvivorCommunity" value="seen" />
+		</response>
+		<response id="scPatrolAmmo" text="scPatrolAmmo" nextstatementid="scPatrolReplySt">
+			<requirement type="ScPatrol, SurvivorCommunity" requirementtype="Hide" value="ammo" />
+			<action type="ScPatrol, SurvivorCommunity" value="ammo" />
+		</response>
+		<response id="scPatrolAid" text="scPatrolAid" nextstatementid="scPatrolReplySt">
+			<requirement type="ScPatrol, SurvivorCommunity" requirementtype="Hide" value="aid" />
+			<action type="ScPatrol, SurvivorCommunity" value="aid" />
+		</response>
+		<response id="scPatrolWalk" text="scPatrolWalk" nextstatementid="scPatrolReplySt">
+			<requirement type="ScPatrol, SurvivorCommunity" requirementtype="Hide" value="walk" />
+			<action type="ScPatrol, SurvivorCommunity" value="walk" />
+		</response>
+		<response id="scPatrolBack" text="scPatrolBack" nextstatementid="scPatrolReplySt">
+			<requirement type="ScPatrol, SurvivorCommunity" requirementtype="Hide" value="withyou" />
+			<action type="ScPatrol, SurvivorCommunity" value="back" />
+		</response>
+	</append>
+
 	<!-- Round MILi (GRANITE's first contact: the stranded soldier, ScMilIntro). The soldier talks through 0-XNPCCore's SdcsNPC as
 	     any survivor; these phases (last: no earlier one ever matches his body) pick his statement by the fight's stage, read
 	     from his synced sc_soldier_st on every machine (DialogRequirementScMilSoldier): "fighting" (he waits for you, or the

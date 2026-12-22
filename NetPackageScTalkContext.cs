@@ -92,7 +92,7 @@ namespace SurvivorCommunity
         public const byte KindMet = 5;
         /// <summary>Round TG1: kind 4's flags - the talk hold ends; her goodbye may be said; the talk window with her closed (the TG1 review's S3).</summary>
         public const byte ClosedHold = 1, ClosedGoodbye = 2, ClosedTalk = 4;
-        private const byte Version = 6;     // round mt1 (part H): 2 (kinds 3, 4 and the facts' Linked bit); round MP5 (part E): 3 (the facts' enclave block); round FV2: 4 (the visit block); round FV3: 5 (the favor block); round TG1: 6 (kind 4's flags, kind 5)
+        private const byte Version = 7;     // round MIL6: 7 (the patrol block, after the favor block); round mt1 (part H): 2 (kinds 3, 4 and the facts' Linked bit); round MP5 (part E): 3 (the facts' enclave block); round FV2: 4 (the visit block); round FV3: 5 (the favor block); round TG1: 6 (kind 4's flags, kind 5)
         /// <summary>A string is cut to this many characters (names and the band's facts are far shorter).</summary>
         private const int MaxString = 512;
         /// <summary>Round MP5 (part E): at most this many enclave line tokens (the server sends about 15).</summary>
@@ -209,6 +209,14 @@ namespace SurvivorCommunity
             if (version >= 3) ReadEnclave(r, f);      // round MP5 (part E)
             if (version >= 4) ReadVisit(r, f);        // round FV2
             if (version >= 5) ReadFavor(r, f);        // round FV3
+            if (version >= 7)                         // round MIL6: a GRANITE patrol's soldier - the state, then what may be asked (1 supplies, 2 a walk, 4 a contract)
+            {
+                f.Patrol = r.ReadByte();
+                byte may = r.ReadByte();
+                f.PatrolSupplies = (may & 1) != 0;
+                f.PatrolWalk = (may & 2) != 0;
+                f.PatrolWork = (may & 4) != 0;
+            }
             facts = f;
         }
 
@@ -420,6 +428,8 @@ namespace SurvivorCommunity
             WriteEnclave(w, f);               // round MP5 (part E)
             WriteVisit(w, f);                 // round FV2
             WriteFavor(w, f);                 // round FV3
+            w.Write((byte)Math.Max(0, Math.Min(255, f.Patrol)));                       // round MIL6
+            w.Write((byte)((f.PatrolSupplies ? 1 : 0) | (f.PatrolWalk ? 2 : 0) | (f.PatrolWork ? 4 : 0)));
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)

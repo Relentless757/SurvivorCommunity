@@ -39,6 +39,12 @@ namespace SurvivorCommunity
         public string BandWhere = "", BandJoinFacts = "", BandName = "", BandLeader = "";
         public int BandCount;
         /// <summary>
+        /// Round MIL6: one of a GRANITE patrol at peace with the player (ScMilPatrol: StateNone, StatePeace, StateWithYou,
+        /// StateWithOther), and what the community may have of it: supplies, a walk, a contract.
+        /// </summary>
+        public int Patrol;
+        public bool PatrolSupplies, PatrolWalk, PatrolWork;
+        /// <summary>
         /// Round mt1 (part H): the server linked this member to the talking player for this talk (ScWork.HoldForRemote: a new talk
         /// hold, or their own hold or shift already) - her force-sent Owner cvar names them. The client re-evaluates the rows once
         /// that cvar lands and keeps the hold alive with its heartbeat (ScTalkContext.HeldTick).
@@ -512,7 +518,8 @@ namespace SurvivorCommunity
                 if (ScConfig.Verbose)
                     ScLog.Verbose("talk context for " + f.Npc + ": recruit " + f.Recruit + (f.RecruitWhy.Length > 0 ? " (" + f.RecruitWhy + ")" : "") + ", home " + f.HasHome
                                   + ", favour " + (FavourKind)f.Favour + (f.Started ? " started" : "") + (f.Done ? " done" : "") + (f.PoiCleared ? ", POI clear" : "")
-                                  + (f.Band > 0 ? ", band " + f.Band + " come " + f.BandCome : "") + (f.Linked ? ", linked to you for the talk" : "")
+                                  + (f.Band > 0 ? ", band " + f.Band + " come " + f.BandCome : "")
+                                  + (f.Patrol > 0 ? ", GRANITE patrol " + f.Patrol + (f.PatrolWork ? " work" : "") + (f.PatrolSupplies ? " supplies" : "") + (f.PatrolWalk ? " walk" : "") : "")   // round MIL6 + (f.Linked ? ", linked to you for the talk" : "")
                                   + (f.VisitStage != ScTalkFacts.NoStage ? ", visit " + (VisitStage)f.VisitStage + " tier " + f.VisitTier + (f.VisitDesperate ? " desperate" : "") + (f.VisitHeld ? " held" : "")
                                      + (f.VisitInZone ? " in zone" : "") + (f.EscortBy > 0 ? " escort " + f.EscortBy : "") + (f.Verdict > 0 ? " verdict " + ScVisit.VerdictWord(f.Verdict) : "")
                                      + (f.GuestRoom ? "" : " guests full") + (f.EscortRoom ? "" : " party full") + (f.VisitHired ? " hired" : "") : "")      // round FV2

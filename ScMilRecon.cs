@@ -276,12 +276,20 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("mil-recon-inert", e); }
             if (ScNpc.IsFramework(a))
             {
+                // round MIL6: a patrol the caller's community turned on it (their own doing) is hostile like any band is
+                if (ScMilitary.IsPatrolBody(a)) return ScTrust.IsHostileTo(a, caller);
                 if (ScMilitary.IsGraniteBody(a) || ScXnpc.IsCommunity(a) || ScCommunity.HiredBy(a) > 0) return false;
                 if (ScXnpc.IsRaider(a)) return true;
                 if (ScEnclavePeople.HostileNowFor(a, cid) || ScTrust.IsHostileTo(a, caller)) return true;
                 if (ScEnclavePeople.IsEnclaveNpc(a) || ScBands.IsBandNpc(a) || ScTrust.IsTrader(a)) return false;
                 return EntityTargetingUtilities.IsEnemy(a, caller);
             }
+            return HostileCreature(a);
+        }
+
+        /// <summary>Hostile to anybody, for a body that is no framework NPC: the game's own bandits, zombies, hostile animals (round MIL6: the patrols ask it too).</summary>
+        internal static bool HostileCreature(EntityAlive a)
+        {
             if (a is EntityBandit) return true;                                  // the game's own bandits
             if (a is EntityZombie || a.HasAnyTags(ZombieTag) || a.HasAnyTags(HostileTag)) return true;
             return a is EntityEnemy && !a.HasAnyTags(AnimalTag);

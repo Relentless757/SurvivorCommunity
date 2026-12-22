@@ -2326,6 +2326,10 @@
 			     knockdown ("get-up ...") with the ragdoll's steps and what that layer did; turn it off once get-ups look
 			     right. -->
 			<property name="XnpcSurvivorClasses" value="npcSdcsSurvivorMaleT1,npcSdcsSurvivorMaleT2,npcSdcsSurvivorMaleT3,npcSdcsSurvivorFemaleT1,npcSdcsSurvivorFemaleT2,npcSdcsSurvivorFemaleT3" />
+			<!-- GRANITE's soldiers (round MIL6): the two classes of Config/entityclasses.xml every GRANITE soldier is made from (the
+			     patrols, the Overwatch soldier, the stranded soldier). Never one of the survivor or raider classes: a survivor
+			     class named here is not treated as a soldier's. Change it together with that file. -->
+			<property name="XnpcSoldierClasses" value="scSoldierMale,scSoldierFemale" />
 			<property name="XnpcBodyGetUp" value="true" />
 			<property name="XnpcGetUpGuard" value="true" />
 			<property name="XnpcGetUpTrace" value="true" />
@@ -2813,8 +2817,8 @@
 			     ("Ghillie|Nomad": Ghillie when installed, else Nomad). A set X is every armor piece whose ArmorGroup names groupX
 			     (an armor mod's sets), and the game's armorXHelmet, armorXOutfit, armorXGloves and armorXBoots. One piece per
 			     slot, at random among a set's variants, a helmet and gloves and boots of the outfit's weight where the set has
-			     them; a set counts as installed when it has an outfit. MilitarySoldierArmor is for GRANITE's other soldiers in a
-			     later update (nothing uses it yet). The console's "sc mil armor" shows what each picks from in your game, and
+			     them; a set counts as installed when it has an outfit. MilitarySoldierArmor is what GRANITE's patrols
+			     wear (below). The console's "sc mil armor" shows what each picks from in your game, and
 			     "sc mil recon" and "sc mil overwatch" test them. -->
 			<property name="MilitaryCostRecon" value="75" />
 			<property name="MilitaryClockRecon" value="1" />
@@ -2835,7 +2839,66 @@
 			<property name="MilitaryOverwatchDownMinutes" value="3" />
 			<property name="MilitaryOverwatchLostRep" value="5" />
 			<property name="MilitaryOverwatchFemaleChance" value="0.5" />
+			<!-- AWAITING the user's approval (round MIL6, 2026-12-22): the comment below -->
+			<!-- GRANITE's soldiers and their patrols (round MIL6). Every GRANITE soldier (the patrols, the Overwatch soldier, the
+			     stranded soldier) has MilitarySoldierStars stars (1-7) or one more in every core skill and their specialty.
+			     With MilitaryPatrols on, once GRANITE has made contact with a community, each day has the chance
+			     MilitaryPatrolDailyChance (0-1) of a new patrol while fewer than MilitaryPatrolMax (0-10) are on the map:
+			     MilitaryPatrolSizeMin to MilitaryPatrolSizeMax soldiers (1-6) walking from building to building past your
+			     home, through nobody's home zone, camping at night. They use the bands' distances and hours (BandPassRange,
+			     BandTripMin and the like, below) but not their switch. They fight the dead, hostile animals and raiders, and
+			     within MilitaryPatrolHelpRange meters (0-100; 0: never) they take on whatever is after you or other friendly
+			     people. Seen once, they are on your map.
+			     Their gear: the armor of MilitarySoldierArmor (the armor-set rule above; Ghillie for one soldier of a patrol at
+			     most, with the chance MilitarySoldierGhillieChance, 0-1); a firearm of the NPC weapons list (XnpcWeapons) with
+			     one of the tags MilitarySoldierGunTags, of tier MilitarySoldierGunTier or above (0-6: the trader tier or the T
+			     number in its name, whichever is higher), or named in MilitarySoldierGuns whatever its tier, never one named in
+			     MilitarySoldierGunExclude; the one in Ghillie carries the Overwatch soldier's rifle instead; and a melee weapon
+			     with one of the tags MilitarySoldierMeleeTags of tier MilitarySoldierMeleeTier or above. MilitarySoldierAmmo
+			     loose rounds, kept there while MilitarySoldierInfiniteAmmo is on (with Locked and Loaded their magazines are
+			     refilled). MilitarySoldierFemaleChance (0-1): the chance each is a woman. A soldier who dies drops
+			     MilitarySoldierDropAmmo rounds for their gun and MilitarySoldierDropBandages first aid bandages, never their gun
+			     or armor.
+			     If you hit one of them after their warnings, that patrol fights back. Killing one costs your community
+			     MilitaryPatrolKillRep reputation (0-1000) and closes GRANITE's channel for MilitaryFreezeDays days, once per
+			     patrol. Killed by anything else, they cost nothing.
+			     Talk to any of them: a contract from GRANITE's board; what they have seen within MilitaryPatrolSeenRange meters
+			     (50-20000), marked on your map; from level MilitaryLevelPatrolSupplies, MilitaryPatrolSuppliesAmmo rounds for the
+			     gun you hold or MilitaryPatrolSuppliesBandages first aid bandages, one of the two; from level
+			     MilitaryLevelPatrolWalk, they walk with you for MilitaryPatrolWalkHours game hours (1-48), once every
+			     MilitaryClockPatrolWalk days (1-30) per community; a soldier who dies on the way costs MilitaryPatrolLostRep
+			     reputation. What they have seen and the supplies: once a patrol for each community. They take no other orders
+			     and are not among your followers. The console's "sc mil patrol" tests them; "sc mil patrol gear" shows
+			     what they carry in your game. -->
 			<property name="MilitarySoldierArmor" value="ArmyCombat,Ghillie|Commando,Nomad" />
+			<property name="MilitarySoldierStars" value="6" />
+			<property name="MilitarySoldierGhillieChance" value="0.2" />
+			<property name="MilitarySoldierFemaleChance" value="0.5" />
+			<property name="MilitarySoldierGunTags" value="perkMachineGunner,9mmGun,perkBoomstick" />
+			<property name="MilitarySoldierGunTier" value="3" />
+			<property name="MilitarySoldierGuns" value="gunMGT2TacticalAR" />
+			<property name="MilitarySoldierGunExclude" value="guntoz106" />
+			<property name="MilitarySoldierMeleeTags" value="perkDeepCuts,perkElectrocutioner" />
+			<property name="MilitarySoldierMeleeTier" value="2" />
+			<property name="MilitarySoldierAmmo" value="120" />
+			<property name="MilitarySoldierInfiniteAmmo" value="true" />
+			<property name="MilitarySoldierDropAmmo" value="20" />
+			<property name="MilitarySoldierDropBandages" value="2" />
+			<property name="MilitaryPatrols" value="true" />
+			<property name="MilitaryPatrolMax" value="2" />
+			<property name="MilitaryPatrolDailyChance" value="0.5" />
+			<property name="MilitaryPatrolSizeMin" value="2" />
+			<property name="MilitaryPatrolSizeMax" value="3" />
+			<property name="MilitaryPatrolHelpRange" value="50" />
+			<property name="MilitaryPatrolKillRep" value="50" />
+			<property name="MilitaryPatrolSeenRange" value="1000" />
+			<property name="MilitaryLevelPatrolSupplies" value="3" />
+			<property name="MilitaryPatrolSuppliesAmmo" value="50" />
+			<property name="MilitaryPatrolSuppliesBandages" value="2" />
+			<property name="MilitaryLevelPatrolWalk" value="4" />
+			<property name="MilitaryPatrolWalkHours" value="4" />
+			<property name="MilitaryClockPatrolWalk" value="3" />
+			<property name="MilitaryPatrolLostRep" value="5" />
 			<!-- GRANITE's drone strike (round MIL5), on the radio's Military tab (Support). It opens at level 4 (Honored) and has
 			     a price in Influence and a wait (game days) per community, as the drops do.
 			     Press Drone strike and the radio closes: two rings on the ground show where the strike would hit as you look

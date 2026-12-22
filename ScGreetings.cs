@@ -345,6 +345,7 @@ namespace SurvivorCommunity
             if (npc.Buffs != null && npc.Buffs.HasCustomVar(ScRadio.StandInCvar)) return null;
             if (ScMilIntro.IsSoldierBody(npc)) return null;          // round MILi: the stranded soldier says his own lines only
             if (ScMilOverwatch.IsSoldierBody(npc)) return ScCommunity.HiredBy(npc) == player.entityId ? "follower" : null;   // round MIL4: his leader's
+            if (ScMilitary.IsPatrolBody(npc)) return ScCommunity.HiredBy(npc) == player.entityId ? "follower" : PatrolRel;   // round MIL6: a patrol's soldier, their own greetings (any machine)
             // round vo11 (the user's decision 9): another community's member greeting an outsider - Relation never compared
             // communities and ScRegistry.GetMember answers across all of them, so she said member lines ("Welcome home, boss.")
             // to someone who isn't hers. Now the visitor lines (ScGreetVisitors), else nothing; with GreetMoodLines off nothing
@@ -477,6 +478,8 @@ namespace SurvivorCommunity
         internal const string Visitor = "visitor";
         /// <summary>Round vo11: Relation's middle part for one of a drifter band that trusts the player's community.</summary>
         internal const string BandRel = "band";
+        /// <summary>Round MIL6: Relation's middle part for one of a GRANITE patrol's soldiers (sol.patrolgreet: one greets for the patrol).</summary>
+        internal const string PatrolRel = "patrol";
 
         /// <summary>
         /// Round vo11: one of a drifter band (alive, not raiders) whose trust toward this player's community is won (ScBands'
@@ -494,7 +497,7 @@ namespace SurvivorCommunity
         /// <summary>Round vo11 (U3's rule): the relations whose "meet" greeting one stranger says for a group - strangers and a band.</summary>
         private static bool GroupRel(string rel)
         {
-            return rel == "stranger" || rel == BandRel;
+            return rel == "stranger" || rel == BandRel || rel == PatrolRel;      // round MIL6
         }
 
         /// <summary>
@@ -547,6 +550,7 @@ namespace SurvivorCommunity
         /// <summary>The greeting family a relation draws from (a member away draws from the members'; round vo11: a visitor from the strangers', a band from the prospects').</summary>
         private static string GreetFamily(string rel)
         {
+            if (rel == PatrolRel) return ScMilPatrol.Greet;           // round MIL6
             if (rel == Visitor) return "greet.stranger";
             if (rel == BandRel || rel == GuestRel) return "greet.recruit";     // round FV3 (option H3): a guest's too
             return "greet." + (rel == Away ? "member" : rel);

@@ -857,7 +857,7 @@ namespace SurvivorCommunity
         {
             if (npc == null) return null;
             if (ScMilIntro.IsSoldierBody(npc)) return ScoutChain();      // round MILi: the stranded soldier speaks in his voice alone
-            if (ScMilOverwatch.IsSoldierBody(npc)) return SoldierChain(npc);   // round MILVO: the Overwatch soldier, a soldier's voice of their race and sex
+            if (ScMilitary.SpeaksAsSoldier(npc)) return SoldierChain(npc);   // round MILVO: the Overwatch soldier, a soldier's voice of their race and sex; round MIL6: the patrols too
             bool raider = ScXnpc.IsRaider(npc);
             if (!raider && !ScXnpc.IsSurvivorBody(npc)) return null;
             bool raiderSet = raider && !residentVoices;
@@ -3268,6 +3268,7 @@ namespace SurvivorCommunity
             List<Voice> chain = Chain(npc);
             // round MILVO: GRANITE's soldiers - the stranded soldier's voice alone, the Overwatch soldier's from the soldiers' voices
             string kind = raider ? "raider" : ScMilOverwatch.IsSoldierBody(npc) ? "GRANITE's Overwatch soldier (the soldiers' voices only)"
+                        : ScMilitary.SpeaksAsSoldier(npc) ? "a GRANITE patrol soldier (the soldiers' voices only)"      // round MIL6
                         : ScMilIntro.IsSoldierBody(npc) ? "the stranded soldier (his own voice only)" : "survivor";
             o.Add(who + ", " + kind + ": " + (race ?? "race unknown") + " " + (male ? "male" : "female") + " (from the "
                   + (from == "model" ? "body's archetype" : from == "look" ? "saved look" : "class name") + SkinNote(skin, variant, male, race, rule) + "), VoiceByRace "

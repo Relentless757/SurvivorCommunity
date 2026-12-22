@@ -996,14 +996,14 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The body: SC's top-tier male survivor class, a rolled face with one armor set (MilitaryIntroArmor, round MIL4:
+        /// The body: GRANITE's male soldier class (round MIL6, ScMilSoldier: 6 or 7 stars in everything), a rolled face with one armor set (MilitaryIntroArmor, round MIL4:
         /// ScArmorSets.Pick), the intro gun (MilitaryIntroGun, else the Tactical Assault Rifle) and a random melee weapon; named
         /// "Soldier" (scMiliSoldier), pinned (Persist, StaticSpawner) and guarding his spot. Null and why.
         /// </summary>
         private static EntityAlive Make(World w, int cid, Vector3 at, out string why)
         {
             why = null;
-            string clsName = ScXnpc.ClassFor(true, 2);
+            string clsName = ScMilSoldier.ClassFor(true);       // round MIL6: a soldier's own class
             int cls = string.IsNullOrEmpty(clsName) ? 0 : EntityClass.FromString(clsName);
             if (cls == 0 || !ScCommunity.ClassExists(cls)) { why = "no survivor class to make him of"; return null; }
             GameRandom rnd = w.GetGameRandom();
@@ -1040,6 +1040,7 @@ namespace SurvivorCommunity
             ScEnclavePeople.GuardAt(npc, at, at + Quaternion.Euler(0f, npc.rotation.y, 0f) * Vector3.forward * 4f);
             ScDoors.Enable(npc, true);                          // round PT2: as Body's loaded path
             ScCommunity.HoldSleeperLeave(npc);
+            ScMilSoldier.Stamp(npc);                            // round MIL6: his stars' bonuses
             ScLog.Verbose("military intro: the soldier wears " + (armor != null ? set + " (" + string.Join(", ", armor) + ")" : "the rolled gear") + ", carries " + (gun ?? "a rolled gun"));
             return npc;
         }

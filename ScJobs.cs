@@ -249,11 +249,11 @@ namespace SurvivorCommunity
                 {
                     // round MILVO (the user's question 2): GRANITE's Overwatch soldier takes no job - refused, in the soldiers' words
                     // (sol.nojob). Their ring and talk hide jobs; this is any other door to it
-                    if (ScMilOverwatch.IsSoldierBody(__0))
+                    if (ScMilitary.SpeaksAsSoldier(__0))           // round MIL6: nor a patrol's soldier
                     {
                         Count("job-refused-soldier");
                         ScVoiceRoutes.SayRefusalOf(__0, ScBarks.SoldierNoJob, "a job order (round MILVO)");
-                        ScLog.Out(ScCommunity.DisplayName(__0) + " (GRANITE's Overwatch soldier) was given a job order - refused (round MILVO)");
+                        ScLog.Out(ScCommunity.DisplayName(__0) + " (one of GRANITE's soldiers) was given a job order - refused (round MILVO)");
                         return false;
                     }
                     int mode = ModeOfArg(__1);
@@ -373,9 +373,9 @@ namespace SurvivorCommunity
                 try
                 {
                     EntityAlive npc = __args != null && __args.Length > 0 ? __args[0] as EntityAlive : null;
-                    if (npc == null || !ScMilOverwatch.IsSoldierBody(npc)) return true;
+                    if (npc == null || !ScMilitary.SpeaksAsSoldier(npc)) return true;
                     string name = __originalMethod != null ? __originalMethod.Name : "?";
-                    if (name == "RoleOn" && __args.Length > 4)
+                    if (name == "RoleOn" && __args.Length > 4 && !ScMilitary.IsPatrolBody(npc))      // round MIL6: a patrol's soldier takes no role at all
                     {
                         string role = (__args[4] as string ?? "").ToLowerInvariant();
                         if (role.Contains("medic") || role.Contains("driv")) return true;
@@ -383,7 +383,7 @@ namespace SurvivorCommunity
                     Count("job-refused-soldier-voice");
                     string w = ScBarks.SoldierWordsOf(ScBarks.SoldierNoJob);
                     __result = !string.IsNullOrEmpty(w) ? w : Localization.Get("scSolNoJob_1Said");
-                    ScLog.Out(ScCommunity.DisplayName(npc) + " (GRANITE's Overwatch soldier) was told " + name + " by voice - refused (round MILVO)");
+                    ScLog.Out(ScCommunity.DisplayName(npc) + " (one of GRANITE's soldiers) was told " + name + " by voice - refused (round MILVO)");
                     return false;
                 }
                 catch (Exception e)

@@ -288,7 +288,9 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool LeaderPresentOrHome(EntityAlive npc)
         {
-            if (Active && ScMilitary.IsGraniteBody(npc)) return false;          // round MIL4: the Overwatch soldier too (ScMilOverwatch's own clock)
+            // round MIL4: the Overwatch soldier too (ScMilOverwatch's own clock). Round MIL6: a patrol's soldier walking with a player
+            // bleeds out as any follower does (0-XNPCCore's own answers, here and in the tells); one on the road is never downed
+            if (Active && ScMilitary.IsGraniteBody(npc) && !ScMilitary.IsPatrolBody(npc)) return false;
             if (origLeaderPresent(npc)) return true;
             if (!Active) return false;
             try
@@ -312,7 +314,7 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (ScMilitary.IsGraniteBody(npc)) return;          // round MIL4: the Overwatch soldier's down is ScMilOverwatch's to tell
+                    if (ScMilitary.IsGraniteBody(npc) && !ScMilitary.IsPatrolBody(npc)) return;          // round MIL4: the Overwatch soldier's down is ScMilOverwatch's to tell
                     Member m = ScDowned.MemberOfBody(npc);
                     if (m != null)
                     {

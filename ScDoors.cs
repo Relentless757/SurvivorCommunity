@@ -98,6 +98,12 @@ namespace SurvivorCommunity
                 int pc = Mathf.RoundToInt(npc.Buffs.GetCustomVar(ScFavorPartner.PartnerCvar)) - 1;
                 if (ScCommunities.ById(pc) != null) cid = pc;
             }
+            // round MIL6: a patrol's soldier walking with a player, by that player's community
+            if (cid < 0 && ScMilitary.IsPatrolBody(npc))
+            {
+                EntityPlayer lead = ScPlayers.ByEntity(ScCommunity.HiredBy(npc));
+                if (lead != null) cid = ScPlayers.CommunityOf(lead);
+            }
             return cid >= 0 ? cid : ScRegistry.CurrentId;
         }
 
@@ -424,6 +430,8 @@ namespace SurvivorCommunity
             if (ScRegistry.GetMember(e.entityId) != null) return true;
             if (e.Buffs == null) return false;
             if (e.Buffs.HasCustomVar(ScRadio.StandInCvar)) return true;
+            // round MIL6: a patrol on the road opens what vanilla lets any NPC open; walking with a player it goes where they lead
+            if (ScMilitary.IsPatrolBody(e)) return ScCommunity.HiredBy(e) > 0;
             return ScMilitary.IsGraniteBody(e) || e.Buffs.GetCustomVar(ScFavorPartner.PartnerCvar) > 0f;     // round MIL4: GRANITE's soldiers
         }
 

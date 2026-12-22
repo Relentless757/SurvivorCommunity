@@ -83,10 +83,6 @@ namespace SurvivorCommunity
         public const string OpHeadBack = "mil.ow.headback";
 
         private const float TickSeconds = 1f;
-        /// <summary>Round MIL4a: his rounds are looked at this often (seconds of play) while he is out (KeepAmmo).</summary>
-        private const float AmmoSeconds = 3f;
-        /// <summary>Round MIL4a: a refill's ask of Locked and Loaded - more than his magazines hold, so every one fills.</summary>
-        private const int RefillAsk = 100000;
         /// <summary>No spot this long (seconds of play, the caller online): the call fails and its Influence and clock go back (E9's).</summary>
         private const float GiveUpSeconds = 300f;
         private const int SpotTries = 16;
@@ -111,9 +107,8 @@ namespace SurvivorCommunity
             public float NextTick, SearchSince = -1f, LostSince = -1f, DownSince = -1f, BusySince = -1f, DepartAt = -1f, NextStep;
             public int CallerEid = -1;
             public bool DownTold;
-            /// <summary>Round MIL4a (KeepAmmo): the next look; the body looked at; the most rounds seen in his magazines on it; the loan's first refill logged.</summary>
-            public float NextAmmo;
-            public int AmmoBody = -1, MagMax;
+            /// <summary>Round MIL4a (KeepAmmo): the next look, the body looked at, the most rounds seen in his magazines on it; the loan's first refill logged.</summary>
+            public readonly ScMilSoldier.Rounds Ammo = new ScMilSoldier.Rounds();
             public bool AmmoTold;
             public Vector3 AwayTo;
             /// <summary>Round MILVO: when the soldier says the loan's goodbye (sol.depart: a moment after GRANITE's recall); -1 none.</summary>
@@ -511,7 +506,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The soldier: round MILVO (the user's decision of 2026-12-20), a woman with MilitaryOverwatchFemaleChance, else a man -
-        /// SC's top-tier survivor class of that sex (its Names: a first name of that sex), a rolled face of it (its race is the
+        /// GRANITE's soldier class of that sex (round MIL6, ScMilSoldier: 6 or 7 stars in everything; its Names: a first name of that sex), a rolled face of it (its race is the
         /// one ScVoice.SoldierChain reads, so the voice matches), MilitaryOverwatchArmor's armor, the sniper rifle and a melee
         /// weapon (Loadout), the same either way; a new first name (never LastName); pinned (Persist, StaticSpawner), marked
         /// (sc_milow). Null and why.
@@ -521,11 +516,11 @@ namespace SurvivorCommunity
             why = null;
             GameRandom rnd = w.GetGameRandom();
             bool male = rnd.RandomFloat >= Mathf.Clamp01(ScConfig.MilitaryOverwatchFemaleChance);    // round MILVO: the coin
-            string clsName = ScXnpc.ClassFor(male, 2);
+            string clsName = ScMilSoldier.ClassFor(male);       // round MIL6: a soldier's own class
             if (string.IsNullOrEmpty(clsName) && !male)
             {
                 male = true;                                    // no female survivor class in this game: a man, as before MILVO
-                clsName = ScXnpc.ClassFor(true, 2);
+                clsName = ScMilSoldier.ClassFor(true);
             }
             int cls = string.IsNullOrEmpty(clsName) ? 0 : EntityClass.FromString(clsName);
             if (cls == 0 || !ScCommunity.ClassExists(cls)) { why = "no survivor class to make the soldier of"; return null; }
@@ -561,6 +556,7 @@ namespace SurvivorCommunity
             ScCommunity.SetSynced(npc, Cvar, cs.Id + 1);
             npc.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
             ScDoors.Enable(npc, true);
+            ScMilSoldier.Stamp(npc);                            // round MIL6: his stars' bonuses
             ScLog.Verbose("military: the Overwatch soldier (" + (male ? "a man" : "a woman") + ", " + clsName + ") wears " + (armor != null ? set + " (" + string.Join(", ", armor) + ")" : "the rolled gear")
                           + ", carries " + (gun ?? "a rolled gun") + " and " + (melee ?? "a rolled melee weapon"));
             return npc;
@@ -610,6 +606,7 @@ namespace SurvivorCommunity
             TrimAmmo(npc, s);
             EntityAliveSDXV4 v4 = npc as EntityAliveSDXV4;
             s.Name = v4 != null && !string.IsNullOrEmpty(v4.FirstName) ? v4.FirstName : ScCommunity.DisplayName(npc);
+            if (resume) ScMilSoldier.Stamp(npc);                // round MIL6: again after a load (nothing for a soldier of the old class)
             if (!resume) s.Until = ScMilitary.Now() + (ulong)Math.Max(1, ScConfig.MilitaryOverwatchHours) * TicksPerHour;
             s.Stage = StageWith;
             Hire(npc, p);
@@ -837,9 +834,9 @@ namespace SurvivorCommunity
             run.DepartAt = run.DownSince = run.BusySince = run.LostSince = run.SearchSince = -1f;
             run.DepartLineAt = -1f;             // round MILVO
             run.DownTold = false;
-            run.NextAmmo = 0f;                  // round MIL4a: the next loan starts its own count and its own first-refill line
-            run.AmmoBody = -1;
-            run.MagMax = 0;
+            run.Ammo.Next = 0f;                 // round MIL4a: the next loan starts its own count and its own first-refill line
+            run.Ammo.Body = -1;
+            run.Ammo.MagMax = 0;
             run.AmmoTold = false;
             ScRegistry.SaveAtomic();
             ScLog.Out("military: GRANITE's Overwatch loan is over" + (string.IsNullOrEmpty(name) ? "" : " - " + name) + (id >= 0 ? " (entity " + id + ")" : "") + ": " + why);
@@ -915,7 +912,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round MIL4a (the user, 2026-12-20: with Locked and Loaded he spawned with 4 magazines, 40 rounds, and ran dry after
         /// about 22 kills): his rounds kept up while he is out - With and Leaving, until he is gone, never after (no body is
-        /// left: Gone removes it) - every AmmoSeconds, on the host, while MilitaryOverwatchInfiniteAmmo is on. A top-up, not a
+        /// left: Gone removes it) - every 3 seconds (ScMilSoldier.KeepRounds), on the host, while MilitaryOverwatchInfiniteAmmo is on. A top-up, not a
         /// patch on ammo use:
         ///  - He reloads his rifle by L&amp;L magazine (ScMags.Carries: one seated in it, or one for it in his bag or toolbelt):
         ///    once the rounds L&amp;L counts for it (ScMags.TryRounds: his magazines for it plus the one in the gun) fall below
@@ -935,47 +932,11 @@ namespace SurvivorCommunity
         /// </summary>
         private static void KeepAmmo(EntityAlive npc, ScMilOwState s, Run run, float now)
         {
-            if (!ScConfig.MilitaryOverwatchInfiniteAmmo || npc == null || npc.IsDead() || now < run.NextAmmo) return;
-            run.NextAmmo = now + AmmoSeconds;
+            if (!ScConfig.MilitaryOverwatchInfiniteAmmo || npc == null) return;
             try
             {
-                ItemClass gun = ScAmmo.PairGun(npc);
-                ItemActionRanged r = ScAmmo.RangedAction(gun);
-                if (r == null) return;
-                if (run.AmmoBody != npc.entityId) { run.AmmoBody = npc.entityId; run.MagMax = 0; }
-                string gunName = gun.GetItemName();
-                int added = 0;
-                string how;
-                if (ScMags.Active && ScMags.Carries(npc, ScMags.GunValue(npc, gun)))
-                {
-                    int have;
-                    if (!ScMags.TryRounds(npc, gunName, out have)) return;
-                    if (have > run.MagMax) run.MagMax = have;
-                    // Below half of the most seen, or no loaded spare left (the rounds outside the gun he holds): after a
-                    // load the most seen starts at what he has, so a low start would otherwise wait for 0 (the review's L2).
-                    ItemValue held = ScMags.GunValue(npc, gun);
-                    int spare = have - (held != null ? held.Meta : 0);
-                    if (have * 2 >= Math.Max(1, run.MagMax) && spare > 0) return;
-                    foreach (string ammo in r.MagazineItemNames) added += ScMags.Refill(npc, gunName, ammo, RefillAsk);
-                    int after;
-                    if (added > 0 && ScMags.TryRounds(npc, gunName, out after) && after > run.MagMax) run.MagMax = after;
-                    how = "his Locked and Loaded magazines refilled, " + have + " -> " + (have + added) + " round(s)";
-                }
-                else
-                {
-                    int keep = Math.Max(0, ScConfig.MilitaryOverwatchAmmo), have = 0;
-                    ItemValue first = null;
-                    foreach (string name in r.MagazineItemNames)
-                    {
-                        ItemValue iv = ItemClass.GetItem(name, true);
-                        if (iv == null || iv.IsEmpty()) continue;
-                        if (first == null) first = iv;
-                        have += ScAmmo.InStores(npc, iv.type);
-                    }
-                    if (first == null || have >= keep) return;
-                    added = ScAmmo.AddRounds(npc, first, keep - have);
-                    how = "his loose rounds kept at " + keep + ", " + have + " -> " + (have + added);
-                }
+                string gunName, how;
+                int added = ScMilSoldier.KeepRounds(npc, run.Ammo, Math.Max(0, ScConfig.MilitaryOverwatchAmmo), now, out gunName, out how);    // round MIL6: shared with the patrols
                 if (added <= 0) return;
                 refills++;
                 refillRounds += added;
@@ -1005,7 +966,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>He follows the player: SC's hire shape (as the stranded soldier's: leader and owner, Persist, the default stance), never billed.</summary>
-        private static void Hire(EntityAlive npc, EntityPlayer player)
+        internal static void Hire(EntityAlive npc, EntityPlayer player)       // round MIL6: a patrol walking with a player follows the same way
         {
             ScCommunity.DropPath(npc);
             ScNpc.SetLeaderAndOwner(npc.entityId, player.entityId);
@@ -1015,7 +976,7 @@ namespace SurvivorCommunity
             ScOrders.DefaultStanceOnce(npc);
         }
 
-        private static void Unhire(EntityAlive npc)
+        internal static void Unhire(EntityAlive npc)
         {
             int lead = ScCommunity.HiredBy(npc);
             World w = ScCommunity.World;

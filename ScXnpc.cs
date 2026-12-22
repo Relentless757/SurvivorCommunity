@@ -43,6 +43,17 @@ namespace SurvivorCommunity
         };
 
         /// <summary>
+        /// Round MIL6: GRANITE's soldiers - every one of them - when the config does not say otherwise (Config/entityclasses.xml,
+        /// generated: Tools/gen_arsenal.py SOLDIERS). Their own classes on the survivors' body: every "one of the community's
+        /// survivor bodies" question (IsSurvivorClass, IsSurvivorBody, IsManagedClass) says yes, so looks, names, weapons, stamina,
+        /// healing, voices and talk work on them as on any survivor; the pools never hold them - ClassFor, the spawn groups, the
+        /// radio and the favors pick from XnpcSurvivorClasses alone - and ScMilitary.IsGraniteBody keeps them out of recruiting,
+        /// trust and gear windows whatever cvar a body carries. No T&lt;n&gt; in the name: TierOf says the top tier, and the
+        /// class-by-gamestage swaps (exact T&lt;n&gt; names only) never touch them.
+        /// </summary>
+        public static readonly string[] DefaultSoldierClasses = { "scSoldierMale", "scSoldierFemale" };
+
+        /// <summary>
         /// What XNPC's kill levels leave on a body (AvatarSdcsNpcController.SdcsLevelTick, the only writer of all of
         /// them): the level bonus buff (health, damage, spread and a 0.2 HP/s regeneration) and the no-wear buff its wear
         /// tick adds first, and the cvars the bonus buff reads live.
@@ -61,7 +72,7 @@ namespace SurvivorCommunity
         /// Class ids (EntityClass.FromString, the name's hash): the survivor classes, the raider classes and their union
         /// (the managed set every body hook asks). Built together on first use per world.
         /// </summary>
-        private static HashSet<int> managed, survivors, raiders;
+        private static HashSet<int> managed, survivors, raiders, soldiers;
 
         /// <summary>AI package name -> has 0-XNPCCore's DynamicFollow (packages are fixed once the XML is loaded).</summary>
         private static readonly Dictionary<string, bool> followPackages = new Dictionary<string, bool>();
@@ -82,6 +93,7 @@ namespace SurvivorCommunity
             managed = null;
             survivors = null;
             raiders = null;
+            soldiers = null;
             followPackages.Clear();
 #if SC_V34
             lock (banditClasses) banditClasses.Clear();
@@ -104,6 +116,7 @@ namespace SurvivorCommunity
             if (!ThreadManager.IsMainThread()) return NoClasses;
             var s = new HashSet<int>();
             var r = new HashSet<int>();
+            var g = new HashSet<int>();                    // round MIL6: GRANITE's soldiers (a part of s)
             try
             {
                 // Read lazily because a body can initialise before anything else in the mod has asked for the config.
@@ -115,7 +128,16 @@ namespace SurvivorCommunity
                 // a class listed on both sides would be a survivor with a raider's rules in some places and not in others
                 foreach (int id in r)
                     if (s.Contains(id)) ScLog.Once("xnpc-classes-both", "a class is in both XnpcSurvivorClasses and XnpcRaiderClasses - it is treated as a raider");
+                // round MIL6: a class that is a survivor's or a raider's already is not a soldier's (a soldier is never recruited)
+                foreach (string c in ScConfig.XnpcSoldierClasses)
+                {
+                    if (string.IsNullOrEmpty(c)) continue;
+                    int id = EntityClass.FromString(c.Trim());
+                    if (s.Contains(id) || r.Contains(id)) { ScLog.Once("xnpc-classes-soldier", c + " is in XnpcSoldierClasses and in another class list - it is not treated as a GRANITE soldier"); continue; }
+                    g.Add(id);
+                }
                 s.ExceptWith(r);
+                s.UnionWith(g);
             }
             catch (Exception e)
             {
@@ -125,6 +147,7 @@ namespace SurvivorCommunity
             set.UnionWith(r);
             survivors = s;
             raiders = r;
+            soldiers = g;
             managed = set;
             return set;
         }
@@ -144,7 +167,39 @@ namespace SurvivorCommunity
             return !string.IsNullOrEmpty(className) && Managed().Contains(EntityClass.FromString(className));
         }
 
-        /// <summary>One of 0-XNPCCore's survivor classes the community owns (never a raider class): recruits, radio contacts, members.</summary>
+        /// <summary>
+        /// Round MIL6: one of GRANITE's soldier classes (scSoldier{Male,Female}). They are survivor classes too (IsSurvivorClass):
+        /// where a soldier must differ from a survivor, ask this or ScMilitary.IsGraniteBody. Any machine.
+        /// </summary>
+        public static bool IsSoldierClass(int entityClass)
+        {
+            Managed();
+            return soldiers != null && soldiers.Contains(entityClass);
+        }
+
+        public static bool IsSoldierClass(string className)
+        {
+            return !string.IsNullOrEmpty(className) && IsSoldierClass(EntityClass.FromString(className));
+        }
+
+        /// <summary>Round MIL6: one of GRANITE's soldiers by its class, on our body (type and class tests only, like IsBody).</summary>
+        public static bool IsSoldier(Entity e)
+        {
+            return (object)e != null && IsSoldierClass(e.entityClass) && IsBody(e);
+        }
+
+        /// <summary>
+        /// Round MIL6: the soldier class of a sex, or null when this game has none (the class list is wrong, or another mod removed
+        /// it): the caller falls back to the top-tier survivor class (ScMilSoldier.ClassFor).
+        /// </summary>
+        public static string SoldierClassFor(bool male)
+        {
+            foreach (string c in ScConfig.XnpcSoldierClasses)
+                if (!string.IsNullOrEmpty(c) && ScLooks.ClassIsMale(c) == male && IsSoldierClass(c.Trim()) && ScCommunity.ClassExists(EntityClass.FromString(c.Trim()))) return c.Trim();
+            return null;
+        }
+
+        /// <summary>One of the survivor classes on 0-XNPCCore's body (never a raider class): recruits, radio contacts, members - and, round MIL6, GRANITE's soldiers (IsSoldierClass tells them apart).</summary>
         public static bool IsSurvivorClass(int entityClass)
         {
             return Survivors().Contains(entityClass);

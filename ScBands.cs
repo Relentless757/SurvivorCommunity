@@ -112,6 +112,20 @@ namespace SurvivorCommunity
         /// <summary>Their roll for "Come to our place." (ScBands.JoinRoll; -1: not drawn yet this session).</summary>
         public float JoinRoll = -1f;
 
+        // ---- round MIL6: a GRANITE patrol (ScBandsPatrol) ----
+        /// <summary>Round MIL6: GRANITE's soldiers on the road: a band of its own kind, saved in its own sections ([patrol], [patrolperson]).</summary>
+        public const string Patrol = "patrol";
+        public bool IsPatrol { get { return Kind == Patrol; } }
+        /// <summary>Which of its soldiers is the marksman (Ghillie and a sniper rifle; -1 none), decided when it sets out.</summary>
+        public int Marksman = -1;
+        /// <summary>Walking with a player: until when (world time; 0: not), the player (platform id, "" this machine's own) and the community that asked.</summary>
+        public ulong WalkUntil;
+        public string WalkFor = "";
+        public int WalkCid = -1;
+        public bool Walking { get { return WalkUntil > 0UL; } }
+        /// <summary>Session only: since when their player is away, and the help's next look.</summary>
+        public float WalkAwaySince = -1f, NextHelp;
+
         public bool IsRaiders { get { return Kind == Raiders; } }
         /// <summary>They attack the player: raiders always, drifters once against them.</summary>
         public bool Hostile { get { return IsRaiders || Trust < 0; } }
@@ -141,6 +155,10 @@ namespace SurvivorCommunity
         public int EntityId = -1;
         public ulong EntityBorn;
         public int LastEntityId = -1;
+#if SC_V34
+        /// <summary>Round MIL6: a patrol soldier's rounds (ScMilSoldier.KeepRounds).</summary>
+        internal ScMilSoldier.Rounds Rounds;
+#endif
         public int SpawnFailures;
 
         public bool IsLeader { get { return Role == Leader; } }
@@ -255,6 +273,9 @@ namespace SurvivorCommunity
             markersRestored = false;
             nextMarkers = 0f;
             passDay = -1;
+#if SC_V34
+            ResetPatrols();             // round MIL6
+#endif
             Unhook();
         }
 
@@ -268,6 +289,9 @@ namespace SurvivorCommunity
             ResetHeld();                // round FV5: crews holed up find their spots and leashes again
             markersRestored = false;
             passDay = -1;
+#if SC_V34
+            patrolDay = -1;             // round MIL6
+#endif
             Community c = ScRegistry.Community;
             var ids = new HashSet<int>();
             int max = 0;
@@ -381,7 +405,7 @@ namespace SurvivorCommunity
         public static string KindWord(Band b) { return Loc(KindWordKey(b)); }
 
         /// <summary>Round MP4 (review tells m4): KindWord's localization key, for a tell argument (ScCommunity.LocArg).</summary>
-        public static string KindWordKey(Band b) { return b.IsRaiders ? "scBandKindRaiders" : "scBandKindDrifters"; }
+        public static string KindWordKey(Band b) { return b.IsPatrol ? "scPatrolKind" : b.IsRaiders ? "scBandKindRaiders" : "scBandKindDrifters"; }
 
         /// <summary>Where they head: the building's name, an enclave's ("The Holdouts at Miller Farmhouse") when one holds it.</summary>
         public static string DestText(Band b)
@@ -489,6 +513,8 @@ namespace SurvivorCommunity
         {
             // round FV5: a crew holed up for a favor stays put
             if (b.Holed) return HeldPos(b, out dir, out arrived);
+            // round MIL6: a patrol walking with a player is where it was last seen with them (its bodies come round the player)
+            if (b.Walking) { dir = Vector3.forward; arrived = false; return V(b.At); }
             int seg;
             Vector3 p = Along(b, Walked(b, now), out dir, out arrived, out seg);
             return OnHeightmap(p);
@@ -500,7 +526,7 @@ namespace SurvivorCommunity
         /// </summary>
         private static void GoOnline(Band b, ulong now)
         {
-            if (b.Holed) return;            // round FV5: no walk to start again
+            if (b.Holed || b.Walking) return;            // round FV5: no walk to start again; round MIL6: nor a patrol's that walks with a player
             Vector3 dir;
             bool end;
             int seg;
@@ -665,8 +691,9 @@ namespace SurvivorCommunity
             enc = ScEnclaves.Holding(pe.Pi);
             if (enc != null)
             {
-                // E13a: nobody sets out from an enclave (an errand is E13b's); drifters may head for a friendly one, raiders for a den
-                if (start) return "enclave";
+                // E13a: nobody sets out from an enclave (an errand is E13b's); drifters may head for a friendly one, raiders for a den.
+                // Round MIL6: a patrol for neither - it walks from building to building
+                if (start || kind == Band.Patrol) return "enclave";
                 if (kind == Band.Raiders ? !enc.IsHostile : enc.IsHostile) return "enclave";
                 return null;
             }
@@ -735,6 +762,7 @@ namespace SurvivorCommunity
                 t.Via = OnHeightmap(via);
                 t.At = Edge(a, t.HasVia ? via : pb);
                 t.ToAt = Edge(b, t.HasVia ? via : pa);
+                if (kind == Band.Patrol && !ClearOfHomes(t.At, t.HasVia, t.Via, t.ToAt)) continue;       // round MIL6: through nobody's home zone
                 return t;
             }
             why = "no pair of buildings " + ScConfig.BandTripMin + "-" + ScConfig.BandTripMax + " m apart passes within " + Mathf.RoundToInt(pass) + " m ("
@@ -802,7 +830,7 @@ namespace SurvivorCommunity
                 {
                     // round FV5: a crew holed up for a favor is on no trip - it stays until the favor is done or
                     // withdrawn
-                    if (b.Holed || now - b.StartDay <= MaxTripDays || LeadBody(b) != null) continue;
+                    if (b.Holed || b.Walking || now - b.StartDay <= MaxTripDays || LeadBody(b) != null) continue;     // round MIL6: nor a patrol walking with a player
                     End(b, "on the road since day " + b.StartDay + " - gone from the area");
                 }
                 if (!Configured) return "bands are off (Bands=false)";
@@ -865,7 +893,7 @@ namespace SurvivorCommunity
                 if (w == null || player == null || !ScRegistry.Loaded) return;
                 Hook(w);
                 SweepOrphans(w);
-                if (!Configured)
+                if (!Configured && !PatrolsOn)           // round MIL6: the patrols have their own switch (Enabled: each band by its kind, below)
                 {
                     if (bodies.Count > 0) DespawnAll(w, "Bands is off");
                     if (!markersRestored) { markersRestored = true; ClearMarkers(); }
@@ -886,6 +914,7 @@ namespace SurvivorCommunity
                 {
                     try
                     {
+                        if (!Enabled(b)) { if (SwitchedOff(b, now)) changed = true; continue; }          // round MIL6
                         if (TickBand(w, player, b, t, now, ref budget)) changed = true;
                     }
                     catch (Exception ex)
@@ -955,6 +984,13 @@ namespace SurvivorCommunity
             // round MP6 (part relations): each community they are against - its own players (GrudgeAll)
             if (live.Count > 0 && !b.IsRaiders && ScPlayers.All.Count > 1)
                 for (int i = 0; i < live.Count; i++) GrudgeAll(b, live[i].Value);
+            // round MIL6: a patrol's rounds kept up; walking with a player it follows them (TickWalk), wherever the road is
+            if (b.IsPatrol) KeepPatrol(b, live, t);
+            if (b.Walking)
+            {
+                if (TickWalk(w, b, live, pending, t, now, ref budget)) changed = true;
+                if (b.Walking || !ScRegistry.Bands.Contains(b)) return changed;
+            }
             if (live.Count > 0) return TickOnline(w, player, b, live, t, now, ref budget) || changed;
             if (pending > 0) return changed;
             // every body went without the unload capture (the loop above): the walk starts again where the last one led them
@@ -970,9 +1006,10 @@ namespace SurvivorCommunity
                 return false;
             }
             if (b.Trouble == 2) EndTrouble(b, player, "they went off the map");
-            if (!Configured || t < b.NoSpawnUntil || budget <= 0) return changed;
+            if (t < b.NoSpawnUntil || budget <= 0) return changed;               // round MIL6: switched off is Tick's (Enabled)
+            if (b.IsPatrol && ScZone.CommunityAt(v) >= 0) { b.SettledSince = -1f; return changed; }      // round MIL6: a home founded on their road: they pass it unseen
             if (NearestPlayer(w, v) > ScConfig.BandSpawnRange) { b.SettledSince = -1f; return changed; }
-            if (FightNear(w, NearestCommunity(v, player))) return changed;     // round MP5 (part W): the player the bodies would come round
+            if (HoldsBack(w, b, NearestCommunity(v, player))) return changed;     // round MP5 (part W): the player the bodies would come round
             // round FV5: a crew holed up for a favor waits for its whole building's chunks (its spots are inside).
             // Rounds FV4 and FV5 together: and makes nobody in a building a player's land claim overlaps now
             if (b.Holed && HeldClaimed(b)) { b.SettledSince = -1f; return changed; }
@@ -1051,13 +1088,14 @@ namespace SurvivorCommunity
             // round FV5: a crew whose favor is gone (Arrived by TickBand's orphan rule) makes no more people - those
             // out go. Rounds FV4 and FV5 together: nor one whose building a player's land claim overlaps now
             if (b.Holed && (b.Arrived || HeldClaimed(b))) whole = true;
-            if (!whole && budget > 0 && near && !FightNear(w, close) && SpawnNext(w, b, lead.position, TravelDir(b, lead.position), Resting(b, now)))
+            if (!whole && budget > 0 && near && !HoldsBack(w, b, close) && SpawnNext(w, b, lead.position, TravelDir(b, lead.position), Resting(b, now)))
             {
                 budget--;
                 changed = true;
             }
             // round MP5 (part W): trouble starts near any community player (the anchor first, as before), away from them and at
             // their gamestage; raiders engage whichever community player they see (Engage)
+            if (b.IsPatrol) Help(w, b, live, t);          // round MIL6: whoever is fighting the dead or raiders near them
             if (whole && b.Trouble == 1 && !b.IsRaiders)
             {
                 float reach = ScConfig.BandSpawnRange + 30f;
@@ -1390,6 +1428,7 @@ namespace SurvivorCommunity
         /// </summary>
         private static bool Generate(World w, Band b, int k, Vector3 spot, float yaw)
         {
+            if (b.IsPatrol) return GeneratePatrol(w, b, k, spot, yaw);       // round MIL6: GRANITE's soldiers, their own classes and gear
             int cid = RollClass(b, k);
             if (!ScCommunity.ClassExists(cid))
             {
@@ -1531,6 +1570,7 @@ namespace SurvivorCommunity
         private static void Remove(BandPerson p, EntityAlive npc)
         {
             int id = npc.entityId;
+            if (ScCommunity.HiredBy(npc) > 0) LetGoOfPlayer(npc);      // round MIL6: one walking with a player leaves no hire behind
             Unbody(p, true);
             capturingId = id;
             try { ScRuns.RemoveEntity(npc); }
@@ -1635,6 +1675,7 @@ namespace SurvivorCommunity
                 if (!bodies.TryGetValue(e.entityId, out p)) return;
                 EntityAlive npc = e as EntityAlive;
                 if (npc == null || npc.IsDead() || npc.WorldTimeBorn != p.EntityBorn) return;
+                if (ScCommunity.HiredBy(npc) > 0) LetGoOfPlayer(npc);      // round MIL6: a patrol soldier left behind comes again by their player (TickWalk)
                 Record(p, npc);
                 Unbody(p, true);
                 npc.SetSpawnerSource(EnumSpawnerSource.Delete);
@@ -1971,6 +2012,7 @@ namespace SurvivorCommunity
         private static void TurnOn(Band b, EntityPlayer player, string cause)
         {
             if (b.IsRaiders || b.Trust < 0) return;
+            if (b.Walking && b.WalkCid == ScRegistry.CurrentId) EndWalk(b, "they were turned on", false);      // round MIL6: a grudge on a hired body does not hold (ScTrust)
             b.Trust = -1;
             int n = 0;
             foreach (BandPerson p in PeopleOf(b))
@@ -1980,8 +2022,8 @@ namespace SurvivorCommunity
                 GrudgeCommunity(npc, player);         // round MP5 (part W): the band's trust is the community's - against every one of them
                 n++;
             }
-            if (n > 0 && player != null) ScCommunity.TellKey(player, "scBandTurned", "ui_denied");
-            ScLog.Out("band " + b.Id + " (drifters, " + DisplayName(b) + ") turned on " + (player != null ? player.EntityName : "the player") + " (" + cause + ")"
+            if (n > 0 && player != null) ScCommunity.TellKey(player, b.IsPatrol ? "scPatrolTurned" : "scBandTurned", "ui_denied");     // round MIL6
+            ScLog.Out("band " + b.Id + " (" + b.Kind + ", " + DisplayName(b) + ") turned on " + (player != null ? player.EntityName : "the player") + " (" + cause + ")"
                       + (ScRelations.Several ? " - against " + ScRegistry.Current.Label : ""));      // round MP6 (part relations)
         }
 
@@ -2207,6 +2249,7 @@ namespace SurvivorCommunity
             ScLog.Out("band " + b.Id + " (" + b.Kind + ", " + DisplayName(b) + "): " + (wasLeader ? "the leader " : "") + p.Name + " (bp" + p.Id + ") died"
                       + (killer != null ? " - killed by " + ScCommunity.DisplayName(killer) + (by != null && !ReferenceEquals(by, killer) ? " (" + by.EntityName + "'s)" : "")
                          : how != null ? " (" + how + ")" : ""));
+            if (b.IsPatrol) PatrolLoss(b, p, by);         // round MIL6: GRANITE's reputation (before the band turns: a walk with the killer ends there)
             List<BandPerson> living = Living(b);
             if (living.Count == 0 && (b.PeopleMade || PeopleOf(b).Count >= b.Size))
             {
@@ -2229,7 +2272,7 @@ namespace SurvivorCommunity
             {
                 // round MP6 (part relations): every community's players near (one community: as before)
                 foreach (CommunityState cs in ScCommunities.All)
-                    using (ScRegistry.Use(cs.Id)) TellNearKey(Where(b), ScConfig.BandDespawnRange, "scBandDied", "", p.Name);      // round MP0: every community player near
+                    using (ScRegistry.Use(cs.Id)) TellNearKey(Where(b), ScConfig.BandDespawnRange, b.IsPatrol ? "scPatrolDied" : "scBandDied", "", p.Name);      // round MP0: every community player near
                 if (by != null)
                     using (ScRegistry.Use(by))       // round MP6 (part relations): the killer's community's trust
                         if (b.Trust >= 0) TurnOn(b, by, "a kill");
@@ -2297,7 +2340,7 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ markers ----
 
-        private static string NavClassFor(Band b) { return b.IsRaiders ? NavRaiders : NavDrifters; }
+        private static string NavClassFor(Band b) { return b.IsPatrol ? NavPatrol : b.IsRaiders ? NavRaiders : NavDrifters; }
 
         /// <summary>A known band's marker where they are (owner-only, map; drifters grey, raiders red); its label says who and where to.</summary>
         private static void AddMarker(Band b, EntityPlayer owner)
@@ -2310,7 +2353,7 @@ namespace SurvivorCommunity
         {
             try
             {
-                if (!b.Known || b.Arrived || owner == null) return;
+                if (!b.Known || b.Arrived || owner == null || !Shown(b)) return;
                 // round MP0: markers are this machine's own, for its own player - none on a dedicated server. Round MP4: remote players' come from ScMarkers (CollectMarkers)
                 if (!(owner is EntityPlayerLocal)) return;
                 NavObjectManager nav = NavObjectManager.Instance;
@@ -2355,6 +2398,7 @@ namespace SurvivorCommunity
                 if (nav == null) return;
                 nav.UnRegisterNavObjectByClass(NavDrifters);
                 nav.UnRegisterNavObjectByClass(NavRaiders);
+                nav.UnRegisterNavObjectByClass(NavPatrol);           // round MIL6
             }
             catch (Exception ex)
             {
@@ -2368,7 +2412,7 @@ namespace SurvivorCommunity
             using (ScRegistry.Use(owner))        // round MP6 (part relations): the owner's community's view
             foreach (Band b in ScRegistry.Bands)
             {
-                if (!b.Known || b.Arrived) { if (b.Marker != null) RemoveMarker(b); continue; }
+                if (!b.Known || b.Arrived || !Shown(b)) { if (b.Marker != null) RemoveMarker(b); continue; }
                 if (b.Marker == null) { AddMarker(b, owner); continue; }
                 Vector3 at = Where(b);
                 if (ScRunners.XZ(at, b.MarkerAt) < MarkerMove) continue;
@@ -2384,10 +2428,9 @@ namespace SurvivorCommunity
         /// </summary>
         internal static void CollectMarkers(List<ScMarkers.Entry> into)
         {
-            if (!Configured) return;
             foreach (Band b in ScRegistry.Bands)
             {
-                if (!b.Known || b.Arrived) continue;
+                if (!b.Known || b.Arrived || !Shown(b)) continue;           // round MIL6: Shown (each kind's own switch; none for a patrol walking with them)
                 into.Add(new ScMarkers.Entry(ScMarkers.KindBand, b.Id, NavClassFor(b), Where(b),
                                              // round FV5: MarkerKey
                                              string.Format(Loc(MarkerKey(b)), DestText(b)))
@@ -2424,6 +2467,7 @@ namespace SurvivorCommunity
             Band b;
             BandPerson p;
             if (f == null || !Talking(npc, out b, out p)) return;
+            if (b.IsPatrol) { ScMilPatrol.TalkFacts(b, player, f); return; }         // round MIL6
             if (!b.IsRaiders && b.Trust >= 0) f.Band = b.Trust > 0 ? 2 : 1;
             if (HiddenWhy(b, player) == null) f.BandCome = Accepts(b) ? 1 : 2;
             BandPerson lead = LeaderOf(b);
@@ -2446,6 +2490,7 @@ namespace SurvivorCommunity
         {
             if (!Configured) return "bands are off (Bands=false)";
             if (b == null) return "no such band";
+            if (b.IsPatrol) return "they are GRANITE's";             // round MIL6
             if (b.IsRaiders) return "they are raiders";
             if (b.Trust < 0) return "they are against you";
             if (b.Trouble == 2) return "they are fighting";
@@ -2491,6 +2536,7 @@ namespace SurvivorCommunity
         public static string Fill(string text, EntityAlive npc, EntityPlayer player)
         {
             if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0) return text;
+            if (ScMilitary.IsPatrolBody(npc)) return text;                      // round MIL6: a patrol's line is ScMilPatrol.Fill's
             if (!ScCommunity.IsHost) return FillFromFacts(text, npc);           // round MP2: a client's line, from the talk context
             BandPerson p = PersonOf(npc);
             Band b = p != null ? ById(p.BandId) : null;
@@ -2631,6 +2677,7 @@ namespace SurvivorCommunity
             foreach (Band b in ScRegistry.Bands)
             {
                 if (ticks > 0UL && b.Depart > 0UL) { b.Depart = b.Depart > ticks ? b.Depart - ticks : 0UL; n++; }
+                if (ticks > 0UL && b.Walking) b.WalkUntil = b.WalkUntil > ticks ? b.WalkUntil - ticks : 1UL;        // round MIL6
                 if (reqBack > 0 && b.StartDay > 0) { b.StartDay = Math.Max(0, b.StartDay - reqBack); n++; }
             }
             return n;
@@ -2647,6 +2694,7 @@ namespace SurvivorCommunity
         {
             // round FV5 (the second: a crew whose favor is gone, waiting to go - the delta review's N4)
             if (b.Holed) return b.Arrived ? "at " + b.ToName + ", its favor gone - they go once nobody sees them" : "holed up at " + b.ToName + " for a favor";
+            if (b.Walking) return "walking with " + WalkerName(b) + " until " + Clock(b.WalkUntil);       // round MIL6
             if (b.Arrived) return "arrived";
             if (now < b.Depart) return "setting out at " + Clock(b.Depart);
             return IsCamp(now) ? "camped" : "walking";
@@ -2815,9 +2863,9 @@ namespace SurvivorCommunity
         /// sc band spawn [drifters|raiders] [trouble]: a new band on a real trip past the player (the route rules, BandPassRange
         /// from the player), set on the road ConsoleLead m from them heading through them (Here). BandMax and the day's roll ignored.
         /// </summary>
-        private static string ConsoleSpawn(World w, EntityPlayer pl, string kind, bool trouble)     // round MP5 (part W): any player
+        private static string ConsoleSpawn(World w, EntityPlayer pl, string kind, bool trouble, bool ghillie = false)     // round MP5 (part W): any player
         {
-            if (!Configured) return "refused: bands are off (Bands=false)";
+            if (kind == Band.Patrol ? !PatrolsOn : !Configured) return kind == Band.Patrol ? "refused: patrols are off (MilitaryPatrols or Military)" : "refused: bands are off (Bands=false)";
             if (!ScPoiIndex.EnsureBuilt()) return "refused: the POI index is not ready";
             int seed = SeedFor(w, ScEncRequests.Now, "console:" + ScRegistry.Community.NextBandId + ":" + Time.frameCount);
             GameRandom r = GameRandomManager.Instance.CreateGameRandom(seed);
@@ -2826,8 +2874,9 @@ namespace SurvivorCommunity
                 string why;
                 Trip t = PickTrip(w, kind, pl.position, ScConfig.BandPassRange, r, out why);
                 if (t == null) return "refused: " + why;
-                int size = r.RandomRange(Math.Max(1, ScConfig.BandSizeMin), Math.Max(ScConfig.BandSizeMin, ScConfig.BandSizeMax) + 1);
+                int size = kind == Band.Patrol ? PatrolSize(r) : r.RandomRange(Math.Max(1, ScConfig.BandSizeMin), Math.Max(ScConfig.BandSizeMin, ScConfig.BandSizeMax) + 1);
                 Band b = NewBand(t, kind, size, trouble, w.worldTime, r.RandomInt, "the console");
+                if (kind == Band.Patrol) PickMarksman(b, r, ghillie);       // round MIL6
                 return "band " + b.Id + " (" + kind + ", " + size + " people" + (b.Trouble == 1 ? ", zombies on them when met" : "") + "), from " + b.FromName + " for " + DestText(b) + ": "
                        + Here(w, pl, b, "the console");
             }
