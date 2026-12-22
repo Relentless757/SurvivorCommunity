@@ -2432,7 +2432,6 @@ tab is the third one.
 - **How it grows:** mostly by **contracts** (below). Besides them: **+3** when an infestation is cleared with one of your
   community's players near it, **+3** when a raider band is wiped out by or near one of you, **+3** for an enclave's
   siege beaten, **+2** for a base attack held. At most **+6 a day** for each community from these four.
-  <!-- AWAITING the user's approval (round MIL6, 2026-12-22): the next sentence -->
   Reputation drops only for a failed or abandoned contract, a lost Overwatch soldier, and a patrol's soldier you kill
   or lose (below); and GRANITE never turns on you. When two communities merge, the one
   that stays keeps its own standing with GRANITE; the other's reputation, clocks, contracts and closed channel go with
@@ -2562,7 +2561,6 @@ tab is the third one.
     is up, with or without that player.
   - `sc mil recon` and `sc mil overwatch` show and test them ([CONSOLE_COMMANDS.md](CONSOLE_COMMANDS.md)); their prices,
     waits, levels and the rest are settings (section 20).
-<!-- AWAITING the user's approval (round MIL6, 2026-12-22): the Patrols bullet below (new) -->
 - **Patrols.** Once GRANITE has made contact with your community, its soldiers walk the roads: **2 or 3** of them in
   file, from one building to another, on a route that passes within 600 m of your home and never through anybody's.
   Each day there is a **50%** chance a new patrol sets out, while fewer than **2** are on the map. They walk by day and
@@ -2570,7 +2568,7 @@ tab is the third one.
   - **The soldiers.** Women and men, each with **6 or 7 stars** in every skill, which is up to 60% more damage, 48% more
     health and 24% more speed than a survivor with 1 star, and shots that hit within 30 to 35 m (section 4). The
     Overwatch soldier and the stranded soldier have them too from this version on. They wear Army Combat armor when an
-    armor mod adds it, else Commando or Nomad. In 1 patrol in 5 one soldier wears Ghillie armor (with an armor mod that
+    armor mod adds it, else Commando or Nomad. In half the patrols one soldier wears Ghillie armor (with an armor mod that
     adds it) and carries a sniper rifle. The others carry an assault rifle, a machine gun, a submachine gun or a combat
     shotgun of tier 3 or higher (EFTX's too when it is installed, and always the game's Tactical Assault Rifle), and
     each a blade or a stun baton. They never run out of rounds.
@@ -3033,7 +3031,6 @@ crew.
 - **Raider bands** attack on sight: once one sees you within 60 m, the whole crew comes for you until you are 180 m away.
   They never go for your outposts or your home.
 - Deaths are real: a dead band member stays dead, with their loot.
-<!-- AWAITING the user's approval (round MIL6, 2026-12-22): the next bullet -->
 - GRANITE's **patrols** (section 10) walk the same way, with a count and a chance of their own.
 
 ### Wild raiders
@@ -3515,7 +3512,6 @@ lines in the chat window** at the top left, each with its sound, so a long one n
 
 - **GRANITE's soldiers' voices:** GRANITE's soldiers speak in soldiers' voices of their own, a man's and a woman's for
   each race, never a resident's, a raider's or GRANITE's radio voice.
-  <!-- AWAITING the user's approval (round MIL6, 2026-12-22): the next sentence -->
   A patrol's soldiers (section 10) greet you, answer what you ask and say goodbye in them, and call out their fights. The
   Overwatch soldier (section 10) gets the voice of
   their sex and race, and answers orders, greets you, opens a talk and says goodbye in soldiers' words ("Copy. On your
@@ -4040,7 +4036,6 @@ These are the ones you are most likely to change. The file has many more.
 
 ### The military (GRANITE)
 
-<!-- AWAITING the user's approval (round MIL6, 2026-12-22): in the table below, the row MilitarySoldierArmor (changed) and the rows from MilitarySoldierStars to MilitaryLevelPatrolWalk (new) -->
 | Setting | Default | What it does |
 |---|---|---|
 | `Military` | true | GRANITE answers on the radio's Military tab: reputation, the aimed air drop, supply, weapon and vehicle drops, contracts. false: the air drop works as before (vanilla's plane) and reputation stands still |
@@ -4101,7 +4096,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MilitaryOverwatchDownMinutes` / `MilitaryOverwatchLostRep` | 3 / 5 | Left down this many minutes (1-60), GRANITE counts the soldier lost: this much reputation off (0-1000), and the loan ends |
 | `MilitarySoldierArmor` | ArmyCombat,Ghillie\|Commando,Nomad | The armor sets of GRANITE's patrols: Army Combat and Ghillie when an armor mod adds them, else Commando or Nomad (the armor-set rule below the table). Ghillie is for one soldier of a patrol at most |
 | `MilitarySoldierStars` | 6 | The least stars every GRANITE soldier has in each skill (1-7): this or one more, never above 7. The Overwatch and the stranded soldier too |
-| `MilitarySoldierGhillieChance` / `MilitarySoldierFemaleChance` | 0.2 / 0.5 | The chance one soldier of a patrol wears Ghillie armor and carries a sniper rifle, and the chance each patrol soldier is a woman (0-1) |
+| `MilitarySoldierGhillieChance` / `MilitarySoldierFemaleChance` | 0.5 / 0.5 | The chance one soldier of a patrol wears Ghillie armor and carries a sniper rifle, and the chance each patrol soldier is a woman (0-1) |
 | `MilitarySoldierGunTags` / `MilitarySoldierGunTier` | perkMachineGunner,9mmGun,perkBoomstick / 3 | A patrol soldier's gun: one of the NPC weapons list's guns with one of these tags, of this tier or higher (0-6: its trader tier or the T number in its name, the higher) |
 | `MilitarySoldierGuns` / `MilitarySoldierGunExclude` | gunMGT2TacticalAR / guntoz106 | Guns they may carry whatever their tier, and guns they never carry (item names, separated by commas) |
 | `MilitarySoldierMeleeTags` / `MilitarySoldierMeleeTier` | perkDeepCuts,perkElectrocutioner / 2 | Their melee weapon: one of the list's with one of these tags (blades, batons), of this tier or higher (0-6) |

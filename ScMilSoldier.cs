@@ -100,7 +100,7 @@ namespace SurvivorCommunity
                 if (m == null) return;
                 bool fresh = !npc.Buffs.HasCustomVar("sc_hp");
                 ScSkills.StampCvars(m, npc);
-                if (fresh && !npc.IsDead()) npc.Health = npc.GetMaxHealth();       // a new body starts with the health its Cardio gives
+                if (fresh && !npc.IsDead()) npc.Health = ScSkills.MaxHealth(npc);       // a new body starts with the health its Cardio gives
             }
             catch (Exception e) { ScLog.Once("mil-soldier-stamp", e); }
         }

@@ -2510,11 +2510,11 @@ is the third one.
   0-100: 100 is level 2 now).
 - How it grows: mostly by contracts (below). Besides them: +3 when an infestation is cleared with one of your
   community's players near it, +3 when a raider band is wiped out by or near one of you, +3 for an enclave's siege
-  beaten, +2 for a base attack held. At most +6 a day for each community from these four. <!-- AWAITING the user's
-  approval (round MIL6, 2026-12-22): the next sentence --> Reputation drops only for a failed or abandoned contract, a
-  lost Overwatch soldier, and a patrol's soldier you kill or lose (below); and GRANITE never turns on you. When two
-  communities merge, the one that stays keeps its own standing with GRANITE; the other's reputation, clocks, contracts
-  and closed channel go with it (its drops on their way are refunded, its taken contracts end at no cost).
+  beaten, +2 for a base attack held. At most +6 a day for each community from these four. Reputation drops only for a
+  failed or abandoned contract, a lost Overwatch soldier, and a patrol's soldier you kill or lose (below); and GRANITE
+  never turns on you. When two communities merge, the one that stays keeps its own standing with GRANITE; the other's
+  reputation, clocks, contracts and closed channel go with it (its drops on their way are refunded, its taken contracts
+  end at no cost).
 - Drops. Pick a category, then press Request. The line under it says what the drop is and when it lands, or why it can't
   be called now; under that, when each drop can be called again and the drops on their way.
   - Standard: the air drop. With SC installed, vanilla's scheduled air drops never come: the radio requests one instead.
@@ -2637,8 +2637,7 @@ is the third one.
     are; the soldier follows the player who called them (back to that player when they rejoin) and leaves when the time
     is up, with or without that player.
   - "sc mil recon" and "sc mil overwatch" show and test them (CONSOLE_COMMANDS.txt); their prices, waits, levels and the
-    rest are settings (section 20). <!-- AWAITING the user's approval (round MIL6, 2026-12-22): the Patrols bullet below
-    (new) -->
+    rest are settings (section 20).
 - Patrols. Once GRANITE has made contact with your community, its soldiers walk the roads: 2 or 3 of them in file, from
   one building to another, on a route that passes within 600 m of your home and never through anybody's. Each day there
   is a 50% chance a new patrol sets out, while fewer than 2 are on the map. They walk by day and camp at night, as bands
@@ -2646,10 +2645,10 @@ is the third one.
   - The soldiers. Women and men, each with 6 or 7 stars in every skill, which is up to 60% more damage, 48% more health
     and 24% more speed than a survivor with 1 star, and shots that hit within 30 to 35 m (section 4). The Overwatch
     soldier and the stranded soldier have them too from this version on. They wear Army Combat armor when an armor mod
-    adds it, else Commando or Nomad. In 1 patrol in 5 one soldier wears Ghillie armor (with an armor mod that adds it)
-    and carries a sniper rifle. The others carry an assault rifle, a machine gun, a submachine gun or a combat shotgun
-    of tier 3 or higher (EFTX's too when it is installed, and always the game's Tactical Assault Rifle), and each a
-    blade or a stun baton. They never run out of rounds.
+    adds it, else Commando or Nomad. In half the patrols one soldier wears Ghillie armor (with an armor mod that adds
+    it) and carries a sniper rifle. The others carry an assault rifle, a machine gun, a submachine gun or a combat
+    shotgun of tier 3 or higher (EFTX's too when it is installed, and always the game's Tactical Assault Rifle), and
+    each a blade or a stun baton. They never run out of rounds.
   - They fight zombies, hostile animals and raiders, and take on whatever is after you, your people or an enclave's
     within 50 m of them, an enclave's siege included.
   - Talk to any of them and the patrol halts. They answer in their own voices.
@@ -3122,8 +3121,7 @@ Now and then a few people walk past your part of the map: drifters looking for s
   good.
 - Raider bands attack on sight: once one sees you within 60 m, the whole crew comes for you until you are 180 m away.
   They never go for your outposts or your home.
-- Deaths are real: a dead band member stays dead, with their loot. <!-- AWAITING the user's approval (round MIL6,
-  2026-12-22): the next bullet -->
+- Deaths are real: a dead band member stays dead, with their loot.
 - GRANITE's patrols (section 10) walk the same way, with a count and a chance of their own.
 
 Wild raiders
@@ -3613,20 +3611,19 @@ Greetings, chatter and taunts
   "RaiderTauntHurtHealth" (0.3).
 
 - GRANITE's soldiers' voices: GRANITE's soldiers speak in soldiers' voices of their own, a man's and a woman's for each
-  race, never a resident's, a raider's or GRANITE's radio voice. <!-- AWAITING the user's approval (round MIL6,
-  2026-12-22): the next sentence --> A patrol's soldiers (section 10) greet you, answer what you ask and say goodbye in
-  them, and call out their fights. The Overwatch soldier (section 10) gets the voice of their sex and race, and answers
-  orders, greets you, opens a talk and says goodbye in soldiers' words ("Copy. On your six."). They report in when they
-  arrive, thank you for a revive, say when their time is up and answer Head back. They say no aloud to what is not
-  theirs to do: a spoken dismiss (they stay until the loan ends or you pick Head back), a spoken job order (loot, mine,
-  repair and the like) and a look at their gear. They call out the fight: contact, a target down, reloading, taking
-  cover, flanking, a hit, being knocked down (instead of the hit line), being badly wounded and you badly hurt (each
-  once a fight), another of your followers going down near them or you dying, and the fight over; and now and then a
-  quiet word while following you with nothing to fight. One soldier at most every 12 seconds, any two callouts 3 seconds
-  apart, only with a player within 30 m (as the raiders' taunts). The stranded soldier (section 10) answers orders and
-  calls out the fight in his own voice too; while his rescue runs, his own lines say when he goes down, is revived and
-  the fight is over. Only recorded lines play: a line not recorded yet is Voice Control's to say, as before. Settings:
-  "SoldierCallouts" and its pacing (section 20); "sc voice callout <event>" tests one.
+  race, never a resident's, a raider's or GRANITE's radio voice. A patrol's soldiers (section 10) greet you, answer what
+  you ask and say goodbye in them, and call out their fights. The Overwatch soldier (section 10) gets the voice of their
+  sex and race, and answers orders, greets you, opens a talk and says goodbye in soldiers' words ("Copy. On your six.").
+  They report in when they arrive, thank you for a revive, say when their time is up and answer Head back. They say no
+  aloud to what is not theirs to do: a spoken dismiss (they stay until the loan ends or you pick Head back), a spoken
+  job order (loot, mine, repair and the like) and a look at their gear. They call out the fight: contact, a target down,
+  reloading, taking cover, flanking, a hit, being knocked down (instead of the hit line), being badly wounded and you
+  badly hurt (each once a fight), another of your followers going down near them or you dying, and the fight over; and
+  now and then a quiet word while following you with nothing to fight. One soldier at most every 12 seconds, any two
+  callouts 3 seconds apart, only with a player within 30 m (as the raiders' taunts). The stranded soldier (section 10)
+  answers orders and calls out the fight in his own voice too; while his rescue runs, his own lines say when he goes
+  down, is revived and the fight is over. Only recorded lines play: a line not recorded yet is Voice Control's to say,
+  as before. Settings: "SoldierCallouts" and its pacing (section 20); "sc voice callout <event>" tests one.
 - Runners on the radio speak through a radio filter (section 8).
 
 Gestures
@@ -4360,8 +4357,6 @@ Supply runs and radio
 The military (GRANITE)
 ~~~~~~~~~~~~~~~~~~~~~~
 
-<!-- AWAITING the user's approval (round MIL6, 2026-12-22): in the table below, the row MilitarySoldierArmor (changed)
-and the rows from MilitarySoldierStars to MilitaryLevelPatrolWalk (new) -->
 - Military = true: GRANITE answers on the radio's Military tab: reputation, the aimed air drop, supply, weapon and
   vehicle drops, contracts. false: the air drop works as before (vanilla's plane) and reputation stands still
 - MilitaryRepStart = 0: The reputation a community starts with, a game saved before this version too (0 to the top of
@@ -4474,7 +4469,7 @@ and the rows from MilitarySoldierStars to MilitaryLevelPatrolWalk (new) -->
   of a patrol at most
 - MilitarySoldierStars = 6: The least stars every GRANITE soldier has in each skill (1-7): this or one more, never above
   7. The Overwatch and the stranded soldier too
-- MilitarySoldierGhillieChance / MilitarySoldierFemaleChance = 0.2 / 0.5: The chance one soldier of a patrol wears
+- MilitarySoldierGhillieChance / MilitarySoldierFemaleChance = 0.5 / 0.5: The chance one soldier of a patrol wears
   Ghillie armor and carries a sniper rifle, and the chance each patrol soldier is a woman (0-1)
 - MilitarySoldierGunTags / MilitarySoldierGunTier = perkMachineGunner,9mmGun,perkBoomstick / 3: A patrol soldier's gun:
   one of the NPC weapons list's guns with one of these tags, of this tier or higher (0-6: its trader tier or the T

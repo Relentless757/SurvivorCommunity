@@ -164,7 +164,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static int MilitarySoldierStars = 6;
         /// <summary>The chance one soldier of a patrol wears the Ghillie set (the user: less often than Combat Army) and so carries a sniper rifle; never two in a patrol.</summary>
-        public static float MilitarySoldierGhillieChance = 0.2f;
+        public static float MilitarySoldierGhillieChance = 0.5f;
         /// <summary>The chance each patrol soldier is a woman (the Overwatch soldier has MilitaryOverwatchFemaleChance).</summary>
         public static float MilitarySoldierFemaleChance = 0.5f;
         /// <summary>
@@ -314,7 +314,7 @@ namespace SurvivorCommunity
             MilitarySoldierArmor = "ArmyCombat,Ghillie|Commando,Nomad";
             // round MIL6
             MilitarySoldierStars = 6;
-            MilitarySoldierGhillieChance = 0.2f;
+            MilitarySoldierGhillieChance = 0.5f;
             MilitarySoldierFemaleChance = 0.5f;
             MilitarySoldierGunTags = "perkMachineGunner,9mmGun,perkBoomstick";
             MilitarySoldierGunTier = 3;

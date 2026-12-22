@@ -594,6 +594,13 @@ namespace SurvivorCommunity
                 try
                 {
                     EntityAlive npc = __args[0] as EntityAlive;
+                    // round MIL6 (review): GRANITE's soldiers in their own words
+                    if (ScMilitary.IsGraniteBody(npc))
+                    {
+                        Count("pickup-refused-soldier");
+                        __result = SoldierRefusal(__instance, npc, "scVoiceWalk");
+                        return false;
+                    }
                     // one of an enclave's people (E2): they stay with their group; E13a: so does one of a band on the road
                     if (ScEnclavePeople.IsEnclaveNpc(npc) || ScBands.IsBandNpc(npc))
                     {
@@ -641,6 +648,13 @@ namespace SurvivorCommunity
                         Count("hire-refused-hostile");
                         __result = Localization.Get("scTrustNoHire");
                         SetActionSubtitle(__instance, __result);   // round m1p: SC's answer is the subtitle too
+                        return false;
+                    }
+                    // round MIL6 (review): one of GRANITE's soldiers is nobody's to hire, in their own words
+                    if (ScMilitary.IsGraniteBody(npc))
+                    {
+                        Count("hire-refused-soldier");
+                        __result = SoldierRefusal(__instance, npc, "scVoiceNoHireStranger");
                         return false;
                     }
                     // one of an enclave's people (E2): not for hire - E3's enlisting goes through their dialog, SC taking the fee;
@@ -2121,6 +2135,19 @@ namespace SurvivorCommunity
             return false;
         }
 #endif
+
+        /// <summary>
+        /// Round MIL6 (review): what one of GRANITE's soldiers answers to a spoken order SC refuses, by a residents' key the soldiers have
+        /// words and a clip of their own for (scVoiceWalk, scVoiceNoHireStranger). With the clip: the key's row, which
+        /// ScBarks.SubstituteSpeech knows and says in the soldier's voice and words; without it the soldiers' words themselves.
+        /// The subtitle is the soldiers' words either way.
+        /// </summary>
+        private static string SoldierRefusal(object handler, EntityAlive npc, string key)
+        {
+            string row = Localization.Get(key), words = ScBarks.SoldierWordsOfKey(key) ?? row;
+            SetActionSubtitle(handler, words);
+            return ScBarks.HasClip(npc, key) ? row : words;
+        }
 
         /// <summary>The handler's subtitle for the action just run (ExecuteMatch shows it instead of the trigger's own reply).</summary>
         private static FieldInfo subtitleField;

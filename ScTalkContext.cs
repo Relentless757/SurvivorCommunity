@@ -519,7 +519,8 @@ namespace SurvivorCommunity
                     ScLog.Verbose("talk context for " + f.Npc + ": recruit " + f.Recruit + (f.RecruitWhy.Length > 0 ? " (" + f.RecruitWhy + ")" : "") + ", home " + f.HasHome
                                   + ", favour " + (FavourKind)f.Favour + (f.Started ? " started" : "") + (f.Done ? " done" : "") + (f.PoiCleared ? ", POI clear" : "")
                                   + (f.Band > 0 ? ", band " + f.Band + " come " + f.BandCome : "")
-                                  + (f.Patrol > 0 ? ", GRANITE patrol " + f.Patrol + (f.PatrolWork ? " work" : "") + (f.PatrolSupplies ? " supplies" : "") + (f.PatrolWalk ? " walk" : "") : "")   // round MIL6 + (f.Linked ? ", linked to you for the talk" : "")
+                                  + (f.Patrol > 0 ? ", GRANITE patrol " + f.Patrol + (f.PatrolWork ? " work" : "") + (f.PatrolSupplies ? " supplies" : "") + (f.PatrolWalk ? " walk" : "") : "")      // round MIL6
+                                  + (f.Linked ? ", linked to you for the talk" : "")
                                   + (f.VisitStage != ScTalkFacts.NoStage ? ", visit " + (VisitStage)f.VisitStage + " tier " + f.VisitTier + (f.VisitDesperate ? " desperate" : "") + (f.VisitHeld ? " held" : "")
                                      + (f.VisitInZone ? " in zone" : "") + (f.EscortBy > 0 ? " escort " + f.EscortBy : "") + (f.Verdict > 0 ? " verdict " + ScVisit.VerdictWord(f.Verdict) : "")
                                      + (f.GuestRoom ? "" : " guests full") + (f.EscortRoom ? "" : " party full") + (f.VisitHired ? " hired" : "") : "")      // round FV2

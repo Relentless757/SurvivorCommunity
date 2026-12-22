@@ -203,7 +203,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 Patrols of 2 or 3 GRANITE soldiers walk the roads as the bands do (`ScBandsPatrol`), can be talked to (`ScMilPatrol`), and
 every GRANITE soldier is made from a class of its own with 6 or 7 stars (`ScMilSoldier`, `scSoldierMale` / `scSoldierFemale`).
 **Protocol 44**: the host and every player need this build. No new Harmony or reflection target (330). **Not deployed; untested
-in game.** The wording is AWAITING the user's approval, but for the 12 spoken answers (approved 2026-12-22).
+in game.** The user approved the wording (2026-12-22). Review: deployable; its one medium finding, the three low ones and the nits
+are fixed (steps 21-26).
 
 Start: a game where GRANITE has made contact (`sc mil intro skip` in a test world), `sc mil rep 500` for level 4.
 
@@ -216,7 +217,8 @@ Start: a game where GRANITE has made contact (`sc mil intro skip` in a test worl
 3. **Looks and voices.** Each wears one armor set, holds a military gun, and greets you (one for the patrol) in a soldier's voice
    of their sex and race: `sc voice who` on one says "a GRANITE patrol soldier (the soldiers' voices only)". The card in the
    talk shows 6 or 7 stars in everything.
-4. **Ghillie.** `sc mil patrol spawn ghillie` with the armor pack: exactly one in Ghillie, with a sniper rifle.
+4. **Ghillie.** `sc mil patrol spawn ghillie` with the armor pack: exactly one in Ghillie, with a sniper rifle. Without `ghillie`:
+   about half the patrols have one, never two.
 5. **They fight.** `spawnentity` zombies near them, a bear, and an SC raider (`sc spawn hostile`): they shoot, call out, and go
    on in file afterwards. Let a zombie chase you within 50 m of them: the log (verbose) "take on ... which is after ...".
    Their rounds never run out, with and without Locked and Loaded. Near an enclave's siege their bodies stay and they join in.
@@ -259,6 +261,20 @@ Start: a game where GRANITE has made contact (`sc mil intro skip` in a test worl
     every answer in the right voice with its caption, has the same rows, gets the ammo in their own bag, takes a contract into
     their own journal, and the patrol follows them. Two communities ask the same patrol: each gets its answer once. One turns
     the patrol: the other still talks to it. A player on the build before is told at join.
+21. **Full health, and it stays.** `sc band info <id>` right after a patrol's bodies come: 210 to 222 hp of the same.
+    Walk 200 m off and back three times: the same numbers. Hurt one to about half: half again after they went and came back. The same
+    with a drifter band and an enclave's people (Cardio stars), and with the Overwatch and the stranded soldier: full at once.
+22. **The walk's end in a fight.** Time up (`settime`) with a zombie they can see and not reach, or with their talk left open: they
+    leave 3 minutes later at the latest. With one down: once that one is up again or dead.
+23. **Whose kill.** Walking with you, all warnings used up, then a killing shot (a sniper rifle to the head): the soldier dies or
+    goes down, the patrol turns, and it costs 50 reputation and the channel. In multiplayer the same with a community mate's
+    shot, and with another community's player's: theirs pays, and yours the 5 for the one lost. A soldier you took down and
+    revived, killed by a zombie later: 5, not 50.
+24. **A contract gone.** Two players in one community: one has "We'll take it." on screen, the other takes that contract on the
+    radio. The first clicks: nothing is taken, the soldier names the next one (or "Nothing for you right now."), the talk stays open.
+25. **Tools.** A chainsaw or an auger in hand: no ammo row.
+26. **By voice.** "Pick up" to a patrol's soldier: "I'll walk. I'm not cargo."; "hire": "Keep your money. My unit pays me.", in
+    their voice, subtitle and all. `sc band list` with patrols and no crews: "0 raider crew(s) holed up".
 
 ## Round FF1 (2026-12-22): friendly NPCs warn before they turn
 

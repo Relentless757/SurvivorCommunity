@@ -3222,7 +3222,7 @@ scSolPtWalk_1Said,UI,Tooltip,,,,All right. We'll walk with you a while.
 scSolPtWalk_2Said,UI,Tooltip,,,,On you. Lead the way.
 scSolPtNoWalk_1Said,UI,Tooltip,,,,Negative. We've got a route to keep.
 scSolPtWalkEnd_1Said,UI,Tooltip,,,,This is where we split off. Good luck.
-# round MIL6 - talking to a GRANITE patrol: your choices, and what an answer adds beside the spoken line ({0} what or how long, {1} where: "420 m north"; an offer: {0} the contract, {1} reputation, {2} Influence) (AWAITING approval)
+# round MIL6 - talking to a GRANITE patrol: your choices, and what an answer adds beside the spoken line ({0} what or how long, {1} where: "420 m north"; an offer: {0} the contract, {1} reputation, {2} Influence) (approved 2026-12-22)
 scPatrolWork,Dialog,Response,,,,Got any work for us?
 scPatrolTake,Dialog,Response,,,,We'll take it.
 scPatrolNext,Dialog,Response,,,,Anything else?
@@ -3243,7 +3243,7 @@ scPatrolSt_text,Dialog,Statement,,,,{ptgreet}
 scPatrolAgainSt_text,Dialog,Statement,,,,{ptback}
 scPatrolReplySt_text,Dialog,Statement,,,,{ptreply}
 scPatrolWorkSt_text,Dialog,Statement,,,,{ptwork}
-# round MIL6 - GRANITE's patrols on the road: the messages, the ledger, the map marker ({0} the building they head for; in scPatrolDied {0} the soldier's name; in the two "are dead" rows {1} the building) and the reputation's reasons (AWAITING approval)
+# round MIL6 - GRANITE's patrols on the road: the messages, the ledger, the map marker ({0} the building they head for; in scPatrolDied {0} the soldier's name; in the two "are dead" rows {1} the building) and the reputation's reasons (approved 2026-12-22)
 scPatrolKind,UI,Tooltip,,,,GRANITE patrol
 scPatrolSeen,UI,Tooltip,,,,"A GRANITE patrol on the road, heading for {0}."
 scPatrolLedger,UI,Tooltip,,,,You met a GRANITE patrol heading for {0}

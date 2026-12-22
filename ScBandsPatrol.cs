@@ -36,6 +36,10 @@ namespace SurvivorCommunity
         private const float HelpSeconds = 2f;
         /// <summary>A walk waits this long (real seconds) for its player to come back to the game.</summary>
         private const float WalkAwaySeconds = 300f;
+        /// <summary>A walk whose time is up waits at most this long (real seconds) for a fight or a talk to end (as the Overwatch soldier: FightCapSeconds).</summary>
+        private const float WalkBusySeconds = 180f;
+        /// <summary>So long after a player's hit took a soldier's last health, or after they were last seen down, a death is still that player's.</summary>
+        private const float FellSeconds = 5f;
         private const int WalkSpotTries = 24;
 
         private static int patrolDay = -1;
@@ -235,7 +239,10 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>Every second while they are out: their rounds kept up; nothing in the loot container 0-SCore would drop for a leader.</summary>
+        /// <summary>
+        /// Every second while they are out: their rounds kept up; nothing in the loot container 0-SCore would drop for a leader; who took
+        /// one down remembered while they lie there, forgotten once they stand again.
+        /// </summary>
         private static void KeepPatrol(Band b, List<KeyValuePair<BandPerson, EntityAlive>> live, float t)
         {
             foreach (KeyValuePair<BandPerson, EntityAlive> kv in live)
@@ -243,7 +250,23 @@ namespace SurvivorCommunity
                 if (kv.Key.Rounds == null) kv.Key.Rounds = new ScMilSoldier.Rounds();
                 ScMilSoldier.KeepPatrolRounds(kv.Value, kv.Key.Rounds, t);
                 ScMilSoldier.ClearLoot(kv.Value);
+                if (kv.Key.FellCid < 0) continue;
+                if (ScDowned.IsDown(kv.Value)) kv.Key.FellAt = t;
+                else if (t - kv.Key.FellAt > FellSeconds) kv.Key.FellCid = -1;
             }
+        }
+
+        /// <summary>
+        /// A player's landed hit on a patrol's soldier (OnHitBy): when it left them no more than 0-XNPCCore's downed floor it was a killing
+        /// one that it caught - the soldier goes down, or dies a moment later with nobody named - and that is this player's
+        /// (BandPerson.FellCid). A hit that kills outright names its killer itself.
+        /// </summary>
+        private static void NoteFell(BandPerson p, EntityAlive npc, EntityPlayer player)
+        {
+            if (npc.IsDead() || ScDowned.IsDown(npc) || npc.Health > ScDowned.FloorHealth) return;
+            p.FellCid = ScPlayers.CommunityOf(player);
+            p.FellTo = player.PlayerDisplayName;
+            p.FellAt = Time.unscaledTime;       // the bands' tick's clock
         }
 
         // ------------------------------------------------------------------ helping ----
@@ -351,7 +374,7 @@ namespace SurvivorCommunity
             b.WalkUntil = Math.Max(1UL, (w != null ? w.worldTime : 0UL) + (ulong)Math.Max(1, ScConfig.MilitaryPatrolWalkHours) * 1000UL);
             b.WalkFor = ScPlayers.IdOf(player) ?? "";
             b.WalkCid = ScRegistry.CurrentId;
-            b.WalkAwaySince = -1f;
+            b.WalkAwaySince = b.WalkBusySince = -1f;
             b.Arrived = false;
             b.Halted = b.Camped = false;
             b.SteeredAt = b.ProgressSince = b.GoalBestAt = -1f;
@@ -369,7 +392,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// One second of a walk (TickBand; every living body in live, pending: bodies still being built). The player gone for long or
-        /// in another community, or the time up (after a fight, a talk or a soldier down): it ends. Else every soldier follows the
+        /// in another community, or the time up (after a fight or a talk, WalkBusySeconds at most, and never with a soldier down): it
+        /// ends. Else every soldier follows the
         /// player (hired again after a load, the follow order again after another), and one left far behind, unloaded or not out
         /// yet comes again out of sight near them. True: something to save.
         /// </summary>
@@ -404,7 +428,18 @@ namespace SurvivorCommunity
             if (live.Count == 0) b.At = B(p.position);
             bool down = false;
             foreach (KeyValuePair<BandPerson, EntityAlive> kv in live) if (ScDowned.IsDown(kv.Value)) down = true;
-            if (over && !down && !Fighting(live) && !InTalk(b, live)) { EndWalk(b, "its time is up", true); return true; }
+            if (!over) b.WalkBusySince = -1f;
+            else if (!down)
+            {
+                // a horde night or a zombie nobody reaches never keeps them (review L1); the clock runs on while one lies down
+                bool busy = Fighting(live) || InTalk(b, live);
+                if (busy && (b.WalkBusySince < 0f || t < b.WalkBusySince)) b.WalkBusySince = t;
+                if (!busy || t - b.WalkBusySince >= WalkBusySeconds)
+                {
+                    EndWalk(b, busy ? "its time is up (a fight or a talk went on for " + Mathf.RoundToInt(t - b.WalkBusySince) + " s)" : "its time is up", true);
+                    return true;
+                }
+            }
             foreach (KeyValuePair<BandPerson, EntityAlive> kv in live)
             {
                 EntityAlive npc = kv.Value;
@@ -475,7 +510,7 @@ namespace SurvivorCommunity
             b.WalkUntil = 0UL;
             b.WalkFor = "";
             b.WalkCid = -1;
-            b.WalkAwaySince = -1f;
+            b.WalkAwaySince = b.WalkBusySince = -1f;
             EntityAlive speaker = null;
             foreach (BandPerson q in Living(b))
             {
@@ -509,15 +544,15 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ a soldier killed ----
 
         /// <summary>
-        /// Died, for a patrol: killed by a player (or somebody of theirs), that player's community loses MilitaryPatrolKillRep
-        /// reputation and GRANITE closes the channel MilitaryFreezeDays days - the patrol's first kill by that community only; on a
-        /// walk, killed by anybody else, the community they walk with loses MilitaryPatrolLostRep. Anything else costs nothing.
+        /// Died, for a patrol. cid, name: the player behind it and their community - they or somebody of theirs killed the soldier, or
+        /// their hit took the soldier down (BandPerson.FellCid) - or -1. That community loses MilitaryPatrolKillRep reputation and
+        /// GRANITE closes the channel MilitaryFreezeDays days - the patrol's first kill by that community only; on a walk, killed by
+        /// anybody else, the community they walk with loses MilitaryPatrolLostRep. Anything else costs nothing.
         /// </summary>
-        private static void PatrolLoss(Band b, BandPerson p, EntityPlayer by)
+        private static void PatrolLoss(Band b, int cid, string name)
         {
             try
             {
-                int cid = by != null ? ScPlayers.CommunityOf(by) : -1;
                 CommunityState cs = cid >= 0 ? ScCommunities.ById(cid) : null;
                 if (cs != null)
                 {
@@ -528,12 +563,12 @@ namespace SurvivorCommunity
                         if (!cs.Personal && ScConfig.Military)
                             using (ScRegistry.Use(cid))
                             {
-                                ScMilitary.AddRep(-Math.Max(0, ScConfig.MilitaryPatrolKillRep), "scMilWhyPatrolKilled", "a patrol soldier killed by " + by.PlayerDisplayName);
-                                ScMilitary.Freeze(ScConfig.MilitaryFreezeDays, "a patrol soldier killed by " + by.PlayerDisplayName);
+                                ScMilitary.AddRep(-Math.Max(0, ScConfig.MilitaryPatrolKillRep), "scMilWhyPatrolKilled", "a patrol soldier killed by " + name);
+                                ScMilitary.Freeze(ScConfig.MilitaryFreezeDays, "a patrol soldier killed by " + name);
                             }
                     }
                 }
-                if (!b.Walking || (by != null && cid == b.WalkCid)) return;
+                if (!b.Walking || (cid >= 0 && cid == b.WalkCid)) return;
                 CommunityState with = ScCommunities.ById(b.WalkCid);
                 if (with == null || with.Personal || !ScConfig.Military || ScConfig.MilitaryPatrolLostRep <= 0) return;
                 soldiersLost++;

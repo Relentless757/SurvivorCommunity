@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
+using HarmonyLib;
 using UnityEngine;
 
 namespace SurvivorCommunity
@@ -147,6 +149,33 @@ namespace SurvivorCommunity
         }
 
         // ------------------------------------------------------------------ reads (any caller, pure) ----
+
+        private static Func<float> floorHealth;
+        private static bool floorBound;
+
+        /// <summary>
+        /// Round MIL6 (review L3): the health a killing hit that 0-XNPCCore catches leaves (AvatarSdcsNpcController.SdcsDownedFloorHealth,
+        /// a setting of its own, not public; 10 when it cannot be read).
+        /// </summary>
+        internal static int FloorHealth
+        {
+            get
+            {
+                try
+                {
+                    if (!floorBound)
+                    {
+                        floorBound = true;
+                        MethodInfo g = AccessTools.PropertyGetter(AccessTools.TypeByName("AvatarSdcsNpcController"), "SdcsDownedFloorHealth");
+                        if (g != null && g.IsStatic && g.ReturnType == typeof(float)) floorHealth = (Func<float>)Delegate.CreateDelegate(typeof(Func<float>), g);
+                        else ScLog.Warn("downed: 0-XNPCCore's SdcsDownedFloorHealth is not there (an update?) - 10 is used");
+                    }
+                    if (floorHealth != null) return Mathf.Max(1, (int)floorHealth());
+                }
+                catch (Exception e) { ScLog.Once("downed-floor", e); }
+                return 10;
+            }
+        }
 
         /// <summary>Is she down? 0-XNPCCore's own query (SdcsDowned.IsDowned); its cvar when that API is not there (before 3.4.06).</summary>
         public static bool IsDown(EntityAlive e)

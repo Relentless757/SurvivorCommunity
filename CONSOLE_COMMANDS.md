@@ -33,7 +33,6 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 
 ## Most useful for testing
 
-<!-- AWAITING the user's approval (round MIL6, 2026-12-22): in the table below, the row sc mil patrol (new), and the two sc mil patrol sections further down (new) -->
 | Command | What it is for |
 |---|---|
 | `sc status` | Home position, day, morale, hungry/thirsty, beds, stock of every resource, the next rollover's needs and costs, member counts, the fight zombies' markers, ledger. |

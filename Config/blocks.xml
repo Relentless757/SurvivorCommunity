@@ -2326,7 +2326,6 @@
 			     knockdown ("get-up ...") with the ragdoll's steps and what that layer did; turn it off once get-ups look
 			     right. -->
 			<property name="XnpcSurvivorClasses" value="npcSdcsSurvivorMaleT1,npcSdcsSurvivorMaleT2,npcSdcsSurvivorMaleT3,npcSdcsSurvivorFemaleT1,npcSdcsSurvivorFemaleT2,npcSdcsSurvivorFemaleT3" />
-			<!-- AWAITING the user's approval (round MIL6, 2026-12-22): the comment below -->
 			<!-- GRANITE's soldiers (round MIL6): the two classes of Config/entityclasses.xml every GRANITE soldier is made from (the
 			     patrols, the Overwatch soldier, the stranded soldier). Never one of the survivor or raider classes: a survivor
 			     class named here is not treated as a soldier's. Change it together with that file. -->
@@ -2840,9 +2839,6 @@
 			<property name="MilitaryOverwatchDownMinutes" value="3" />
 			<property name="MilitaryOverwatchLostRep" value="5" />
 			<property name="MilitaryOverwatchFemaleChance" value="0.5" />
-			<!-- AWAITING the user's approval (round MIL6, 2026-12-22): the comment below and, in the one above, the sentence on
-			     MilitarySoldierArmor (was: "MilitarySoldierArmor is for GRANITE's other soldiers in a later update (nothing uses
-			     it yet).") -->
 			<!-- GRANITE's soldiers and their patrols (round MIL6). Every GRANITE soldier (the patrols, the Overwatch soldier, the
 			     stranded soldier) has MilitarySoldierStars stars (1-7) or one more in every core skill and their specialty.
 			     With MilitaryPatrols on, once GRANITE has made contact with a community, each day has the chance
@@ -2875,7 +2871,7 @@
 			     what they carry in your game. -->
 			<property name="MilitarySoldierArmor" value="ArmyCombat,Ghillie|Commando,Nomad" />
 			<property name="MilitarySoldierStars" value="6" />
-			<property name="MilitarySoldierGhillieChance" value="0.2" />
+			<property name="MilitarySoldierGhillieChance" value="0.5" />
 			<property name="MilitarySoldierFemaleChance" value="0.5" />
 			<property name="MilitarySoldierGunTags" value="perkMachineGunner,9mmGun,perkBoomstick" />
 			<property name="MilitarySoldierGunTier" value="3" />

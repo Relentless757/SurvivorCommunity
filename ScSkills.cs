@@ -251,6 +251,26 @@ namespace SurvivorCommunity
             ScStamina.StampMember(m, npc);
         }
 
+        /// <summary>
+        /// A body's max health as its buffs and stars make it now (round MIL6, the review's M1). GetMaxHealth is the stat's own copy,
+        /// which the game works out again only twice a second (Stat.Tick): right after StampCvars it is still the class's bare
+        /// one, and a health set then is cut down to that. So the stat's max is brought up to date first, by Stat.Tick's own formula
+        /// (as ScStamina.Refresh does for the stamina). Read this - never GetMaxHealth - wherever a body is given its health
+        /// or a share of it is recorded: the bands' people, an enclave's, GRANITE's soldiers. The health itself is not touched.
+        /// </summary>
+        public static int MaxHealth(EntityAlive npc)
+        {
+            if (npc == null) return 0;
+            try
+            {
+                Stat st = npc.Stats != null ? npc.Stats.Health : null;
+                if (st != null && st.MaxPassive != PassiveEffects.None && !npc.isEntityRemote && !npc.IsDead())
+                    st.BaseMax = EffectManager.GetValue(st.MaxPassive, null, st.OriginalMax, npc);
+            }
+            catch (Exception e) { ScLog.Once("max-health", e); }
+            return npc.GetMaxHealth();
+        }
+
         /// <summary>Hungry / injured status buffs follow the registry (both are defined in buffs.xml with real penalties).</summary>
         public static void SyncStatusBuffs(Member m, EntityAlive npc)
         {

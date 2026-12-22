@@ -3,8 +3,6 @@ Unreleased
 
 Changes since pre-release 6.
 
-<!-- AWAITING the user's approval (round MIL6, 2026-12-22): this section (new) -->
-
 
 GRANITE's patrols (round MIL6; sections 10, 13, 16 and 20)
 ----------------------------------------------------------

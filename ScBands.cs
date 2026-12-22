@@ -123,8 +123,8 @@ namespace SurvivorCommunity
         public string WalkFor = "";
         public int WalkCid = -1;
         public bool Walking { get { return WalkUntil > 0UL; } }
-        /// <summary>Session only: since when their player is away, and the help's next look.</summary>
-        public float WalkAwaySince = -1f, NextHelp;
+        /// <summary>Session only: since when their player is away, since when a fight or a talk holds up the walk's end, and the help's next look.</summary>
+        public float WalkAwaySince = -1f, WalkBusySince = -1f, NextHelp;
 
         public bool IsRaiders { get { return Kind == Raiders; } }
         /// <summary>They attack the player: raiders always, drifters once against them.</summary>
@@ -158,6 +158,14 @@ namespace SurvivorCommunity
 #if SC_V34
         /// <summary>Round MIL6: a patrol soldier's rounds (ScMilSoldier.KeepRounds).</summary>
         internal ScMilSoldier.Rounds Rounds;
+        /// <summary>
+        /// Round MIL6 (review L3): the player whose hit took a patrol soldier's last health, and their community (-1: nobody's): the
+        /// death that follows names no killer (0-XNPCCore's bleed-out, or its "real death" when the walk ended with that hit), so it
+        /// is billed by this. FellAt: when it was last so - the hit, then every second they lie down; ScBands.KeepPatrol lets go.
+        /// </summary>
+        internal int FellCid = -1;
+        internal string FellTo;
+        internal float FellAt;
 #endif
         public int SpawnFailures;
 
@@ -1504,11 +1512,12 @@ namespace SurvivorCommunity
             }
             if (!b.IsRaiders) GrudgeAll(b, npc);      // round MP5 (part W): against the community (its trust). Round MP6 (part relations): each one's
             ScDoors.Enable(npc, true);
-            int max = npc.GetMaxHealth();
+            int max = ScSkills.MaxHealth(npc);         // round MIL6 (review M1): with the stars just stamped
             if (max > 0) npc.Health = Mathf.Clamp(Mathf.RoundToInt(p.Health * max), 1, max);
             p.EntityId = npc.entityId;
             p.EntityBorn = npc.WorldTimeBorn;
             p.SpawnFailures = 0;
+            p.FellCid = -1;
             bodies[npc.entityId] = p;
             ScLoadout.TierAsPerson(npc);              // round GE1: the person's weapon quality, now that QualityWho knows them
             AddVeto(npc);
@@ -1561,7 +1570,7 @@ namespace SurvivorCommunity
         /// <summary>What a body leaves in the record when it goes: its health and its rounds.</summary>
         private static void Record(BandPerson p, EntityAlive npc)
         {
-            int max = npc.GetMaxHealth();
+            int max = ScSkills.MaxHealth(npc);
             if (max > 0) p.Health = Mathf.Clamp01((float)npc.Health / max);
             ScAmmo.Record(p.Who, npc);
         }
@@ -1996,6 +2005,7 @@ namespace SurvivorCommunity
             BandPerson p = PersonOf(npc);
             Band b = p != null ? ById(p.BandId) : null;
             if (b == null || player == null) return true;
+            if (b.IsPatrol) NoteFell(p, npc, player);        // round MIL6 (review L3): before the turning ends a walk
             using (ScRegistry.Use(player))       // round MP6 (part relations): the hitter's community's trust turns (decision 1's rule for bands)
             {
                 if (b.IsRaiders || b.Trust < 0) return true;
@@ -2246,10 +2256,12 @@ namespace SurvivorCommunity
             p.Health = 0f;
             p.Role = BandPerson.MemberRole;
             EntityPlayer by = KillerPlayer(killer);
+            bool fell = killer == null && how == null && p.FellCid >= 0;      // round MIL6 (review L3): nobody named, but a player's hit took them down
             ScLog.Out("band " + b.Id + " (" + b.Kind + ", " + DisplayName(b) + "): " + (wasLeader ? "the leader " : "") + p.Name + " (bp" + p.Id + ") died"
                       + (killer != null ? " - killed by " + ScCommunity.DisplayName(killer) + (by != null && !ReferenceEquals(by, killer) ? " (" + by.EntityName + "'s)" : "")
-                         : how != null ? " (" + how + ")" : ""));
-            if (b.IsPatrol) PatrolLoss(b, p, by);         // round MIL6: GRANITE's reputation (before the band turns: a walk with the killer ends there)
+                         : how != null ? " (" + how + ")" : "")
+                      + (fell ? " - taken down by " + p.FellTo : ""));
+            if (b.IsPatrol) PatrolLoss(b, by != null ? ScPlayers.CommunityOf(by) : fell ? p.FellCid : -1, by != null ? by.PlayerDisplayName : p.FellTo);         // round MIL6: GRANITE's reputation (before the band turns: a walk with the killer ends there)
             List<BandPerson> living = Living(b);
             if (living.Count == 0 && (b.PeopleMade || PeopleOf(b).Count >= b.Size))
             {
@@ -2733,9 +2745,10 @@ namespace SurvivorCommunity
                 case "list":
                 {
                     // the merge review's N1: the road's count is RoadCount (what BandMax counts), the crews apart.
+                    // Round MIL6 (review): GRANITE's patrols are neither; they are in the list below
                     int road = RoadCount();
                     into.Add(road + " band(s) on the road (BandMax " + ScConfig.BandMax + "; " + (Configured ? Pct(ScConfig.BandDailyChance) + " a day, raiders "
-                             + Pct(ScConfig.BandRaiderShare) : "Bands=false") + "), " + (ScRegistry.Bands.Count - road) + " raider crew(s) holed up for a favor");
+                             + Pct(ScConfig.BandRaiderShare) : "Bands=false") + "), " + (ScRegistry.Bands.Count - road - PatrolCount()) + " raider crew(s) holed up for a favor");
                     foreach (Band b in ScRegistry.Bands) into.Add("  " + Line(b, pl, now));
                     return;
                 }

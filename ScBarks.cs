@@ -810,6 +810,14 @@ namespace SurvivorCommunity
             return WordsOf(keys[rnd.Next(keys.Count)]);
         }
 
+        /// <summary>Round MIL6 (review): the soldiers' words for a key they share with the residents (scVoiceWalk), or null.</summary>
+        internal static string SoldierWordsOfKey(string key)
+        {
+            Build();
+            string s;
+            return key != null && soldierWords != null && soldierWords.TryGetValue(key, out s) && !string.IsNullOrEmpty(s) ? s : null;
+        }
+
         /// <summary>Round MILVO: the stranded soldier says this soldier line (who names IS or IS4).</summary>
         private static bool ScoutSays(string key)
         {

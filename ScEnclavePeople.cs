@@ -1061,7 +1061,7 @@ namespace SurvivorCommunity
                 AddPackage(npc);
             }
             ScDoors.Enable(npc, true);
-            int max = npc.GetMaxHealth();
+            int max = ScSkills.MaxHealth(npc);         // round MIL6 (review M1): with the stars just stamped
             if (max > 0) npc.Health = Mathf.Clamp(Mathf.RoundToInt(p.Health * max), 1, max);
             p.EntityId = npc.entityId;
             p.EntityBorn = npc.WorldTimeBorn;
@@ -1115,7 +1115,7 @@ namespace SurvivorCommunity
         /// <summary>What a body leaves in the record when it goes: its health and its rounds (and a refill that came meanwhile).</summary>
         private static void Record(EncPerson p, EntityAlive npc)
         {
-            int max = npc.GetMaxHealth();
+            int max = ScSkills.MaxHealth(npc);
             if (max > 0) p.Health = Mathf.Clamp01((float)npc.Health / max);
             ScAmmo.Record(p.Who, npc);
             if (p.RestockDue)
@@ -2002,7 +2002,7 @@ namespace SurvivorCommunity
                     EntityAlive npc = BodyOf(p);
                     if (npc != null && !npc.IsDead())
                     {
-                        npc.Health = npc.GetMaxHealth();
+                        npc.Health = ScSkills.MaxHealth(npc);
                         p.RestockDue = true;
                     }
                     else Refill(p, true);

@@ -13368,8 +13368,8 @@ with its lights off (no light of its own lights it; the rig's three lights do). 
 
 The user's decisions of 2026-12-22: every GRANITE soldier an entity of its own on SC's tier 3 survivor with at least 6 stars in
 everything and gear of its own; patrols of them on the roads that fight what they meet, warn before they turn, and can be asked
-for four things. **Protocol 44.** No new Harmony or reflection target (330). The wording is AWAITING the user's approval but for
-the 12 `sol.pt.*` lines.
+for four things. **Protocol 44.** No new Harmony or reflection target (330). The user approved the wording (2026-12-22), a
+marksman in Ghillie in half the patrols, and 50 rounds or 2 bandages as supplies.
 
 - **The class** (`Tools/gen_arsenal.py` `SOLDIERS`, `ScXnpc.IsSoldierClass`). `scSoldierMale` and `scSoldierFemale` extend
   `npcSdcsSurvivor{Male,Female}T3` and are emitted after `xnpc_child_ops`, whose ops give every child of the six 0-XNPCCore's look
@@ -13416,6 +13416,21 @@ the 12 `sol.pt.*` lines.
   statement (no twin, no second reply statement). The contracts come from each machine's own copy of the board; whether there may
   be any (contact, freeze) is the server's word (`ScTalkFacts.PatrolWork`), as the client's copy lacks the intro's state. Taking one is
   `ScMilContracts.Act(..., inPerson)`: the radio's checks but the radio, and nothing said on it.
+- **After the review.**
+  - *Health.* `GetMaxHealth` is `Stat.m_baseMax`, which the game works out again only in `Stat.Tick`, twice a second: right after
+    `StampCvars` it was still the class's 150, so a soldier started at 150 of 210-222, and `Record` (150/210) then `Dress` (that
+    share of 150) made them weaker each time their bodies went and came back. `ScSkills.MaxHealth` brings the stat's max up to date by
+    `Stat.Tick`'s own formula, then reads it; whoever sets a body's health or records a share of it calls it: the bands (drifters,
+    raiders, patrols), an enclave's people and their daily restock, a soldier's `Stamp`. A member's body is saved whole by the
+    game, value and max, and has no share of ours.
+  - *The walk's end* waits for a fight or an open talk `WalkBusySeconds` (180 s) at most, as the Overwatch soldier's does; a
+    soldier down is still waited for (revived or bled out within the minute).
+  - *Whose kill.* 0-XNPCCore catches the hit that would kill a walker (its damage cut to leave `SdcsDownedFloorHealth`) and the
+    death that follows names nobody: a bleed-out, or its "real death" a frame later when that hit ended the walk and left them with
+    no leader. `NoteFell` (from `OnHitBy`, before the band turns) keeps whose hit it was on the `BandPerson` while they lie there,
+    and `Died` bills that player's community as for any kill.
+  - *We'll take it.* takes the contract the line named, by its id. Gone meanwhile: the answer leads back to the contracts
+    (`DialogActionScPatrol` sets its own answer's next statement, which `Dialog.SelectResponse` reads after the actions).
 - **The save.** `[patrol]` and `[patrolperson]` after the bands: sections of their own, so a build from before the round skips them
   (counted as unreadable lines: a degraded load, no loss of anything else) where `[band] kind=patrol` would be refused the same way.
   `rel=` holds every community's row, community 0's too: known, day, trust, asked, supplied, billed. `milclock=ptw:` the walk's

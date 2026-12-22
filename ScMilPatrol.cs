@@ -43,8 +43,8 @@ namespace SurvivorCommunity
 
         private static readonly System.Random rnd = new System.Random();
         private static readonly Dictionary<string, string> lastSaid = new Dictionary<string, string>(StringComparer.Ordinal);
-        // this machine's open talk: the answer shown, the offer shown
-        private static int talkNpc = -1, offerAt;
+        // this machine's open talk: the answer shown, the offer shown (its place on the list; its contract, 0: none)
+        private static int talkNpc = -1, offerAt, offerId;
         private static bool pending, fresh;
         private static string replyKey, replyFacts = "";
         private static int asked, seenMarked, given, walked, taken;
@@ -60,7 +60,7 @@ namespace SurvivorCommunity
         internal static void Closed()
         {
             talkNpc = -1;
-            offerAt = 0;
+            offerAt = offerId = 0;
             pending = fresh = false;
             replyKey = null;
             replyFacts = "";
@@ -145,7 +145,8 @@ namespace SurvivorCommunity
             return o;
         }
 
-        private static MilContract OfferShown()
+        /// <summary>The offer to show now (offerAt's place on the list as it stands), or null.</summary>
+        private static MilContract OfferNow()
         {
             List<MilContract> o = Offers();
             return o.Count == 0 ? null : o[((offerAt % o.Count) + o.Count) % o.Count];
@@ -182,7 +183,8 @@ namespace SurvivorCommunity
             }
             if (text.IndexOf("{ptwork}", StringComparison.Ordinal) >= 0)
             {
-                MilContract k = OfferShown();
+                MilContract k = OfferNow();
+                offerId = k != null ? k.Id : 0;
                 string say = Line(k != null ? Offer : NoOffer, out voiceKey);
                 return text.Replace("{ptwork}", (say + " " + (k != null ? OfferText(k) : "")).Trim());
             }
@@ -239,17 +241,30 @@ namespace SurvivorCommunity
         {
             if (npc == null) return;
             if (npc.entityId != talkNpc) { Closed(); talkNpc = npc.entityId; }
-            offerAt = next ? offerAt + 1 : 0;
+            if (!next) offerAt = 0;
+            else
+            {
+                EntityPlayer lp = ScCommunity.LocalPlayer;
+                List<MilContract> o;
+                using (ScCommunity.IsHost && lp != null ? ScRegistry.Use(lp) : default(ScScope)) o = Offers();
+                int at = o.FindIndex(k => k.Id == offerId);
+                if (at >= 0) offerAt = at + 1;                     // the shown one is gone: the next has its place already
+            }
             fresh = next;
         }
 
-        /// <summary>"We'll take it.": the offer shown, taken by this player; its answer is a tell (the talk closes).</summary>
-        internal static void Take(EntityPlayer player, EntityAlive npc)
+        /// <summary>
+        /// "We'll take it.": the contract the line named (offerId), taken by this player; its answer is a tell (the talk closes). False:
+        /// it is no longer to take (another player took it, its day is over) - never another in its place: the line is filled again
+        /// with what there is now, and the talk stays open (DialogActionScPatrol).
+        /// </summary>
+        internal static bool Take(EntityPlayer player, EntityAlive npc)
         {
             MilContract k;
-            using (ScCommunity.IsHost ? ScRegistry.Use(player) : default(ScScope)) k = OfferShown();
-            if (npc == null || k == null) return;
+            using (ScCommunity.IsHost ? ScRegistry.Use(player) : default(ScScope)) k = offerId != 0 && npc.entityId == talkNpc ? Offers().Find(x => x.Id == offerId) : null;
+            if (k == null) { fresh = true; return false; }
             ScActions.Request(OpTake, r => ScTalkContext.Tell(player, r, false), npc.entityId, k.Slot, k.Id);
+            return true;
         }
 
         /// <summary>One of the other questions: the answer's line under the reply statement, "..." until it comes.</summary>
@@ -420,14 +435,19 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The first ammo of the gun this player holds, or null: no gun in hand, or one a patrol has no rounds for - a launcher, a bow
-        /// or a crossbow (ItemActionLauncher). Any machine (the server reads a remote player's held item).
+        /// or a crossbow (ItemActionLauncher) - or a tool the game builds as one: a chainsaw or an auger (its "rounds" are gas), a
+        /// paint brush. Any machine (the server reads a remote player's held item).
         /// </summary>
         private static ItemValue AmmoForHeld(EntityPlayer player)
         {
             ItemClass gun = player != null && player.inventory != null ? player.inventory.holdingItem : null;
             ItemActionRanged r = ScAmmo.RangedAction(gun);
-            return r == null || r is ItemActionLauncher ? null : ScMilSoldier.AmmoFor(gun);
+            if (r == null || r is ItemActionLauncher || gun.HasAnyTags(ToolTags)) return null;
+            ItemValue ammo = ScMilSoldier.AmmoFor(gun);
+            return ammo != null && ammo.ItemClass != null && ammo.ItemClass.HasAnyTags(GasTag) ? null : ammo;
         }
+
+        private static readonly FastTags<TagGroup.Global> ToolTags = FastTags<TagGroup.Global>.Parse("tool,motorTool"), GasTag = FastTags<TagGroup.Global>.Parse("gasoline");
 
         internal static string Report()
         {
@@ -448,7 +468,9 @@ public class DialogRequirementScPatrol : BaseDialogRequirement
 
 /// <summary>
 /// Round MIL6: a row of a patrol's talk (value): "work" the contracts from the first, "next" the next one, "take" the one shown;
-/// "seen", "ammo", "aid", "walk", "back" ask the server (ScMilPatrol). Host and client.
+/// "seen", "ammo", "aid", "walk", "back" ask the server (ScMilPatrol). Host and client. The answer of "take" has no next statement in
+/// dialogs.xml, so the talk closes; with the contract gone it leads back to the contracts instead (the game reads the answer's
+/// next statement after its actions).
 /// </summary>
 public class DialogActionScPatrol : BaseDialogAction
 {
@@ -463,7 +485,12 @@ public class DialogActionScPatrol : BaseDialogAction
             {
                 case "work": SurvivorCommunity.ScMilPatrol.Work(npc, false); break;
                 case "next": SurvivorCommunity.ScMilPatrol.Work(npc, true); break;
-                case "take": SurvivorCommunity.ScMilPatrol.Take(player, npc); break;
+                case "take":
+                {
+                    bool asked = SurvivorCommunity.ScMilPatrol.Take(player, npc);
+                    if (Owner != null) Owner.NextStatementID = asked ? null : "scPatrolWorkSt";
+                    break;
+                }
                 case "seen": SurvivorCommunity.ScMilPatrol.Ask(player, npc, SurvivorCommunity.ScMilPatrol.OpSeen, 0); break;
                 case "ammo": SurvivorCommunity.ScMilPatrol.Ask(player, npc, SurvivorCommunity.ScMilPatrol.OpSupply, SurvivorCommunity.ScMilPatrol.SupplyAmmo); break;
                 case "aid": SurvivorCommunity.ScMilPatrol.Ask(player, npc, SurvivorCommunity.ScMilPatrol.OpSupply, SurvivorCommunity.ScMilPatrol.SupplyAid); break;
