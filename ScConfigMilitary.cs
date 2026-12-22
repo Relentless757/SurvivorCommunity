@@ -181,9 +181,9 @@ namespace SurvivorCommunity
         public static int MilitaryDroneParticle = 19;
         /// <summary>
         /// Round MIL5a: how big the blast looks, as a multiple of that explosion's own look (19 reads about ScDroneBlast.GameMeters in
-        /// radius): 4 reads as the 15 m of the full damage. 1 or less: the game's own explosion alone.
+        /// radius): 5 reads as the 15 m of the full damage. 1 or less: the game's own explosion alone.
         /// </summary>
-        public static float MilitaryDroneBlastScale = 4f;
+        public static float MilitaryDroneBlastScale = 5f;
 
         private static void ResetMilitary()
         {
@@ -282,7 +282,7 @@ namespace SurvivorCommunity
             MilitaryDroneRadiusBlocks = 5f;
             MilitaryDroneFlightSeconds = 5f;
             MilitaryDroneParticle = 19;
-            MilitaryDroneBlastScale = 4f;              // round MIL5a
+            MilitaryDroneBlastScale = 5f;              // round MIL5a
         }
 
         private static void ParseMilitary(DynamicProperties p)

@@ -13,10 +13,12 @@ namespace SurvivorCommunity
     /// rolls outward, flaming debris, a light, smoke that hangs over the spot and a tall column that stays for about 8 seconds, and
     /// a shaking view. Cosmetic only: no damage, no force, no collider, no sound of its own.
     ///
-    /// How big. Explosion 19 looks far smaller than its 124 particle systems: measured from its flipbooks (the part of each frame
-    /// that is not empty) its fire is 3 to 4 m in radius and under 4 m high, gone within a second (GameMeters). A scale multiplies
-    /// that: MilitaryDroneBlastScale 4 is a look of 15 m in radius, the blast's full-damage radius. At that size (R): the
-    /// fireball grows to about R in 1 s, the ring reaches 0.8 R in 0.3 s and its dust R, the column stands about 2 R high.
+    /// How big. Explosion 19 looks far smaller than its 124 particle systems: drawn in Unity with the game's own prefab, 40 m away, its
+    /// fire is 2 to 3 m in radius and 4 m high, and gone within a second (GameMeters). A scale multiplies that:
+    /// MilitaryDroneBlastScale 5 is a look of 15 m in radius, the blast's full-damage radius. At that size (R), measured the same way:
+    /// the fireball is about R in radius and as high at 1 s, the streaks and the ring's dust reach 1.2 R, the column stands about 2 R
+    /// high and has thinned out by 8 s. About 55 large cards and at most 600 particles in 11 systems, beside the game's own
+    /// explosion's 2,000 to 3,700.
     ///
     /// What it is made of: only effects the game ships (Clone), taken from its own explosion prefabs (WorldStaticData.prefabExplosions):
     /// the high-explosive rocket's fireball, back blast, streaks, sparks and fire trails (5), the barrel's and the pipe bomb's ground
@@ -36,11 +38,11 @@ namespace SurvivorCommunity
     public static class ScDroneBlast
     {
         /// <summary>The radius the game's explosion 19 reads at (measured, the class summary): scale 1.</summary>
-        public const float GameMeters = 3.75f;
+        public const float GameMeters = 3f;
         /// <summary>The largest scale: 30 m.</summary>
-        public const float MaxScale = 8f;
+        public const float MaxScale = 10f;
         /// <summary>The radius the rocket's fireball reads at at the prefab's own size (measured the same way).</summary>
-        internal const float RocketMeters = 8.3f;
+        internal const float RocketMeters = 7f;
         /// <summary>A shown set is gone after this long; one nobody showed, after that long (a strike's flight is 122 s at most).</summary>
         internal const float LifeSeconds = 10.5f, UnusedSeconds = 180f;
 
@@ -199,7 +201,7 @@ namespace SurvivorCommunity
                 Sizes(column, 0.7f, 1.15f);
                 Front(column, 0);
                 ParticleSystemRenderer r = column.GetComponent<ParticleSystemRenderer>();
-                r.pivot = new Vector3(0f, 0.42f, 0f);                           // it stands on its spot
+                r.pivot = new Vector3(0f, 0.4f, 0f);                            // it stands on its spot
             }
 
             // ---- the small things, which emit themselves as they are played ----
@@ -215,7 +217,7 @@ namespace SurvivorCommunity
             if (debris != null)
             {
                 debris.transform.localScale = Vector3.one * k;
-                Burst(debris, 14);
+                Burst(debris, 10);
                 Life(debris, 0.8f, 2f);
                 ParticleSystem.ShapeModule shape = debris.shape;                // up and outward, none into the ground
                 shape.shapeType = ParticleSystemShapeType.Hemisphere;
@@ -224,9 +226,28 @@ namespace SurvivorCommunity
                 foreach (ParticleSystem trail in debris.GetComponentsInChildren<ParticleSystem>(true))
                 {
                     if (trail == debris) continue;
-                    Life(trail, 1f, 2.5f);
+                    // puffs left hanging behind each piece: the rocket's own are drawn stretched, and at this size that is a wire
+                    Life(trail, 1.2f, 2.6f);
                     ParticleSystem.MainModule m = trail.main;
-                    m.maxParticles = 300;
+                    m.maxParticles = 400;
+                    m.startSize = new ParticleSystem.MinMaxCurve(1.2f, 2f);
+                    ParticleSystem.EmissionModule e = trail.emission;
+                    e.rateOverTime = 40f;
+                    Sizes(trail, 0.5f, 1.3f);
+                    ParticleSystem.InheritVelocityModule with = trail.inheritVelocity;
+                    with.enabled = false;
+                    ParticleSystemRenderer drawn = trail.GetComponent<ParticleSystemRenderer>();
+                    drawn.renderMode = ParticleSystemRenderMode.Billboard;
+                    // the grenade's gray dust in the place of the rocket's smoke, whose material is tinted red
+                    Transform gray = GamesOwn(20) != null ? GamesOwn(20).Find("coreBlast_outwardDust_secondaryBlast") : null;
+                    ParticleSystemRenderer dust = gray != null ? gray.GetComponent<ParticleSystemRenderer>() : null;
+                    if (dust != null && dust.sharedMaterial != null)
+                    {
+                        ParticleSystem.TextureSheetAnimationModule to = trail.textureSheetAnimation, from = gray.GetComponent<ParticleSystem>().textureSheetAnimation;
+                        to.numTilesX = from.numTilesX;
+                        to.numTilesY = from.numTilesY;
+                        drawn.sharedMaterial = dust.sharedMaterial;
+                    }
                 }
                 rig.Loose.Add(debris);
             }
@@ -424,11 +445,19 @@ namespace SurvivorCommunity
                     Add(into, kind, Mathf.Max(0f, after + Some(-0.03f, 0.03f)), dir * away + new Vector3(0f, y, 0f), Some(0.55f, 0.72f) * R / CardWidth(c[(int)kind]), Some(1.7f, 2.5f), 0f, dir * (0.16f * R));
                 }
             }
+            // dust that hangs low round the spot after the ring has gone out
+            for (int i = 0; i < 6; i++)
+            {
+                float a = 2f * Mathf.PI * i / 6f + Some(-0.4f, 0.4f), y;
+                Vector3 off = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (Some(0.2f, 0.5f) * R);
+                if (GroundAt(w, at, off, R, out y))
+                    Add(into, Kind.RingDust, Some(0.6f, 1f), off + new Vector3(0f, y, 0f), Some(0.8f, 1.1f) * R / CardWidth(c[(int)Kind.RingDust]), Some(3.5f, 5f), 0f, off * 0.12f);
+            }
             // the smoke that stays: a dark mass over the spot, rising slowly
             for (int i = 0; i < 5; i++)
             {
                 float a = 2f * Mathf.PI * i / 5f + Some(-0.4f, 0.4f), away = Some(0.1f, 0.35f) * R;
-                Add(into, Kind.Smoke, Some(0.7f, 1.1f), new Vector3(away * Mathf.Cos(a), Some(0.18f, 0.4f) * R, away * Mathf.Sin(a)), Some(1.3f, 1.7f) * R, Some(4.5f, 6.5f), Some(-35f, 35f), new Vector3(0f, 0.09f * R, 0f));
+                Add(into, Kind.Smoke, Some(0.7f, 1.1f), new Vector3(away * Mathf.Cos(a), Some(0.12f, 0.32f) * R, away * Mathf.Sin(a)), Some(1.3f, 1.7f) * R, Some(4.5f, 6.5f), Some(-35f, 35f), new Vector3(0f, 0.05f * R, 0f));
             }
             // and the column, about 2 R high, thinning out by 9 s
             for (int i = 0; i < 5; i++)
@@ -482,7 +511,7 @@ namespace SurvivorCommunity
     public class ScDroneBlastRig : MonoBehaviour
     {
         private const int WarmFrames = 4;
-        private const float WarmScale = 0.00005f, ShakeSpeed = 5f, ShakeTop = 50f, ShakeSeconds = 1.3f, ShakeRest = 0.15f, LightSeconds = 1.6f, LightTop = 6f;
+        private const float WarmScale = 0.00005f, ShakeSpeed = 5f, ShakeTop = 50f, ShakeSeconds = 1.3f, ShakeRest = 0.15f, LightSeconds = 2f, LightTop = 6f;
 
         internal float Radius, BuildMs;
         internal Transform Body;
@@ -587,7 +616,7 @@ namespace SurvivorCommunity
             if (Glow != null && Glow.enabled)
             {
                 float left = 1f - t / LightSeconds;
-                Glow.intensity = left > 0f ? LightTop * Mathf.Clamp01(0.3f + t / 0.05f) * left * left : 0f;
+                Glow.intensity = left > 0f ? LightTop * Mathf.Clamp01(0.3f + t / 0.05f) * left : 0f;
                 if (left <= 0f) Glow.enabled = false;
             }
             Shake(t);
