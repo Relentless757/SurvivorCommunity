@@ -227,7 +227,8 @@ shown at".
 7. Pause (Esc) during the blast: it stands still, and goes on after.
 8. Walk 300 m away during the smoke (or drive): the column stays over its spot, no jump.
 9. Quit to the menu during the blast and load again: nothing left of it.
-10. Two at once (`show`, then `show` on another spot, quickly): both show.
+10. Two at once: `show`, close the console, and quickly `show` on another spot: both show. Two typed before the console is
+    closed: only the last.
 
 **B. The damage.**
 
@@ -252,7 +253,7 @@ shown at".
 
 **E. Multiplayer** (both on this build).
 
-18. A client 50 m from the host's strike sees the whole look and feels the shake, on time with the missile's peak; one
+18. A client 50 m from the host's strike sees bodies and loose items thrown, the whole look, and feels the shake, on time with the missile's peak; one
     250 m away sees it too. The host's `sc mil drone show 8` shows at 8 on the client as well. A joined admin: `sc mil
     drone show 5 <x> <z>`.
 19. A client on the older build is told of the protocol mismatch at join (41 and 42).

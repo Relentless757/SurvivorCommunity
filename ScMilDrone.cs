@@ -580,11 +580,11 @@ namespace SurvivorCommunity
         private static void Blast(World w, ScMilStrike k, EntityPlayer caller)
         {
             ExplosionData d = Data(), blocks = d;
-            d.BlockDamage = 0f;
-            d.BlockRadius = 0f;
+            d.BlockRadius = 0f;                    // no block is this near: the point's own column is open sky
+            d.BlockDamage = d.EntityRadius;        // the game's package to the clients swaps the two: this is the reach of their push (GameManager.explode, 3.5)
             blocks.EntityDamage = 0f;
             blocks.EntityRadius = 1;
-            blocks.ParticleIndex = 0;
+            blocks.ParticleIndex = Unseen();
             Vector3 body = k.At + Vector3.up * Rise();
             var near = new List<EntityAlive>();
             float r2 = (float)d.EntityRadius * d.EntityRadius;
@@ -602,8 +602,19 @@ namespace SurvivorCommunity
             int dead = 0;
             foreach (EntityAlive e in near) if (e == null || e.IsDead()) dead++;
             ScLog.Out("military: GRANITE's drone strike went off at " + World.worldToBlockPos(k.At) + " for " + k.CallerName + (k.Forced ? " (forced)" : "") + " - entity damage "
-                      + ScConfig.MilitaryDroneEntityDamage + " or more within " + ScConfig.MilitaryDroneRadiusFull + " m (" + Num(d.EntityDamage) + " at the center), nothing from " + d.EntityRadius + " m; block damage " + Num(d.BlockDamage) + " within " + Num(d.BlockRadius) + " m, particle " + d.ParticleIndex
+                      + ScConfig.MilitaryDroneEntityDamage + " or more within " + ScConfig.MilitaryDroneRadiusFull + " m (" + Num(d.EntityDamage) + " at the center), nothing from " + d.EntityRadius + " m; block damage " + Num(blocks.BlockDamage) + " within " + Num(blocks.BlockRadius) + " m, particle " + d.ParticleIndex
                       + "; " + near.Count + " bodies in reach, " + dead + " dead now");
+        }
+
+        /// <summary>
+        /// An explosion number the game has no prefab for: nothing shows, and it is still not 0, which SCore's fire (where it is on)
+        /// takes for no blast at all. 0 when every number is taken.
+        /// </summary>
+        private static int Unseen()
+        {
+            Transform[] have = WorldStaticData.prefabExplosions;
+            for (int i = have != null ? have.Length - 1 : 0; i > 0; i--) if (have[i] == null) return i;
+            return 0;
         }
 
         private static string Num(float f) { return f.ToString("0.##", CultureInfo.InvariantCulture); }

@@ -13448,8 +13448,10 @@ missing. Not covered: the game's sky, fog, exposure and bloom, and its frame rat
 **Two explosions in one frame** (after the review). The game shields a body part when the line to it from the blast's
 point meets terrain or a block, so from half a block over the ground a curb or a bump near the middle hid zombies 15 m
 out. A higher point reaches over them but takes from the block damage. So `Blast` hands the game two: the first hits
-bodies only (block damage 0), from `Rise` higher (2.5 m over the ground), with the sound, light and push; the second hits
-blocks only (entity damage 0, reach 1, no particle), from the old point. The preview shows the game's explosion at the
+bodies only (block radius 0), from `Rise` higher (2.5 m over the ground), with the sound, light and push; the second hits
+blocks only (entity damage 0, reach 1), from the old point. The first's block damage is the reach: `GameManager.explode`
+(3.5) hands `NetPackageExplosionClient.Setup` the block damage where it takes the blast radius, so on a client that number
+is how far the push goes. The second's particle is a number the game has no prefab for, not 0: SCore's fire skips 0. The preview shows the game's explosion at the
 higher point too.
 
 **Not done.** Walls, houses and real rises in the ground still shield. The game casts those rays in the blast's own frame, for every part of every body within 20 m
