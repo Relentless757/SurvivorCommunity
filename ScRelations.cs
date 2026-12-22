@@ -380,6 +380,15 @@ namespace SurvivorCommunity
             return cs == null || id.Length == 0 || cs.Grudges.Contains(id) ? ScStand.Unprotected : ScStand.Friendly;
         }
 
+        /// <summary>Round FF1: one of the player's own community's people (or no telling whose): their own machine knows that.</summary>
+        internal static bool OwnPeople(EntityAlive npc, EntityPlayer player)
+        {
+            if (!Several) return true;
+            Member m = npc != null ? ScRegistry.GetMember(npc.entityId) : null;
+            int cid = m != null ? m.CommunityId : MemberSideCid(npc), pc;
+            return cid < 0 || !ScPlayers.TryCommunityOf(player, out pc) || pc == cid;
+        }
+
         /// <summary>
         /// ScFriendlyFire's rule for them, before ScTrust's wild-survivor rule (host; round FF1: once every warning is given, and for
         /// a killing blow whatever was given): a player's landed hit on a member or stand-in of

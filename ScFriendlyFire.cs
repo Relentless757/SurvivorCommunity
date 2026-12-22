@@ -44,8 +44,11 @@ namespace SurvivorCommunity
         /// <summary>The group for the log and the console.</summary>
         public virtual string GroupName(EntityAlive npc, int group) { return Name + " " + group.ToString(CultureInfo.InvariantCulture); }
 
-        /// <summary>False when a client can't tell that they are against its player: the server then sends that player each hit's real outcome.</summary>
-        public virtual bool ClientsKnowHostility { get { return true; } }
+        /// <summary>
+        /// Server, for a body no warning is due from: whether the hitter's own machine can tell that too (by a synced cvar, or because
+        /// they are their own). False: the server sends that player each hit's real outcome (ScFriendlyFire.Echo).
+        /// </summary>
+        public virtual bool ClientCanTell(EntityAlive npc, EntityPlayer player) { return true; }
     }
 
     /// <summary>
@@ -82,8 +85,8 @@ namespace SurvivorCommunity
     ///    (NetPackageDamageEntity) - before the server applies it or passes it on;
     ///  - ProcessDamageResponseLocal of the same two: anything that got here another way.
     /// A client can't skip it: it sends the whole hit as always. For its own screen it treats its player's hit on someone who looks
-    /// friendly as soft too (Predict), so it never shows a death that isn't one; when the server lets a hit through that the client
-    /// took for soft, it sends that client the outcome (Echo), as it does the other players.
+    /// friendly as soft too (OnOwnHit), so it never shows a death that isn't one; when the server lets a hit through that the client
+    /// may have taken for soft, it sends that client the outcome (Echo), as it does the other players.
     ///
     /// Not covered, as before: a player's turrets and traps (never counted, their damage whole; but the one they hit no longer takes
     /// the owner for an enemy), one's own members and followers, traders.
@@ -128,7 +131,7 @@ namespace SurvivorCommunity
             public override string Name { get { return "community"; } }
             public override ScStand Stand(EntityAlive npc, EntityPlayer player, out int group) { return ScRelations.StandTo(npc, player, out group); }
             public override void Turn(EntityAlive npc, EntityPlayer player) { ScRelations.OnMemberHit(npc, player); }
-            public override bool ClientsKnowHostility { get { return false; } }      // a grudge is never sent (ScRelations.HoldsGrudge)
+            public override bool ClientCanTell(EntityAlive npc, EntityPlayer player) { return ScRelations.OwnPeople(npc, player); }   // a grudge is never sent (ScRelations.HoldsGrudge)
         }
 
         /// <summary>GRANITE's stranded soldier: turns on nobody, and is only ever downed. (The Overwatch soldier is a hired companion: no player's damage lands on them.)</summary>
@@ -173,13 +176,28 @@ namespace SurvivorCommunity
                 ScStand s = rules[i].Stand(npc, p, out group);
                 if (s == ScStand.NotTheirs) continue;
                 rule = rules[i];
-                if (s != ScStand.Unprotected && EntityTargetingUtilities.IsEnemyByFaction(npc, p)) s = ScStand.Unprotected;
+                if (s != ScStand.Unprotected && (EntityTargetingUtilities.IsEnemyByFaction(npc, p) || Learned(rule, group, p))) s = ScStand.Unprotected;
                 return s;
             }
             return ScStand.Unprotected;
         }
 
         private static bool Friendly(ScStand s) { return s == ScStand.Friendly || s == ScStand.Spared; }
+
+        // ------------------------------------------------------------------ what a client was told (Echo) ----
+
+        /// <summary>
+        /// A client: the groups the server has just shown to be against its player, by sending that player their own hit's outcome -
+        /// until when that is believed (it is told again with each hit; a grudge has no other mark on this machine).
+        /// </summary>
+        private static readonly Dictionary<string, float> learned = new Dictionary<string, float>();
+        private const float LearnedSeconds = 120f;
+
+        private static bool Learned(ScFriendlyRule rule, int group, EntityPlayer p)
+        {
+            float until;
+            return learned.Count > 0 && p is EntityPlayerLocal && learned.TryGetValue(rule.Name + group, out until) && Time.time < until;
+        }
 
         // ------------------------------------------------------------------ the counts ----
 
@@ -248,7 +266,8 @@ namespace SurvivorCommunity
             counts.Clear();
             fought.Clear();
             shields.Clear();
-            predicting = processing = null;
+            learned.Clear();
+            ownHit = processing = null;
             cleared = null;
             warned = turned = softHits = buffsRefused = ragdollsRefused = echoes = grudgesCleared = 0;
         }
@@ -293,7 +312,7 @@ namespace SurvivorCommunity
                     c.Turned = true;
                     if (c.SpentAt < 0f) c.SpentAt = t;
                 }
-                tell = !rule.ClientsKnowHostility || (c != null && t - c.SpentAt < ClientLearnSeconds);
+                tell = !rule.ClientCanTell(npc, p) || (c != null && t - c.SpentAt < ClientLearnSeconds);
                 return false;
             }
             if (c != null && (c.Turned || Over(c, t)))       // turned and forgiven since, or a while without a hit: from the start
@@ -388,8 +407,9 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the three ways a hit comes (Patches_FriendlyFire) ----
 
-        /// <summary>The body this machine's player is hitting now, as a client: its own handling of it is kept quiet (BeforeLocal).</summary>
-        private static EntityAlive predicting;
+        /// <summary>A client: the body its player's hit is being worked out on now, and whether this machine's handling of it is kept quiet (BeforeLocal).</summary>
+        private static EntityAlive ownHit;
+        private static bool ownQuiet;
         /// <summary>The body whose landed, whole hit the game is handling now: a knockdown inside it is that hit's.</summary>
         private static EntityAlive processing;
         /// <summary>The hit Judge just let through, on its way to ProcessDamageResponseLocal: not judged again there.</summary>
@@ -397,23 +417,22 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// EntityAlive.damageEntityLocal, before it: a hit worked out on this machine. The server's own (its player's, a blast's):
-        /// judged; true with the response when it is soft. A client's: the game works the whole hit out, for the server, and
-        /// predict is set when this machine should show nothing of it (EndPredict after).
+        /// judged; true with the response when it is soft. A client's: the game works the whole hit out, for the server, and this
+        /// machine shows nothing of it on someone who looks friendly (mark: EndOwnHit after).
         /// </summary>
-        internal static bool OnOwnHit(EntityAlive npc, DamageSource src, int strength, ref DamageResponse result, out bool predict)
+        internal static bool OnOwnHit(EntityAlive npc, DamageSource src, int strength, ref DamageResponse result, out bool mark)
         {
-            predict = false;
+            mark = false;
             EntityPlayer p = Hitter(npc, src);
             if (p == null) return false;
             if (!ScCommunity.IsHost)
             {
+                if (!npc.isEntityRemote || !(p is EntityPlayerLocal) || src.BuffClass != null || !ScNet.ServerMatches) return false;
                 ScFriendlyRule rule;
                 int group;
-                if (npc.isEntityRemote && p is EntityPlayerLocal && src.BuffClass == null && ScNet.ServerMatches && Friendly(StandOf(npc, p, out rule, out group)))
-                {
-                    predicting = npc;
-                    predict = true;
-                }
+                ownQuiet = Friendly(StandOf(npc, p, out rule, out group));
+                ownHit = npc;
+                mark = true;
                 return false;
             }
             if (!ScRegistry.Loaded || npc.isEntityRemote) return false;
@@ -427,7 +446,13 @@ namespace SurvivorCommunity
             return false;
         }
 
-        internal static void EndPredict() { predicting = null; }
+        internal static void EndOwnHit() { ownHit = null; }
+
+        /// <summary>
+        /// On an Echo's MovementState (a byte in the game's message; the game uses 0 to 3): the server's word on this player's own hit,
+        /// told apart from their turret's, which the game itself sends them. Taken off again before anything reads it.
+        /// </summary>
+        private const int EchoMark = 64;
 
         /// <summary>
         /// ProcessDamageResponse of SCore's NPC classes, before it: a joined player's hit reaches the server. True when it is soft: done
@@ -451,29 +476,38 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The server let a joined player's hit through that their machine took for a soft one: they get the outcome, a death above
-        /// all, by the game's own message - the one the other players just got.
+        /// all, by the game's own message - the one the other players just got, marked (EchoMark).
         /// </summary>
         internal static void Echo(EntityAlive npc, DamageResponse dr)
         {
             EntityPlayer p = Hitter(npc, dr.Source);
             if (p == null || p is EntityPlayerLocal) return;
+            dr.MovementState = (dr.MovementState & (EchoMark - 1)) | EchoMark;
             if (ScNet.ToPlayer(p, () => NetPackageManager.GetPackage<NetPackageDamageEntity>().Setup(npc.entityId, dr), null)) echoes++;
         }
 
         /// <summary>
         /// ProcessDamageResponseLocal of SCore's NPC classes, before it: the last place before a hit does anything. True: it does
-        /// nothing here - a client's own hit on a friendly one, or on the server a soft hit that came by neither way above.
+        /// nothing here - a client's own hit on a friendly one (or its Echo, already shown), or on the server a soft hit that came by
+        /// neither way above.
         /// </summary>
-        internal static bool BeforeLocal(EntityAlive npc, DamageResponse dr)
+        internal static bool BeforeLocal(EntityAlive npc, ref DamageResponse dr)
         {
             if (npc == null || dr.Source == null) return false;
-            if (ReferenceEquals(predicting, npc))
+            if (!ScCommunity.IsHost)
             {
+                if (!ReferenceEquals(ownHit, npc))
+                {
+                    if ((dr.MovementState & EchoMark) == 0) return false;
+                    dr.MovementState &= EchoMark - 1;
+                    return OnEcho(npc, dr);
+                }
+                if (!ownQuiet) return false;
                 npc.RecordedDamage = Quiet(dr.Source, dr.HitBodyPart);
                 Shield(npc);
                 return true;
             }
-            if (!ScCommunity.IsHost || !ScRegistry.Loaded || npc.isEntityRemote) return false;
+            if (!ScRegistry.Loaded || npc.isEntityRemote) return false;
             if (ReferenceEquals(cleared, dr.Source))
             {
                 cleared = null;
@@ -484,6 +518,21 @@ namespace SurvivorCommunity
             if (p == null || Untouchable(npc) || !Judge(npc, p, dr.Source, out tell)) return false;
             Soften(npc, p, dr.Source, dr.Strength, dr.HitBodyPart);
             return true;
+        }
+
+        /// <summary>
+        /// A client got an Echo: the group is against its player, whatever this machine can see. True when the hit was shown here when
+        /// it was made, so only a death it missed is still news.
+        /// </summary>
+        private static bool OnEcho(EntityAlive npc, DamageResponse dr)
+        {
+            EntityPlayer me = Hitter(npc, dr.Source);
+            if (!(me is EntityPlayerLocal)) return false;
+            ScFriendlyRule rule;
+            int group;
+            bool shown = !Friendly(StandOf(npc, me, out rule, out group));
+            if (rule != null) learned[rule.Name + group] = Time.time + LearnedSeconds;
+            return shown && !(dr.Fatal && !npc.IsDead());
         }
 
         /// <summary>A whole hit is being handled on this body, until Leave with what this returned.</summary>
@@ -534,8 +583,7 @@ namespace SurvivorCommunity
         /// </summary>
         private static readonly HashSet<string> HarmfulNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "buffArmorShredding", "buffAutoWeaponsRagdoll", "buffPistolPeteSwissKnees", "buffLegSprainedFallTrigger", "buffArmSprainedFallTrigger",
-            "buffPhysicianEuthanized", "buffIsOnFire", "knockdown"
+            "buffArmorShredding", "buffAutoWeaponsRagdoll", "buffPistolPeteSwissKnees", "buffLegSprainedFallTrigger", "buffPhysicianEuthanized"
         };
 
         /// <summary>
@@ -623,7 +671,7 @@ namespace SurvivorCommunity
         /// </summary>
         internal static void NoteFight(EntityAlive victim, DamageSource src)
         {
-            if (src == null || victim == null || victim.world == null || victim.isEntityRemote && !(victim is EntityPlayer) || !ScCommunity.IsHost) return;
+            if (src == null || victim == null || victim.world == null || !ScCommunity.IsHost) return;
             int id = src.getEntityId();
             if (id < 0 || id == victim.entityId) return;
             EntityAlive by = victim.world.GetEntity(id) as EntityAlive;
@@ -631,7 +679,7 @@ namespace SurvivorCommunity
             bool a = Fighter(victim), b = Fighter(by);
             if (!a && !b) return;
             if (a && b && !EntityTargetingUtilities.IsEnemyByFaction(victim, by)) return;
-            if (!a && !Beast(victim) || !b && !Beast(by)) return;
+            if ((!a && !Beast(victim)) || (!b && !Beast(by))) return;
             if (fought.Count > 256) Prune();
             float t = Time.time;
             if (a) fought[victim.entityId] = t;
@@ -685,8 +733,8 @@ namespace SurvivorCommunity
                     if (d > (a.IsSleeping ? SleeperRange : EnemyRange))
                     {
                         EntityAlive after = a.GetAttackTarget();
-                        if (after == null || !ReferenceEquals(after, npc) && !ReferenceEquals(after, p))
-                            if (!ReferenceEquals(npc.GetAttackTarget(), a)) continue;
+                        bool about = (after != null && (ReferenceEquals(after, npc) || ReferenceEquals(after, p))) || ReferenceEquals(npc.GetAttackTarget(), a);
+                        if (!about) continue;
                     }
                     if (!ScRangePractice.Enemy(npc, a) && !(ScNpc.IsFramework(a) && EntityTargetingUtilities.IsEnemyByFaction(a, p))) continue;
                     why = ScCommunity.DisplayName(a) + " " + d.ToString("0", CultureInfo.InvariantCulture) + " m away";

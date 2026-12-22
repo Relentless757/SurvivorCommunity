@@ -86,7 +86,7 @@ namespace SurvivorCommunity
             [HarmonyFinalizer]
             public static void Finalizer(bool __state)
             {
-                if (__state) ScFriendlyFire.EndPredict();
+                if (__state) ScFriendlyFire.EndOwnHit();
             }
         }
 
@@ -140,12 +140,12 @@ namespace SurvivorCommunity
             public static IEnumerable<MethodBase> TargetMethods() { return LocalTargets(); }
 
             [HarmonyPrefix]
-            public static bool Prefix(EntityAlive __instance, DamageResponse _dmResponse, out State __state)
+            public static bool Prefix(EntityAlive __instance, ref DamageResponse _dmResponse, out State __state)
             {
                 __state = default(State);
                 try
                 {
-                    if (ScFriendlyFire.BeforeLocal(__instance, _dmResponse)) return false;
+                    if (ScFriendlyFire.BeforeLocal(__instance, ref _dmResponse)) return false;
                     __state.Was = ScFriendlyFire.Enter(__instance);
                     __state.In = true;
                 }
