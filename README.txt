@@ -3941,7 +3941,7 @@ Community
 - FriendlyWarnings / FriendlyWarningsCombat = 1 / 5: How many warnings friendly people give you before the next hit
   turns them on you, out of combat and in a fight (0-100 each; section 3, Warnings). In a fight it is never fewer than
   out of combat; 0 and 0: the first hit turns them
-- FriendlyWarnReset = 120: Seconds without a hit on them after which the warnings start over (0-3600)
+- FriendlyWarnReset = 120: Seconds without a hit on them after which the warnings start over (10-3600)
 - FriendlyWarnGap = 2: Hits within this many seconds of a warning are still the same attack (0-30)
 - FriendlyWarnDamageCut = 0.99: The share taken off your damage to them until the warnings are used up (0-1): 0.99
   leaves 1%. Whatever it is, those hits never kill them or knock them down

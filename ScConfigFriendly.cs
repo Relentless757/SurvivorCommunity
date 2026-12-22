@@ -35,7 +35,7 @@ namespace SurvivorCommunity
         {
             ParseInt(p, "FriendlyWarnings", ref FriendlyWarnings, 0, 100);
             ParseInt(p, "FriendlyWarningsCombat", ref FriendlyWarningsCombat, 0, 100);
-            ParseFloat(p, "FriendlyWarnReset", ref FriendlyWarnReset, 0f, 3600f);
+            ParseFloat(p, "FriendlyWarnReset", ref FriendlyWarnReset, 10f, 3600f);      // shorter, and nobody would ever run out of warnings
             ParseFloat(p, "FriendlyWarnGap", ref FriendlyWarnGap, 0f, 30f);
             ParseFloat(p, "FriendlyWarnDamageCut", ref FriendlyWarnDamageCut, 0f, 1f);
             if (p.Values.ContainsKey("EnclaveWarnWindow")) ScLog.Warn("config EnclaveWarnWindow is retired (round FF1) and ignored: see FriendlyWarnReset");
