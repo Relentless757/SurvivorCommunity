@@ -249,6 +249,7 @@ namespace SurvivorCommunity
                 using (ScCommunity.IsHost && lp != null ? ScRegistry.Use(lp) : default(ScScope)) o = Offers();
                 int at = o.FindIndex(k => k.Id == offerId);
                 if (at >= 0) offerAt = at + 1;                     // the shown one is gone: the next has its place already
+                else if (offerId == 0 && !ScConfig.DialogLine && !ScConfig.VoiceLines) offerAt++;     // no line is ever filled: just the next
             }
             fresh = next;
         }
@@ -261,7 +262,9 @@ namespace SurvivorCommunity
         internal static bool Take(EntityPlayer player, EntityAlive npc)
         {
             MilContract k;
-            using (ScCommunity.IsHost ? ScRegistry.Use(player) : default(ScScope)) k = offerId != 0 && npc.entityId == talkNpc ? Offers().Find(x => x.Id == offerId) : null;
+            using (ScCommunity.IsHost ? ScRegistry.Use(player) : default(ScScope))
+                k = npc.entityId != talkNpc ? null : offerId != 0 ? Offers().Find(x => x.Id == offerId)
+                    : ScConfig.DialogLine || ScConfig.VoiceLines ? null : OfferNow();       // both off: no line is ever filled, so none was named (the recheck)
             if (k == null) { fresh = true; return false; }
             ScActions.Request(OpTake, r => ScTalkContext.Tell(player, r, false), npc.entityId, k.Slot, k.Id);
             return true;
