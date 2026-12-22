@@ -204,7 +204,8 @@ The user after a first test of MIL5: the blast should look bigger and do full da
 within 15 m takes at least 10,000 (41,700 at the center, nothing at 20 m); blocks as before. Two rings while aiming. On
 top of the game's explosion a look of its own, about 15 m in radius (`MilitaryDroneBlastScale` 5), with a shaking view.
 **Protocol 42** (`NetPackageScSound` has the scale). No new Harmony or reflection target (321). Its wording is approved
-(2026-12-21), and the review is DEPLOYABLE (its L1, L2 and two nits fixed). **Not deployed; untested in game.** These steps replace round MIL5's 3 (one ring of 10 m), the
+(2026-12-21), and the review is DEPLOYABLE (its findings and the recheck's fixed).
+**Deployed to 3.5 on 2026-12-21 at 21:17** (6ba3d9ad, DLL bde84b83); untested in game (task t227). These steps replace round MIL5's 3 (one ring of 10 m), the
 "at least 10 m" of 15, 16, 17, 24, 29 and 33.
 
 Useful: `sc mil drone show [scale]` (looks only: no damage, no charge, no wait), `sc mil drone strike [force]` (a real
