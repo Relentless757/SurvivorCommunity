@@ -1071,6 +1071,8 @@ namespace SurvivorCommunity
         /// stand-in, so "Trade" showed on them and sold the member's pack. Now "trade" is refused for every community member
         /// (any state) and stand-in (ScXnpc.IsCommunity), whatever its trader id - the radial hides it and its activation is
         /// refused (the radial asks again before it acts); the spoken trade has its own member line (Patches_VoiceControl).
+        /// Round MIL6: and on every GRANITE soldier (ScMilitary.IsGraniteBody) - the hired-body rule hid it on the Overwatch and the
+        /// stranded soldier only while they followed somebody, and a patrol on the road follows nobody.
         /// </summary>
         [HarmonyPatch]
         public static class Patch_NoTalkToRaiders
@@ -1121,7 +1123,8 @@ namespace SurvivorCommunity
                     if (__instance.CommandIs(_commandName, EntityTrader.CommandTrade))
                     {
                         // round 28: never on one of the community or a stand-in, in any state (the trade would sell her pack)
-                        if (ScXnpc.IsCommunity(__instance))
+                        // round MIL6: nor on one of GRANITE's soldiers, hired or not (a patrol on the road, an Overwatch soldier walking off)
+                        if (ScXnpc.IsCommunity(__instance) || ScMilitary.IsGraniteBody(__instance))
                         {
                             __result = false;
                             memberTradeRefused++;

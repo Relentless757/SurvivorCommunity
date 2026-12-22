@@ -2233,6 +2233,16 @@ namespace SurvivorCommunity
 #if SC_V34
                     // round 28 (the Trade bug): members and stand-ins, in any state - their own line, not the hostile one
                     if (IsCommunityNpc(npc)) return MemberTrade(__instance, npc, __args[1] as EntityPlayer, __args[3] as string, ref __result);
+                    // round MIL6: nor one of GRANITE's soldiers - the trade phrase and the inventory phrase alike, in the soldiers' words
+                    if (ScMilitary.IsGraniteBody(npc) && !ScTrust.IsHostileTo(npc, __args[1] as EntityPlayer))
+                    {
+                        string w = ScBarks.SoldierWordsOf(ScBarks.SoldierGearStays);
+                        __result = !string.IsNullOrEmpty(w) ? w : Localization.Get("scSolGearStays_1Said");
+                        SetActionSubtitle(__instance, __result);
+                        Count("voice-trade-refused-soldier");
+                        ScLog.Out("voice trade refused: " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") is one of GRANITE's soldiers (round MIL6)");
+                        return false;
+                    }
 #endif
                     string why = ScVoiceContext.TradeRefusal(npc, __args[1] as EntityPlayer);
                     if (why == null) return true;

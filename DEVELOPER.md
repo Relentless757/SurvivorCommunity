@@ -13408,6 +13408,8 @@ the 12 `sol.pt.*` lines.
   Overwatch's or the intro's and drops `ScMilSoldier.DropPack`'s backpack instead of `DropWindow`; `LootDropProb` 0 on the class. Then
   the band's `Died`, where `PatrolLoss` charges the killer's community once a patrol (`BandRel.Billed`) or, on a walk, the walked
   with one.
+- **No trade.** 0-XNPCCore's stock trade shows on any body nobody has hired; `Patches_Xnpc`'s X9 and the spoken trade refuse it
+  on every GRANITE body now (it was reachable on an Overwatch soldier walking off too).
 - **The talk** (`ScMilPatrol.cs`). One phase, four statements that hold only a token, filled by `ScMilPatrol.Fill` with the line's
   words and its voice key; an answer is an op's reply (`mil.pt.*`: a line's family and its facts as hints), put in the asking
   machine's language. A new answer under the same statement: `TakeFresh`, which `XUiC_ScDialogLine` asks each frame, counts as a new

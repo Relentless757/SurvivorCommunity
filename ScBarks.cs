@@ -585,8 +585,8 @@ namespace SurvivorCommunity
             }
             // round MILVO: GRANITE's soldiers' lines (ScVoiceLines.Soldier: key, Localization row, who, English) - apart from the
             // residents' (most keys are theirs too). The words: the row's (each machine captions in its own language) where a key
-            // has one, else the English. Only the two refusals Voice Control says for SC (sol.nodismiss: a spoken dismiss;
-            // sol.nojob: a spoken job order - SC hands it their words) join the words index; every other soldier line is found
+            // has one, else the English. Only the refusals Voice Control says for SC (sol.nodismiss: a spoken dismiss;
+            // sol.nojob: a spoken job order; round MIL6, sol.gearstays: a spoken trade - SC hands it their words) join the words index; every other soldier line is found
             // by its key, as the residents' are
             var sw = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var sr = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -618,7 +618,7 @@ namespace SurvivorCommunity
                 List<string> list;
                 if (!sf.TryGetValue(fam, out list)) sf[fam] = list = new List<string>();
                 list.Add(key);
-                if (fam == SoldierNoDismiss || fam == SoldierNoJob)
+                if (fam == SoldierNoDismiss || fam == SoldierNoJob || fam == SoldierGearStays)      // round MIL6: a spoken trade refused
                 {
                     string n = Norm(words);
                     if (!w.TryGetValue(n, out list)) w[n] = list = new List<string>();
@@ -789,7 +789,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Round MILVO: the soldiers' refusals that Voice Control says for SC (a spoken dismiss, a spoken job order).</summary>
-        internal const string SoldierNoDismiss = "sol.nodismiss", SoldierNoJob = "sol.nojob";
+        internal const string SoldierNoDismiss = "sol.nodismiss", SoldierNoJob = "sol.nojob", SoldierGearStays = "sol.gearstays";
 
         /// <summary>Round MILVO: a soldiers' line's caption row (sc&lt;Moment&gt;_&lt;n&gt;Said: the soldiers' own keys), or null.</summary>
         internal static string SoldierRowOf(string key)

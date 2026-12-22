@@ -225,8 +225,8 @@ Start: a game where GRANITE has made contact (`sc mil intro skip` in a test worl
 7. **The talk.** Press E on any of them: the patrol halts, a greeting is said and shown, the rows are Got any work for us?, What
    have you seen out there?, Can you spare some ammo for this? (a gun in hand), ... some first aid?, Walk with us., Stay
    safe. At level 1-2 (`sc mil rep 0`) the ammo, first aid and walk rows are gone; at level 3 only the walk row is. With empty
-   hands, a bow or a launcher the ammo row is gone. No row of a survivor's (hire, trade, inventory, gift, join) ever shows, and the
-   hold-E ring has no Character, Inventory, Pick me up, Gift, Jobs, Roles, Read or Orders. Closing the talk: a goodbye.
+   hands, a bow or a launcher the ammo row is gone. No row of a survivor's (hire, trade, inventory, gift, join) ever shows, "trade" and
+   "show me your inventory" by voice are refused in a soldier's words, and the hold-E ring has no Trade, Character, Inventory, Pick me up, Gift, Jobs, Roles, Read or Orders. Closing the talk: a goodbye.
 8. **A contract.** Got any work for us? says one of two lines with the High Priority contract in brackets; Anything else? goes
    through the others with a line each time; Not this one. goes back ("Need something? Make it quick."). We'll take it.: the
    talk closes, the quest is in the journal, the community hears it, the radio's tab shows it taken, no radio voice plays. No
