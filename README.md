@@ -2586,9 +2586,10 @@ tab is the third one.
       nothing for bows, crossbows and launchers.
     - **"Walk with us."** (from level 4, Honored) The patrol follows you for **4 game hours**, then goes back to its
       route; **"Head back. We'll manage from here."** sends it back sooner. Free, once every **3 days** for each
-      community. They follow and fight but take no other orders, are not among your followers (0-XNPCCore still
-      counts them in its party of 8 when you hire somebody for pay meanwhile), and can be revived when they go down. One who dies on the way costs **5 reputation**. A soldier left far behind comes back to you out of
-      sight. If you leave the game for 5 minutes, or your community, the walk ends.
+      community. They follow and fight but take no other orders, are not among your followers (0-XNPCCore still counts
+      them in its party of 8 when you hire somebody for pay meanwhile), and can be revived when they go down. One who
+      dies on the way costs **5 reputation**. A soldier left far behind comes back to you out of sight. If you leave
+      the game for 5 minutes, or your community, the walk ends.
     - While GRANITE's channel is closed to your community they have no contracts, supplies or walk for you.
   - **Don't shoot them.** They warn you first (section 3). After their last warning, or a kill, that patrol fights your
     community for good; other patrols and GRANITE itself don't. The first soldier you kill in a patrol costs **50
