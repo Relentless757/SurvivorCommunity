@@ -65,6 +65,11 @@ namespace SurvivorCommunity
     /// the kills' XP and Influence are theirs, and so is the blame (no exemption: SCore's and SC's own friendly-fire rules decide who
     /// takes it). ImpactSeconds after it, mil.drone.impact.
     ///
+    /// Round MIL5a (the user after a first test: full damage at about 15 m, and a bigger look). A body within MilitaryDroneRadiusFull
+    /// takes at least MilitaryDroneEntityDamage (CenterDamage), from there it falls to nothing at MilitaryDroneRadiusEntities, the
+    /// reach, which is what every refusal, danger close and the call's text go by. On top of the game's explosion every machine
+    /// near shows a look of the blast's own size (ScDroneBlast), made ready during the flight.
+    ///
     /// Called off before the blast (WhyOff), with the Influence and the clock back as ScMilOverwatch.Fail gives them: GRANITE off
     /// (Military false), the community gone (Retire: a disband, a merge) or the caller no longer in it, the caller out of the
     /// world (with nobody behind the blast SCore's friendly-fire rules would shield nobody), or the ground no longer loaded. A game
@@ -104,10 +109,20 @@ namespace SurvivorCommunity
         private static readonly List<int[]> rects = new List<int[]>();
         private static int called, blasts, refusedTargets, dangers, calledOff;
 
+        /// <summary>Round MIL5a: sc mil drone show - a blast for the eye and the ear alone, on its way: where, how large, when (Time.time).</summary>
+        private struct Preview
+        {
+            public Vector3 At;
+            public float Scale, When;
+        }
+
+        private static readonly List<Preview> previews = new List<Preview>();
+
         /// <summary>Per world (ModApi).</summary>
         public static void Reset()
         {
             live.Clear();
+            previews.Clear();
             danger.Clear();
             rects.Clear();
             called = blasts = refusedTargets = dangers = calledOff = 0;
@@ -288,6 +303,7 @@ namespace SurvivorCommunity
             live.Add(k);
             called++;
             ScWorldSound.Preload(ScWorldSound.DroneMissile);
+            ScDroneBlast.Prepare(ScConfig.MilitaryDroneBlastScale);                    // round MIL5a: the look built now, not at the blast
         }
 
         // ------------------------------------------------------------------ the target ----
@@ -471,10 +487,17 @@ namespace SurvivorCommunity
         /// <summary>Every frame (ScTicker.OnGameUpdate): each strike's weapon away, its blast and its impact line. Nothing while none is in the air.</summary>
         public static void Step()
         {
-            if (live.Count == 0) return;
+            if (live.Count == 0 && previews.Count == 0) return;
             World w = ScCommunity.World;
             if (w == null || !ScCommunity.IsHost || !ScRegistry.Loaded) return;
             float t = Time.time;
+            for (int i = previews.Count - 1; i >= 0; i--)                              // round MIL5a: sc mil drone show
+            {
+                Preview v = previews[i];
+                if (t < v.When) continue;
+                previews.RemoveAt(i);
+                ScWorldSound.At(ScWorldSound.DroneShow, v.At, v.Scale);
+            }
             for (int i = live.Count - 1; i >= 0; i--)
             {
                 if (i >= live.Count) continue;
@@ -505,7 +528,7 @@ namespace SurvivorCommunity
                 if (t < k.AwayAt) return;
                 if (!BlastPoint(w, k.X, k.Z, out k.At)) { Fail(k, caller, "no ground at the target", false); return; }
                 k.BlastAt = t + MissilePeakSeconds;                                    // from the sound's real start, whatever the frame before it took
-                ScWorldSound.At(ScWorldSound.DroneMissile, k.At);
+                ScWorldSound.At(ScWorldSound.DroneMissile, k.At, ScConfig.MilitaryDroneBlastScale);
                 Say(k, caller, ScMilVoice.DroneAway);
                 return;
             }
@@ -533,7 +556,7 @@ namespace SurvivorCommunity
             using (ScRegistry.Use(k.Cid)) ScMilVoice.ToCaller(caller, stem);
         }
 
-        /// <summary>The blast, the caller's (every machine shows it: the game's own explosion package). The log says how many bodies it reached and killed.</summary>
+        /// <summary>The blast, the caller's (every machine shows it: the game's own explosion package, and round MIL5a's look). The log says how many bodies it reached and killed.</summary>
         private static void Blast(World w, ScMilStrike k, EntityPlayer caller)
         {
             ExplosionData d = Data();
@@ -547,20 +570,37 @@ namespace SurvivorCommunity
             }
             blasts++;
             GameManager.Instance.ExplosionServer(k.At, World.worldToBlockPos(k.At), Quaternion.identity, d, caller.entityId, 0f, false, null);
+            if (ScDroneBlast.Bigger(ScConfig.MilitaryDroneBlastScale)) ScWorldSound.At(ScWorldSound.DroneBlast, k.At, ScConfig.MilitaryDroneBlastScale);
             int dead = 0;
             foreach (EntityAlive e in near) if (e == null || e.IsDead()) dead++;
             ScLog.Out("military: GRANITE's drone strike went off at " + World.worldToBlockPos(k.At) + " for " + k.CallerName + (k.Forced ? " (forced)" : "") + " - entity damage "
-                      + Num(d.EntityDamage) + " within " + d.EntityRadius + " m, block damage " + Num(d.BlockDamage) + " within " + Num(d.BlockRadius) + " m, particle " + d.ParticleIndex
+                      + ScConfig.MilitaryDroneEntityDamage + " or more within " + ScConfig.MilitaryDroneRadiusFull + " m (" + Num(d.EntityDamage) + " at the center), nothing from " + d.EntityRadius + " m; block damage " + Num(d.BlockDamage) + " within " + Num(d.BlockRadius) + " m, particle " + d.ParticleIndex
                       + "; " + near.Count + " bodies in reach, " + dead + " dead now");
         }
 
         private static string Num(float f) { return f.ToString("0.##", CultureInfo.InvariantCulture); }
 
         /// <summary>
+        /// Round MIL5a: the damage the game is handed for the blast's center. The game takes a body part's damage as that x its class's
+        /// explosion multiplier x (1 - its distance / the reach) (Explosion.AttackEntites, 3.5), so only the center would get the
+        /// setting's number. This one makes it the setting's number at MilitaryDroneRadiusFull: x reach / (reach - full), 40,000 for
+        /// 10,000 at 15 of 20 m; nearer it is more, 0 at the reach.
+        /// Large numbers: the settings' limits keep it to 40 million, and a class's multiplier (2 at most in the game's own) far
+        /// from an int's end. On the wire it is a ushort (NetPackageDamageEntity.Setup), which the game cuts to 65,535 and does not
+        /// let run over: a client reads a smaller number than the server used, for a zombie the server owns and has killed already
+        /// (the Fatal flag travels beside it). A joined player's own body takes that number on their machine: many times their health.
+        /// </summary>
+        internal static float CenterDamage()
+        {
+            int reach = Math.Max(1, ScConfig.MilitaryDroneRadiusEntities), full = Math.Max(0, Math.Min(ScConfig.MilitaryDroneRadiusFull, reach - 1));
+            return Math.Max(0, ScConfig.MilitaryDroneEntityDamage) * (float)reach / (reach - full);
+        }
+
+        /// <summary>
         /// The blast's data: the high-explosive rocket's as the game read it (a struct: the copy's own numbers are set, its block
         /// bonuses, blast power, damage type and buffs stay the rocket's) with the settings' damage, radii and particle. The block damage is
-        /// MilitaryDroneBlockDamagePercent of the entity damage. No rocket in this game: the same numbers with nothing else set.
-        /// The game takes a body part's damage as EntityDamage x its class's explosion multiplier x (1 - its distance / EntityRadius).
+        /// MilitaryDroneBlockDamagePercent of the setting, not of CenterDamage. No rocket in this game: the same numbers with nothing
+        /// else set.
         /// </summary>
         internal static ExplosionData Data()
         {
@@ -574,8 +614,8 @@ namespace SurvivorCommunity
                     d = p.Explosion;
                     break;
                 }
-            d.EntityDamage = Math.Max(0, ScConfig.MilitaryDroneEntityDamage);
-            d.BlockDamage = d.EntityDamage * Mathf.Max(0f, ScConfig.MilitaryDroneBlockDamagePercent) / 100f;
+            d.EntityDamage = CenterDamage();
+            d.BlockDamage = Math.Max(0, ScConfig.MilitaryDroneEntityDamage) * Mathf.Max(0f, ScConfig.MilitaryDroneBlockDamagePercent) / 100f;
             d.EntityRadius = Math.Max(1, ScConfig.MilitaryDroneRadiusEntities);
             d.BlockRadius = Mathf.Max(0f, ScConfig.MilitaryDroneRadiusBlocks);
             d.ParticleIndex = Particle();
@@ -584,7 +624,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>MilitaryDroneParticle when the game has that explosion (WorldStaticData.prefabExplosions), else the rocket's own.</summary>
-        private static int Particle()
+        internal static int Particle()
         {
             int n = ScConfig.MilitaryDroneParticle;
             Transform[] have = WorldStaticData.prefabExplosions;
@@ -741,9 +781,10 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the console ----
 
         /// <summary>
-        /// sc mil drone [status | check [x z] | strike [x z] [force]]: status (default) - the strike in the air, the blast's numbers,
-        /// the counters; check - what GRANITE would answer for the spot I look at (or this column) now, nothing sent; strike - a strike
-        /// on it now: free, no clock, any level, the target's refusals as in play (force: only the ground's), no danger-close question.
+        /// sc mil drone [status | check [x z] | strike [x z] [force] | show [scale] [x z]]: status (default) - the strike in the air, the
+        /// blast's numbers, the counters; check - what GRANITE would answer for the spot I look at (or this column) now, nothing sent;
+        /// strike - a strike on it now: free, no clock, any level, the target's refusals as in play (force: only the ground's), no
+        /// danger-close question; show (round MIL5a) - only what a strike there looks and sounds like (ShowCmd).
         /// </summary>
         public static void ConsoleCmd(List<string> p, Action<string> output, EntityPlayer me)
         {
@@ -753,12 +794,13 @@ namespace SurvivorCommunity
                 foreach (string line in StatusLines()) output("[SC] " + line);
                 return;
             }
+            if (a == "show") { ShowCmd(p, output, me); return; }
             bool force = p.Count > 3 && p[p.Count - 1].ToLowerInvariant() == "force";
             int n = p.Count - 3 - (force ? 1 : 0), x = 0, z = 0;
             if ((a != "check" && a != "strike") || (force && a == "check") || (n != 0 && n != 2)
                 || (n == 2 && (!int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out x) || !int.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out z))))
             {
-                output("[SC] usage: sc mil drone [status | check [x z] | strike [x z] [force]]");
+                output("[SC] usage: sc mil drone [status | check [x z] | strike [x z] [force] | show [scale] [x z]]");
                 return;
             }
             if (me == null) { output("[SC] sc mil drone " + a + " needs a player in the world (the strike is theirs)"); return; }
@@ -799,6 +841,40 @@ namespace SurvivorCommunity
                    + Mathf.RoundToInt(ScConfig.MilitaryDroneFlightSeconds + MissilePeakSeconds) + " s");
         }
 
+        /// <summary>
+        /// Round MIL5a: sc mil drone show [scale] [x z] - the missile and the whole blast where I look (or on this column), as a strike's
+        /// is seen and heard by everyone near, the shake too, at this scale (default MilitaryDroneBlastScale): the tool to tune it. No
+        /// damage to anything, no push, no noise for zombies, nothing charged, no clock, no refusal but ground that is not loaded.
+        /// </summary>
+        private static void ShowCmd(List<string> p, Action<string> output, EntityPlayer me)
+        {
+            int n = p.Count - 3, x = 0, z = 0;
+            float scale = ScConfig.MilitaryDroneBlastScale;
+            bool sized = n == 1 || n == 3, placed = n >= 2;
+            if (n > 3 || (sized && (!float.TryParse(p[3], NumberStyles.Float, CultureInfo.InvariantCulture, out scale) || float.IsNaN(scale) || scale < 0f || scale > ScDroneBlast.MaxScale))
+                || (placed && (!int.TryParse(p[p.Count - 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out x) || !int.TryParse(p[p.Count - 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out z))))
+            {
+                output("[SC] usage: sc mil drone show [scale] [x z] - the scale is 0 to " + Num(ScDroneBlast.MaxScale) + " (MilitaryDroneBlastScale is " + Num(ScConfig.MilitaryDroneBlastScale) + "; 1 or less: the game's own explosion alone)");
+                return;
+            }
+            if (!placed)
+            {
+                EntityPlayerLocal lp = me as EntityPlayerLocal;
+                Vector3 spot;
+                if (lp == null) { output("[SC] the server does not know where a joined player looks: sc mil drone show [scale] <x> <z>"); return; }
+                if (!ScDroneAim.LookAt(lp, out spot)) { output("[SC] nothing there: look at the ground, or give the column (sc mil drone show [scale] <x> <z>)"); return; }
+                x = Mathf.FloorToInt(spot.x);
+                z = Mathf.FloorToInt(spot.z);
+            }
+            World w = ScCommunity.World;
+            Vector3 at;
+            if (w == null || Math.Abs((long)x) > 100000L || Math.Abs((long)z) > 100000L || !BlastPoint(w, x, z, out at)) { output("[SC] the ground at " + x + ", " + z + " is not loaded"); return; }
+            previews.Add(new Preview { At = at, Scale = scale, When = Time.time + MissilePeakSeconds });
+            ScWorldSound.At(ScWorldSound.DroneMissile, at, scale);
+            output("[SC] the blast at " + x + ", " + z + " in about 2 s, scale " + Num(scale) + (ScDroneBlast.Bigger(scale) ? " (about " + Num(Mathf.Round(ScDroneBlast.Meters(scale))) + " m in radius)" : " (the game's own explosion alone)")
+                   + " - to look at only: no damage, nothing charged");
+        }
+
         /// <summary>sc mil drone status, sc mil: the scope's strike, the blast's numbers, the counters.</summary>
         internal static List<string> StatusLines()
         {
@@ -809,10 +885,10 @@ namespace SurvivorCommunity
                 o.Add("drone strike: on " + k.X + ", " + k.Z + " for " + (k.CallerName.Length > 0 ? k.CallerName : "?") + (k.Forced ? " (forced)" : ", " + k.Charge + " Influence") + " - "
                       + (k.BlastAt >= 0f ? "the missile is away, the blast in " + Num(Mathf.Max(0f, k.BlastAt - Time.time)) + " s" : "away in " + Num(Mathf.Max(0f, k.AwayAt - Time.time)) + " s"));
             ExplosionData d = Data();
-            o.Add("drone blast: entity damage " + Num(d.EntityDamage) + " within " + d.EntityRadius + " m, block damage " + Num(d.BlockDamage) + " within " + Num(d.BlockRadius)
-                  + " m, particle " + d.ParticleIndex + "; the box " + BoxHalf() + " m each way, " + EnclavePad + " m clear of an enclave, no player within " + ScConfig.MilitaryDronePlayerGap + " m");
+            o.Add("drone blast: entity damage " + ScConfig.MilitaryDroneEntityDamage + " or more within " + ScConfig.MilitaryDroneRadiusFull + " m (" + Num(d.EntityDamage) + " at the center), nothing from " + d.EntityRadius + " m; block damage " + Num(d.BlockDamage) + " within " + Num(d.BlockRadius)
+                  + " m, particle " + d.ParticleIndex + ", look x" + Num(ScConfig.MilitaryDroneBlastScale) + " (about " + Num(Mathf.Round(Mathf.Max(ScDroneBlast.GameMeters, ScDroneBlast.Meters(ScConfig.MilitaryDroneBlastScale)))) + " m in radius); the box " + BoxHalf() + " m each way, " + EnclavePad + " m clear of an enclave, no player within " + ScConfig.MilitaryDronePlayerGap + " m");
             o.Add("drone counters: " + called + " sent, " + blasts + " blast(s), " + refusedTargets + " target(s) refused, " + dangers + " danger close, " + calledOff + " called off; "
-                  + ScWorldSound.Report());
+                  + ScWorldSound.Report() + "; the blast's look: " + ScDroneBlast.Report());
             return o;
         }
     }

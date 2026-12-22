@@ -15,7 +15,7 @@ namespace SurvivorCommunity
     /// Each frame (FrameTick) while it is on:
     ///  - The look (LookAt): a ray along the player's view. The player's own body is not in it, grass is passed, water stops it; a
     ///    creature gives the ground under it. The missile comes from above, so the impact is the top of that column (ScMilDrone.TopOf):
-    ///    the ring (ScDroneRing) shows there, with the entity radius, and the hint says so when that is RoofMeters or more above the
+    ///    the ring (ScDroneRing) shows there, with the radii of the full damage and of the reach, and the hint says so when that is RoofMeters or more above the
     ///    spot looked at. The sky, or ground this machine has not loaded: no ring, and a click does nothing.
     ///  - The ring's color. Out of reach is known here. The rest is the server's answer to radio.mil.drone.look, the full check a
     ///    strike gets, with nothing sent, charged or said: on the host and in single player it is asked in place as the spot changes,
@@ -205,7 +205,7 @@ namespace SurvivorCommunity
             string no = ScMilDrone.ReachWhyNot(p, x, z, out why);
             if (no == null) no = Known(x, z, now);
             float dx = x + 0.5f - p.position.x, dz = z + 0.5f - p.position.z, away = Mathf.Sqrt(dx * dx + dz * dz), above = top + 1f - spot.y;
-            ScDroneRing.Show(w, x, z, top, Math.Max(1, ScConfig.MilitaryDroneRadiusEntities), away, no == null);
+            ScDroneRing.Show(w, x, z, top, ScConfig.MilitaryDroneRadiusFull, Math.Max(1, ScConfig.MilitaryDroneRadiusEntities), away, no == null);
             string line = "";
             bool warning = false;
             // the view moved on from a refused spot to one that is allowed: its refusal goes at once

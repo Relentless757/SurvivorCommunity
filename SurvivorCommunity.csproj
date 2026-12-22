@@ -841,7 +841,12 @@
     <Compile Include="ScDroneRing.cs" />
     <Compile Include="XUiC_ScDroneAim.cs" />
     <Compile Include="ScWorldSound.cs" />
-    <Compile Include="NetPackageScSound.cs" />   <!-- protocol 41 -->
+    <Compile Include="NetPackageScSound.cs" />   <!-- protocol 41; 42 since round MIL5a -->
+  </ItemGroup>
+
+  <!-- round MIL5a (2026-12-21): the drone strike's blast looks as big as it hits (ScDroneBlast: the game's own effects, larger) -->
+  <ItemGroup>
+    <Compile Include="ScDroneBlast.cs" />
   </ItemGroup>
 
 </Project>

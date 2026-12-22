@@ -104,6 +104,7 @@ namespace SurvivorCommunity
                 ScMilDrone.Reset();                    // round MIL5: the drone strikes in the air, the danger-close clicks
                 ScDroneAim.Reset();                    // round MIL5: nobody aims into a new world
                 ScWorldSound.Reset();                  // round MIL5: SC's sounds in the world - the sources, the counters
+                ScDroneBlast.Reset();                  // round MIL5a: no blast's look into a new world
                 ScArmorSets.Reset();                   // round MIL4: the ArmorGroup index (the next world's items)
                 ScEncRaids.Reset();
                 ScEncMoves.Reset();
@@ -244,6 +245,7 @@ namespace SurvivorCommunity
                     XUiC_ScHudMove.DropRequest();            // round HM1 (fix round): a waiting sc ui move never opens in the next world
                     try { XUiC_ScFacilityArea.DropDraft(); } catch (Exception e) { ScLog.Once("area-editor-drop", e); }   // round BX1: no draft or outline into the next world
                     ScDroneAim.Reset();                      // round MIL5: no aiming or ring into the menu, the mouse buttons back (never throws)
+                    ScDroneBlast.Reset();                    // round MIL5a: no blast's look either (each part its own try)
                     // round AR1: practice arrows still out go without an item drop (the world's projectiles go with it)
                     try { ScRangePractice.DespawnAllArrows(); } catch (Exception e) { ScLog.Once("practice-arrows-shutdown", e); }
                     // round RD1: the drive test's watch and the session's role bookkeeping end with the world - NOT the Driver role

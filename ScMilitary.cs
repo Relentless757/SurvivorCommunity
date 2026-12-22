@@ -561,7 +561,7 @@ namespace SurvivorCommunity
         /// [list | roll | done &lt;slot&gt; | fail &lt;slot&gt; | spawn &lt;slot&gt;] - the day's board (ScMilContracts.ConsoleCmd).
         /// Round MIL4: recon [start | stop | status] (ScMilRecon.ConsoleCmd), overwatch [send | end | lose | status]
         /// (ScMilOverwatch.ConsoleCmd) and armor - what the three armor-set settings pick in this game (ScArmorSets.Describe).
-        /// Round MIL5: drone [status | check [x z] | strike [x z] [force]] (ScMilDrone.ConsoleCmd).
+        /// Round MIL5: drone [status | check [x z] | strike [x z] [force] | show [scale] [x z]] (ScMilDrone.ConsoleCmd; show: round MIL5a).
         /// </summary>
         public static void ConsoleCmd(List<string> p, Action<string> output, EntityPlayer me)
         {
@@ -675,7 +675,7 @@ namespace SurvivorCommunity
                 default:
                     output("[SC] usage: sc mil [rep <n|+n|-n> | freeze [days|off] | clocks reset | drop <standard | supplies [resource] | weapon <1-3> | vehicle <item>> | fail | vehicles | lineup [next | reset]"
                            + " | voice [say <moment> [force] | contact reset] | contract [list | roll | done <slot> | fail <slot> | spawn <slot>]"
-                           + " | intro [start [here] | skip | reset | granite] | recon [start | stop | status] | overwatch [send | end | lose | status] | drone [status | check [x z] | strike [x z] [force]] | armor]");
+                           + " | intro [start [here] | skip | reset | granite] | recon [start | stop | status] | overwatch [send | end | lose | status] | drone [status | check [x z] | strike [x z] [force] | show [scale] [x z]] | armor]");
                     return;
             }
         }

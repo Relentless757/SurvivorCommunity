@@ -13,15 +13,19 @@ namespace SurvivorCommunity
     /// (AudioSource_Explosion: 3D, heard to 150 m, in the game's mixer), so it fades with distance as the blast after it does; none in
     /// this game: a plain 3D source with that reach. A load that takes a moment is made up for: the sound starts as far in as the
     /// wait was long, so its loudest moment falls when it was meant to. The paused game holds it (ScVoicePause, by Playing).
+    /// Round MIL5a: the drone blast's look (ScDroneBlast) travels the same way, under names that are no sounds (DroneBlast, DroneShow)
+    /// and with its scale; the missile's own message carries the scale too, so each machine gets the look ready while it flies.
     /// </summary>
     public static class ScWorldSound
     {
         /// <summary>The drone strike's incoming missile: 2.2 s, loudest at ScMilDrone.MissilePeakSeconds.</summary>
         public const string DroneMissile = "scDroneMissile";
+        /// <summary>Round MIL5a: no sounds but looks (ScDroneBlast.Show): the drone's blast there now; the same with the game's own explosion shown too (sc mil drone show).</summary>
+        public const string DroneBlast = "scDroneBlast", DroneShow = "scDroneShow";
         /// <summary>The names a client plays; anything else is dropped.</summary>
-        private static readonly string[] Names = { DroneMissile };
-        /// <summary>Clients whose player is within this many meters of the place get it (it carries MaxMeters).</summary>
-        public const float RelayMeters = 200f;
+        private static readonly string[] Names = { DroneMissile, DroneBlast, DroneShow };
+        /// <summary>Clients whose player is within this many meters of the place get it (the sound carries MaxMeters; the blast is seen from further).</summary>
+        public const float RelayMeters = 300f;
         private const float MinMeters = 10f, MaxMeters = 150f, Volume = 0.75f;
         private const string SourcePrefab = "@:Sounds/Prefabs/AudioSource_Explosion.prefab";
 
@@ -61,8 +65,8 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("world-sound-preload", e); }
         }
 
-        /// <summary>The server: the sound at this place, here and for every client near it. Never throws.</summary>
-        public static void At(string name, Vector3 at)
+        /// <summary>The server: the sound at this place, here and for every client near it. scale: the drone blast's look (round MIL5a). Never throws.</summary>
+        public static void At(string name, Vector3 at, float scale)
         {
             try
             {
@@ -74,7 +78,7 @@ namespace SurvivorCommunity
                         if (ci == null || ci.entityId == -1 || !ScNet.ClientMatches(ci.entityId)) continue;
                         EntityPlayer p = w.GetEntity(ci.entityId) as EntityPlayer;
                         if (p == null || (p.position - at).sqrMagnitude > RelayMeters * RelayMeters) continue;
-                        ci.SendPackage(NetPackageManager.GetPackage<NetPackageScSound>().Setup(name, at));
+                        ci.SendPackage(NetPackageManager.GetPackage<NetPackageScSound>().Setup(name, at, scale));
                         sent++;
                     }
             }
@@ -82,13 +86,19 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("world-sound-send", e);
             }
-            Here(name, at);
+            Here(name, at, scale);
         }
 
         /// <summary>This machine: the sound at this place now (nothing on a dedicated server). Never throws.</summary>
-        internal static void Here(string name, Vector3 at)
+        internal static void Here(string name, Vector3 at, float scale)
         {
             if (!ScVoice.PlaysHere || !Known(name)) return;
+            if (name == DroneBlast || name == DroneShow)                                 // round MIL5a
+            {
+                ScDroneBlast.Show(at, scale, name == DroneShow);
+                return;
+            }
+            if (name == DroneMissile) ScDroneBlast.Prepare(scale);
             try
             {
                 float asked = Time.time;
