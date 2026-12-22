@@ -13446,7 +13446,8 @@ missing. Not covered: the game's sky, fog, exposure and bloom, and its frame rat
 
 **Not done.** Cover still shields, as the game does it: a ray from the blast point, half a block over the ground, to
 each body part. At 15 m a rise in the ground hides more than it did at 10; a higher blast point would reach over it but
-take from the block damage.
+take from the block damage. The game casts those rays in the blast's own frame, for every part of every body within 20 m
+(10 before): in a dense horde that is the game's own cost, and the log's slowest frame has it in it.
 
 ## GRANITE's drone strike (round MIL5)
 

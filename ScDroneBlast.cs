@@ -578,6 +578,16 @@ namespace SurvivorCommunity
 
         private void Update()
         {
+            try { Tick(); }
+            catch (Exception e)
+            {
+                ScLog.Once("drone-blast-rig", e);
+                Destroy(gameObject);                                            // never the same fault every frame
+            }
+        }
+
+        private void Tick()
+        {
             if (!Playing)
             {
                 if (warming > 0 && --warming == 0)
