@@ -205,7 +205,7 @@ the user at once. Now friendly people (lone survivors, an enclave's, a drifter b
 warnings in a fight, 1 otherwise; the next hit turns them. Until then a hit does 1% of its damage and nothing else. A
 player's turrets and traps do 1% to them always. **Protocol 43**: the host and every player need this build. Nine new
 Harmony targets (321 -> 330, or 329 without Close Quarters). Review DEPLOYABLE (its findings
-fixed and rechecked). **Not deployed; untested in game.** The user approved the wording (2026-12-22). These steps replace step 8 of the enclave
+fixed and rechecked). **Deployed to 3.5 on 2026-12-22 at 01:51** (2e739796, DLL 996ae213); untested in game (task t228). The user approved the wording (2026-12-22). These steps replace step 8 of the enclave
 people's (E2) and "Hostile on the first hit" of the trust round's.
 
 Useful: `sc trust warnings` (the counts near you, whether you are in combat and why, the counters), `sc trust warnings
