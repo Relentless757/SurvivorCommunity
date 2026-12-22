@@ -294,7 +294,6 @@ Your community holds up to **12 members**. When it is full, nobody else can join
 
 A survivor who is not in your community is **Neutral** toward you, and **Friendly** once their favor is done.
 
-<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): the last sentence of the next bullet -->
 - **Keep hurting them and they are Hostile for good.** They warn you first (see Warnings, below). Any hit of yours
   counts: melee, a shot, a thrown weapon, an explosion, running them over. Your turrets and traps never count and barely
   hurt them, and a molotov's fire does not count either.
@@ -306,7 +305,6 @@ A survivor who is not in your community is **Neutral** toward you, and **Friendl
 - A falling tree does not hurt your members, stand-ins, recruits, enclave people who aren't hostile or anyone's hired
   companion (turn on `FallingTreesHurtSurvivors` for the vanilla crush). Raiders, bandits and strangers nobody hired are
   still hit.
-<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): the last sentence of the next bullet -->
 - No trap hurts your members or your outposts' stand-ins: spikes, barbed and razor wire, blade traps, electric fences (no
   shock either), dart traps, turrets (they do not aim at a member, and a turret a player is manning does not hurt her
   either) and land mines (a member does not set one off). Turn off `MemberTrapImmunity` for vanilla traps. Raiders,
@@ -329,7 +327,6 @@ another community's people.
   After 2 minutes without a hit it starts over.
 - **Until the warnings are used up, your hits do 99% less damage to them.** They never kill, knock down or stun them, or
   leave them bleeding or burning, and they don't fight back.
-<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): the next bullet -->
 - **Your turrets and traps do 99% less damage to friendly people too**, whether your warnings are used up or not. They
   never kill them, knock them down or turn them on you, and they give no warnings, because you didn't aim. That covers
   auto turrets, robotic turrets, sledges and drones, blade traps, dart traps and electric fences (no shock at all).
@@ -3752,7 +3749,6 @@ These are the ones you are most likely to change. The file has many more.
 
 ### Community
 
-<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): in the table below, the FriendlyWarnDamageCut row -->
 | Setting | Default | What it does |
 |---|---|---|
 | `MaxMembers` | 12 | Most members the community can hold |

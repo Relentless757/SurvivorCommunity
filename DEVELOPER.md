@@ -13369,7 +13369,7 @@ with its lights off (no light of its own lights it; the rig's three lights do). 
 The user, 2026-12-22: "in combat, for all friendly NPCs, there needs to be at least 5 warnings. As an additional safety
 measure, dealing damage to a friendly NPC does 99% reduced damage until all warnings are given", after a swing at a
 zombie in an enclave's siege clipped a resident, who went for them at once. And later that day: a player's turrets and
-traps are cut by 99% too (7). The user approved the wording; the lines the turret decision changed are **AWAITING**.
+traps are cut by 99% too (7). The user approved all of the wording.
 
 **Protocol 43**, though no packet's layout changed: what a hit on someone friendly means did. A 42 client on this server
 would work its hits out as ever, see deaths and knockdowns the server refused, and get no notice that it is out of date

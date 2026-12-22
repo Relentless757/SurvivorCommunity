@@ -360,9 +360,6 @@ Without "forgive": where the survivor stands with you (trust level, hostile to a
 whether they are your enemy). With "forgive": clears a grudge so they are neutral again [CHEAT]. With no name: usage and
 a summary. Example: "sc trust 4521 forgive"
 
-<!-- AWAITING the user's approval (round FF1, the turret decision, 2026-12-22): in the section below, the counters in
-brackets -->
-
 sc trust warnings [clear] [HOST] (round FF1)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 The warnings friendly people give you before they turn on you: the settings; then each group within 60 m of you (an

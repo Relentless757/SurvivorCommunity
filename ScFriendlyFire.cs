@@ -41,6 +41,12 @@ namespace SurvivorCommunity
         /// <summary>Server: a warning was just given - what it costs, if anything.</summary>
         public virtual void Warned(EntityAlive npc, EntityPlayer player, bool inCombat) { }
 
+        /// <summary>
+        /// Whether anyone turns on the player after the last warning. False: the last one doesn't say so (another player's companion:
+        /// a hit then lands, and that is all).
+        /// </summary>
+        public virtual bool Turns(EntityAlive npc, EntityPlayer player) { return true; }
+
         /// <summary>The group for the log and the console.</summary>
         public virtual string GroupName(EntityAlive npc, int group) { return Name + " " + group.ToString(CultureInfo.InvariantCulture); }
 
@@ -168,6 +174,7 @@ namespace SurvivorCommunity
                 return ScRegistry.Loaded && ScFavorPartner.SparedTrust(npc) ? ScStand.Spared : ScStand.Friendly;
             }
             public override void Turn(EntityAlive npc, EntityPlayer player) { ScTrust.OnHitBy(npc, player); }
+            public override bool Turns(EntityAlive npc, EntityPlayer player) { return !ScTrust.FollowsAnother(npc, player); }
         }
 
         /// <summary>
@@ -401,7 +408,7 @@ namespace SurvivorCommunity
                 turned++;
                 tell = true;
                 ScLog.Out("friendly fire: " + p.EntityName + " hit " + name + " (" + npc.entityId + ", " + whose + ") after " + c.Given + " of " + limit + " warning(s)"
-                          + (fight ? ", in combat: " + why : ", out of combat") + " - it lands in full and turns them");
+                          + (fight ? ", in combat: " + why : ", out of combat") + " - it lands in full" + (rule.Turns(npc, p) ? " and turns them" : ""));
                 return false;
             }
             c.Given++;
@@ -410,7 +417,7 @@ namespace SurvivorCommunity
             warned++;
             int left = limit - c.Given;
             if (left > 1) ScCommunity.TellKey(p, "scFfWarn", "ui_denied", name, left);
-            else ScCommunity.TellKey(p, left == 1 ? "scFfWarnOne" : "scFfWarnLast", "ui_denied", name);
+            else ScCommunity.TellKey(p, left == 1 ? "scFfWarnOne" : rule.Turns(npc, p) ? "scFfWarnLast" : "scEncWarn", "ui_denied", name);
             ScLog.Out("friendly fire: " + p.EntityName + " hit " + name + " (" + npc.entityId + ", " + whose + ") - warning " + c.Given + " of " + limit
                       + (fight ? ", in combat: " + why : c.Fight ? ", the fight is over" : ", out of combat"));
             rule.Warned(npc, p, fight);
