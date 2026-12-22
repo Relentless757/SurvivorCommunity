@@ -65,8 +65,7 @@ namespace SurvivorCommunity
         /// community's losses meanwhile stand. Saved as [enclave] relbase=cid:from:base (only while set: older saves are unchanged).
         /// </summary>
         public int CopyFrom = -1, CopyBase;
-        // ---- session only (never saved): the attack rule's clocks against this community's players, a threat's grace ----
-        public float LastHitAt = -1f, WarnedAt = -1f;
+        // ---- session only (never saved): a threat's grace ----
         public float GraceUntil;
 
         /// <summary>Anything a save keeps differs from a new row's (a row that is all defaults is not written).</summary>
@@ -360,7 +359,30 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Patches_Trust's hit hook, before ScTrust's wild-survivor rule (host): a player's landed hit on a member or stand-in of
+        /// Round FF1: how a member or a stand-in stands to a player, and her community's id. Friendly: another community's, holding no
+        /// grudge against them. One's own (or a player whose community can't be told): no warnings, friendly fire decides. A client
+        /// knows its own community's people from the rest, never a grudge.
+        /// </summary>
+        internal static ScStand StandTo(EntityAlive npc, EntityPlayer player, out int cid)
+        {
+            Member m = npc != null ? ScRegistry.GetMember(npc.entityId) : null;
+            cid = m != null ? m.CommunityId : MemberSideCid(npc);
+            if (!ScRegistry.Loaded)
+            {
+                if (cid < 0) return npc != null && npc.Buffs != null && npc.Buffs.HasCustomVar(ScRadio.StandInCvar) ? ScStand.Friendly : ScStand.NotTheirs;
+                return m != null || cid == ScRegistry.MirroredCommunity ? ScStand.Unprotected : ScStand.Friendly;
+            }
+            if (cid < 0) return ScStand.NotTheirs;
+            int pc;
+            if (!Several || player == null || !ScPlayers.TryCommunityOf(player, out pc) || pc == cid) return ScStand.Unprotected;
+            CommunityState cs = ScCommunities.ById(cid);
+            string id = ScPlayers.IdOf(player);
+            return cs == null || id.Length == 0 || cs.Grudges.Contains(id) ? ScStand.Unprotected : ScStand.Friendly;
+        }
+
+        /// <summary>
+        /// ScFriendlyFire's rule for them, before ScTrust's wild-survivor rule (host; round FF1: once every warning is given, and for
+        /// a killing blow whatever was given): a player's landed hit on a member or stand-in of
         /// ANOTHER community (the user's decision 4) - her community's people hold a grudge against that player from now on (the
         /// faction postfix: they fight back on sight, and that player's companions fight them). One tell to the hitter and one to
         /// the hit community, the log, a save. True for any member or stand-in body (handled here: never a wild survivor's grudge).

@@ -1922,9 +1922,30 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Patches_Trust's hit hook, for a player's landed hit (host; never the killing blow - the death has its own rule), ahead
+        /// Round FF1: how one of a band's people stands to a player, and the band's id. The server: the band's record, in the
+        /// player's community's scope (raiders and a band already against it: no warning; no record - a husk, a stale copy -
+        /// neither). A client: the class, and ScTrust's synced grudge, which every body of a band that turned holds.
+        /// </summary>
+        internal static ScStand StandTo(EntityAlive npc, EntityPlayer player, out int bandId)
+        {
+            bandId = 0;
+            if (!IsBandNpc(npc)) return ScStand.NotTheirs;
+            if (!ScRegistry.Loaded)
+            {
+                bandId = (int)npc.Buffs.GetCustomVar(BandCvar);
+                return ScTrust.IsHostileTo(npc, player) ? ScStand.Unprotected : ScStand.Friendly;
+            }
+            BandPerson p = PersonOf(npc);
+            Band b = p != null ? ById(p.BandId) : null;
+            if (b == null || player == null) return ScStand.Unprotected;
+            bandId = b.Id;
+            using (ScRegistry.Use(player)) return b.IsRaiders || b.Trust < 0 ? ScStand.Unprotected : ScStand.Friendly;
+        }
+
+        /// <summary>
+        /// ScFriendlyFire's rule for a band, for a player's landed hit (host; never the killing blow - the death has its own rule), ahead
         /// of ScTrust's: a band body's hit is the band's (ScTrust.Subject leaves band bodies out, so no wild survivor's grudge,
-        /// Persist or Wander order on it, and one tell). A drifter band's first one turns the whole band (TurnOn); raiders, a
+        /// Persist or Wander order on it, and one tell). Round FF1: once every warning is given. It turns a whole drifter band (TurnOn); raiders, a
         /// band already against the player, a husk walking off to the player's home or a stale copy: nothing. True for any
         /// band body (handled here, whatever the outcome).
         /// </summary>
@@ -1937,7 +1958,7 @@ namespace SurvivorCommunity
             using (ScRegistry.Use(player))       // round MP6 (part relations): the hitter's community's trust turns (decision 1's rule for bands)
             {
                 if (b.IsRaiders || b.Trust < 0) return true;
-                TurnOn(b, player, "one of them was hit");
+                TurnOn(b, player, "one of them was hit after every warning");
             }
             ScRegistry.SaveAtomic();
             return true;

@@ -3745,12 +3745,16 @@ namespace SurvivorCommunity
         /// with a hire contract. sc xnpc &lt;id|name&gt;: one NPC in detail - the migration's main probe, since DevLink's
         /// cvar command only reads the player's cvars.
         /// </summary>
-        /// <summary>sc trust &lt;id|name&gt; [forgive]: where a survivor stands with you (ScTrust); forgive clears a grudge (testing).</summary>
+        /// <summary>
+        /// sc trust &lt;id|name&gt; [forgive]: where a survivor stands with you (ScTrust); forgive clears a grudge (testing). Round FF1: sc
+        /// trust warnings [clear] - the friendly NPCs' warnings (ScFriendlyFire).
+        /// </summary>
         private static void TrustCmd(List<string> p)
         {
             EntityPlayer lp = Me;                    // round MP2: the sender's standing
             if (lp == null) { Output("[SC] no local player"); return; }
-            if (p.Count < 2) { Output("[SC] usage: sc trust <id|name> [forgive] - " + ScTrust.Report()); return; }
+            if (p.Count < 2) { Output("[SC] usage: sc trust <id|name> [forgive] | sc trust warnings [clear] - " + ScTrust.Report()); return; }
+            if (p[1].Equals("warnings", StringComparison.OrdinalIgnoreCase)) { ScFriendlyFire.ConsoleCmd(p, Output, lp); return; }    // round FF1
             EntityAlive e = FindBodyNpc(p[1]);
             if (e == null) { Output("[SC] no loaded NPC '" + p[1] + "'"); return; }
             // round MP6 (part relations): a member or stand-in of another community - her community's grudge against you (forgive: off)

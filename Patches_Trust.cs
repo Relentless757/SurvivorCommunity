@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 
 namespace SurvivorCommunity
@@ -17,11 +19,13 @@ namespace SurvivorCommunity
     /// a survivor and the player it is hostile to, in either order - the survivor attacks that player on sight and its
     /// hits land, the player's companions and members see it as an enemy - and leaves every other pair alone.
     ///
-    /// The hit that starts it: Patch_DamageResponse, a postfix on EntityAliveSDXV4.ProcessDamageResponseLocal, which runs
-    /// once on the host for every landed hit (the host's own, and a client's through NetPackageDamageEntity).
+    /// The hit that starts it: Patch_DamageResponse, a postfix on ProcessDamageResponseLocal, which runs once on the host for
+    /// every landed hit (the host's own, and a client's through NetPackageDamageEntity). Round FF1: on both of SCore's NPC
+    /// classes (it was EntityAliveSDXV4 alone), and a friendly NPC's warnings come first: ScFriendlyFire keeps a hit from landing
+    /// at all until every one is given, and says whose rule the one after them goes to (Landed).
     ///
-    /// E2: a hit on one of an enclave's people goes to the enclave's rules instead (ScEnclavePeople.OnHitBy: a warning,
-    /// then the whole enclave hostile), and the faction check also answers 0 between a body of an enclave turned hostile
+    /// E2: a hit on one of an enclave's people goes to the enclave's rules instead (ScEnclavePeople.OnHitBy: the whole
+    /// enclave hostile), and the faction check also answers 0 between a body of an enclave turned hostile
     /// and a player, one of the community or a player's companion (ScEnclavePeople.HostilePair) - residents share the
     /// survivors' faction, so without it they would watch such a body raid the base.
     ///
@@ -84,17 +88,33 @@ namespace SurvivorCommunity
             }
         }
 
-        [HarmonyPatch(typeof(EntityAliveSDXV4), nameof(EntityAliveSDXV4.ProcessDamageResponseLocal))]
+        [HarmonyPatch]
         public static class Patch_DamageResponse
         {
+            [HarmonyPrepare]
+            public static bool Prepare() { return Patches_FriendlyFire.LocalTargets().Count > 0; }
+
+            [HarmonyTargetMethods]
+            public static IEnumerable<MethodBase> TargetMethods() { return Patches_FriendlyFire.LocalTargets(); }
+
             [HarmonyPostfix]
-            public static void Postfix(EntityAliveSDXV4 __instance, DamageResponse _dmResponse)
+            public static void Postfix(EntityAlive __instance, DamageResponse _dmResponse, bool __runOriginal)
             {
                 try
                 {
-                    // any landed hit, even one the armour soaked up (the user's rule); a killing blow ends it anyway
-                    if (!ScCommunity.IsHost || __instance == null || _dmResponse.Fatal) return;
+                    // round FF1: a hit that did nothing here (ScFriendlyFire: a soft one, warned about there) is no landed hit
+                    if (!__runOriginal) return;
+                    // any landed hit, even one the armour soaked up (the user's rule); a killing blow ends it anyway (round FF1: one
+                    // that only downed them - 0-XNPCCore's catch - still turns them)
+                    if (!ScCommunity.IsHost || __instance == null) return;
                     DamageSource src = _dmResponse.Source;
+                    if (_dmResponse.Fatal)
+                    {
+                        if (__instance.IsDead() || src == null || src.BuffClass != null || (src.CreatorEntityId != -1 && src.CreatorEntityId != src.getEntityId())) return;
+                        EntityPlayer downer = ScCommunity.World != null ? ScCommunity.World.GetEntity(src.getEntityId()) as EntityPlayer : null;
+                        if (downer != null) ScFriendlyFire.Landed(__instance, downer);
+                        return;
+                    }
                     if (src == null || src.BuffClass != null) return;   // a bleed or other effect over time: the hit that caused it counted
 #if SC_V34
                     // round 29b: a runner with a handheld radio hurt by a raider or a zombie calls for help (ScRunnerCall; never a
@@ -112,14 +132,10 @@ namespace SurvivorCommunity
                     if (p == null) return;
                     // V2: a raider's hit or retreat taunt (ScTaunts; raiders only, never stops the rules below)
                     if (ScXnpc.IsRaider(__instance)) ScTaunts.OnHitBy(__instance, p);
-                    // E2: one of an enclave's people - the enclave's warning and hostility rules, not a personal grudge
-                    if (ScEnclavePeople.OnHitBy(__instance, p)) return;
-                    // E13a: one of a band's people - the whole drifter band turns, not a wild survivor's grudge
-                    if (ScBands.OnHitBy(__instance, p)) return;
-                    // round MP6 (part relations): a member or stand-in - another community's draws her community's grudge (the
-                    // user's decision 4); one's own is friendly fire, as before (never a wild survivor's grudge either way)
-                    if (ScRelations.OnMemberHit(__instance, p)) return;
-                    ScTrust.OnHitBy(__instance, p);
+                    // whose people they are decides who turns: the whole enclave (E2), the whole drifter band (E13a), another
+                    // community's people (round MP6; one's own is friendly fire, as before), else the lone survivor. Round FF1:
+                    // ScFriendlyFire's rules, in that order, and only once every warning is given
+                    ScFriendlyFire.Landed(__instance, p);
                 }
                 catch (Exception e)
                 {

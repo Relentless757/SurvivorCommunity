@@ -254,6 +254,9 @@
     <Compile Include="ScTrust.cs" />
     <Compile Include="ScTypes.cs" />
     <Compile Include="Patches_Trust.cs" />
+    <Compile Include="ScFriendlyFire.cs" />
+    <Compile Include="ScConfigFriendly.cs" />
+    <Compile Include="Patches_FriendlyFire.cs" />
     <Compile Include="ScProfile.cs" />
     <Compile Include="ScVanity.cs" />
     <!-- round n05: the Wardrobe (0-XNPCCore 3.4.05) honored through SC's own look -->

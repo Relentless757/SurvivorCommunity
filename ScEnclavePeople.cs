@@ -2163,12 +2163,10 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ attacks and threats (Q6 a) ----
 
         /// <summary>
-        /// Patches_Trust's hit hook, for a player's landed hit (host; never the killing blow - the death has its own rule):
-        /// an enclave body's hits go to the enclave's rules instead of ScTrust's per-person grudge. Hits within
-        /// EnclaveHitDebounce of the last counted one are the same attack (a shotgun's pellets, a blast); the first counted
-        /// hit is a warning (the person's "Watch it!", -EnclaveWarnPenalty standing); another within EnclaveWarnWindow of the
-        /// warning turns the whole enclave hostile; after the window a hit is a fresh warning. A hostile enclave (raiders, or
-        /// turned) changes nothing. True for any enclave body (handled here, whatever the outcome).
+        /// ScFriendlyFire's rule for an enclave (round FF1), for a player's landed hit after every warning (host; never the killing
+        /// blow - the death has its own rule): an enclave body's hits go to the enclave's rules instead of ScTrust's per-person
+        /// grudge, and the whole enclave turns hostile. A hostile enclave (raiders, or turned) changes nothing. True for any
+        /// enclave body (handled here, whatever the outcome).
         /// </summary>
         public static bool OnHitBy(EntityAlive npc, EntityPlayer player)
         {
@@ -2178,23 +2176,43 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>Round MP6 (part relations): OnHitBy inside the hitter's community's scope (its standing, warning clocks, hostility).</summary>
+        /// <summary>
+        /// Round FF1: how one of an enclave's people stands to a player, and the enclave's id. The server: from the records, in the
+        /// player's community's scope (hostile from the moment they turn, a threat's grace too); no record: nobody to warn for. A
+        /// client: the synced cvars.
+        /// </summary>
+        internal static ScStand StandTo(EntityAlive npc, EntityPlayer player, out int enclaveId)
+        {
+            enclaveId = 0;
+            if (npc == null || npc.Buffs == null || !npc.Buffs.HasCustomVar(EncCvar)) return ScStand.NotTheirs;
+            if (!ScRegistry.Loaded)
+            {
+                enclaveId = (int)npc.Buffs.GetCustomVar(EncCvar);
+                return IsHostileBodyTo(npc, player) ? ScStand.Unprotected : ScStand.Friendly;
+            }
+            Enclave e = EnclaveOf(PersonOf(npc));
+            if (e == null || player == null) return ScStand.Unprotected;
+            enclaveId = e.Id;
+            using (ScRegistry.Use(player)) return e.IsHostile ? ScStand.Unprotected : ScStand.Friendly;
+        }
+
+        /// <summary>Round FF1: ScFriendlyFire warned a player who hit one of them - out of combat it costs EnclaveWarnPenalty standing, in combat nothing.</summary>
+        internal static void OnWarned(EntityAlive npc, EntityPlayer player, bool inCombat)
+        {
+            if (inCombat || player == null) return;
+            EncPerson p = PersonOf(npc);
+            Enclave e = EnclaveOf(p);
+            if (e == null) return;
+            using (ScRegistry.Use(player)) ScEnclaves.AddStanding(e, -ScConfig.EnclaveWarnPenalty, player.EntityName + " hit " + p.Name + " (a warning)");
+        }
+
+        /// <summary>Round MP6 (part relations): OnHitBy inside the hitter's community's scope (its standing, hostility).</summary>
         private static void OnHitByScoped(EntityAlive npc, EntityPlayer player)
         {
             EncPerson p = PersonOf(npc);
             Enclave e = EnclaveOf(p);
             if (e == null || player == null || e.IsHostile) return;
-            float t = Time.unscaledTime;
-            if (e.LastHitAt >= 0f && t - e.LastHitAt < ScConfig.EnclaveHitDebounce) return;
-            e.LastHitAt = t;
-            if (e.WarnedAt >= 0f && t - e.WarnedAt <= ScConfig.EnclaveWarnWindow)
-            {
-                ScEnclaves.TurnHostile(e, player.EntityName + " hit " + p.Name + " again within " + Mathf.RoundToInt(ScConfig.EnclaveWarnWindow) + " s of the warning");
-                return;
-            }
-            e.WarnedAt = t;
-            ScCommunity.TellKey(player, "scEncWarn", "ui_denied", p.Name);
-            ScEnclaves.AddStanding(e, -ScConfig.EnclaveWarnPenalty, player.EntityName + " hit " + p.Name + " (a warning)");
+            ScEnclaves.TurnHostile(e, player.EntityName + " hit " + p.Name + " after every warning");
         }
 
         /// <summary>The share of a threat's bundles that are the resource their kind lives on (the rest: any classic one).</summary>

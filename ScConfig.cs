@@ -830,12 +830,10 @@ namespace SurvivorCommunity
         /// </summary>
         public static int EnclaveLeashMargin = 8, EnclaveDefendRadius = 22;
         /// <summary>
-        /// Standing's floor (Neutral below 30 whatever the points). Attacks: the first counted hit is a warning costing
-        /// EnclaveWarnPenalty; another within EnclaveWarnWindow s turns them hostile; hits within EnclaveHitDebounce s of the last
-        /// counted one are the same attack.
+        /// Standing's floor (Neutral below 30 whatever the points). Attacks: a warning out of combat costs EnclaveWarnPenalty (round
+        /// FF1: one in combat nothing; how many there are, and what is one attack, is ScConfigFriendly.cs's, for every friendly NPC).
         /// </summary>
         public static int EnclaveStandingMin = -30, EnclaveWarnPenalty = 10;
-        public static float EnclaveWarnWindow = 120f, EnclaveHitDebounce = 1.5f;
         /// <summary>
         /// A threat pays EnclaveThreatBundlesMin..Max bundles (round UW1, fix round 1: Small ones, ScEnclavePeople.ThreatSize);
         /// they attack EnclaveThreatGrace s later.
@@ -1834,6 +1832,7 @@ namespace SurvivorCommunity
             ResetN352();                           // round N352 (ScConfigN352.cs): stamina skills, raiders' Fighting and Cardio, the Hire switch
             ResetMilitary();                       // round MIL1 (ScConfigMilitary.cs): GRANITE - reputation, the aimed drops
             ResetMessages();                       // round PT2 (ScConfigMessages.cs): SC's messages in the chat window
+            ResetFriendly();                       // round FF1 (ScConfigFriendly.cs): a friendly NPC's warnings
             XnpcSurvivorClasses.Clear();
             XnpcSurvivorClasses.AddRange(ScXnpc.DefaultClasses);
             XnpcBodyGetUp = true;
@@ -1930,7 +1929,7 @@ namespace SurvivorCommunity
             EnclaveDiscoverRange = 150; EnclaveRadioRevealDays = 3; EnclaveRadioRange = 2000;
             EnclaveGroupMin = 3; EnclaveGroupMax = 5; EnclaveRaiderGroupMin = 3; EnclaveRaiderGroupMax = 6; EnclaveSpawnRange = 150; EnclaveDespawnMargin = 50;
             EnclaveNoPopRange = 50; EnclaveSpawnPerTick = 1; EnclaveHoldChunks = true; EnclaveDailyRestock = true; EnclaveLeashMargin = 8; EnclaveDefendRadius = 22;
-            EnclaveStandingMin = -30; EnclaveWarnPenalty = 10; EnclaveWarnWindow = 120f; EnclaveHitDebounce = 1.5f; EnclaveThreatBundlesMin = 2; EnclaveThreatBundlesMax = 4;
+            EnclaveStandingMin = -30; EnclaveWarnPenalty = 10; EnclaveThreatBundlesMin = 2; EnclaveThreatBundlesMax = 4;
             EnclaveThreatGrace = 10f; EnclaveContainerLock = true; EnclaveDoorsUnlocked = true; EnclaveWildSpawnMargin = 40; EnclaveKindRows.Clear();
             EnclaveTraderIdBase = 200; EnclaveBuyNeutral = 1f; EnclaveBuyFriendly = 1f; EnclaveBuyAllied = 0.8f; EnclaveSellNeutral = 1f; EnclaveSellFriendly = 1.2f;
             EnclaveSellAllied = 1.35f; EnclaveEnlistCostNeutral = 500; EnclaveEnlistCostFriendly = 250; EnclaveEnlistCostAllied = 0; EnclaveEnlistDays = 2;
@@ -2683,8 +2682,6 @@ namespace SurvivorCommunity
                 ParseInt(p, "EnclaveDefendRadius", ref EnclaveDefendRadius, 0, 100);
                 ParseInt(p, "EnclaveStandingMin", ref EnclaveStandingMin, -100, 0);
                 ParseInt(p, "EnclaveWarnPenalty", ref EnclaveWarnPenalty, 0, 100);
-                ParseFloat(p, "EnclaveWarnWindow", ref EnclaveWarnWindow, 0f, 3600f);
-                ParseFloat(p, "EnclaveHitDebounce", ref EnclaveHitDebounce, 0f, 30f);
                 ParseInt(p, "EnclaveThreatBundlesMin", ref EnclaveThreatBundlesMin, 0, 20);
                 ParseInt(p, "EnclaveThreatBundlesMax", ref EnclaveThreatBundlesMax, 0, 20);
                 if (EnclaveThreatBundlesMax < EnclaveThreatBundlesMin) EnclaveThreatBundlesMax = EnclaveThreatBundlesMin;
@@ -3111,6 +3108,7 @@ namespace SurvivorCommunity
                 ParseN352(p);                      // round N352 (ScConfigN352.cs): stamina skills, raiders' Fighting and Cardio, the Hire switch
                 ParseMilitary(p);                  // round MIL1 (ScConfigMilitary.cs): GRANITE - reputation, the aimed drops
                 ParseMessages(p);                  // round PT2 (ScConfigMessages.cs): SC's messages in the chat window
+                ParseFriendly(p);                  // round FF1 (ScConfigFriendly.cs): a friendly NPC's warnings
                 bool xnpcGetUp = XnpcBodyGetUp;
                 if (p.Values.ContainsKey("XnpcBodyGetUp")) p.ParseBool("XnpcBodyGetUp", ref xnpcGetUp);
                 XnpcBodyGetUp = xnpcGetUp;
@@ -3345,8 +3343,7 @@ namespace SurvivorCommunity
                                                  + "), spawn " + EnclaveSpawnRange + "m (+" + EnclaveDespawnMargin + "m out, no pop-in " + EnclaveNoPopRange + "m, "
                                                  + EnclaveSpawnPerTick + "/s, hold " + (EnclaveHoldChunks ? "on" : "off") + "), restock " + (EnclaveDailyRestock ? "on" : "off")
                                                  + ", leash +" + EnclaveLeashMargin + "m, defend " + EnclaveDefendRadius + "m, standing from " + EnclaveStandingMin
-                                                 + ", warning -" + EnclaveWarnPenalty + " (" + EnclaveWarnWindow.ToString("0.#", CultureInfo.InvariantCulture) + "s, hits "
-                                                 + EnclaveHitDebounce.ToString("0.##", CultureInfo.InvariantCulture) + "s apart), threat " + EnclaveThreatBundlesMin + "-"
+                                                 + ", warning out of combat -" + EnclaveWarnPenalty + ", threat " + EnclaveThreatBundlesMin + "-"
                                                  + EnclaveThreatBundlesMax + " bundles (grace " + EnclaveThreatGrace.ToString("0.#", CultureInfo.InvariantCulture) + "s), containers "
                                                  + (EnclaveContainerLock ? "locked" : "open") + ", doors " + (EnclaveDoorsUnlocked ? "unlocked" : "as they are") + ", wild spawns off " + EnclaveWildSpawnMargin + "m, " + EnclaveKindRows.Count + " kind rows" : "off")
                           + " enclaveDeals=" + (Enclaves ? "traders " + EnclaveTraderIdBase + "-" + (EnclaveTraderIdBase + 5) + ", buy x" + F2(EnclaveBuyNeutral) + "/" + F2(EnclaveBuyFriendly) + "/"
@@ -3454,6 +3451,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: N352 " + N352Line());               // round N352 (ScConfigN352.cs)
                 ScLog.Out("config: military MIL1-MIL3 " + MilitaryLine());   // rounds MIL1-MIL3 (ScConfigMilitary.cs)
                 ScLog.Out("config: messages PT2 " + MessagesLine());          // round PT2 (ScConfigMessages.cs)
+                ScLog.Out("config: friendly fire FF1 " + FriendlyLine());     // round FF1 (ScConfigFriendly.cs)
             }
             catch (Exception e)
             {

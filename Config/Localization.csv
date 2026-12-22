@@ -1936,6 +1936,10 @@ scEncTurnedHostile,UI,Tooltip,,,,{0} will shoot you on sight from now on.
 scEncLedgerHostile,UI,Tooltip,,,,{0} turned hostile
 scEncLedgerStanding,UI,Tooltip,,,,standing with {0} {1} ({2})
 scEncWarn,UI,Tooltip,,,,{0}: Watch it!
+# round FF1 - a friendly NPC's warnings: two or more left, one left, the last one ({0} the one you hit, {1} how many are left); scEncWarn above is now said by those who never turn on you (AWAITING approval)
+scFfWarn,UI,Tooltip,,,,{0}: Watch it! {1} warnings left.
+scFfWarnOne,UI,Tooltip,,,,{0}: Watch it! 1 warning left.
+scFfWarnLast,UI,Tooltip,,,,{0}: Last warning! One more hit and you're an enemy.
 scEncLedgerThreat,UI,Tooltip,,,,{0} handed over {1} at gunpoint
 scEncWhatBundles,UI,Tooltip,,,,{0} {1} bundles of {2}
 scEncVoiceNoHire,Dialog,Statement,,,,"*shakes head* My place is here, with my people."

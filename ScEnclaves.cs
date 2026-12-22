@@ -161,9 +161,6 @@ namespace SurvivorCommunity
         public bool Lost;
 
         // ---- E2, session only (never saved) ----
-        /// <summary>The attack rule's clock (real time): the last hit that counted, and the warning it gave (-1: none).</summary>
-        public float LastHitAt { get { return R.LastHitAt; } set { W.LastHitAt = value; } }   // round MP6 (part relations): per attacker's community
-        public float WarnedAt { get { return R.WarnedAt; } set { W.WarnedAt = value; } }
         /// <summary>A threat's grace (real time): its hostility is on only from then (ScEnclavePeople.RebuildHostile).</summary>
         public float GraceUntil { get { return R.GraceUntil; } set { W.GraceUntil = value; } }   // round MP6 (part relations): the scope's row
 

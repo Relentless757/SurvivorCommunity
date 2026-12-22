@@ -105,6 +105,7 @@ namespace SurvivorCommunity
                 ScDroneAim.Reset();                    // round MIL5: nobody aims into a new world
                 ScWorldSound.Reset();                  // round MIL5: SC's sounds in the world - the sources, the counters
                 ScDroneBlast.Reset();                  // round MIL5a: no blast's look into a new world
+                ScFriendlyFire.Reset();                // round FF1: no warning given in another world counts, nor a fight there
                 ScArmorSets.Reset();                   // round MIL4: the ArmorGroup index (the next world's items)
                 ScEncRaids.Reset();
                 ScEncMoves.Reset();
@@ -677,6 +678,14 @@ namespace SurvivorCommunity
             Add(t, "EntityTargetingUtilities::CanDamage", AccessTools.Method(typeof(EntityTargetingUtilities), "CanDamage", new[] { typeof(EntityAlive), typeof(Entity) }));
             Add(t, "EntityUtilities::GetFactionRelationship", AccessTools.Method(typeof(EntityUtilities), "GetFactionRelationship", new[] { typeof(EntityAlive), typeof(EntityAlive) }));
             Add(t, "EntityAliveSDXV4::ProcessDamageResponseLocal", AccessTools.DeclaredMethod(typeof(EntityAliveSDXV4), "ProcessDamageResponseLocal", new[] { typeof(DamageResponse) }));
+            // round FF1 (Patches_FriendlyFire): a friendly NPC's warnings and the damage cut until they are used up - the host's own hits
+            // and blasts, a joined player's, both NPC classes; the knockdowns ordered beside the damage (the buffs: EntityBuffs::AddBuff below)
+            Add(t, "EntityAlive::damageEntityLocal", Patches_FriendlyFire.OwnHitTarget());
+            Add(t, "EntityAliveSDX::ProcessDamageResponseLocal", AccessTools.DeclaredMethod(typeof(EntityAliveSDX), "ProcessDamageResponseLocal", new[] { typeof(DamageResponse) }));
+            Add(t, "EntityAliveSDX::ProcessDamageResponse", AccessTools.DeclaredMethod(typeof(EntityAliveSDX), "ProcessDamageResponse", new[] { typeof(DamageResponse) }));
+            Add(t, "EntityAliveSDXV4::ProcessDamageResponse", AccessTools.DeclaredMethod(typeof(EntityAliveSDXV4), "ProcessDamageResponse", new[] { typeof(DamageResponse) }));
+            Add(t, "EModelBase::DoRagdoll", Patches_FriendlyFire.RagdollTarget());
+            Add(t, "MinEventActionRagdoll::Execute", Patches_FriendlyFire.ItemRagdollTarget());
             // ScTeam.cs (round k1) - a player's landed hit on an enemy: you count in the team verdict only while you fight
             Add(t, "EntityAlive::ProcessDamageResponseLocal", AccessTools.DeclaredMethod(typeof(EntityAlive), "ProcessDamageResponseLocal", new[] { typeof(DamageResponse) }));
             // round IN5 (ScInfluenceKills): each entity class's parent noted as the game builds it - a special zombie's variants pay as it does

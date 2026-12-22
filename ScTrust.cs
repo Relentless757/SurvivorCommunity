@@ -9,7 +9,7 @@ namespace SurvivorCommunity
     /// <summary>
     /// Trust between a wild survivor and a player: Neutral by default, Friendly once their recruit favour is done (the
     /// existing Prospect.Done / sc_favourDone), Hostile for good once the player's damage lands on them - any hit at all,
-    /// explosions too (the user's choice). A hostile survivor attacks that player on sight and has no talk prompt for
+    /// explosions too (the user's choice; round FF1: any hit after their warnings, ScFriendlyFire). A hostile survivor attacks that player on sight and has no talk prompt for
     /// them. Community members and stand-ins have no trust (their mood is the mechanic), raiders are hostile by class,
     /// traders are left alone.
     ///
@@ -137,7 +137,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Host: the player's damage landed on a survivor (Patches_Trust, after the hit). The first one makes them hostile
+        /// Host: the player's damage landed on a survivor (Patches_Trust, after the hit). It makes them hostile (round FF1: the first
+        /// one after every warning - ScFriendlyFire)
         /// to that player for good: both cvars, Persist so the body keeps its grudge through a chunk unload, and an open
         /// recruit favour ends (prospect dropped, its quest closed as failed).
         /// </summary>
