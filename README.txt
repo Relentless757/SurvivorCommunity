@@ -2570,24 +2570,27 @@ is the third one.
     minutes of the call (time you are offline counts too), or you leave the community before the sniper comes, the call
     is called off and the Influence and the wait go back. If the community is disbanded while the sniper is out, they
     are gone at once. One soldier per community at a time, and one every 3 days. Saving and quitting is safe: the sniper
-    is back with you when you load.
+    is back with you when you load. <!-- AWAITING the user's approval (round MIL5a, 2026-12-21): in this bullet, the two
+    rings, the damage and its radii, and the sentence on how big the blast looks -->
   - Drone strike (800 Influence, from level 4). GRANITE puts one missile on the spot you look at. Press Drone strike:
-    the radio closes, and a ring on the ground shows where the strike would hit and how far its blast reaches as you
-    look around. The attack button (left mouse) calls it in, the aim button (right mouse) cancels, and what you hold
-    doesn't fire or swing meanwhile. About 7 seconds later it hits, with one heavy blast on whatever is highest there, a
-    roof or the ground: 10,000 damage at the center, falling evenly to nothing 10 m out (about half at 5 m, a tenth at 9
-    m), enough to kill any of the game's own zombies within about 6 m. Blocks within 5 m take 500 at most. Walls and the
-    ground shield what is behind them. The kills are yours, their experience and their Influence (section 5) too. The
-    drone flies too high to see or hear; anyone near the spot hears the missile come in. One strike per community every
-    3 days.
-    - Aiming. Three lines under the crosshair give the distance, why a spot is refused, and the two buttons. The ring
-      lies where the missile would really hit: look into a house and it is on the roof, and a line says so. Look at a
-      zombie and it is on the ground under the zombie. No ring means there is nothing to hit there (the sky, or ground
-      your game hasn't loaded). Nothing is charged until you call the strike in, and aiming ends by itself, free, after
-      30 seconds, when any window opens (Esc, chat, your backpack), when you get into a vehicle, or when you are knocked
+    the radio closes, and two rings on the ground show where the strike would hit as you look around: the bright one is
+    its full damage, the faint one how far the blast reaches at all. The attack button (left mouse) calls it in, the aim
+    button (right mouse) cancels, and what you hold doesn't fire or swing meanwhile. About 7 seconds later it hits, with
+    one heavy blast on whatever is highest there, a roof or the ground: 10,000 damage or more to everything within 15 m,
+    falling from there to nothing at 20 m, enough to kill any of the game's own zombies within about 18 m. Blocks within
+    5 m take 500 at most. Walls and the ground shield what is behind them. It looks as big as it hits: a fireball about
+    15 m in radius, bursts rolling out along the ground, a tall column of smoke that hangs there for several seconds,
+    and a view that shakes when you are near. The kills are yours, their experience and their Influence (section 5) too.
+    The drone flies too high to see or hear; anyone near the spot hears the missile come in. One strike per community
+    every 3 days.
+    - Aiming. Three lines under the crosshair give the distance, why a spot is refused, and the two buttons. The rings
+      lie where the missile would really hit: look into a house and they are on the roof, and a line says so. Look at a
+      zombie and they are on the ground under it. No rings mean there is nothing to hit there (the sky, or ground your
+      game hasn't loaded). Nothing is charged until you call the strike in, and aiming ends by itself, free, after 30
+      seconds, when any window opens (Esc, chat, your backpack), when you get into a vehicle, or when you are knocked
       down or die. The radio must still be in reach when you call it in: carry a handheld radio, or stay within 10 m of
       the station.
-    - Where GRANITE won't strike (the ring is red, and nothing is charged): more than 200 m from you; where the blast
+    - Where GRANITE won't strike (the rings are red, and nothing is charged): more than 200 m from you; where the blast
       would reach a community's home, an outpost, a trader or another player's land claim; within 30 m of an enclave's
       grounds; or with you or another player within 25 m of the spot.
     - Danger close. With your community's members, followers or Overwatch soldier in the blast, GRANITE asks first: call
@@ -2598,7 +2601,7 @@ is the third one.
     - Called off. If you leave the game or the community before it hits, or the ground there unloads, the strike is
       called off, and the Influence and the wait go back. Closing the game in those seconds does the same: they are back
       when you load.
-    - Multiplayer: every player near the spot hears the missile and sees the blast; only you see your ring. In Shared
+    - Multiplayer: every player near the spot hears the missile and sees the blast; only you see your rings. In Shared
       mode, "SharedOwnerOnly" keeps the drone strike to the owner and admins; in PerPlayer and PerParty it is one of the
       owner's orders.
     - "sc mil drone" shows and tests it (CONSOLE_COMMANDS.txt); its price, wait, damage, reach and the rest are settings
@@ -4279,6 +4282,9 @@ Supply runs and radio
 The military (GRANITE)
 ~~~~~~~~~~~~~~~~~~~~~~
 
+<!-- AWAITING the user's approval (round MIL5a, 2026-12-21): in the table below, the Drone rows for the player gap, the
+damage and its radii, the particle and the blast's look -->
+
 - Military = true: GRANITE answers on the radio's Military tab: reputation, the aimed air drop, supply, weapon and
   vehicle drops, contracts. false: the air drop works as before (vanilla's plane) and reputation stands still
 - MilitaryRepStart = 0: The reputation a community starts with, a game saved before this version too (0 to the top of
@@ -4392,14 +4398,20 @@ The military (GRANITE)
   opens at (1-21) and the days between strikes, per community (1-30)
 - MilitaryDroneRange = 200: How far from the caller the strike may hit, in meters (50-10000). The ground there must be
   loaded too, and the game loads about 190 m around a player at most
-- MilitaryDronePlayerGap = 25: No strike with any player this near the spot, the caller included, in meters (0-200)
-- MilitaryDroneEntityDamage / MilitaryDroneRadiusEntities = 10000 / 10: The blast's damage at its center (0-1000000) and
-  how far it reaches, in meters (1-30): it falls evenly to nothing at that distance
+- MilitaryDronePlayerGap = 25: No strike with any player this near the spot, the caller included, in meters (0-200).
+  Less than the blast's reach ("MilitaryDroneRadiusEntities"), and a strike can hurt them
+- MilitaryDroneEntityDamage / MilitaryDroneRadiusFull / MilitaryDroneRadiusEntities = 10000 / 15 / 20: The blast's
+  damage (0-1000000), how far out everything takes at least that much, in meters (0-39; nearer the center it is more),
+  and how far the blast reaches, in meters (1-40, more than the second): from the second to the third the damage falls
+  to nothing
 - MilitaryDroneBlockDamagePercent / MilitaryDroneRadiusBlocks = 5 / 5: The blast's damage to blocks, as a percent of the
   entity damage (0-100; 5 is 500), and how far it reaches them, in meters (0-15)
 - MilitaryDroneFlightSeconds = 5: From the call to the missile's release, in seconds (0-120); it hits about 2 seconds
   after that
-- MilitaryDroneParticle = 19: Which of the game's explosions the blast shows (1-99): 19 is the biggest, 5 the rocket's
+- MilitaryDroneParticle = 19: Which of the game's explosions goes off, with its sound, light and push (1-99): 19 is four
+  fuel barrels at once, 5 the rocket's
+- MilitaryDroneBlastScale = 5: How big the blast looks, next to that explosion's own look of about 3 m in radius (0-10):
+  5 is about 15 m. 1 or less: the game's explosion alone. It changes no damage
 
 Which vehicles GRANITE flies. Each machine works it out by itself, from the vehicle mods it has installed, when a game
 starts: there is no list to keep. A vehicle item is on GRANITE's list when:

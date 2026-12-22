@@ -109,7 +109,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc mil contract [list\|roll\|done <slot>\|fail <slot>\|spawn <slot> [here]]` | GRANITE's contract board: list it, post a new one now, finish or fail a taken contract, make a hunt's zombie now. [HOST] [READ; the rest: CHEAT] |
 | `sc mil recon [start\|stop\|status]` | GRANITE's recon flyover for your community: whether one is up, its time left and marks; start a free one round you now; end it now. [HOST] [READ; start, stop: CHEAT] |
 | `sc mil overwatch [send\|end\|lose\|status]` | GRANITE's Overwatch soldier for your community: the loan and the rifles the soldier can carry; send one to you now (free); end the soldier's time now; have GRANITE count the soldier lost now. [HOST] [READ; the rest: CHEAT] |
-| `sc mil drone [status\|check [x z]\|strike [x z] [force]]` | GRANITE's drone strike for your community: the one in the air and the blast's numbers; whether the spot you look at (or that column) can be struck now; a free strike on it. [HOST] [READ; strike: CHEAT] |
+| `sc mil drone [status\|check [x z]\|strike [x z] [force]\|show [scale] [x z]]` | GRANITE's drone strike for your community: the one in the air and the blast's numbers; whether the spot you look at (or that column) can be struck now; a free strike on it; only the look and sound of one there, with no damage. [HOST] [READ; strike: CHEAT] |
 | `sc mil armor` | The armor sets GRANITE's soldiers wear in this game: each setting's tiers, what is installed and its pieces. [HOST] [READ] |
 | `sc mil intro [start [here]\|skip\|reset\|granite]` | GRANITE's first contact, the stranded soldier: where your community is; send the distress call now (`here`: the building you are in); skip it; start it over; GRANITE's call now. [HOST] [READ; the rest: CHEAT] |
 | `sc outpost list` / `yield` | Outposts and tonight's yield, staff and who is on the way. [READ] |
@@ -783,7 +783,7 @@ mil overwatch` follow; the settings end with recon's and Overwatch's prices, lev
 the Overwatch soldier's armor, rifle, melee, rounds and down rule.
 Round MIL5: the clocks line adds the drone strike's; the lines of `sc mil drone` follow; the counters add `strikes`
 (drone strikes gone off); the settings end with the drone strike's price, level, clock, range, player gap, damage,
-radii, flight and particle.
+radii, flight, particle and look.
 
 ### `sc mil rep <n | +n | -n>` [CHEAT] [HOST]
 Sets the reputation (0 to the last `MilitaryLevels` number, 500 by default), or raises or lowers it, through the same
@@ -874,12 +874,15 @@ play, and the soldier leaves. Needs you in the world for `send`. Round MILVO: a 
 `MilitaryOverwatchFemaleChance`, as in play.
 Example: `sc mil overwatch send`, `sc mil overwatch end`
 
+<!-- AWAITING the user's approval (round MIL5a, 2026-12-21): in the two sections below, the blast's numbers; the section
+on `show` after them (new), and its part of the table row above -->
 ### `sc mil drone` (also `sc mil drone status`) [READ] [HOST] (round MIL5)
 GRANITE's drone strike for the community you act for: the strike in the air (its spot, who called it, the Influence paid
 or "(forced)", and the seconds to the missile's release or to the blast) or "none in the air"; the blast's numbers as
-the settings make them (its damage to bodies and to blocks, both radii, the explosion shown, the box around the target
-that the refusals look at, how clear it stays of enclaves and players); and the counters (strikes sent, blasts, targets
-refused, danger-close questions, strikes called off, missile sounds played here and sent to clients).
+the settings make them (its damage within the full radius, at the center and to blocks, the radii, the explosion shown
+and how big it looks, the box around the target that the refusals look at, how clear it stays of enclaves and players);
+and the counters (strikes sent, blasts, targets refused, danger-close questions, strikes called off, missile sounds
+played here and sent to clients, blasts shown here with the last one's size, particles and slowest frame).
 
 ### `sc mil drone check [x z]` [READ] / `sc mil drone strike [x z] [force]` [CHEAT] [HOST]
 `check`: what GRANITE would answer now for the spot you look at, or for the column `x z`, with nothing sent or charged:
@@ -889,6 +892,15 @@ must be on), with GRANITE's lines, the missile and the blast as in play. The tar
 about danger close; `force` skips every refusal but the ground's (it must be loaded). Needs you in the world: the kills
 are yours. The server doesn't know where a joined player looks, so an admin who joined types the column.
 Example: `sc mil drone check`, `sc mil drone strike`, `sc mil drone strike 1204 -380 force`
+
+### `sc mil drone show [scale] [x z]` [READ] [HOST] (round MIL5a)
+The missile and then the whole blast where you look, or on the column `x z`, seen, heard and felt by everyone near as a
+strike's is: no damage to anything, nothing charged, no clock, no refusal but ground that isn't loaded, and GRANITE need
+not even be on. It waits until you close the console, so you don't miss it. `scale` (0 to 10) is how big it looks this
+once, `MilitaryDroneBlastScale` when left out: 5 is about 15 m in radius, 1 or less the game's own explosion alone. Try
+a few, then set the one you like. A line in the log gives the particles and the slowest frame. An admin who joined types
+the column, and it comes at once.
+Example: `sc mil drone show`, `sc mil drone show 7`, `sc mil drone show 5 1204 -380`
 
 ### `sc mil armor` [READ] [HOST] (round MIL4)
 What the three armor-set settings (`MilitaryIntroArmor`, `MilitaryOverwatchArmor`, `MilitarySoldierArmor`) give in this

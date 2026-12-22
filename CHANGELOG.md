@@ -2,15 +2,20 @@
 
 Changes since pre-release 6.
 
-## GRANITE's drone strike (round MIL5; sections 10, 20 and 21)
+<!-- AWAITING the user's approval (round MIL5a, 2026-12-21): in this section, the damage and its radii, the look, the
+two rings, the settings, `sc mil drone show` and the protocol -->
+## GRANITE's drone strike (rounds MIL5 and MIL5a; sections 10, 20 and 21)
 
 - **Drone strike.** From level 4 (Honored), the Military tab's **Support** section calls a drone strike for **800
   Influence**, one per community every **3 days**. Press **Drone strike**, look at the spot and call it in: about 7
-  seconds later one missile hits it with one heavy blast, **10,000 damage** at the center, falling to nothing 10 m out;
-  blocks within 5 m take 500 at most. The kills are yours, with their experience and Influence.
-- **Aimed by sight.** The radio closes, and a ring on the ground shows where the strike would hit: red where GRANITE
-  won't strike. The attack button calls it in, the aim button cancels, and your weapon doesn't fire meanwhile. Under a
-  roof the ring lies on the roof, and a line says so.
+  seconds later one missile hits it with one heavy blast, **10,000 damage** or more to everything within **15 m**,
+  falling from there to nothing at 20 m; blocks within 5 m take 500 at most. The kills are yours, with their experience
+  and Influence.
+- **It looks as big as it hits:** a fireball about 15 m in radius, bursts rolling out along the ground, a tall column of
+  smoke that hangs there for several seconds, and a shaking view for anyone near.
+- **Aimed by sight.** The radio closes, and two rings on the ground show where the strike would hit, the bright one its
+  full damage and the faint one its reach: red where GRANITE won't strike. The attack button calls it in, the aim button
+  cancels, and your weapon doesn't fire meanwhile. Under a roof the rings lie on the roof, and a line says so.
 - **Where GRANITE won't strike:** more than 200 m from you or on ground your game hasn't loaded; where the blast would
   reach a community's home, an outpost, a trader or another player's land claim; within 30 m of an enclave's grounds; or
   with any player within 25 m of the spot. A refused strike costs nothing.
@@ -22,11 +27,12 @@ Changes since pre-release 6.
   is called off, and its Influence and wait go back.
 - It takes the place of the mortar on the Military tab: the mortar comes in a later update.
 - New settings (section 20): `MilitaryCostDrone`, `MilitaryLevelDrone`, `MilitaryClockDrone`, `MilitaryDroneRange`,
-  `MilitaryDronePlayerGap`, `MilitaryDroneEntityDamage`, `MilitaryDroneRadiusEntities`,
-  `MilitaryDroneBlockDamagePercent`, `MilitaryDroneRadiusBlocks`, `MilitaryDroneFlightSeconds` and
-  `MilitaryDroneParticle`. `SharedOwnerOnly` covers the drone strike too.
-- New console command: `sc mil drone`.
-- **Multiplayer:** the protocol is 41 now, so the host and every player need this version.
+  `MilitaryDronePlayerGap`, `MilitaryDroneEntityDamage`, `MilitaryDroneRadiusFull`, `MilitaryDroneRadiusEntities`,
+  `MilitaryDroneBlockDamagePercent`, `MilitaryDroneRadiusBlocks`, `MilitaryDroneFlightSeconds`,
+  `MilitaryDroneParticle` and `MilitaryDroneBlastScale`. `SharedOwnerOnly` covers the drone strike too.
+- New console command: `sc mil drone`; its `show [scale]` plays the blast where you look, with no damage and nothing
+  charged, to try out `MilitaryDroneBlastScale`.
+- **Multiplayer:** the protocol is 42 now, so the host and every player need this version.
 
 ## GRANITE's soldiers speak in their own voices (round MILVO; sections 10, 16 and 20)
 

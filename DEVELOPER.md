@@ -13363,6 +13363,91 @@ try (`radio-vehicles-frame`), so a preview's error can't skip the radio's 1 Hz r
 with its lights off (no light of its own lights it; the rig's three lights do). The lineup has no save key, so changing
 `MilitaryVehicleLineup` or the days mid-game reshuffles what is on offer.
 
+## The drone strike hits and looks bigger (round MIL5a)
+
+After a first test (2026-12-21) the user asked for a visually bigger explosion with full damage out to about 15 m. This
+section overrides round MIL5's below where they differ. The new wording is **AWAITING** the user's approval.
+
+**Protocol 42**: `NetPackageScSound` carries one more single, the look's scale, and two more names. **No new Harmony or
+reflection target** (321 stays): `EntityPlayerLocal.vp_FPCamera`, `vp_FPCamera.ShakeSpeed2` and `ShakeAmplitude2` are
+public. New: `ScDroneBlast.cs` (with `ScDroneBlastRig`). Changed: `ScMilDrone.cs`, `ScDroneRing.cs`, `ScDroneAim.cs`,
+`ScWorldSound.cs`, `NetPackageScSound.cs`, `ScConfigMilitary.cs`, `ScMilitary.cs` (the usage line), `ModApi.cs`,
+`ScNet.cs`, the csproj, `Config/blocks.xml`.
+
+**1. The damage** (`ScMilDrone.CenterDamage`, `Data`). `Explosion.AttackEntites` (3.5) gives a body part `EntityDamage`
+x its class's multiplier x (1 - distance / `EntityRadius`). So the game is handed the setting x reach / (reach - full):
+10,000 at 15 of 20 m is 40,000 at the center. A plain zombie, before its buffs: 40,000 at 0 m, 30,000 at 5, 20,000 at
+10, 10,000 at 15, 6,000 at 17, 2,000 at 19 (the distance is to its nearest part in view of the blast). `BlockDamage` is
+still 5% of the *setting*: 500 at most, within 5 m. `ParseMilitary` keeps the full radius under the reach (with a
+warning) and warns, changing nothing, when the player gap is under the reach. The blast box, danger close, the call's
+"at least 20 m" and the loaded-ground check follow the reach, so with the box 10 m larger each way the farthest spot on
+loaded ground is 10 m nearer. The game's push on loose bodies (`ApplyExplosionForce`: 1.75 x the reach) now goes out to
+35 m, at the same power.
+
+*Large numbers.* `NetPackageDamageEntity` carries the strength as a `ushort`, but its `Setup` cuts anything over 65,535
+to 65,535 first; nothing wraps. A Cop (multiplier 2) at the center takes 80,000 on the server and a client reads 65,535:
+no matter, since the server owns the zombie and the `Fatal` flag says who died. A joined player's own body takes the
+number on their machine, 16,400 at most (0.41), many times their health. (`ArmorDamage` is cast without a cut and read
+back signed; over 32,767 a client would skip that hit's armor wear. The defaults stay far under it.) The settings'
+limits keep the center at 40 million, so no int runs over either.
+
+**2. The rings** (`ScDroneRing.Fill`, `Circle`): a bright one at the full radius, one at the reach with 0.4 of its
+strength and half its curtain. A circle drapes over the ground up to 0.4 of its radius (4 m at least), 90 points each.
+
+**3. The look** (`ScDroneBlast`). Explosion 19 is 124 particle systems but small: its fire is 2 to 3 m in radius and 4 m
+high and gone in a second (its "size 60" cards are on a mesh 0.1 m wide). The rocket's (5) has a far larger fireball,
+about 7 m. So the look is built from the game's own effects at the size wanted: R = scale x 3 m (`GameMeters`), 15 m at
+the default 5. The parts, each a copy of one child of one of the game's explosion prefabs:
+
+| Part | From | What |
+|---|---|---|
+| Fire, Burst | 5 `v08/Blast_front`, `Blast_back_A` | 3 fireballs and the star of fire behind them |
+| StreakA, StreakB | 5 `v08/trail_Y_coreBlast_v01`, `_v02` | 8 streaks fanned over the upper half |
+| RingFire, RingDust | 19 `.../groundDust`, 20 `.../groundBlast_C` | 27 ground bursts in three circles (0.3, 0.55 and 0.8 R at 0.05, 0.18 and 0.3 s), sliding on outward; 6 of dust that hang low for 4 s |
+| Smoke | 22 `.../coreBlast_mainBlast` | 5 dark clouds over the spot, for about 6 s |
+| Column | 5 `v08/trail_Y_coreBlast_v01` | 5 columns about 2 R high, thinning out by 8 s |
+| sparks, debris | 5 `v08/part_Sparks_A_pS`, `exp_Trails_fireTip` | 120 sparks; 10 burning pieces with smoke trails |
+
+`Clone` copies under an inactive parent, so nothing wakes; keeps the particle system and its renderer alone (no
+collider, rigidbody, sound or script); turns off collision, triggers and the lights module; sets `scalingMode` to
+Hierarchy (the prefabs' Local ignores a parent's scale) and `maxParticleSize` to 10 screens (theirs cut a card this
+large). A part whose material or mesh is gone is refused: explosion 6 has lost five materials and 13 its ground card's
+mesh, in the shipped game. The big cards are not left to the copies' bursts: `Plan` lists every one (when, where,
+meters, seconds) and the rig emits them as they come due, the ring's on each column's own ground (`TopOf`; none over a
+roof's edge). One point light without shadows (45 m, 2 s). The set lives in local space under one holder that follows
+`Origin`, and destroys itself 10.5 s after the blast, or 180 s after it was built if no blast came. `Reset` (world
+start, `WorldShuttingDown`) drops all.
+
+*The peak*: 55 cards and at most 600 particles in 11 systems, about 1 s in; the game's explosion 19 beside it has 72
+active systems and 2,000 to 3,700 particles.
+
+*No hitch.* The host builds the set at the call (`Send`), a client when the missile's message comes, 1.95 s ahead. It is
+then drawn for 4 frames at 1/20,000 of its size before the camera, so shaders, textures and buffers are ready. The log's
+"drone blast: shown at" line gives the build's milliseconds, the particles at the peak and the slowest frame of the
+first 2.5 s.
+
+*The shake*: `ShakeSpeed2` and `ShakeAmplitude2`, what `EntityPlayerLocal.shakeCamera` uses for a hit and for a horde's
+arrival: the horde's strength (50 at speed 5, about 2 degrees) within 1.7 R, down to nothing at 8 R (120 m), over 1.3 s.
+The game's own coroutine stops mid-swing and leaves the view turned; this one fades and ends with a moment at zero.
+
+**4. Everywhere near.** `ScWorldSound.At` takes the scale: the missile's message prepares, `scDroneBlast` (right after
+`ExplosionServer`) shows. Clients within 300 m get them (200 before). A client uses the server's scale.
+
+**5. `sc mil drone show [scale] [x z]`** (`ShowCmd`, `previews`, `Step`): waits until this machine's console is closed
+(two minutes at most), then the missile, and 1.95 s later `scDroneShow` on every machine near: the game's explosion
+prefab instantiated by itself (its `AudioPlayer` and light, no `ExplosionServer` or `ExplosionClient`: no damage, push,
+heat or quest event; an `ExplosionDamageArea` is taken off) and the look.
+
+**How it was checked without the game.** The very `ScDroneBlast.cs`, with stand-ins for the few SC and game types it
+names, ran in Unity 2022.3.62f2 (the game's version) on the game's own 3.5 bundles, on a bare plain, 27 and 40 m away,
+by day and by night: every part found, no fault, no NaN in the HDR image, the sizes above, the light and shake at zero
+at the end, nothing left behind; also a set shown with none prepared, a reset mid-blast, a NaN scale, and prefabs
+missing. Not covered: the game's sky, fog, exposure and bloom, and its frame rate.
+
+**Not done.** Cover still shields, as the game does it: a ray from the blast point, half a block over the ground, to
+each body part. At 15 m a rise in the ground hides more than it did at 10; a higher blast point would reach over it but
+take from the block damage.
+
 ## GRANITE's drone strike (round MIL5)
 
 The user's decisions of 2026-12-21. The mortar (`research/mil/MIL_DESIGN.md` 3.7) is shelved until the mortar mod it
@@ -13451,6 +13536,8 @@ and `mil.drone.away`. `MissilePeakSeconds` (1.95) after that very frame: the bla
 lines never talk over each other: the inbound one is 3 s at most, and a shorter flight or a danger-close question still
 being said only makes the next one wait (`ScRadioTalk`'s queue plays one at a time). The blast is SC's own step, not
 `ExplosionServer`'s delay (a coroutine nobody can call off), so `WhyOff` holds to the last frame.
+
+*(Round MIL5a, above, changed the damage, the entity radius and the look.)*
 
 **4. The blast's data** (`Data`). `ExplosionData` is a struct: `ammoRocketHE`'s own (its `ItemActionProjectile`, as the
 game read it) is copied, then `EntityDamage` (10000), `BlockDamage` (`MilitaryDroneBlockDamagePercent` of it: 500), both

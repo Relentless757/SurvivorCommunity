@@ -198,6 +198,64 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL5a (2026-12-21): the drone strike hits and looks bigger
+
+The user after a first test of MIL5: the blast should look bigger and do full damage out to about 15 m. Now everything
+within 15 m takes at least 10,000 (40,000 at the center, nothing at 20 m); blocks as before. Two rings while aiming. On
+top of the game's explosion a look of its own, about 15 m in radius (`MilitaryDroneBlastScale` 5), with a shaking view.
+**Protocol 42** (`NetPackageScSound` has the scale). No new Harmony or reflection target (321). **Not deployed; untested
+in game.** The new wording is AWAITING the user's approval. These steps replace round MIL5's 3 (one ring of 10 m), the
+"at least 10 m" of 15, 16, 17, 24, 29 and 33.
+
+Useful: `sc mil drone show [scale]` (looks only: no damage, no charge, no wait), `sc mil drone strike [force]` (a real
+one, free), `sc mil drone` (the numbers; the last blast's size, particles and slowest frame), the log's "drone blast:
+shown at".
+
+**A. The look (the user's to judge).**
+
+1. On open ground by day, look at a spot 40 m away, `sc mil drone show`, close the console: the missile comes in, then
+   the blast on its loudest moment - a white flash with streaks, a fireball about 15 m in radius, low bursts rolling out
+   along the ground, burning pieces with smoke trails, dark smoke, and a column about 30 m high that is gone after 8 to
+   10 s. The ground lights up. The explosion's sound as in MIL5. Nothing is damaged: grass, blocks, zombies in it, you.
+2. The same with `show 3`, `show 7`, `show 10` and `show 1` (MIL5's look: the game's explosion alone, no shake). Tell
+   which one fits: that number goes into `MilitaryDroneBlastScale`.
+3. The same at night, in rain or fog, from 100 to 150 m, and with the blast close by (25 m).
+4. No stutter at the moment of the blast. The log's line: "built in N ms, the slowest of its first N frames N ms".
+5. **The shake**: strong at 25 m, weak at 80 m, none past 120 m; first and third person, in a vehicle; the view ends up
+   where it was. Shoot during it: nothing odd.
+6. On a hillside, on a roof (no bursts hang in the air past its edge), in a street between houses, on a lake.
+7. Pause (Esc) during the blast: it stands still, and goes on after.
+8. Walk 300 m away during the smoke (or drive): the column stays over its spot, no jump.
+9. Quit to the menu during the blast and load again: nothing left of it.
+10. Two at once (`show`, then `show` on another spot, quickly): both show.
+
+**B. The damage.**
+
+11. `sc mil drone`: "entity damage 10000 or more within 15 m (40000 at the center), nothing from 20 m; block damage 500
+    within 5 m ... look x5 (about 15 m in radius); the box 21 m each way".
+12. Zombies at 5, 10, 14 and 17 m on flat ground, `sc mil drone strike`: all dead (30,000, 20,000, 12,000 and
+    6,000); one at 19 m takes about 2,000. One behind a thick wall or a rise in the ground is spared. The crater is no
+    larger than MIL5's.
+13. The log's "went off at" line has the same numbers.
+
+**C. Aiming.**
+
+14. A bright ring at 15 m and a fainter one at 20 m, both on the ground on a slope, both red on a refused spot.
+15. The message says "at least 20 m". A follower 18 m from the spot: danger close asks.
+16. A spot 20 m from an outpost's or home's edge is refused now (the box is 21 m each way).
+
+**D. The settings.**
+
+17. `MilitaryDroneRadiusFull` 25 with the reach at 20: the start-up log warns and uses 19. `MilitaryDronePlayerGap` 10:
+    it warns and keeps 10.
+
+**E. Multiplayer** (both on this build).
+
+18. A client 50 m from the host's strike sees the whole look and feels the shake, on time with the missile's peak; one
+    250 m away sees it too. The host's `sc mil drone show 8` shows at 8 on the client as well. A joined admin: `sc mil
+    drone show 5 <x> <z>`.
+19. A client on the older build is told of the protocol mismatch at join (41 and 42).
+
 ## Round MIL5 (2026-12-21): GRANITE's drone strike
 
 The user's decisions of 2026-12-21: the mortar waits for a later round, and MIL5 is a **drone strike** in its place on

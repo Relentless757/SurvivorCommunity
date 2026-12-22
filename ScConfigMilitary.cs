@@ -175,8 +175,9 @@ namespace SurvivorCommunity
         /// <summary>The drone's flight: from the call to the weapon away, in seconds of play. The blast comes about 2 s after.</summary>
         public static float MilitaryDroneFlightSeconds = 5f;
         /// <summary>
-        /// The game's explosion the blast shows (Prefabs/prefabExplosion&lt;n&gt;). 19 is the biggest it has: four barrel blasts in
-        /// one, which nothing in the game uses (the high-explosive rocket shows 5, dynamite 22). One the game lacks: the rocket's.
+        /// The game's explosion that goes off (Prefabs/prefabExplosion&lt;n&gt;): its sound, light and push. 19 is four barrel blasts
+        /// in one, which nothing in the game uses (the high-explosive rocket shows 5, dynamite 22). One the game lacks: the rocket's.
+        /// How big the blast looks is MilitaryDroneBlastScale's since round MIL5a.
         /// </summary>
         public static int MilitaryDroneParticle = 19;
         /// <summary>

@@ -109,11 +109,13 @@ namespace SurvivorCommunity
         private static readonly List<int[]> rects = new List<int[]>();
         private static int called, blasts, refusedTargets, dangers, calledOff;
 
-        /// <summary>Round MIL5a: sc mil drone show - a blast for the eye and the ear alone, on its way: where, how large, when (Time.time).</summary>
-        private struct Preview
+        /// <summary>Round MIL5a: sc mil drone show - a blast for the eye and the ear alone: where, how large, and when it goes off (Time.time; -1: its missile has not come yet).</summary>
+        private sealed class Preview
         {
             public Vector3 At;
-            public float Scale, When;
+            public float Scale, BlastAt = -1f, Until;
+            /// <summary>Whose console was open: the missile waits until they see the world again (Until at the latest). Null: it waits for nobody.</summary>
+            public EntityPlayerLocal Watcher;
         }
 
         private static readonly List<Preview> previews = new List<Preview>();
@@ -494,7 +496,15 @@ namespace SurvivorCommunity
             for (int i = previews.Count - 1; i >= 0; i--)                              // round MIL5a: sc mil drone show
             {
                 Preview v = previews[i];
-                if (t < v.When) continue;
+                if (v.BlastAt < 0f)
+                {
+                    EntityPlayerLocal p = v.Watcher;
+                    if (p != null && t < v.Until && !ScAreaKeys.InputFree(p, p.PlayerUI != null ? p.PlayerUI.windowManager : null, ScRadio.WindowGroup)) continue;
+                    v.BlastAt = t + MissilePeakSeconds;
+                    ScWorldSound.At(ScWorldSound.DroneMissile, v.At, v.Scale);
+                    continue;
+                }
+                if (t < v.BlastAt) continue;
                 previews.RemoveAt(i);
                 ScWorldSound.At(ScWorldSound.DroneShow, v.At, v.Scale);
             }
@@ -844,7 +854,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round MIL5a: sc mil drone show [scale] [x z] - the missile and the whole blast where I look (or on this column), as a strike's
         /// is seen and heard by everyone near, the shake too, at this scale (default MilitaryDroneBlastScale): the tool to tune it. No
-        /// damage to anything, no push, no noise for zombies, nothing charged, no clock, no refusal but ground that is not loaded.
+        /// damage to anything, no push, no noise for zombies, nothing charged, no clock, no refusal but ground that is not loaded. Typed
+        /// in this machine's own console, which hides the view, it waits until that is closed.
         /// </summary>
         private static void ShowCmd(List<string> p, Action<string> output, EntityPlayer me)
         {
@@ -869,9 +880,10 @@ namespace SurvivorCommunity
             World w = ScCommunity.World;
             Vector3 at;
             if (w == null || Math.Abs((long)x) > 100000L || Math.Abs((long)z) > 100000L || !BlastPoint(w, x, z, out at)) { output("[SC] the ground at " + x + ", " + z + " is not loaded"); return; }
-            previews.Add(new Preview { At = at, Scale = scale, When = Time.time + MissilePeakSeconds });
-            ScWorldSound.At(ScWorldSound.DroneMissile, at, scale);
-            output("[SC] the blast at " + x + ", " + z + " in about 2 s, scale " + Num(scale) + (ScDroneBlast.Bigger(scale) ? " (about " + Num(Mathf.Round(ScDroneBlast.Meters(scale))) + " m in radius)" : " (the game's own explosion alone)")
+            var watcher = me as EntityPlayerLocal;
+            previews.Add(new Preview { At = at, Scale = scale, Watcher = watcher, Until = Time.time + 120f });
+            ScDroneBlast.Prepare(scale);
+            output("[SC] the blast at " + x + ", " + z + " about 2 s " + (watcher != null ? "after you close the console" : "from now") + ", scale " + Num(scale) + (ScDroneBlast.Bigger(scale) ? " (about " + Num(Mathf.Round(ScDroneBlast.Meters(scale))) + " m in radius)" : " (the game's own explosion alone)")
                    + " - to look at only: no damage, nothing charged");
         }
 
