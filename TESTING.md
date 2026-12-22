@@ -198,6 +198,68 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL6 (2026-12-22): GRANITE's patrols, and every GRANITE soldier a class of its own
+
+Patrols of 2 or 3 GRANITE soldiers walk the roads as the bands do (`ScBandsPatrol`), can be talked to (`ScMilPatrol`), and
+every GRANITE soldier is made from a class of its own with 6 or 7 stars (`ScMilSoldier`, `scSoldierMale` / `scSoldierFemale`).
+**Protocol 44**: the host and every player need this build. No new Harmony or reflection target (330). **Not deployed; untested
+in game.** The wording is AWAITING the user's approval, but for the 12 spoken answers (approved 2026-12-22).
+
+Start: a game where GRANITE has made contact (`sc mil intro skip` in a test world), `sc mil rep 500` for level 4.
+
+1. **The pools.** `sc mil patrol gear`: the guns by kind, the Ghillie wearer's rifles, the blades and batons, the armor sets.
+   With EFTX: assault rifles and machine guns, submachine guns and shotguns of tier 3 and up, the Tactical Assault Rifle, no
+   TOZ-106, no pistol, bow or pipe gun. Without an armor pack: Commando or Nomad and "no marksman".
+2. **A patrol past you.** By day, well away from any home, `sc mil patrol spawn`: "on the road at ..., 140 m ... of you". Its soldiers come into view in
+   file, one a second. The log has a line for each: name, class `scSoldier...`, stars (every number 6 or 7), gear. The message
+   "A GRANITE patrol on the road, heading for X." once, a green rifle on the map that follows them, the ledger line.
+3. **Looks and voices.** Each wears one armor set, holds a military gun, and greets you (one for the patrol) in a soldier's voice
+   of their sex and race: `sc voice who` on one says "a GRANITE patrol soldier (the soldiers' voices only)". The card in the
+   talk shows 6 or 7 stars in everything.
+4. **Ghillie.** `sc mil patrol spawn ghillie` with the armor pack: exactly one in Ghillie, with a sniper rifle.
+5. **They fight.** `spawnentity` zombies near them, a bear, and an SC raider (`sc spawn hostile`): they shoot, call out, and go
+   on in file afterwards. Let a zombie chase you within 50 m of them: the log (verbose) "take on ... which is after ...".
+   Their rounds never run out, with and without Locked and Loaded. Near an enclave's siege their bodies stay and they join in.
+6. **Night.** From 22:00 they camp in a ring, from 6:00 they walk on. More than 180 m away they go; come back and the same people
+   with the same gear and health walk where the clock has them.
+7. **The talk.** Press E on any of them: the patrol halts, a greeting is said and shown, the rows are Got any work for us?, What
+   have you seen out there?, Can you spare some ammo for this? (a gun in hand), ... some first aid?, Walk with us., Stay
+   safe. At level 1-2 (`sc mil rep 0`) the ammo, first aid and walk rows are gone; at level 3 only the walk row is. With empty
+   hands, a bow or a launcher the ammo row is gone. No row of a survivor's (hire, trade, inventory, gift, join) ever shows, and the
+   hold-E ring has no Character, Inventory, Pick me up, Gift, Jobs, Roles, Read or Orders. Closing the talk: a goodbye.
+8. **A contract.** Got any work for us? says one of two lines with the High Priority contract in brackets; Anything else? goes
+   through the others with a line each time; Not this one. goes back ("Need something? Make it quick."). We'll take it.: the
+   talk closes, the quest is in the journal, the community hears it, the radio's tab shows it taken, no radio voice plays. No
+   radio station is needed. All taken, or after `sc mil freeze 1`: "Nothing for you right now.".
+9. **What they've seen.** `sc infest add` in a building, `sc infest hide all`, then back to a patrol within 1 km (or `sc band spawn raiders`): the line, "(Infested: X, 420 m
+   north)", and its marker on the map. Ask again, or with nothing near: "Nothing new. Road's quiet.".
+10. **Supplies.** Ammo with a gun in hand: 50 rounds of its first ammo, "Take it. Make it count.". Ask for either again: "That's
+    all we can spare.". `sc mil patrol reset` opens it again. First aid: 2 first aid bandages. A full bag: they drop at your feet.
+11. **Walk with us.** They follow at your pace, fight beside you, get into your vehicle as followers do, and are in no list of
+    followers (`sc party`: SC's count unchanged). The patrol's map marker is gone while they walk with you. Tell them to stay by
+    voice or the order wheel: they follow again. A dismiss or a job by voice: refused in their words. One killed on the way
+    (let them bleed out): -5 reputation. Drive 300 m off: they come again out of sight near you.
+12. **The walk's end.** After 4 game hours (`settime`), out of a fight: "This is where we split off. Good luck.", the message
+    "The patrol goes back to its route.", the marker is back. Head back. does it at once. Ask again within 3 days: "Negative.
+    We've got a route to keep. (Ask again in N hours.)". Save and quit during a walk, load: they come again near you.
+13. **Your home.** They never walk through a home zone and no body shows there; walking with you they come in, and open your
+    doors behind you.
+14. **Hitting one.** 5 warnings in a fight, 1 otherwise, at 1% damage. Then the whole patrol fights you ("The whole patrol is
+    against you now."), and keeps on after you come back later. A second patrol talks to you as before. Kill one: -50 reputation, the
+    channel closed for 3 days; kill the rest: nothing more. Now other patrols have no contracts, supplies or walk for you.
+15. **Drops.** Kill one, let a zombie kill one, blow one up: each leaves one backpack with 20 rounds for their gun and 2 first aid
+    bandages, and nothing else - no gun, no armor, nothing in the body, no loot bag.
+16. **The Overwatch soldier** (`sc mil overwatch send`) and **the stranded soldier** (`sc mil intro start here`): class
+    `scSoldier...` in the log, `sc skills` or the card 6 or 7 stars, their own armor and gun as before, still never killed.
+17. **An older save** with a loan running: the soldier is an ordinary survivor class still, follows, and leaves when the time is
+    up. The next loan is a `scSoldier...`.
+18. **The older build** (before this round) loads the save: a warning of skipped lines, no patrols, everything else as it was.
+19. **Never a survivor.** After several days: no `scSoldier...` body in the wild, on the radio, in an enclave or a band (`sc xnpc`).
+20. **Multiplayer** (a joined player and the host, then two communities): the client sees the right gear, hears the greeting and
+    every answer in the right voice with its caption, has the same rows, gets the ammo in their own bag, takes a contract into
+    their own journal, and the patrol follows them. Two communities ask the same patrol: each gets its answer once. One turns
+    the patrol: the other still talks to it. A player on the build before is told at join.
+
 ## Round FF1 (2026-12-22): friendly NPCs warn before they turn
 
 The user hit this in a real game: in an enclave's siege a swing at a zombie clipped the resident beside it, who went for

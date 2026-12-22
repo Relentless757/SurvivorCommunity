@@ -78,8 +78,8 @@ namespace SurvivorCommunity
                     if (ScMilOverwatch.OnBodyDied(__instance)) return;     // round MIL4: the Overwatch soldier's, the same way
                     // round MIL6: any other GRANITE soldier (a patrol's): never their gun, armor or what they carried - one backpack with some
                     // ammo and first aid, whoever killed them (ScMilSoldier.DropPack), then the patrol's own record of it (below)
-                    if (ScMilitary.IsGraniteBody(__instance)) ScMilSoldier.DropPack(__instance);
-                    else
+                    bool soldier = ScMilitary.IsGraniteBody(__instance);
+                    if (soldier) ScMilSoldier.DropPack(__instance);
                     // V2: a raider's last words (ScTaunts: once, though SetDead runs again for every hit on the body)
                     if (ScXnpc.IsRaider(__instance))
                     {
@@ -91,7 +91,7 @@ namespace SurvivorCommunity
                     if (ScXnpc.IsBanditRaider(__instance)) ScBandits.OnDied(__instance);
                     else
 #endif
-                    if (ScXnpc.IsBody(__instance) || (ScNpc.IsV4(__instance) && ScXnpc.IsCommunity(__instance))) DropWindow(__instance);
+                    if (!soldier && (ScXnpc.IsBody(__instance) || (ScNpc.IsV4(__instance) && ScXnpc.IsCommunity(__instance)))) DropWindow(__instance);
                     if (!ScRegistry.Loaded) return;
                     // round MP6 (part G): a stand-in's death and a member's in her community's scope (a stand-in carries her member id)
                     if (__instance.Buffs != null && __instance.Buffs.HasCustomVar(ScRadio.StandInCvar))

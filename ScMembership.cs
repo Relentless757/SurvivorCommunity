@@ -2343,6 +2343,9 @@ namespace SurvivorCommunity
                     }
                     t.Trust = Math.Max(t.Trust, f.Trust);
                 }
+                t.Asked |= f.Asked;             // round MIL6: what a patrol gave the community counts for who leaves it
+                t.Spared |= f.Spared;
+                t.Billed |= f.Billed;
             }
             foreach (Scout sc in s.Scouts)
             {

@@ -13364,6 +13364,61 @@ try (`radio-vehicles-frame`), so a preview's error can't skip the radio's 1 Hz r
 with its lights off (no light of its own lights it; the rig's three lights do). The lineup has no save key, so changing
 `MilitaryVehicleLineup` or the days mid-game reshuffles what is on offer.
 
+## GRANITE's soldiers and their patrols (round MIL6)
+
+The user's decisions of 2026-12-22: every GRANITE soldier an entity of its own on SC's tier 3 survivor with at least 6 stars in
+everything and gear of its own; patrols of them on the roads that fight what they meet, warn before they turn, and can be asked
+for four things. **Protocol 44.** No new Harmony or reflection target (330). The wording is AWAITING the user's approval but for
+the 12 `sol.pt.*` lines.
+
+- **The class** (`Tools/gen_arsenal.py` `SOLDIERS`, `ScXnpc.IsSoldierClass`). `scSoldierMale` and `scSoldierFemale` extend
+  `npcSdcsSurvivor{Male,Female}T3` and are emitted after `xnpc_child_ops`, whose ops give every child of the six 0-XNPCCore's look
+  applier and weapon rolls back: the classes do not exist yet when those run. `verify_arsenal.py` checks that, the armor scale, the
+  spawn menu (`None`) and that no spawn group names them. In the DLL the soldiers are a part of the survivor set, so
+  `IsSurvivorClass`, `IsSurvivorBody` and `IsManagedClass` say yes and every body hook (looks, names, weapons, stamina, healing,
+  voices, talk) covers them with no further code; every pool reads `ScConfig.XnpcSurvivorClasses` (`ClassFor`, the radio, favors)
+  or the spawn groups, which never hold them. `ScMilitary.IsGraniteBody` is true by the class whatever cvar a body carries, and it
+  is what keeps them out of recruiting, trust, prospects, gear windows, billing and needs. No `T<n>` in the name: `TierOf` answers
+  2, and the class-by-gamestage and day-floor swaps, which want an exact `T<n>`, never touch them.
+- **Stars** (`ScMilSoldier.RollStars`, from `ScSkills.RollStart` by the class; `Stamp`). `MilitarySoldierStars` or one more. A
+  soldier is no trust subject, so `ScProfile.Ensure` asks for the class too; the profile's bonuses go on the body by
+  `ScSkills.StampCvars` (a patrol's through `Dress`, the other two after their spawn and at a loan's resume). 6 / 7 stars: damage
+  +50% / +60%, health +40% / +48% (210 / 222 of 150), speed +20% / +24%, hits within 30 / 35 m, engages within 60 / 70 m.
+- **An older save.** A loan's or the intro's body of the old class keeps its class, stars and cvar (`sc_milow`, `sc_soldier`) and is
+  a GRANITE body by the cvar as before; `Stamp` leaves it alone. The next one made is a soldier's class.
+- **Gear** (`ScMilSoldier.Gear`). `ScLoadout.MilitaryFirearms`: the NPC weapons list's firearms by tag, tier the higher of the
+  trader stage's and the name's `T<n>` (the game's own guns say it in the name, EFTX's in the stage), plus named ones; the game has
+  no tier 3 assault rifle, so its Tactical Assault Rifle is named. `Armor`: the armor setting's first tier with a set installed,
+  Ghillie apart by its chance. The marksman is decided when the patrol sets out (`Band.Marksman`, saved).
+- **The band** (`Band.Patrol`, `ScBandsPatrol.cs`, a part of `ScBands`). The framework's walk, bodies, camp, talk halt, markers,
+  trust rows and FF1's band rule (`ScBands.StandTo` / `OnHitBy`) are used as they are. Where a patrol differs the shared code asks
+  `IsPatrol`: its own switch (`Enabled`: a tick runs while either kind is on), count (`RoadCount` leaves it out), daily roll
+  (`DailyPatrols`), trip (no enclave, `ClearOfHomes` for every community's zone), generator, words, marker class (`sc_patrol`),
+  `HoldsBack` (only a blood moon; a siege or a base attack does not hold its bodies back) and `Help`. A `DialogRequirementScBand`
+  phase never matches one.
+- **Help.** Every 2 s with bodies out and one of them idle: one walk over the world's entities, distance first, for the nearest
+  hostile whose attack or revenge target is a player at peace with them or one of the friendly people; `SetAttackTarget`.
+- **A walk** (`WalkUntil`, `WalkFor`, `WalkCid`; `StartWalk`, `TickWalk`, `EndWalk`). `ScMilOverwatch.Hire` for each body, so following,
+  vehicles and downs are 0-XNPCCore's as for any follower; the band's steering stands aside. `TickBand` hands the band to
+  `TickWalk` first. Another order is put back to Follow each second out of a fight. The bodies stay a band's (never saved: the veto,
+  `LetGoOfPlayer` before any body goes), so a save holds the walk's three values and a load makes them near the player again.
+  Downed: `Patches_Downed.LeaderPresentOrHome` lets 0-XNPCCore answer for a walker and bleeds out one whose walk ended with them down.
+  `ScPartyCap` takes the walkers out of 0-XNPCCore's count for SC's own followers; 0-XNPCCore's paid hires still see them.
+- **Death.** `Patches_Npc`'s `SetDead` postfix empties the bag, the window and the loot container of any GRANITE body that is not the
+  Overwatch's or the intro's and drops `ScMilSoldier.DropPack`'s backpack instead of `DropWindow`; `LootDropProb` 0 on the class. Then
+  the band's `Died`, where `PatrolLoss` charges the killer's community once a patrol (`BandRel.Billed`) or, on a walk, the walked
+  with one.
+- **The talk** (`ScMilPatrol.cs`). One phase, four statements that hold only a token, filled by `ScMilPatrol.Fill` with the line's
+  words and its voice key; an answer is an op's reply (`mil.pt.*`: a line's family and its facts as hints), put in the asking
+  machine's language. A new answer under the same statement: `TakeFresh`, which `XUiC_ScDialogLine` asks each frame, counts as a new
+  statement (no twin, no second reply statement). The contracts come from each machine's own copy of the board; whether there may
+  be any (contact, freeze) is the server's word (`ScTalkFacts.PatrolWork`), as the client's copy lacks the intro's state. Taking one is
+  `ScMilContracts.Act(..., inPerson)`: the radio's checks but the radio, and nothing said on it.
+- **The save.** `[patrol]` and `[patrolperson]` after the bands: sections of their own, so a build from before the round skips them
+  (counted as unreadable lines: a degraded load, no loss of anything else) where `[band] kind=patrol` would be refused the same way.
+  `rel=` holds every community's row, community 0's too: known, day, trust, asked, supplied, billed. `milclock=ptw:` the walk's
+  clock. Nothing of a patrol goes to a client but the talk's facts and the markers.
+
 ## Friendly NPCs warn before they turn (round FF1)
 
 The user, 2026-12-22: "in combat, for all friendly NPCs, there needs to be at least 5 warnings. As an additional safety

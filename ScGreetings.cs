@@ -1146,6 +1146,11 @@ namespace SurvivorCommunity
                 EncPerson p = ScEnclavePeople.PersonOf(npc);
                 if (p != null) return "enc:" + p.Id;
             }
+            if (ScMilitary.IsPatrolBody(npc))             // round MIL6: a patrol's soldier by the person, whichever body
+            {
+                BandPerson bp = ScBands.PersonOf(npc);
+                if (bp != null) return "pt:" + bp.Id;
+            }
             return "e:" + npc.entityId;
         }
 

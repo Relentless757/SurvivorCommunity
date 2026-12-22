@@ -42,6 +42,7 @@ namespace SurvivorCommunity
         private const int SeenInfest = 1, SeenRaiders = 2, SeenEnclave = 3;
 
         private static readonly System.Random rnd = new System.Random();
+        private static readonly Dictionary<string, string> lastSaid = new Dictionary<string, string>(StringComparer.Ordinal);
         // this machine's open talk: the answer shown, the offer shown
         private static int talkNpc = -1, offerAt;
         private static bool pending, fresh;
@@ -176,8 +177,7 @@ namespace SurvivorCommunity
             if (text.IndexOf("{ptgreet}", StringComparison.Ordinal) >= 0) return text.Replace("{ptgreet}", Line(Greet, out voiceKey));
             if (text.IndexOf("{ptback}", StringComparison.Ordinal) >= 0)
             {
-                List<string> g = ScBarks.KeysOf(Greet);
-                voiceKey = g.Count > 0 ? g[g.Count - 1] : null;           // the last of them: "Need something? Make it quick."
+                voiceKey = AgainKey();
                 return text.Replace("{ptback}", voiceKey != null ? ScBarks.WordsOf(voiceKey) : "");
             }
             if (text.IndexOf("{ptwork}", StringComparison.Ordinal) >= 0)
@@ -195,11 +195,21 @@ namespace SurvivorCommunity
             return text;
         }
 
-        /// <summary>One of a family's lines at random: its words here, and its key.</summary>
+        /// <summary>"Need something? Make it quick.": the last of the greetings, what they say when the choices come up again.</summary>
+        private static string AgainKey()
+        {
+            List<string> g = ScBarks.KeysOf(Greet);
+            return g.Count > 0 ? g[g.Count - 1] : null;
+        }
+
+        /// <summary>One of a family's lines at random, never the one said last when there is another (a voice does not repeat a clip at once): its words here, and its key.</summary>
         private static string Line(string family, out string key)
         {
             List<string> keys = ScBarks.KeysOf(family);
             key = keys.Count > 0 ? keys[rnd.Next(keys.Count)] : null;
+            string last;
+            if (keys.Count > 1 && lastSaid.TryGetValue(family, out last) && last == key) key = keys[(keys.IndexOf(key) + 1) % keys.Count];
+            if (key != null) lastSaid[family] = key;
             return key != null ? ScBarks.WordsOf(key) ?? "" : "";
         }
 
@@ -267,9 +277,9 @@ namespace SurvivorCommunity
                 if (npcId != talkNpc) return;                                // the talk closed meanwhile
                 pending = false;
                 fresh = true;
-                Line(family ?? Clear, out replyKey);
+                if (family != null) Line(family, out replyKey);
+                else replyKey = AgainKey();                                  // refused with a tell (no gun in hand, the patrol gone): "Need something? Make it quick."
                 replyFacts = family != null ? FactsOf(lp, r) : "";
-                if (family == null) replyKey = null;
             }
             catch (Exception e) { ScLog.Once("patrol-answer", e); }
         }

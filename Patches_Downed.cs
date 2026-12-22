@@ -291,6 +291,7 @@ namespace SurvivorCommunity
             // round MIL4: the Overwatch soldier too (ScMilOverwatch's own clock). Round MIL6: a patrol's soldier walking with a player
             // bleeds out as any follower does (0-XNPCCore's own answers, here and in the tells); one on the road is never downed
             if (Active && ScMilitary.IsGraniteBody(npc) && !ScMilitary.IsPatrolBody(npc)) return false;
+            if (Active && ScMilitary.IsPatrolBody(npc) && ScCommunity.HiredBy(npc) <= 0) return true;       // the walk ended with them down: they bleed out, never lie there for good
             if (origLeaderPresent(npc)) return true;
             if (!Active) return false;
             try

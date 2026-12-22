@@ -33,6 +33,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 
 ## Most useful for testing
 
+<!-- AWAITING the user's approval (round MIL6, 2026-12-22): in the table below, the row sc mil patrol (new), and the two sc mil patrol sections further down (new) -->
 | Command | What it is for |
 |---|---|
 | `sc status` | Home position, day, morale, hungry/thirsty, beds, stock of every resource, the next rollover's needs and costs, member counts, the fight zombies' markers, ledger. |
@@ -110,6 +111,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc mil recon [start\|stop\|status]` | GRANITE's recon flyover for your community: whether one is up, its time left and marks; start a free one round you now; end it now. [HOST] [READ; start, stop: CHEAT] |
 | `sc mil overwatch [send\|end\|lose\|status]` | GRANITE's Overwatch soldier for your community: the loan and the rifles the soldier can carry; send one to you now (free); end the soldier's time now; have GRANITE count the soldier lost now. [HOST] [READ; the rest: CHEAT] |
 | `sc mil drone [status\|check [x z]\|strike [x z] [force]\|show [scale] [x z]]` | GRANITE's drone strike for your community: the one in the air and the blast's numbers; whether the spot you look at (or that column) can be struck now; a free strike on it; only the look and sound of one there, with no damage. [HOST] [READ; strike: CHEAT] |
+| `sc mil patrol [status\|spawn [ghillie]\|roll\|here [id]\|go [id] [hours]\|walk [id]\|back [id]\|end [id\|all]\|reset\|gear]` | GRANITE's patrols: where they are and what they carry; send one past you now; the day's roll; bring one to you, move it on, have it walk with you (free) or send it back; take it off the map; let your community ask again; the guns, blades and armor they can have. [HOST] [READ; the rest but gear: CHEAT] |
 | `sc mil armor` | The armor sets GRANITE's soldiers wear in this game: each setting's tiers, what is installed and its pieces. [HOST] [READ] |
 | `sc mil intro [start [here]\|skip\|reset\|granite]` | GRANITE's first contact, the stranded soldier: where your community is; send the distress call now (`here`: the building you are in); skip it; start it over; GRANITE's call now. [HOST] [READ; the rest: CHEAT] |
 | `sc outpost list` / `yield` | Outposts and tonight's yield, staff and who is on the way. [READ] |
@@ -916,6 +918,22 @@ game: each setting, the sets it picks from now (the first tier with an installed
 gear)", then every set by tier, installed or not, with its pieces per slot and each piece's weight (light, medium,
 heavy).
 Example: `sc mil armor`
+
+### `sc mil patrol [status | gear]` [READ] [HOST] (round MIL6)
+`status` (or nothing): the patrols on the map with their route, where they are from you and what they are doing, how each
+stands with the community you act for (at peace or against it, asked, supplied, one killed), every soldier's stars,
+weapons, armor and health, this session's counts, the wait for the next walk and the settings. `gear`: the guns they can
+have in this game by kind, the sniper rifles of the one in Ghillie, their melee weapons and armor sets.
+Example: `sc mil patrol`, `sc mil patrol gear`
+
+### `sc mil patrol <spawn | roll | here | go | walk | back | end | reset>` [CHEAT] [HOST] (round MIL6)
+`spawn` sets a new patrol on the road 140 m from you, walking through you (`spawn ghillie`: one of them in Ghillie, when
+an armor mod adds it). `roll` makes the day's roll for a new one now, without the chance. The rest take a patrol's id, or
+the one nearest you without it: `here [id]` puts it 140 m from you, `go [id] [hours]` moves it along its route (1 hour),
+`walk [id]` has it walk with you (free, any level, no wait), `back [id]` ends that, `end [id|all]` takes it off the map.
+`reset` lets the community you act for ask every patrol again, be given supplies again and have one walk with it now.
+At night a patrol camps where you put it.
+Example: `sc mil patrol spawn`, `sc mil patrol spawn ghillie`, `sc mil patrol walk`, `sc mil patrol end all`
 
 ### `sc mil voice` [READ] [HOST] (round MILv)
 GRANITE's voice: whether it speaks (`VoiceLines`, `Military` and `MilitaryVoice` all on) with the radio's volume and

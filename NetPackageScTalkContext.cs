@@ -81,6 +81,9 @@ namespace SurvivorCommunity
     ///     (ScFavorFv4.FactsText), a keepsake's building in the poi fields. Round FV5: or 7, FavourKind.Raiders - the
     ///     crew's building in the poi fields and poiTier. No new field for either, so still version 5 (protocol 30
     ///     keeps a 29 client out)
+    ///     round MIL6, version 7: a GRANITE patrol's soldier (ScMilPatrol.TalkFacts), after the favor block:
+    ///     byte   patrol     0 not one at peace with the talker, 1 at peace, 2 walking with the talker, 3 walking with another
+    ///     byte   may        bit 0 supplies, 1 a walk, 2 a contract
     /// Everything is captured in Setup*; write() only copies (it runs once per recipient on a network thread).
     /// </summary>
     public class NetPackageScTalkContext : NetPackage
