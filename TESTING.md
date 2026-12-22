@@ -202,8 +202,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 Patrols of 2 or 3 GRANITE soldiers walk the roads as the bands do (`ScBandsPatrol`), can be talked to (`ScMilPatrol`), and
 every GRANITE soldier is made from a class of its own with 6 or 7 stars (`ScMilSoldier`, `scSoldierMale` / `scSoldierFemale`).
-**Protocol 44**: the host and every player need this build. No new Harmony or reflection target (330). **Not deployed; untested
-in game.** The user approved the wording (2026-12-22). Review: deployable; its one medium finding, the three low ones and the nits
+**Protocol 44**: the host and every player need this build. No new Harmony or reflection target (330). **Deployed to 3.5 on
+2026-12-22 at 02:54** (0cd9af9b, DLL 17ad1dec); untested in game. The user approved the wording (2026-12-22). Review: deployable; its one medium finding, the three low ones and the nits
 are fixed (steps 21-26).
 
 Start: a game where GRANITE has made contact (`sc mil intro skip` in a test world), `sc mil rep 500` for level 4.
