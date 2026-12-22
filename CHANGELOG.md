@@ -2,6 +2,24 @@
 
 Changes since pre-release 6.
 
+<!-- AWAITING the user's approval (round FF1, 2026-12-22): this section (new) -->
+## Friendly people warn you before they turn on you (round FF1; sections 3, 10, 12, 13 and 20)
+
+- **Warnings.** Survivors you meet, an enclave's people, a band of drifters and another community's people now warn you
+  before they turn on you: **5 warnings in a fight, 1 otherwise**. Each says how many are left, and the last one says
+  so. The next hit turns them. Until now an enclave gave one warning in all, and everyone else turned on your first hit.
+- **Your hits do 99% less damage to them until the warnings are used up**, explosions and GRANITE's drone strike
+  included. They never kill them, knock them down or leave them bleeding or burning, and they don't fight back. Before,
+  the one you clipped went for you at once, even when it was only a warning.
+- **One attack is one warning:** a swing through several people, a shotgun blast, an explosion or a held trigger.
+- A warning in a fight costs no standing with an enclave; out of a fight it still costs 10.
+- After 2 minutes without a hit on them the warnings start over.
+- New settings (section 20): `FriendlyWarnings`, `FriendlyWarningsCombat`, `FriendlyWarnReset`, `FriendlyWarnGap` and
+  `FriendlyWarnDamageCut`. They replace `EnclaveWarnWindow` and `EnclaveHitDebounce`.
+- `sc trust warnings` shows the counts near you; `sc trust warnings clear` empties yours.
+- **Multiplayer:** each player has their own warnings, and the server counts them. The host and every player need this
+  version.
+
 ## GRANITE's drone strike (rounds MIL5 and MIL5a; sections 10, 20 and 21)
 
 - **Drone strike.** From level 4 (Honored), the Military tab's **Support** section calls a drone strike for **800

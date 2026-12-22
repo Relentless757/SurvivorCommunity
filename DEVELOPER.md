@@ -30,7 +30,8 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
   *"Sure, I'll see what I can find."* puts a quest in the journal (marker on the survivor), and *"Here are the
   supplies"* is offered from then on - or straight away, if you already carry them when they ask.
 - **Trust.** A survivor who is not in your community is Neutral toward you, Friendly once their favour is done,
-  and Hostile for good the moment your damage lands on them - any hit, melee, shot, thrown weapon or explosion.
+  and Hostile for good once your damage lands on them after their warnings (round FF1: `ScFriendlyFire`) - any hit, melee,
+  shot, thrown weapon or explosion.
   A hostile survivor attacks you on sight, has no talk prompt for you, drops any favour they offered, won't be
   hired or recruited by you (one hired or recruited anyway - another player's doing - drops the grudge), and counts
   as an enemy for your turrets and for clearing a POI. Running them over counts; your turrets and traps don't, nor
@@ -870,10 +871,10 @@ Every enclave now has people: a leader and the rest of the group, living in thei
 **Standing, warnings and hostility**
 - Standing is 0 at first and goes from `EnclaveStandingMin` (-30) to 100: Neutral below 30, Friendly from 30, Allied
   from 70. The map marker follows it. E4's requests are how you earn it (and lose it), below.
-- **Hitting one of them** is a warning: they shout *"Watch it!"* and the enclave's standing drops by
-  `EnclaveWarnPenalty` (10). Hits within `EnclaveHitDebounce` (1.5 s) of each other are one attack (a shotgun blast).
-  **Another hit within `EnclaveWarnWindow` (2 minutes), or killing one of them** (you, or a companion of yours), turns
-  the **whole enclave hostile for good**. After the two minutes a hit is a fresh warning.
+- **Hitting one of them** is a warning (round FF1, `ScFriendlyFire`: `FriendlyWarnings` of them out of combat, 1;
+  `FriendlyWarningsCombat` in combat, 5): they shout *"Watch it!"*, and out of combat the enclave's standing drops by
+  `EnclaveWarnPenalty` (10). **A hit after the last one, or killing one of them** (you, or a companion of yours), turns
+  the **whole enclave hostile for good**. `FriendlyWarnReset` (2 minutes) without a hit empties the count.
 - **Threats:** ask the leader *"Hand over your supplies."* and confirm with *"I'm not asking."*: they hand over
   `EnclaveThreatBundlesMin`-`Max` (2-4) small bundles, mostly of what their kind lives on (growers food, medics
   medical, militia ammo, builders materials, a road crew fuel), into your bag (the rest at your feet). Then they are
@@ -909,7 +910,7 @@ the entry resets.
 **Config** (`Config/blocks.xml`, commented there): `EnclaveGroupMin`, `EnclaveGroupMax`, `EnclaveRaiderGroupMin`,
 `EnclaveRaiderGroupMax`, `EnclaveSpawnRange`, `EnclaveDespawnMargin`, `EnclaveNoPopRange`, `EnclaveSpawnPerTick`,
 `EnclaveHoldChunks`, `EnclaveDailyRestock`, `EnclaveLeashMargin`, `EnclaveDefendRadius`, `EnclaveStandingMin`,
-`EnclaveWarnPenalty`, `EnclaveWarnWindow`, `EnclaveHitDebounce`, `EnclaveThreatBundlesMin`, `EnclaveThreatBundlesMax`,
+`EnclaveWarnPenalty`, `EnclaveThreatBundlesMin`, `EnclaveThreatBundlesMax`,
 `EnclaveThreatGrace`, `EnclaveContainerLock`, `EnclaveWildSpawnMargin`, `EnclaveKindRows`. With `Enclaves=false` every
 body goes and none comes; the records stay.
 
@@ -2961,7 +2962,7 @@ outposts only use it to guess which resource runs out first). Outposts: every `O
 and `EnclaveRadioRange` (commented in the block). Enclave people (E2): `EnclaveGroupMin`, `EnclaveGroupMax`,
 `EnclaveRaiderGroupMin`, `EnclaveRaiderGroupMax`, `EnclaveSpawnRange`, `EnclaveDespawnMargin`, `EnclaveNoPopRange`,
 `EnclaveSpawnPerTick`, `EnclaveHoldChunks`, `EnclaveDailyRestock`, `EnclaveLeashMargin`, `EnclaveDefendRadius`,
-`EnclaveStandingMin`, `EnclaveWarnPenalty`, `EnclaveWarnWindow`, `EnclaveHitDebounce`, `EnclaveThreatBundlesMin`,
+`EnclaveStandingMin`, `EnclaveWarnPenalty`, `EnclaveThreatBundlesMin`,
 `EnclaveThreatBundlesMax`, `EnclaveThreatGrace`, `EnclaveContainerLock`, `EnclaveWildSpawnMargin` and `EnclaveKindRows`
 (commented in the block). Enclave trade, enlisting and recruiting (E3): `EnclaveTraderIdBase`, `EnclaveBuyNeutral`,
 `EnclaveBuyFriendly`, `EnclaveBuyAllied`, `EnclaveSellNeutral`, `EnclaveSellFriendly`, `EnclaveSellAllied`,
@@ -4202,10 +4203,10 @@ Round MP0 is the groundwork:
     its member, a hired follower through its leader. The talk prompt, greetings and voice lines check the viewer's community
     (`IsHostileBodyTo`). Turrets and motion sensors check their owner's (`HostileNowFor`, `ScRelations.OwnerCid`). A drifter
     band holds ScTrust's per-player grudge against the players of each community it is against.
-  - **Between communities:** a player's hit on another community's member or stand-in, or a killing blow, makes that
-    community's people hold a grudge against the player (`ScRelations.OnMemberHit`, saved by platform id). The faction
-    postfix answers 0 between them and that player (`ScRelations.GrudgePair`). `sc trust <member> [forgive]` shows or ends
-    it. Another community's members can be hurt (`ScTrust.PlayerMayHurt`); your own stay under `CommunityFriendlyFire`. A
+  - **Between communities:** a player's hit on another community's member or stand-in (round FF1: after the warnings), or a
+    killing blow, makes that community's people hold a grudge against the player (`ScRelations.OnMemberHit`, saved by
+    platform id). The faction postfix answers 0 between them and that player (`ScRelations.GrudgePair`). `sc trust
+    <member> [forgive]` shows or ends it. Another community's members can be hurt (`ScTrust.PlayerMayHurt`); your own stay under `CommunityFriendlyFire`. A
     wild survivor's grudge blocks only the hitter's community from recruiting them (`ScRelations.GrudgeBlocks` in
     `CanRecruit`), and a hit closes only the hitter's community's favor (`ScTrust.CloseFavourForCommunity`).
   - **For modders:** read or write a relation inside the scope of the community it is about. A new relation field goes in
@@ -13363,6 +13364,103 @@ try (`radio-vehicles-frame`), so a preview's error can't skip the radio's 1 Hz r
 with its lights off (no light of its own lights it; the rig's three lights do). The lineup has no save key, so changing
 `MilitaryVehicleLineup` or the days mid-game reshuffles what is on offer.
 
+## Friendly NPCs warn before they turn (round FF1)
+
+The user, 2026-12-22: "in combat, for all friendly NPCs, there needs to be at least 5 warnings. As an additional safety
+measure, dealing damage to a friendly NPC does 99% reduced damage until all warnings are given", after a swing at a
+zombie in an enclave's siege clipped a resident, who went for them at once. The new wording is **AWAITING** the user's
+approval.
+
+**Protocol 42 stays** (no packet's layout changed), but host and players need this build: a client with it on a server
+without it takes its own hits on friendly NPCs for soft ones and is never sent the outcome (`Echo`), so it would not see
+one die by its own hand. **Six new Harmony targets** (321 -> 327): `EntityAlive::damageEntityLocal`,
+`EntityAliveSDX::ProcessDamageResponse`, `EntityAliveSDXV4::ProcessDamageResponse`,
+`EntityAliveSDX::ProcessDamageResponseLocal`, `EModelBase::DoRagdoll` (its last overload) and
+`MinEventActionRagdoll::Execute`. New: `ScFriendlyFire.cs` (the rules), `Patches_FriendlyFire.cs` (the hooks),
+`ScConfigFriendly.cs`. Changed: `Patches_Trust.cs`, `ScTrust.cs`, `ScEnclavePeople.cs`, `ScEnclaves.cs`, `ScBands.cs`,
+`ScRelations.cs`, `ScConfig.cs`, `ConsoleCmdSc.cs`, `ModApi.cs`, the csproj, `Config/blocks.xml`,
+`Config/Localization.csv`.
+
+**1. Why one swing was enough.** Two things. An enclave's second hit within 120 s turned it, bands, survivors and other
+communities turned on the first; and under all of that, `EntityAlive.ProcessDamageResponseLocal` makes whoever landed a
+hit the victim's revenge target, and SCore's `EntityTargetingUtilities.IsEnemy` answers true for a revenge target before
+it looks at any faction. So the resident who was only warning you fought you for the 500 ticks of the revenge timer.
+
+**2. One entry point: `ScFriendlyRule`.** A kind of friendly people is one class: `Stand(npc, player, out group)` (not
+theirs, unprotected, friendly, or spared: never turns), `Turn` (what happens after the last warning), `Warned` (what a
+warning costs), `GroupName`, `ClientCanTell`. The five there are: the enclave, the band, the other community, the
+stranded soldier (spared), the lone survivor (a favor's partner: spared). **GRANITE's patrols (round MIL6): write one
+and call `ScFriendlyFire.Add` in `InitMod`**; it is asked before the others, so its `Stand` must test its own mark
+first. Its `Stand` must also answer on a client (`ScRegistry.Loaded` false) from synced cvars; if a client can't tell
+that they have turned, `ClientCanTell` returns false. Nothing else is needed: `Patches_Trust.Patch_DamageResponse` hands
+every landed hit to `ScFriendlyFire.Landed`, which calls the rule's `Turn`. Unprotected before any rule is asked:
+raiders, whoever `ScTrust.PlayerMayHurt` keeps from the player anyway (own people, hired companions, traders), and
+whoever SCore's faction test names the player's enemy.
+
+**3. The count** (`Judge`): per player (entity id) and group, in memory only. `Limit` is `FriendlyWarningsCombat` when
+this hit is in combat or an earlier warning of the count was, else `FriendlyWarnings`. The attack after the last warning
+is let through whole and spends the count (`Spent`): the rest of its pellets land too, and the group's own rule turns
+it. A count ends after `FriendlyWarnReset` seconds without a hit (`Time.time`: the pause doesn't run it down), or when
+they are seen to be against the player.
+
+*One attack* (`Same`): within `FriendlyWarnGap` (2 s) of the warning, or less than 0.4 s after the last hit. The second
+makes a held trigger one attack however long it is held (150 rounds a minute is the slowest automatic fire). At 2 s
+apart the quickest way through five warnings is about ten seconds of separate attacks.
+
+*In combat* (`InCombat`, asked once per attack): the blood moon; `ScEncSiege` live, `ScBaseAttack` live or an outpost
+attack live within 50 m of either; a blow between either and an enemy in the last 10 s (`NoteFight`, on every landed hit
+on the server, so the last zombie's death counts); a living enemy within 25 m of either, 8 m when asleep
+(`ScRangePractice.Enemy`, and SCore's faction test for NPCs hostile to the player); one within 80 m whose target is
+either, or who is the NPC's target. An error in it is a fight.
+
+**4. The cut** (`Soften`). For a soft hit the game's handling never runs, rather than running with small numbers: a
+strength of 1 can still sever, stun through `CanStun`, set the revenge target and tell the player's followers whom to
+attack (`SetDamagedTarget`). The body loses `min(damage, max health) x (1 - FriendlyWarnDamageCut)`, as a fraction, and
+keeps its last point. So one hit is at most 1% of their health whatever it was; the drone strike's 41,700 too. Any
+revenge or attack target they had on that player goes. `RecordedDamage` holds a response with no damage, so
+`ItemActionAttack.Hit` fires no `onSelfDamagedOther` (most bleeding).
+
+Beside the damage: `EntityBuffs.AddBuff` refuses a buff whose instigator is the player when it has a damage type
+(bleeding, burning, shock, stun, knockdown, sprains) or is one of five without (`HarmfulNames`). This is where damage
+over time is cut: its ticks (`EntityStats.UpdateNPCStatsOverTime`) name no attacker, so it must not start.
+`MinEventActionRagdoll.Execute` drops them from its targets (it fires on the ray hit, before the damage), and
+`EModelBase.DoRagdoll` is refused for 0.5 s after a soft hit unless a landed hit is being handled on that body, it is
+dead or it is down (`EntityVehicle` orders one right after its damage).
+
+**5. Where, and why a client can't skip it.** The server judges every hit where it comes through:
+
+| Hit | Hook | |
+|---|---|---|
+| The host's player; any blast | `EntityAlive.damageEntityLocal` | After SCore's and the game's refusals, before the damage is worked out. What it returns is what `DamageEntity` sends the other players, so they get the soft one |
+| A joined player's | `ProcessDamageResponse` of `EntityAliveSDX` and `EntityAliveSDXV4` | `NetPackageDamageEntity` brings the finished response, `Fatal` and all. A soft one goes no further and is not passed on |
+| Anything else | `ProcessDamageResponseLocal` of the same two | The last gate. `cleared` marks a hit already judged |
+
+A dedicated server has no player of its own: its players' hits are the second row, their blasts the first. On the joined
+player's own machine the game works the whole hit out as ever (the server needs it), and `BeforeLocal` keeps their copy of the body quiet when it looks friendly: no flinch, no
+`Fatal`, so no `ClientKill` of someone who is alive. When the server lets a hit through that the client may have taken
+for soft (the one that turns them, any in the 3 s after, any on a community holding a grudge), it sends that client the
+outcome, which the game does not send the hitter: `Echo`, the game's own packet with 64 added to `MovementState` (a
+byte; the game uses 0-3) so the client can tell it from its turret's hit. The client then believes that group is against
+it for 120 s (`learned`). *What the hitter may see for a moment:* on the hit that turns them, nothing until the server's
+word (one round trip), then the flinch or the death. Nothing in between shows a death that isn't one.
+
+**6. What changed for each.** Enclave, band, other community, lone survivor: warnings, then today's rule. Only an
+enclave's warning costs anything: `EnclaveWarnPenalty`, out of combat. A kill turns them as before, but takes a hit
+after the last warning. `EnclaveWarnWindow` and `EnclaveHitDebounce` are gone (a config that sets one gets a warning in
+the log). The trust hook now covers SCore's older class too (`EntityAliveSDX`), so those survivors warn and turn like
+the rest. A hit that only downs them (0-XNPCCore's catch) turns them now; it used to be skipped as a killing blow.
+
+**7. Turrets and traps** are not counted and not cut, as before. But their hit made the owner the body's revenge target,
+the same trap as in 1; `AfterLocal` takes that back when the body is friendly to the owner. A stray turret bullet still
+does its full damage, and a kill by one is its owner's (`entityThatKilledMe`), which turns an enclave, a band or another
+community: the one way left to turn them with no warning. Cutting that damage too would take one more test in `Hitter`.
+
+**How it was checked without the game.** `ScFriendlyFire.cs` as it is, with stand-ins for the types it names: the user's
+case, the fight that ends, pellets, 12 s of held fire, a blast over four groups, two players, both ends of a joined
+player's hit, turrets, raiders, own people, each combat test. Then the same file with `Patches_FriendlyFire.cs`, patched
+by the game's own Harmony onto stand-ins shaped like the game's methods. The six targets and every patch's argument
+names resolve against the 3.5 assemblies. Not covered: the game itself.
+
 ## The drone strike hits and looks bigger (round MIL5a)
 
 After a first test (2026-12-21) the user asked for a visually bigger explosion with full damage out to about 15 m. This
@@ -13568,6 +13666,7 @@ by a player on their own followers (so on their Overwatch soldier), and `Patch_F
 members and stand-ins unless `CommunityFriendlyFire`. Everyone else SC lets a player hurt takes it, and the usual rules
 follow (`Patches_Trust.Patch_DamageResponse`): a wild survivor who lives is hostile for good, a band turns, an enclave
 warns and then turns (a killing blow goes through the death rules instead), another community's member draws its grudge.
+(Round FF1: all of them warn first, and until the warnings are used up the blast does them next to nothing.)
 Traders take nothing. An Overwatch soldier following a player of another community is SCore's player-against-player
 rule; torn apart, he costs his community the usual 5 reputation. The refusals keep most of it from happening.
 

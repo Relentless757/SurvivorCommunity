@@ -198,6 +198,69 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round FF1 (2026-12-22): friendly NPCs warn before they turn
+
+The user hit this in a real game: in an enclave's siege a swing at a zombie clipped the resident beside it, who went for
+the user at once. Now friendly people (lone survivors, an enclave's, a drifter band, another community's) give 5
+warnings in a fight, 1 otherwise; the next hit turns them. Until then a hit does 1% of its damage and nothing else.
+**Protocol 42 stays, but the host and every player need this build.** Six new Harmony targets (321 -> 327). **Not
+deployed; untested in game.** The new wording is AWAITING the user's approval. These steps replace step 8 of the enclave
+people's (E2) and "Hostile on the first hit" of the trust round's.
+
+Useful: `sc trust warnings` (the counts near you, whether you are in combat and why, the counters), `sc trust warnings
+clear`, `sc enclave siege <id> now force` (a siege on that enclave; go there), `sc spawn` and `sc spawn hostile`, the
+log's `friendly fire:` lines (one per warning, with the reason it was or wasn't combat).
+
+**A. The user's case (single player or the host).**
+
+1. [ ] Start-up: `patch verification: all 327 targets patched`, and `config: friendly fire FF1 friendlyWarnings=1/5 in
+   combat ...`.
+2. [ ] **An enclave under siege, zombies among its people.** Fight beside a resident and swing so that you hit both.
+   "<name>: Watch it! 4 warnings left.", the resident keeps fighting the zombies, doesn't turn to you, doesn't flinch,
+   stagger or fall, and their health barely moves (`sc xnpc <id>`). `sc enclave info`: no standing lost. The log: `...
+   warning 1 of 5, in combat: the siege of ...`.
+3. [ ] Go on: "3", "2", "1 warning left.", then "<name>: Last warning! One more hit and you're an enemy.", whichever of
+   them you hit. Leave 2 seconds between swings: closer ones count as one.
+4. [ ] The next hit: full damage, "<enclave> will shoot you on sight from now on.", they attack you.
+5. [ ] Again with another enclave (or a reload): give up at three warnings, win the siege, and hit one a minute later:
+   "1 warning left.", not an enemy. Two minutes without a hit, then one: the count starts over (`sc trust warnings`).
+
+**B. Out of combat.**
+
+6. [ ] Punch a resident with nothing about: "Last warning! ...", standing -10. Again after 2 seconds: the enclave turns.
+7. [ ] The same with a lone survivor and a drifter band (`sc band spawn drifters`): the first hit warns, the second
+   turns. `sc trust <id> forgive`, and the survivor starts from the first warning.
+8. [ ] A favor's partner and the stranded soldier: "Watch it!" every time, and they never turn.
+
+**C. One attack.**
+
+9. [ ] In a fight: a shotgun into two residents, a full magazine held on one, a power attack, an auger: one warning
+   each. Two short bursts within 2 seconds: one.
+10. [ ] A pipe bomb and a molotov among residents with a zombie beside them: one warning, nobody dies or burns.
+    GRANITE's strike (`sc mil drone strike <x> <z> force`) on a lone survivor: alive, one warning.
+11. [ ] Weapons that bleed, stun, shock or knock down (a machete, a stun baton, a sledgehammer's power attack), and
+    driving into one: none of it takes. The same weapons on a raider and on zombies work as ever, and so do they on an
+    enclave that has turned.
+12. [ ] A zombie can still hurt, knock down and kill the resident you have just clipped.
+
+**D. What stays.**
+
+13. [ ] Raiders take full damage from the first hit. Your own members and followers can't be hurt (with
+    `CommunityFriendlyFire` on, members in full and with no warnings). Traders take nothing.
+14. [ ] A turret of yours that hits a resident by accident: full damage, no warning, and the resident doesn't go for
+    you.
+
+**E. Multiplayer** (a joined player on a listen host, then both on a dedicated server).
+
+15. [ ] Steps 2 to 4 as the joined player: the same, with the messages on their screen only. On their screen the
+    resident never falls over dead and gets up again, nor lies dead while the host sees them stand.
+16. [ ] As the joined player, a sniper shot to a resident's head: they live, on both screens. After the last warning the
+    same shot kills them on both screens (on the joined player's a moment later).
+17. [ ] The host and the joined player each have their own count for one enclave.
+18. [ ] Two communities (`sc community new`): a hit on the other community's member warns; after the last warning the
+    grudge message comes, and from then on the joined player's hits show flinches and blood on their screen as usual.
+19. [ ] The joined player's rocket among residents: one warning, nobody dies.
+
 ## Round MIL5a (2026-12-21): the drone strike hits and looks bigger
 
 The user after a first test of MIL5: the blast should look bigger and do full damage out to about 15 m. Now everything
@@ -22182,7 +22245,7 @@ kill or a threat, and their containers are theirs. `sc enclave list` and `sc enc
 7. Their containers: open a loot container in their building - refused, "That belongs to <name>." A container you
    place there opens as usual.
 8. One hit on a member (a punch): "<name>: Watch it!" and the ledger has the standing change (-10, `sc enclave info`).
-   A shotgun blast is one hit. Hit them again within 2 minutes: "<enclave> will shoot you on sight from now on.", the
+   A shotgun blast is one hit. (Round FF1: "Last warning! ..." and five in a fight - its own steps.) Hit them again within 2 minutes: "<enclave> will shoot you on sight from now on.", the
    marker turns red, they attack you; your residents, followers and turrets fight them, and they them; you can't talk to
    them any more. (`sc enclave hostile <id>` does the same without the hits.)
 9. A threat at another survivor enclave: "Hand over your supplies." - "You really want to go down that road?" -
@@ -22750,7 +22813,7 @@ What changed:
 Steps:
 - [ ] **Startup:** `patch verification: all 80 targets patched` (73 without Voice Control).
 - [ ] **Melee lands:** hit a wild survivor with a melee weapon: damage numbers/blood, their health drops.
-- [ ] **Hostile on the first hit:** the message shows, they turn and attack you (gun or melee), the talk prompt is gone,
+- [ ] **Hostile on the first hit** (round FF1: on the one after the last warning)**:** the message shows, they turn and attack you (gun or melee), the talk prompt is gone,
   `sc trust <id>` says Hostile. If they had a favour quest for you, it shows as failed.
 - [ ] **Stays hostile:** walk far away (chunk unload) and back, and save/reload: still hostile, still no prompt.
 - [ ] **Others unaffected:** a different survivor nearby is still Neutral and talks to you.

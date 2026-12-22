@@ -39,7 +39,7 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 ## People
 
 - `sc relink` - re-link the registry to the loaded world
-- `sc members` · `sc trust <id|name> [forgive]` · `sc recruit <id|name>` · `sc restore <member>` · `sc repost <member>`
+- `sc members` · `sc trust <id|name> [forgive]` · `sc trust warnings [clear]` · `sc recruit <id|name>` · `sc restore <member>` · `sc repost <member>`
 - `sc arms <id|name> [melee|ranged]` — what she is holding and why (overwhelmed count, her posture - round k4 -,
   0-XNPCCore's close-melee state); force a hand (her posture may change it back after the 5 s hand clock)
 - `sc loadout <id|name> [weapon] [weapon] [meleeonly] [ranged-lead|melee-lead]` — her weapon pair, the quality and

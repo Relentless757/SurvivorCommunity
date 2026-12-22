@@ -297,12 +297,16 @@ Trust
 
 A survivor who is not in your community is Neutral toward you, and Friendly once their favor is done.
 
-- Hurt them and they are Hostile for good. Any hit of yours that lands counts: melee, a shot, a thrown weapon, an
-  explosion, running them over. Your turrets and traps do not count, nor does a molotov's fire.
+<!-- AWAITING the user's approval (round FF1, 2026-12-22): the next bullet, the partner's bullet, and the Warnings
+section below (new) -->
+- Keep hurting them and they are Hostile for good. They warn you first (see Warnings, below). Any hit of yours counts:
+  melee, a shot, a thrown weapon, an explosion, running them over. Your turrets and traps do not count, nor does a
+  molotov's fire.
 - A hostile survivor attacks you on sight, cannot be talked to, drops any favor they offered and will never join you.
 - Your own members cannot be hurt by you (unless you turn on "CommunityFriendlyFire"), nor can hired companions, so a
   stray shot cannot turn them. Traders keep their protection.
-- A partner a survivor asked you to find (section 3) forgives a stray hit: it lands, but they do not turn hostile.
+- A partner a survivor asked you to find (section 3) forgives every hit: it barely hurts them, and they do not turn
+  hostile.
 - A falling tree does not hurt your members, stand-ins, recruits, enclave people who aren't hostile or anyone's hired
   companion (turn on "FallingTreesHurtSurvivors" for the vanilla crush). Raiders, bandits and strangers nobody hired are
   still hit.
@@ -310,6 +314,27 @@ A survivor who is not in your community is Neutral toward you, and Friendly once
   (no shock either), dart traps, turrets (they do not aim at a member, and a turret a player is manning does not hurt
   her either) and land mines (a member does not set one off). Turn off "MemberTrapImmunity" for vanilla traps. Recruits,
   enclave people, hired companions, raiders, strangers and zombies are hurt as always.
+
+Warnings
+~~~~~~~~
+
+Friendly people warn you before they turn on you: survivors you meet, an enclave's people, a band of drifters, and
+another community's people.
+
+- In a fight you get 5 warnings, otherwise 1. Each names the one you hit and says how many are left ("Marcus: Watch it!
+  4 warnings left."), and the last one says so ("Marcus: Last warning! One more hit and you're an enemy."). The next hit
+  turns them on you.
+- What counts as a fight: an enemy within 25 m of you or of the one you hit (a sleeping one within 8 m), or one farther
+  off that is after either of you; the 10 seconds after your last blow, or theirs; a blood moon; and a siege, or an
+  attack on a base or an outpost, right there. When the fight ends, the warnings it gave still count toward 5.
+- One attack is one warning: a swing through several people, a shotgun blast, an explosion or a held trigger, and
+  anything within 2 seconds of a warning.
+- The count is yours and that group's. Hitting three people of one enclave is three warnings from that enclave. After 2
+  minutes without a hit it starts over.
+- Until the warnings are used up, your hits do 99% less damage to them. They never kill, knock down or stun them, or
+  leave them bleeding or burning, and they don't fight back.
+- Your turrets and traps give no warnings and do their full damage.
+- In multiplayer each player has their own warnings, and the server counts them.
 
 The snapshot card
 ~~~~~~~~~~~~~~~~~
@@ -2595,8 +2620,9 @@ is the third one.
     - Danger close. With your community's members, followers or Overwatch soldier in the blast, GRANITE asks first: call
       the strike in again on the same spot within 5 seconds to send it anyway. SC's own rules still hold: your blast
       doesn't hurt your community's members unless "CommunityFriendlyFire" is on, nor your followers or your Overwatch
-      soldier. Anyone else it reaches takes it, and remembers who sent it: a survivor who lives through it turns hostile
-      to you.
+      soldier. <!-- AWAITING the user's approval (round FF1, 2026-12-22): the next sentence --> Friendly people it
+      reaches take it as one of your warnings (section 3) and are barely hurt; with every warning used up they take it
+      in full, and turn on you.
     - Called off. If you leave the game or the community before it hits, or the ground there unloads, the strike is
       called off, and the Influence and the wait go back. Closing the game in those seconds does the same: they are back
       when you load.
@@ -2871,8 +2897,10 @@ Standing
 Standing goes from -30 to 100: Neutral below 30, Friendly from 30, Allied from 70. It moves with how you answer their
 requests, with gifts, and with how you treat their people.
 
-- Hitting one of them is a warning: they shout "Watch it!" and standing drops by 10.
-- Another hit within 2 minutes, or a death (by you or your companion) turns the whole enclave hostile for good.
+<!-- AWAITING the user's approval (round FF1, 2026-12-22): the next two bullets -->
+- Hitting one of them gets you a warning ("Watch it!"): 1 out of combat, which costs 10 standing, or 5 in a fight, which
+  cost nothing (section 3, Warnings).
+- A hit after the last warning, or a death (by you or your companion) turns the whole enclave hostile for good.
 - Threats: ask the leader "Hand over your supplies." and confirm with "I'm not asking." They hand over 2 to 4 small
   bundles of what they live on, then turn hostile for good a few seconds later. "Forget it." takes it back.
 - A hostile enclave shoots you on sight and will not talk. Your residents, followers and turrets fight its people.
@@ -3050,8 +3078,9 @@ Now and then a few people walk past your part of the map: drifters looking for s
   of them. A band that trusts you says yes; one that does not yet says yes 60% of the time (one roll per band). Those
   who join make their own way to your home, like a joining enclave.
 - Trouble: about a third of drifter bands have zombies on them when you meet them. Kill one of those zombies and the
-  band trusts you.
-- Hurt one of a drifter band and the whole band turns on you for good.
+  band trusts you. <!-- AWAITING the user's approval (round FF1, 2026-12-22): the next bullet -->
+- Keep hurting one of a drifter band after their warnings (section 3), or kill one, and the whole band turns on you for
+  good.
 - Raider bands attack on sight: once one sees you within 60 m, the whole crew comes for you until you are 180 m away.
   They never go for your outposts or your home.
 - Deaths are real: a dead band member stays dead, with their loot.
@@ -3860,6 +3889,8 @@ These are the ones you are most likely to change. The file has many more.
 Community
 ~~~~~~~~~
 
+<!-- AWAITING the user's approval (round FF1, 2026-12-22): in the table below, the four rows that start with Friendly
+(new) -->
 - MaxMembers = 12: Most members the community can hold
 - MaxFollowers = 2: Most members following you at once
 - SharePartyCap = true: "Come with me." also respects 0-XNPCCore's party cap (8, paid companions included); false: only
@@ -3907,6 +3938,13 @@ Community
 - AutoHomeFirstClaim = false: true: your first land claim becomes the home by itself, as before (false: you start a
   community from a claim's radial)
 - CommunityFriendlyFire = false: true lets your shots hurt your own members
+- FriendlyWarnings / FriendlyWarningsCombat = 1 / 5: How many warnings friendly people give you before the next hit
+  turns them on you, out of combat and in a fight (0-100 each; section 3, Warnings). In a fight it is never fewer than
+  out of combat; 0 and 0: the first hit turns them
+- FriendlyWarnReset = 120: Seconds without a hit on them after which the warnings start over (0-3600)
+- FriendlyWarnGap = 2: Hits within this many seconds of a warning are still the same attack (0-30)
+- FriendlyWarnDamageCut = 0.99: The share taken off your damage to them until the warnings are used up (0-1): 0.99
+  leaves 1%. Whatever it is, those hits never kill them or knock them down
 - FallingTreesHurtSurvivors = false: true lets a falling tree hurt friendly survivors (members, stand-ins, recruits,
   enclave people who aren't hostile, hired companions) as in the vanilla game
 - MemberTrapImmunity = true: No trap hurts members or stand-ins (section 3)
