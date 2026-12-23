@@ -203,8 +203,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 The packing station's strip is a panel now (`Tools/generate_strips_ui.py`, `XUiC_ScPackingStrip`): Add supplies in three steps with
 the next one lit, Take supplies as a list with prices. The community window has **Deposit bundles** at the right end of the
 stockpile's numbers (`ScDepositAll`, `XUiC_ScCommunityDeposit`; the op `stock.depositall`). GRANITE's hunts: no Riot Cop, no Hush,
-the Apex Bloodshot new. **Protocol 45.** Not deployed yet. Checked in a private copy of 3.5 (steps 1 to 8, single player); the
-steps below are for the real game. The new texts: approved by the user (2026-12-22); the review's corrections (the button's tooltip, its
+the Apex Bloodshot new. **Protocol 45.** **DEPLOYED to 3.5 on 2026-12-22 21:45 (64d61c61, DLL 6d032c21).** Checked in a private copy
+of 3.5 (steps 1 to 9, single player); the steps below are for the real game. The new texts: approved by the user (2026-12-22); the review's corrections (the button's tooltip, its
 "No bundles to deposit" answer, the guide's and the CHANGELOG's "in the vehicles", the CHANGELOG's MothUI and Influence lines, the
 README's line about joined players): approved by the user (2026-12-22).
 
