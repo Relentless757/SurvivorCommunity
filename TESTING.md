@@ -202,7 +202,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 The user's idea: the Radio Station is retired, its menu and functions belong to the land claim (and the Outpost Claim Block), and a community
 starts only at a claim with power. `ScClaimPower.cs` (the wire), `ScClaimLook.cs` (dark and lit), `Patches_ClaimPower.cs` (the wire tool).
-Protocol 46. Not deployed yet. The texts: AWAITING the user's approval.
+Protocol 46. The texts: approved by the user 2026-12-23. How early a community can start: as the game hands out power (a generator with Electrician at
+25, a wire tool of 9 forged steel, or a trader), the user's choice the same day; no recipes added. Not deployed yet.
 Checked beforehand in a private copy of the game (no errors of this mod in the log): in single player steps 1-11 (11: the handheld radio, not
 a horde warning; 5: the wrench's last hit) and 13, 14, a save from before the round included (its claim takes a wire, its old station lists are
 dropped), a claim destroyed by damage, a claim owned by another player of the community, a claim of one cell (it says why it takes no
