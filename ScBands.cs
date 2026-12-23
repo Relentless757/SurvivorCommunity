@@ -448,17 +448,21 @@ namespace SurvivorCommunity
             return f > to ? h >= f || h < to : h >= f && h < to;
         }
 
+        /// <summary>Round NB1 (the user, 2026-12-22: "Patrols should walk day and night"): this band rests in the camp hours; a GRANITE patrol never does.</summary>
+        private static bool Camps(Band b, ulong t) { return !b.IsPatrol && IsCamp(t); }
+
         private static ulong Overlap(ulong a, ulong b, ulong x, ulong y)
         {
             ulong lo = Math.Max(a, x), hi = Math.Min(b, y);
             return hi > lo ? hi - lo : 0UL;
         }
 
-        /// <summary>World ticks in [a, b) outside the camp hours (at most MaxWalkDays days are counted).</summary>
-        private static ulong WalkTicks(ulong a, ulong b)
+        /// <summary>World ticks in [a, b) outside the camp hours (at most MaxWalkDays days are counted). night: all of them (round NB1: a patrol).</summary>
+        private static ulong WalkTicks(ulong a, ulong b, bool night)
         {
             if (b <= a) return 0UL;
             if (b - a > MaxWalkDays * 24000UL) b = a + MaxWalkDays * 24000UL;
+            if (night) return b - a;
             int f = ScConfig.BandCampFrom, to = ScConfig.BandCampTo;
             ulong sum = 0UL;
             for (ulong d = a / 24000UL; d * 24000UL < b; d++)
@@ -513,8 +517,8 @@ namespace SurvivorCommunity
             return pts[n - 1];
         }
 
-        /// <summary>Metres walked on the current stretch by now (camp hours halt it).</summary>
-        private static float Walked(Band b, ulong now) { return WalkTicks(b.Depart, now) / 1000f * Speed; }
+        /// <summary>Metres walked on the current stretch by now (camp hours halt it, but for a patrol).</summary>
+        private static float Walked(Band b, ulong now) { return WalkTicks(b.Depart, now, b.IsPatrol) / 1000f * Speed; }
 
         /// <summary>Where a band with no bodies is now: derived from its stretch, never stored. arrived: they are at the end of it.</summary>
         public static Vector3 VirtualPos(Band b, ulong now, out Vector3 dir, out bool arrived)
@@ -553,7 +557,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Resting: camp hours, or not yet set out (they stand round where they are, not in file).</summary>
-        private static bool Resting(Band b, ulong now) { return !b.Arrived && (IsCamp(now) || now < b.Depart); }
+        private static bool Resting(Band b, ulong now) { return !b.Arrived && (Camps(b, now) || now < b.Depart); }
 
         /// <summary>Where the band is now: the leader's body (any body of theirs) while they are in the world, else the virtual place.</summary>
         public static Vector3 Where(Band b)
@@ -605,12 +609,12 @@ namespace SurvivorCommunity
         {
             float need = RouteLength(b) / Speed * 1000f;
             ulong lo = Math.Max(now, b.Depart), hi = b.Depart + MaxWalkDays * 24000UL;
-            if (WalkTicks(b.Depart, lo) >= need) return lo;
-            if (WalkTicks(b.Depart, hi) < need) return hi;
+            if (WalkTicks(b.Depart, lo, b.IsPatrol) >= need) return lo;
+            if (WalkTicks(b.Depart, hi, b.IsPatrol) < need) return hi;
             for (int i = 0; i < 40 && hi - lo > 10UL; i++)
             {
                 ulong mid = lo + (hi - lo) / 2UL;
-                if (WalkTicks(b.Depart, mid) >= need) hi = mid; else lo = mid;
+                if (WalkTicks(b.Depart, mid, b.IsPatrol) >= need) hi = mid; else lo = mid;
             }
             return hi;
         }
@@ -1144,9 +1148,20 @@ namespace SurvivorCommunity
             LocalPlayerUI ui = LocalPlayerUI.GetUIForPrimaryPlayer();
             EntityAlive npc = ui != null && ui.xui != null && ui.xui.Dialog != null ? ui.xui.Dialog.Respondent as EntityAlive : null;
             BandPerson p = PersonOf(npc);
-            if (p != null && p.BandId == b.Id) return true;
+            if (p != null && p.BandId == b.Id && TalkWindowOpen(ui)) return true;
             foreach (var kv in live) if (RemoteTalk(kv.Value)) return true;
             return false;
+        }
+
+        /// <summary>
+        /// Round NB1: one of a talk's windows is open - the dialog, a trade, a quest handed in. SCore names the respondent before the
+        /// talk's lock is granted (OnEntityActivated), so a talk that never opened left the name standing, and with it the whole
+        /// band, until the player's next talk with anyone.
+        /// </summary>
+        internal static bool TalkWindowOpen(LocalPlayerUI ui)
+        {
+            GUIWindowManager wm = ui != null ? ui.windowManager : null;
+            return wm != null && (wm.IsWindowOpen("dialog") || wm.IsWindowOpen(XUiC_TraderWindowGroup.ID) || wm.IsWindowOpen(XUiC_QuestTurnInWindowGroup.ID));
         }
 
         /// <summary>
@@ -1787,7 +1802,7 @@ namespace SurvivorCommunity
                 if (!b.Camped)
                 {
                     b.CampAt = lp;
-                    ScLog.Verbose("band " + b.Id + " " + (IsCamp(now) ? "camps for the night" : "waits to set out") + " at " + World.worldToBlockPos(lp));
+                    ScLog.Verbose("band " + b.Id + " " + (Camps(b, now) ? "camps for the night" : "waits to set out") + " at " + World.worldToBlockPos(lp));
                 }
                 b.Camped = true;
                 b.SteeredAt = t;
@@ -2709,7 +2724,7 @@ namespace SurvivorCommunity
             if (b.Walking) return "walking with " + WalkerName(b) + " until " + Clock(b.WalkUntil);       // round MIL6
             if (b.Arrived) return "arrived";
             if (now < b.Depart) return "setting out at " + Clock(b.Depart);
-            return IsCamp(now) ? "camped" : "walking";
+            return Camps(b, now) ? "camped" : "walking";
         }
 
         private static int BodiesOut(Band b)
@@ -2849,7 +2864,7 @@ namespace SurvivorCommunity
             into.Add("#" + b.Id + " " + b.Kind + " - " + DisplayName(b) + " (on the road since day " + b.StartDay + " on the request clock)");
             into.Add("  route: " + b.FromName + " " + b.From + " -> " + DestText(b) + " " + b.To + (b.HasVia ? " by the bend round your home at " + b.Via : "")
                      + "; now at " + World.worldToBlockPos(at) + " (" + ScEnclaves.Where(pl.position, at) + " from you), " + Mathf.RoundToInt(ToGo(b, now)) + " m to go (the walk counted from "
-                     + b.At + "); " + StateText(b, now) + " (camp " + ScConfig.BandCampFrom + "-" + ScConfig.BandCampTo + "h) at " + Mathf.RoundToInt(Speed) + " m/h"
+                     + b.At + "); " + StateText(b, now) + (b.IsPatrol ? " (no camp) at " : " (camp " + ScConfig.BandCampFrom + "-" + ScConfig.BandCampTo + "h) at ") + Mathf.RoundToInt(Speed) + " m/h"
                      + (b.Arrived ? "" : ", there by " + Clock(EndTime(b, now))));
             into.Add("  met: " + (b.Known ? "yes (day " + b.KnownDay + "), marked" : "not yet") + "; " + BodiesOut(b) + " in the world");
             if (!b.IsRaiders)
@@ -2921,7 +2936,7 @@ namespace SurvivorCommunity
             ScRegistry.SaveAtomic();
             ScLog.Out("band " + b.Id + " (" + b.Kind + ", " + DisplayName(b) + ") put on the road at " + b.At + ", " + Mathf.RoundToInt(ConsoleLead) + " m from " + pl.EntityName + " (" + cause + ")");
             return "on the road at " + b.At + ", " + Mathf.RoundToInt(ConsoleLead) + " m " + DirWord(me, V(b.At)) + " of you, walking through you to " + DestText(b)
-                   + (IsCamp(now) ? " - it is camp time (" + ScConfig.BandCampFrom + "-" + ScConfig.BandCampTo + "h): they wait there for the morning" : "");
+                   + (Camps(b, now) ? " - it is camp time (" + ScConfig.BandCampFrom + "-" + ScConfig.BandCampTo + "h): they wait there for the morning" : "");
         }
 
         private static string DirWord(Vector3 from, Vector3 to)

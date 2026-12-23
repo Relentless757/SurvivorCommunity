@@ -456,6 +456,7 @@ namespace SurvivorCommunity
 #endif
                     }
                     ScLog.Verbose("xnpc body for " + (_ec != null ? _ec.entityClassName : "?") + " id " + e.entityId + ": " + ScLooks.Describe(look));
+                    ScDress.Begin(__instance, e);        // round NB1: last - the skeleton now, the rest once its files are loaded
                 }
                 catch (Exception ex)
                 {
@@ -547,6 +548,17 @@ namespace SurvivorCommunity
             [HarmonyTargetMethod]
             public static MethodBase TargetMethod() { return GenerateMeshesTarget(); }
 
+            /// <summary>Round NB1: a body whose clothes are still to come gets its skeleton only (ScDress).</summary>
+            [HarmonyPrefix]
+            public static bool Prefix(EModelSdcsNpc __instance, ref UnityEngine.Transform __result)
+            {
+                if (!ScDress.IsBare(__instance)) return true;
+                UnityEngine.Transform rig = ScDress.BareRig(__instance);
+                if (rig == null) return true;
+                __result = rig;
+                return false;
+            }
+
             [HarmonyPostfix]
             public static void Postfix(EModelSDCS __instance)
             {
@@ -556,6 +568,7 @@ namespace SurvivorCommunity
                     Count("x2-eyes");
                     Patches_Sdcs.FixEyeRenderers(__instance);
                     if (ScConfig.XnpcBodyColliderLayers) Patches_Sdcs.FixColliderLayers(__instance.entity as EntityAlive);
+                    ScDress.AfterBuild(__instance);      // round NB1: the controller's "body" and the culling's renderers are the new ones
                 }
                 catch (Exception ex)
                 {

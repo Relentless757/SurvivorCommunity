@@ -2,11 +2,25 @@
 
 Changes since pre-release 6.
 
+## Survivors appear without a hitch (round NB1; sections 3 and 20)
+
+- **No more hitch when someone appears.** The game used to stop for about a tenth of a second, sometimes a quarter, each
+  time a survivor or a raider came near, and for more than half a second when a home with a dozen people loaded. Their
+  faces, clothes and weapons were loaded on the spot. Those load in the background now, and people come in one at a time.
+- **A talk no longer leaves anyone on guard.** A survivor you had only said hello to stood guard on that spot for good.
+  They go on with their day now, and so do those an older version left standing. They still wait for you once you take
+  their favor on, and a radio contact still waits at the marker.
+- **No more errors while a survivor draws a weapon.** Attacking in the moment before the next weapon was in hand caused a
+  red error each time. They wait for the weapon now.
+- **Everyone has their own face with EFTX and Vanity Vault.** With both installed, EFTX's newest version gave every
+  survivor, and your own character, the same face. Hats fit Vanity Vault's skin tones now, too.
+- New settings (section 20): `XnpcDressLater`, `XnpcDressMaxWait` and `XnpcFilesKeep`.
+
 ## GRANITE's patrols (round MIL6; sections 10, 13, 16 and 20)
 
 - **Patrols.** Once GRANITE has made contact with your community, two or three of its soldiers at a time walk the roads
-  from building to building. Each day there is a 50% chance of a new patrol, at most 2 on the map. Meet one and it shows
-  on your map.
+  from building to building, day and night. Each day there is a 50% chance of a new patrol, at most 2 on the map. Meet one
+  and it shows on your map.
 - **They fight** zombies, hostile animals and raiders, and help you, your people and enclaves within 50 m of them.
 - **Talk to them.** They give you a contract from GRANITE's board without a radio, mark something they've seen on your
   map, spare you 50 rounds or 2 first aid bandages (from level 3), and walk with you for 4 game hours (from level 4, once

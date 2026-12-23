@@ -640,6 +640,11 @@ namespace SurvivorCommunity
         public Vector3i MetPos;
         /// <summary>Round FV2: the text read held a stage= line (a save from before FV2 has none: ScRegistry converts it, D17). Not saved.</summary>
         public bool StageRead;
+        /// <summary>
+        /// Round NB1: this record is from a build whose talk leaves a stranger to go on with their day (ScFavours.Ensure). A Met record
+        /// without it is from an older one, which told them to wait where they stood: ScVisit.FreeMet lets them go on, once. talkfree=1.
+        /// </summary>
+        public bool TalkFree;
 
         // ---- round FV3: the favors after the yes (ScFavorRoll) ----
 

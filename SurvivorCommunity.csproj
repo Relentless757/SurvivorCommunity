@@ -256,6 +256,10 @@
     <Compile Include="Patches_Trust.cs" />
     <Compile Include="ScFriendlyFire.cs" />
     <Compile Include="ScConfigFriendly.cs" />
+    <Compile Include="ScDress.cs" />           <!-- round NB1: a survivor's body first, face, clothes and weapons once their files are loaded -->
+    <Compile Include="ScModIndex.cs" />        <!-- round NB1: a random attachment picked from the attachments, not from every item -->
+    <Compile Include="ScHeadGuard.cs" />       <!-- round NB1: the EFTX pack's head guard and Vanity Vault's skin tones -->
+    <Compile Include="ScConfigBody.cs" />
     <Compile Include="Patches_FriendlyFire.cs" />
     <Compile Include="ScProfile.cs" />
     <Compile Include="ScVanity.cs" />
@@ -407,6 +411,10 @@
     </Reference>
     <Reference Include="UnityEngine.AnimationModule">
       <HintPath>$(GameDir)\7DaysToDie_Data\Managed\UnityEngine.AnimationModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>$(GameDir)\7DaysToDie_Data\Managed\UnityEngine.AssetBundleModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.ParticleSystemModule">

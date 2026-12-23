@@ -421,8 +421,12 @@ namespace SurvivorCommunity
                 // round FV2: nor one coming with a player to see the home (no registry write for every block of the walk) - the
                 // escort's end records where she waits (ScVisit)
                 if (ScVisit.IsEscortBody(npc)) continue;
+                if (ScVisit.FreeMet(p, npc)) changed = true;           // round NB1: an older build's talk left them on Guard
                 Vector3i at = npc.GetBlockPosition();
-                if (at != p.NpcPos) { p.NpcPos = at; changed = true; }
+                if (at == p.NpcPos) continue;
+                p.NpcPos = at;
+                // round NB1 (review): nor a stranger who was only talked to and walks on - their place goes out with the next save
+                if (p.Started || p.Stage != VisitStage.Met) changed = true;
             }
             if (changed) ScRegistry.SaveAtomic();
         }

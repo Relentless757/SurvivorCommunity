@@ -327,6 +327,7 @@ namespace SurvivorCommunity
             if (!ScRegistry.Current.Personal && ScVisit.BeforeYes(p)) { reply.Fail(""); return; }
             if (!FavourInReach(sender, args.Int(0, -1))) { reply.Fail(""); return; }       // round MP2 (review members MINOR 5)
             ScFavourStart.Mark(p);
+            if (ScVisit.WaitForFavor(p, TalkNpc(sender, args.Int(0, -1)))) ScRegistry.SaveAtomic();      // round NB1: they wait from here on, not from the first hello
             if (p.Favour == FavourKind.Poi)
             {
                 string why;
@@ -378,6 +379,7 @@ namespace SurvivorCommunity
                 }
                 // round IN2: the sender finished it (their Influence). The FV3 review's N1: no clear was done with her
                 // - never cleared together (a paid companion at his side would have counted through HiredBy)
+                if (ScRegistry.Current.Personal) ScVisit.WaitForFavor(p, ScCommunity.FindNpc(npcId));      // round NB1 (review): never taken on, done at once - they wait for the home to come
                 ScFavours.MarkDone(ScCommunity.FindNpc(npcId), p, sender, false);
                 ScRegistry.SaveAtomic();
                 ScLog.Out("favour done: " + p.PoiName + " was already clear (the player said so to " + p.Name + ")");
@@ -439,6 +441,7 @@ namespace SurvivorCommunity
             // the items go back
             try
             {
+                if (ScRegistry.Current.Personal) ScVisit.WaitForFavor(p, ScCommunity.FindNpc(npcId));      // round NB1 (review): as above
                 ScFavours.MarkDone(ScCommunity.FindNpc(npcId), p, sender);       // round IN2: the sender handed the goods over (their Influence)
             }
             catch (Exception e)

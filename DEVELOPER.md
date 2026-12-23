@@ -13364,6 +13364,82 @@ try (`radio-vehicles-frame`), so a preview's error can't skip the radio's 1 Hz r
 with its lights off (no light of its own lights it; the rig's three lights do). The lineup has no save key, so changing
 `MilitaryVehicleLineup` or the days mid-game reshuffles what is on offer.
 
+## How a survivor's body is built (round NB1)
+
+The user, 2026-12-22: "it's time to change how SC NPCs are built to eliminate the hitch that occurs".
+
+**What it cost.** One survivor's longest frame was 99 ms in the middle case and 245 at most (a still frame: 5), 81 and 227 of it
+in the one call that made the body; a home of twelve came in in one frame of 646 ms. About half was the disk: `SDCSUtils` loads
+outfits, heads, hair and hats synchronously, and the gun's model came the same way 0.3 s later (`AssetManagers.Items` drops a
+model 5 s after its last user). The meshes were built twice: by `EModelSdcsNpc.createModel`, then by 0-XNPCCore's prefix on
+`EModelSDCS.SwitchModelAndView`, which `EntityAlive.Init` calls right after. Now: 28 and 44 ms, 7 and 11 of it in the call; the
+home of twelve over 0.8 s, its longest frame 101 to 169 ms.
+
+- **`ScDress`.** `Begin` (the end of the createModel prefix X1, look and gear set) marks the model bare and asks for its files;
+  the GenerateMeshes prefix (X2) then answers both of Init's builds with vanilla's `setupRig`: bones, colliders, tags, Animator.
+  `Update` dresses one body whose files are in, `GapFrames` apart, by calling `SwitchModelAndView` again: 0-XNPCCore's prefix
+  makes the one full build and the game's own pass over it. A new body fades in from nothing over a second
+  (`EntityAlive.VisiblityCheck`), so a wait shorter than that is not seen. Every way a body comes to be ends in Init, so no caller
+  knows: SC's spawns, chunk loads, spawners, a client's copies.
+- **What the game looks at once, as a body enters the world,** is done again after the dressing: the renderers it may leave undrawn
+  behind walls (`Occlude`: `OcclusionManager` notes them in `EntityAlive.OnAddedToWorld`), and `EModelBase.PostInit` (`AfterInit`:
+  empty in the game; Torch goes over a finished body there - 0-XNPCCore runs `EModelBase.SwitchModelAndView` through a reverse
+  patch, which carries no postfixes, so that is its only pass over these bodies).
+- **The bare body's "body".** `AvatarSDCSController` turns its "body" part off and on with the fade, or the whole rig when it has
+  none: the skeleton gets an empty one. `PointAtBody` re-points the controller after every build on a living body - before NB1 a
+  clothes change left it holding a destroyed part, and that body's Animator and colliders went off when it was out of view. The
+  LAST child of that name: an outfit that covers the body has the base part destroyed at the end of the frame, and it stands first.
+- **Weapons** (`Patch_Equip` on `Hand.Equip`). A weapon whose model is not in is not drawn yet, at any time, and none is while the
+  body is bare: the hand equips its bare-hand item instead, and `Arm` reconciles it when the model is in, one hand a frame -
+  after `XnpcDressMaxWait` seconds at most, or `FightWait` (1 s) with an attack target. `Hand.Held` - what the slot, the AI and the
+  clients read - is the weapon all along. Another body's model counts as in (`AssetManagerLifetimed.uriToEntryMap`); one
+  `ScWeaponWarm` keeps comes a frame or two after it is asked for.
+- **Nothing acts with what is not in the hand** (`InHand`). During a switch (`Hand.isSwitching`) the slot has the new weapon while
+  its data may still be the last one's. The game ends an NPC's switch in the call that began it; with the mods this is tested with,
+  one lasts 0.25 to 0.4 s, also from the moment the hand is made (which mod stretches it is not known). SCore's attack task tries
+  its next swing meanwhile: NullReferenceException or InvalidCastException in the weapon's action, 15 in three fights of 16 people
+  before NB1. `Patch_NotInHand` refuses the pull and the letting go (`EntityAlive.UseHoldingItem`, SCore's `ExecuteAction`) unless
+  equipped is held and built for this item, and reconciles a hand merely out of step. `Hand.OnUpdate` and `Execute` ask the same: an
+  exception from there leaves `World.TickEntities` and skips `ModEvents.GameUpdate`, every frame until something reconciles that
+  hand (the Stallionsdens fixes for NPC Core do, for who has them). 0-XNPCCore's `SdcsLauncherBuildProjectiles` waits, and a burst
+  plan it made from such a gun (no rate, or another weapon's, kept for as long as the gun is held) is forgotten
+  (`ScGunRounds.Patch_AutoPlan`). None of it depends on `XnpcDressLater`. A guard on `IsAttackValid` had missed the switching hands.
+- **The gun of a relaxed body** (`ScRelax.KeepHidden`). The game's culling draws every renderer it noted when a body comes out from
+  behind something or is noted anew (`Occlude`, after a change of clothes), a hidden gun's too: they are kept off every frame now.
+- **What else hangs on a bare body** is not drawn until the body is (`Renderer.forceRenderingOff`).
+- **Riding, down or dead:** the meshes only (`GenerateMeshes`), as `ScLooks.Rebuild`; the view switch would turn colliders on.
+- **The files** (`Ask`, `Want`): named by SDCSUtils' own getters, so Vanity Vault's patches on them count; loaded with
+  `LoadManager.LoadAsset(..., _loadSync: false)`, shared, kept `XnpcFilesKeep` seconds. Only what the game's list of addressables
+  has (`Exists`). A file missed here is loaded by the build on the spot, as before. A pending one is never released (`Reset`):
+  LoadManager would complete a dead handle. The held weapons go through `AssetManagers.Items.AcquireAssetAsync`. A look with one of
+  Vanity Vault's tones is asked for twice, the second time by its real head's race and face (`RealHead`): hair and hats are named by
+  those. A hairstyle the game has no file for is a prefab of that name in a mod's own bundle (`WantHair`).
+- **Off** on a dedicated server (nothing to draw) and with `XnpcDressLater` false.
+- **The voices** (`ScVoice.Warm`, from `OnGameStartDone`): the three folders of clips are listed while the loading screen is up, not
+  as the first survivor, raider or soldier of a session says something (0.16 s for the residents' alone).
+- **One body a frame** (`Patch_PaceQueue` on `EntityAsyncManager.Update`; Priority.Low with `__runOriginal`: ZombieAIOverhaul's
+  spawnspread is a prefix on the same method and comes first - the game's Harmony calls every prefix, whatever an earlier one
+  answered). `World.GetEntity` builds a queued body on the spot, so one walk over a table of ids brings a whole home in at once:
+  0-XNPCCore's `SdcsMedic.PruneClocks` does every 5 seconds, and waits now until the queue is empty (`Patch_LetThemQueue`). SC's
+  own lookups go through `ScNpc.Loaded` / `Exists`.
+- **`ScModIndex`.** `ItemClassModifier.GetDesiredItemModWithAnyTags` walks every item of the game per wanted kind of attachment,
+  about 2 ms a weapon, three or four times a build and again in 0-XNPCCore's loot roll on a body's first frame. The same test over
+  the attachments alone, in the same order, with the same one random draw. The first 12 picks of a world are compared with
+  vanilla's walk; a difference turns it off for the session, with a warning.
+- **`ScDress.BasePartsListed`** answers `SDCSUtils.BasePartsExist` from the addressables' list (9 ms a new face by loading).
+- **`ScHeadGuard`.** The EFTX pack's `SdcsHeadGuard` looks for a head under the look's own race and face, and swaps White 01 in when
+  there is none; Vanity Vault's tones are found through its patches on SDCSUtils' getters, which the guard does not ask. Two
+  prefixes stand round the guard's, one priority step before and after it: before, the look goes by its real head's name (the guard
+  finds it), after, its tone is back. Patching the guard's own method did nothing: the JIT had already put it inside the patched
+  build. `Patch_FitHat` does the same for `Morphable.MorphHeadgear`, which names a fitted hat's file by the look's race.
+- **Guard after a talk.** `ScFavours.Ensure` runs as the talk opens (`DialogRequirementScVisitStage`) and gave `buffOrderGuard`.
+  Only `waits` callers do now (the radio's contact), `ScVisit.WaitForFavor` when a favor is taken on, and the visit's own steps.
+  `Prospect.TalkFree` (`talkfree=1`) marks records from this build; `FreeMet` frees an older one once, if anybody ever talked to
+  them (`ScMet`: an older build's radio contact nobody has reached stays at its marker; with `ScMetAwayHours` 0 no talks are kept,
+  and everybody goes). A Met stranger now walks, so `TrackProspects` notes their place without a save of its own.
+- **Patrols walk by night** (`ScBands.Camps`; the user, 2026-12-22): `Resting`, `WalkTicks`, `EndTime` and the state words ask it;
+  bands camp as before. A patrol from an older save has its past nights counted as walked once: it is further along its route.
+
 ## GRANITE's soldiers and their patrols (round MIL6)
 
 The user's decisions of 2026-12-22: every GRANITE soldier an entity of its own on SC's tier 3 survivor with at least 6 stars in

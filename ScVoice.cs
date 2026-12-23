@@ -376,6 +376,21 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ voices ----
 
         /// <summary>
+        /// Round NB1: the three voice tables, Voice Control's player and the game's voice group looked up while the loading screen is
+        /// still up (OnGameStartDone). They were read as the first survivor, the first raider and the first soldier of a session said
+        /// something - thousands of files each, and the first word anyone said stopped the game for 0.16 s.
+        /// </summary>
+        public static void Warm()
+        {
+            if (!PlaysHere || !ScConfig.VoiceLines) return;
+            Voices();
+            RaiderVoices();
+            MilitaryVoices();
+            BindVc();
+            GameVoiceGroup();
+        }
+
+        /// <summary>
         /// The voice table (ScConfig.Voices, in its order; a voice whose folder doesn't exist yet has no lines), then any
         /// other folder on disk named &lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt; (or the old &lt;male|female&gt;_&lt;Name&gt;, raceless).
         /// Scanned once per world (and by sc voice rescan).

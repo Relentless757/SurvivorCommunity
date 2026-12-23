@@ -1835,6 +1835,7 @@ namespace SurvivorCommunity
             ResetMilitary();                       // round MIL1 (ScConfigMilitary.cs): GRANITE - reputation, the aimed drops
             ResetMessages();                       // round PT2 (ScConfigMessages.cs): SC's messages in the chat window
             ResetFriendly();                       // round FF1 (ScConfigFriendly.cs): a friendly NPC's warnings
+            ResetBody();                           // round NB1 (ScConfigBody.cs): how a survivor's body is built
             XnpcSurvivorClasses.Clear();
             XnpcSurvivorClasses.AddRange(ScXnpc.DefaultClasses);
             XnpcSoldierClasses.Clear();                // round MIL6
@@ -3113,6 +3114,7 @@ namespace SurvivorCommunity
                 ParseMilitary(p);                  // round MIL1 (ScConfigMilitary.cs): GRANITE - reputation, the aimed drops
                 ParseMessages(p);                  // round PT2 (ScConfigMessages.cs): SC's messages in the chat window
                 ParseFriendly(p);                  // round FF1 (ScConfigFriendly.cs): a friendly NPC's warnings
+                ParseBody(p);                      // round NB1 (ScConfigBody.cs): how a survivor's body is built
                 bool xnpcGetUp = XnpcBodyGetUp;
                 if (p.Values.ContainsKey("XnpcBodyGetUp")) p.ParseBool("XnpcBodyGetUp", ref xnpcGetUp);
                 XnpcBodyGetUp = xnpcGetUp;
@@ -3457,6 +3459,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: military MIL1-MIL3 " + MilitaryLine());   // rounds MIL1-MIL3 (ScConfigMilitary.cs)
                 ScLog.Out("config: messages PT2 " + MessagesLine());          // round PT2 (ScConfigMessages.cs)
                 ScLog.Out("config: friendly fire FF1 " + FriendlyLine());     // round FF1 (ScConfigFriendly.cs)
+                ScLog.Out("config: bodies NB1 " + BodyLine());                // round NB1 (ScConfigBody.cs)
             }
             catch (Exception e)
             {

@@ -167,6 +167,7 @@ namespace SurvivorCommunity
 
         private static void Report(Action<string> output)
         {
+            output("[SC] " + ScDress.Line());             // round NB1
             if (!active && found.Count == 0) { output("[SC] spawn probe: off, never on this session - spawnprobe on"); return; }
             output("[SC] spawn probe: " + (active ? "on for " + (int)(Time.unscaledTime - since) + " s, " + found.Count + " target(s) patched"
                                            : "off (" + found.Count + " target(s) were patched)")

@@ -1467,7 +1467,9 @@ NpcMagazines.Arm`), Voice Control's per-body setup (`VC ...`), `AssetBundle.Load
 and each of SC's own patch bodies on those methods as `SC <Class>.<Method>`. Times are inclusive (a stage includes the
 stages it calls), so they add up to more than the total. `report` (also bare `sc spawnprobe`): the builds by class
 (count, average, max, how many over 30 ms), the top stages inside builds, the same stages outside builds, and the targets
-that were missing (a mod that is not installed). `sc spawnprobe` runs on the server (in single player, in your game);
+that were missing (a mod that is not installed). Its first line, on or off: how many bodies came as a skeleton and were
+dressed later, how long they waited, and the files loaded ahead and held (`XnpcDressLater`, round NB1). `sc spawnprobe` runs
+on the server (in single player, in your game);
 `scl spawnprobe` probes your own game, where a client builds each body the server sends.
 Example: `sc spawnprobe on`, then walk about, then `sc spawnprobe report` and `sc spawnprobe off`
 

@@ -542,7 +542,7 @@ namespace SurvivorCommunity
                 w.SpawnEntityInWorld(npc);
                 npc.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
                 npc.Buffs.SetCustomVar("Persist", 1f);
-                Prospect p = ScFavours.Ensure(npc, player);       // favour, guard order, sc_favour cvar, position record
+                Prospect p = ScFavours.Ensure(npc, player, true);       // favour, guard order (round NB1: asked for - they wait at the marker), sc_favour cvar, position record
                 // round MP0: told to the player whose coming loaded the spot (the nearest), the anchor when none is alive
                 // round MP6 (part G): the nearest of the community whose radio heard them (the contact's)
                 ScCommunity.TellKey(ScPlayers.Nearest(pos, 0f, ScPlayers.CurrentCommunity) ?? player, "scRadioFound", "", ScCommunity.DisplayName(npc), ct.PoiName);

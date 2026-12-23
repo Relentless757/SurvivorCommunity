@@ -30,8 +30,11 @@ namespace SurvivorCommunity
             catch (Exception) { return null; }
         }
 
-        /// <summary>The prospect record for this NPC, rolling the favour the first time the player asks.</summary>
-        public static Prospect Ensure(EntityAlive npc, EntityPlayer player)
+        /// <summary>
+        /// The prospect record for this NPC, rolling the favour the first time the player asks. Round NB1: waits - they are to wait
+        /// where they stand from here on (a radio contact at its marker); a talk alone never asks that of anyone.
+        /// </summary>
+        public static Prospect Ensure(EntityAlive npc, EntityPlayer player, bool waits = false)
         {
             if (npc == null) return null;
             // an enclave person's favour too, once E3's enclave path rolled it (ScEnclaveDeals.EnsureFavour, kept on their
@@ -68,11 +71,14 @@ namespace SurvivorCommunity
             npc.Buffs.SetCustomVar("Persist", 1f);                       // a prospect must survive the chunk
             ScCommunity.SetSynced(npc, "sc_favour", ScVisit.FavourMark(p));      // round MP2 (E9): force-sent; round FV2: above 0 with no favor yet
             npc.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
-            // they wait here (SCore guard order: fights what comes, walks back) so the player can find them again - unless
-            // they are the player's own hired companion (decision D9: they may join), who keeps whatever order the player
-            // gave them: a companion asked about the community mid-trip must not be left guarding the spot
+            // round NB1: no wait order any more. This runs as a talk with them opens (the visit rows' ScVisitStage), so one hello
+            // left every stranger on Guard for good (the user, 2026-12-22). They go on with what they were doing, and the record
+            // follows them (ScTicker.TrackProspects). They wait where there is something to come back for: a favor taken on
+            // (ScVisit.WaitForFavor), a visit (ScVisit.Start, Stop, Judge), a radio contact at its marker (waits) - never the
+            // player's own hired companion (decision D9: they may join), who keeps whatever order the player gave them
             p.NpcPos = npc.GetBlockPosition();
-            if (ScCommunity.HiredBy(npc) <= 0
+            p.TalkFree = true;
+            if (waits && ScCommunity.HiredBy(npc) <= 0
                 && EntityUtilities.GetCurrentOrder(npc.entityId) != EntityUtilities.Orders.Guard && !npc.Buffs.HasBuff("buffOrderGuard")) npc.Buffs.AddBuff("buffOrderGuard");
             ScRegistry.SaveAtomic();
             if (p.Favour != FavourKind.None) ScLog.Out(p.Name + " asks for a favor: " + Describe(p) + " (round FV2: held for a player with no community yet, tier " + p.Tier + ")");

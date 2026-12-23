@@ -1189,7 +1189,7 @@ namespace SurvivorCommunity
             string k = (a.IsMale ? "M" : "F") + "|" + (a.Race ?? "") + "|" + a.Variant.ToString(CultureInfo.InvariantCulture);
             bool ok;
             if (partsExist.TryGetValue(k, out ok)) return ok;
-            ok = SDCSUtils.BasePartsExist(a);
+            ok = ScDress.BasePartsListed(a) ?? SDCSUtils.BasePartsExist(a);      // round NB1: from the game's list of files, not by loading them
             partsExist[k] = ok;
             return ok;
         }

@@ -1189,7 +1189,7 @@ namespace SurvivorCommunity
                 {
                     LocalPlayerUI ui = LocalPlayerUI.GetUIForPrimaryPlayer();
                     EntityAlive r = ui != null && ui.xui != null && ui.xui.Dialog != null ? ui.xui.Dialog.Respondent as EntityAlive : null;
-                    if (r != null && r.entityId == npc.entityId) return true;
+                    if (r != null && r.entityId == npc.entityId && ScBands.TalkWindowOpen(ui)) return true;      // round NB1 (review): the name alone may be left from a talk that never opened
                 }
                 LockManager lm = LockManager.Instance;
                 IReadOnlyCollection<int> who;

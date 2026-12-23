@@ -62,10 +62,14 @@ namespace SurvivorCommunity
                 // (part relations: each one's morale loss and tell) while its refill is the world's; it runs once
                 ScEnclaves.Fallen += ScEncAllies.OnFallen;
 
+                ModEvents.MainMenuOpened.RegisterHandler((ref ModEvents.SMainMenuOpenedData _d) => ScHeadGuard.Bind());      // round NB1: before the character screen (its own try)
                 ModEvents.GameStarting.RegisterHandler((ref ModEvents.SGameStartingData _d) =>
                 {
                     ScConfig.Reset();
                     ScLog.ResetForNewWorld();
+                    ScDress.Reset();                 // round NB1: no body waits for its clothes across worlds
+                    ScModIndex.Reset();              // round NB1: this world's attachments
+                    ScHeadGuard.Bind();              // round NB1: where no main menu opened (a server, a direct start)
                     ScTicker.Reset();
                     ScMirror.Reset();                // round MP1: no client copy or push state carries into a new world
                     ScActions.Reset();               // round MP2: no unanswered request carries into a new world
@@ -208,6 +212,7 @@ namespace SurvivorCommunity
                     try { if (ScConfig.StartDoneDue()) OnGameStartDone(); }
                     catch (Exception e) { ScLog.Once("gamestartdone-late", e); }
                     ScTicker.OnGameUpdate();
+                    ScDress.Update();                  // round NB1: the next body whose files are in puts its clothes on (own try)
                     ScWeaponWarm.Update();             // NPC weapon models in the background (round wp)
                     ScNpcHold.Update();                // round SP1: survivors' areas kept loaded (host; once a second, own try)
                     ScSpawnProbe.Update();             // round SP1: sc spawnprobe's last-frame builds (a bool test while off)
@@ -266,7 +271,7 @@ namespace SurvivorCommunity
                     try { ScWalls.Reset(); } catch (Exception e) { ScLog.Once("walls-shutdown", e); }
                     // round VS1: the Select Vehicle window's previews - the rig, the copies, the loaded vehicle prefabs (never throws)
                     ScVehiclePreview.Reset();
-                    ScPortraits.Reset(); ScHomeLink.Reset(); ScHomeHold.Reset(); ScWeaponWarm.Reset(); ScRegistry.FlushAndReset();
+                    ScPortraits.Reset(); ScHomeLink.Reset(); ScHomeHold.Reset(); ScWeaponWarm.Reset(); ScDress.Reset(); ScRegistry.FlushAndReset();
                 });
                 ModEvents.GameShutdown.RegisterHandler((ref ModEvents.SGameShutdownData _d) => { ScVehiclePreview.Reset(); ScPortraits.Reset(); ScRegistry.FlushAndReset(); });   // round VS1: the previews
                 ModEvents.EntityKilled.RegisterHandler((ref ModEvents.SEntityKilledData _d) =>
@@ -395,6 +400,9 @@ namespace SurvivorCommunity
             // Vanity Vault bound inside the loading screen, not in the first painted body's build (round vb)
             try { ScVanity.Warm(); }
             catch (Exception e) { ScLog.Once("gamestartdone-vanity", e); }
+            // and the voices' tables, not at the first word somebody says (round NB1)
+            try { ScVoice.Warm(); }
+            catch (Exception e) { ScLog.Once("gamestartdone-voice", e); }
             // enclaves (E1): seeded, found again or topped up now that the world, its POI list, the registry and the
             // player are all here (host only; registry-only work - only the chunks round the player have started
             // loading, and the pre-clear covers any of those)
@@ -846,6 +854,16 @@ namespace SurvivorCommunity
             Add(t, "EModelSdcsNpc::createModel", Patches_Xnpc.CreateModelTarget());
             Add(t, "MinEventActionSdcsApplyLook::Execute", Patches_Xnpc.ApplyLookTarget());
             Add(t, "EModelSdcsNpc::GenerateMeshes", Patches_Xnpc.GenerateMeshesTarget());
+            Add(t, "EntityAsyncManager::Update", AccessTools.DeclaredMethod(typeof(EntityAsyncManager), "Update"));       // round NB1
+            Add(t, "ItemClassModifier::GetDesiredItemModWithAnyTags", ScModIndex.Patch_Desired.TargetMethod());            // round NB1
+            Add(t, "Hand::Equip", AccessTools.DeclaredMethod(typeof(Hand), "Equip"));                                      // round NB1: a weapon drawn once its model is in
+            Add(t, "Hand::OnUpdate", AccessTools.DeclaredMethod(typeof(Hand), "OnUpdate"));                                // round NB1
+            Add(t, "Hand::Execute", AccessTools.DeclaredMethod(typeof(Hand), "Execute"));                                  // round NB1
+            AddPatch(t, "EntityAlive::UseHoldingItem (round NB1)", AccessTools.DeclaredMethod(typeof(EntityAlive), "UseHoldingItem", new[] { typeof(int), typeof(bool) }), AccessTools.DeclaredMethod(typeof(ScDress.Patch_NotInHand), "Prefix"));
+            AddPatch(t, "EntityAliveSDXV4::ExecuteAction (round NB1)", ScDress.Patch_NotInHand.OwnAttack(), AccessTools.DeclaredMethod(typeof(ScDress.Patch_NotInHand), "Prefix"));
+            Add(t, "AvatarSdcsNpcController::SdcsLauncherBuildProjectiles", ScDress.Patch_NoLooseRound.TargetMethod());    // round NB1
+            Add(t, "SdcsMedic::PruneClocks", ScDress.Patch_LetThemQueue.TargetMethod());                                   // round NB1
+            Add(t, "Morphable::MorphHeadgear", AccessTools.DeclaredMethod(typeof(Morphable), "MorphHeadgear"));            // round NB1: hats on Vanity Vault's tones
             Add(t, "AvatarSdcsNpcController::SdcsLevelTick", Patches_Xnpc.LevelTickTarget());
             Add(t, "AvatarSdcsNpcController::SdcsWearTick", Patches_Xnpc.WearTickTarget());
             Add(t, "AvatarSdcsNpcController::SdcsFailoverTick", Patches_Xnpc.FailoverTarget());

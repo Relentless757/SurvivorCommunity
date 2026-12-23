@@ -142,6 +142,15 @@ namespace SurvivorCommunity
             return true;
         }
 
+        /// <summary>Round NB1, server: some player has talked to this survivor (a record of theirs is kept while they are a prospect).</summary>
+        internal static bool AnyoneTalkedTo(int entityId)
+        {
+            if (!ScRegistry.Loaded) return false;
+            string who = "e" + entityId.ToString(CultureInfo.InvariantCulture);
+            foreach (ScMetRecord r in ScRegistry.WorldState.Met.Values) if (r.Who == who) return true;
+            return false;
+        }
+
         private static ulong Now { get { World w = ScCommunity.World; return w != null ? w.worldTime : 0UL; } }
 
         private static ulong AwayTicks { get { return (ulong)Math.Max(1.0, Math.Round(ScConfig.ScMetAwayHours * TicksPerHour)); } }

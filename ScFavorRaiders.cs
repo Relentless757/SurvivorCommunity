@@ -199,6 +199,7 @@ namespace SurvivorCommunity
                 reply.Fail(refused);
                 return;
             }
+            if (ScVisit.WaitForFavor(p, npc)) ScRegistry.SaveAtomic();       // round NB1: they wait from here on (favour.start's twin)
             if (args.Int(1, 0) != 0)
             {
                 bool full = false;

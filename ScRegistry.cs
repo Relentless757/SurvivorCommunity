@@ -2251,6 +2251,7 @@ namespace SurvivorCommunity
                 case "held": p.Held = val == "1"; break;
                 case "refuseduntil": { ulong u; if (ulong.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out u)) p.RefusedUntil = u; break; }
                 case "metpos": { Vector3i v; if (TryVec(val, out v)) p.MetPos = v; break; }
+                case "talkfree": p.TalkFree = val == "1"; break;             // round NB1 (an older build skips it)
                 // round FV3: the favors after the yes (ScFavorRoll)
                 case "favorround": p.FavorRound = Math.Max(0, I(val)); break;
                 case "poitier": p.PoiTier = Math.Max(0, I(val)); break;
@@ -3137,6 +3138,7 @@ namespace SurvivorCommunity
             if (p.Held) sb.AppendLine("held=1");
             if (p.RefusedUntil > 0UL) sb.AppendLine("refusedUntil=" + p.RefusedUntil.ToString(CultureInfo.InvariantCulture));
             if (p.MetPos != Vector3i.zero) sb.AppendLine("metpos=" + Vec(p.MetPos));
+            if (p.TalkFree) sb.AppendLine("talkfree=1");           // round NB1
             // round FV3: the favors after the yes (ScFavorRoll)
             if (p.FavorRound > 0) sb.AppendLine("favorRound=" + p.FavorRound.ToString(CultureInfo.InvariantCulture));
             if (p.PoiTier > 0 && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Raiders || p.Favour == FavourKind.Partner)) sb.AppendLine("poiTier=" + p.PoiTier.ToString(CultureInfo.InvariantCulture));

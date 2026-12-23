@@ -2405,6 +2405,14 @@
 			     spawn does not load its gun in that frame (an Izayo gun took about 0.3 s). The log says how many and how much
 			     memory they took ("weapon warm: ..."). -->
 			<property name="XnpcWarmWeapons" value="true" />
+			<!-- Bodies (round NB1): with XnpcDressLater a survivor or raider enters the world as a skeleton you can't see, and
+			     their face, clothes and weapons are loaded in the background; a moment later they are put on, one body at a
+			     time. The game no longer stands still while a survivor's files are read. false: everything at once, as before.
+			     XnpcDressMaxWait (0.5-60): the seconds a body waits for its files at most. XnpcFilesKeep (0-3600): the seconds
+			     a loaded file is kept after its last use, so the next one who wears it is dressed at once. -->
+			<property name="XnpcDressLater" value="true" />
+			<property name="XnpcDressMaxWait" value="6" />
+			<property name="XnpcFilesKeep" value="120" />
 			<!-- Raiders (M10): SurvivorCommunity's hostile classes on 0-XNPCCore's player body, the same body as the
 			     survivors (Config/entityclasses.xml, written by Tools/gen_arsenal.py, which names the same six: change both
 			     together). They get SurvivorCommunity's looks, a pair of vanilla weapons from XnpcWeapons, items-only

@@ -2640,8 +2640,8 @@ is the third one.
     rest are settings (section 20).
 - Patrols. Once GRANITE has made contact with your community, its soldiers walk the roads: 2 or 3 of them in file, from
   one building to another, on a route that passes within 600 m of your home and never through anybody's. Each day there
-  is a 50% chance a new patrol sets out, while fewer than 2 are on the map. They walk by day and camp at night, as bands
-  do (section 13). You are told when you meet one, and a green rifle on your map follows it.
+  is a 50% chance a new patrol sets out, while fewer than 2 are on the map. They walk day and night. You are told when
+  you meet one, and a green rifle on your map follows it.
   - The soldiers. Women and men, each with 6 or 7 stars in every skill, which is up to 60% more damage, 48% more health
     and 24% more speed than a survivor with 1 star, and shots that hit within 30 to 35 m (section 4). The Overwatch
     soldier and the stranded soldier have them too from this version on. They wear Army Combat armor when an armor mod
@@ -4623,6 +4623,10 @@ NPCs and voices
 ~~~~~~~~~~~~~~~
 
 - XnpcResupply / XnpcResupplyBelow = true / 10: Stockpile refills at home and outposts, below this many rounds
+- XnpcDressLater = true: A survivor's or raider's face, clothes and weapons load in the background and are put on a
+  moment after they appear, so the game doesn't stop for it; false: all at once, as before
+- XnpcDressMaxWait / XnpcFilesKeep = 6 / 120: The longest they wait for that, in seconds, and how many seconds a loaded
+  face, outfit or weapon is kept for the next person who wears it
 - MemberInventoryPanel = true: "Character..." on a member opens the member inventory panel (section 15); false:
   0-XNPCCore's character sheet, and the looting screen for their inventory
 - SurvivorWeaponModChance / RaiderWeaponModChance = 0.5 / 0.5: The chance of a rolled weapon's first attachment; each

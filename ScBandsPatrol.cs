@@ -9,8 +9,9 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round MIL6 (2026-12-22; research: the military design's 3.8, the user's decisions of that day): GRANITE's patrols - two or
     /// three of its soldiers (ScMilSoldier) walking from building to building, a band of a kind of its own (Band.Patrol) on the
-    /// framework of the bands on the road: the walk worked out from the clock, bodies only near a player, camping at night, seen
-    /// once and then on the map (sc_patrol), halted while anybody talks to one of them, one attacker's community against them.
+    /// framework of the bands on the road: the walk worked out from the clock, bodies only near a player, seen once and then on
+    /// the map (sc_patrol), halted while anybody talks to one of them, one attacker's community against them. They walk by night
+    /// too (round NB1, the user: "Patrols should walk day and night"; ScBands.Camps), where a band camps.
     /// What is theirs alone is here:
     ///  - Their own switch, count and daily chance (MilitaryPatrols, MilitaryPatrolMax, MilitaryPatrolDailyChance) beside the bands',
     ///    from the day GRANITE has made contact with a community; Bands off leaves them on, and the other way round.

@@ -1141,7 +1141,7 @@ namespace SurvivorCommunity
                 StopBurst(self);                               // never finished: stopped, so it cannot hold her fire for the rest of the bout
             }
             if (b.Shots >= Limit(b)) { if (!b.Assigned) b.EndWhy = "done"; return "done"; }     // round AS1: a string goes on to its visit
-            if (self.IsHoldingItemInUse(0)) return "the gun is busy";
+            if (self.Hand != null && self.Hand.IsSwitching || self.IsHoldingItemInUse(0)) return "the gun is busy";      // round NB1: its data may be the last weapon's during a switch
             string aim = AimHold(self, b);
             if (aim != null) return aim;
             if (EnemyNear(self)) { b.EndWhy = "an enemy came near"; return "an enemy"; }

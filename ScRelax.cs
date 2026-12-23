@@ -338,7 +338,17 @@ namespace SurvivorCommunity
                 if (st.Off.Count > 0) Restore(st);
                 return;
             }
-            if ((object)model == (object)st.Hidden && now < st.NextRescan) return;
+            if ((object)model == (object)st.Hidden && now < st.NextRescan)
+            {
+                // round NB1 (review): the game's culling may have noted these before they were hidden, and draws what it noted when the
+                // body comes out from behind something, or is noted again after a change of clothes (ScDress.Occlude)
+                for (int i = 0; i < st.Off.Count; i++)
+                {
+                    Renderer off = st.Off[i];
+                    if (off != null && !off.forceRenderingOff) off.forceRenderingOff = true;
+                }
+                return;
+            }
             if ((object)model != (object)st.Hidden) Restore(st);
             st.Hidden = model;
             st.NextRescan = now + RescanSeconds;
@@ -347,8 +357,9 @@ namespace SurvivorCommunity
             for (int i = 0; i < scan.Count; i++)
             {
                 Renderer r = scan[i];
-                if (r == null || r.forceRenderingOff || st.Off.Contains(r)) continue;
+                if (r == null || r.forceRenderingOff) continue;
                 r.forceRenderingOff = true;
+                if (st.Off.Contains(r)) continue;
                 st.Off.Add(r);
                 hiddenRenderers++;
             }

@@ -198,6 +198,51 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round NB1 (2026-12-22): survivors come without the hitch, nobody stuck on Guard after a talk, faces with EFTX
+
+A survivor's body enters the world as its skeleton and is dressed once its files are loaded in the background (`ScDress`);
+attachments are picked from a list (`ScModIndex`); opening a talk no longer puts a stranger on Guard (`ScFavours.Ensure`,
+`ScVisit.WaitForFavor`, `FreeMet`); the EFTX pack's head guard is shown the head a look really has (`ScHeadGuard`).
+**Protocol 44, unchanged.** NOT DEPLOYED. New Harmony targets: `EntityAsyncManager::Update`, `Hand::Equip`, `Hand::OnUpdate`,
+`Hand::Execute`, `AvatarSdcsNpcController::SdcsLauncherBuildProjectiles`, `SdcsMedic::PruneClocks`, `Morphable::MorphHeadgear` and
+`ItemClassModifier::GetDesiredItemModWithAnyTags`; a second patch on `EntityAlive::UseHoldingItem` and
+`EntityAliveSDXV4::ExecuteAction`. The CHANGELOG and README wording: `AWAITING APPROVAL`.
+
+Measured in a private copy of 3.5 with the user's mods:
+ten new survivors, the longest frame each one caused: 99 ms in the middle case and 245 at most before, 28 and 44 now (a still
+frame 5 to 6 ms; once a session another mod's own start adds one of about 140). The call that makes the body: 81 and 227 ms
+before, 7 and 11 now. A home of twelve coming in: one frame of 646 ms before; now one body a frame over 0.8 s, all dressed and
+armed after 1.5 s, the longest frame 101 to 169 ms. Sixteen survivors among zombies, three times: 15 attacks threw before, none
+now, with and without the Stallionsdens fixes for NPC Core.
+
+1. **A stranger appears.** `sc spawn` a few times, then walk through a town: no stop as people appear. They fade in dressed;
+   nobody is seen naked, headless, as a floating gun, or in a T-pose. `sc spawnprobe report`: its first line counts the bodies
+   dressed later and the average wait (well under a second), and "with files still missing" stays 0.
+2. **Your home loads.** Come back from more than 200 m to a home with many residents, on foot and by vehicle, and load the save
+   at home: everybody is there, dressed, armed, with their own face, paint and hair.
+3. **Clothes changed at once.** `sc gear` or the inventory window on someone who has just appeared, and on a resident: right the
+   first time. Walk more than 100 m away and back: the resident you changed walks and holds the weapon as before. On a calm one,
+   arms down and gun put away: the gun stays out of sight.
+4. **Hurt right away.** Shoot or shove a raider in the first second (`sc spawn hostile`), kill one at once: the body is dressed,
+   lies as it fell, can be looted.
+5. **Weapons.** Survivors with EFTX's guns next to zombies, a dozen times: each draws the gun and fires in bursts, with pauses;
+   no red errors. The same with a gun nobody has held for two minutes (they draw it a moment later), and with a bow and a crossbow.
+6. **Behind a wall.** Your FPS at home, looking at a wall with residents behind it: as before this version or better.
+7. **Hats.** Vanity Vault tones with a Fiber or Stealth hat (yours too): the hat sits on the head, no "Morphable" error in the log.
+8. **In a vehicle.** A follower gets in within a second of appearing (a runner's return, a partner found): dressed, seated, the
+   vehicle does not jump.
+9. **A talk, then goodbye.** A stranger in the wild: talk, close the talk, walk 30 m off. They wander on within half a minute.
+   Take a favor on: they stand where they are. A radio contact stands at the marker.
+10. **An old save.** A stranger you had talked to before this version and who stood on Guard: the log says "goes on with their
+   day (round NB1)" once, and they do.
+11. **A patrol, day and night.** Talk to one, close it: the patrol walks on in file. At 23:00 (`settime`) as at noon, and one far
+   from everybody moves on over the night too (`sc mil patrol status`: "walking ... (no camp)"). A band still camps.
+12. **Faces.** With EFTX and Vanity Vault: strangers have different faces and skins, and so has your own character, in the world
+   and in the character window. The log says "the EFTX pack's head guard sees the head a look really has" once.
+13. **Off.** `XnpcDressLater` false: everything as before, the hitch included.
+14. **ZombieAIOverhaul.** A building full of sleepers: they still come spread over frames (`zaio spawnspread`).
+15. **Multiplayer.** On a client: survivors appear dressed, in the server's looks and paints.
+
 ## Round MIL6 (2026-12-22): GRANITE's patrols, and every GRANITE soldier a class of its own
 
 Patrols of 2 or 3 GRANITE soldiers walk the roads as the bands do (`ScBandsPatrol`), can be talked to (`ScMilPatrol`), and
@@ -222,7 +267,7 @@ Start: a game where GRANITE has made contact (`sc mil intro skip` in a test worl
 5. **They fight.** `spawnentity` zombies near them, a bear, and an SC raider (`sc spawn hostile`): they shoot, call out, and go
    on in file afterwards. Let a zombie chase you within 50 m of them: the log (verbose) "take on ... which is after ...".
    Their rounds never run out, with and without Locked and Loaded. Near an enclave's siege their bodies stay and they join in.
-6. **Night.** From 22:00 they camp in a ring, from 6:00 they walk on. More than 180 m away they go; come back and the same people
+6. **Night.** They walk on through it (round NB1; before, they camped from 22:00 to 6:00). More than 180 m away they go; come back and the same people
    with the same gear and health walk where the clock has them.
 7. **The talk.** Press E on any of them: the patrol halts, a greeting is said and shown, the rows are Got any work for us?, What
    have you seen out there?, Can you spare some ammo for this? (a gun in hand), ... some first aid?, Walk with us., Stay

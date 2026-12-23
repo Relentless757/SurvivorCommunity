@@ -523,7 +523,7 @@ namespace SurvivorCommunity
         /// <summary>Bodies whose held gun was planned automatic here, and its class (the press gate's test).</summary>
         private static readonly Dictionary<int, ItemClass> promoted = new Dictionary<int, ItemClass>();
 
-        private static FieldInfo fAutomatic, fRounds, fPause, fRps;
+        private static FieldInfo fAutomatic, fRounds, fPause, fRps, fHeldItem;
         private static MethodInfo gAuto, gSemi, gWindow;
         private static bool burstTried, burstBound;
 
@@ -553,6 +553,7 @@ namespace SurvivorCommunity
                 fRounds = Field(t, "gunBurstPlannedRounds", typeof(int), missing);
                 fPause = Field(t, "gunBurstPlannedPause", typeof(float), missing);
                 fRps = Field(t, "gunBurstRoundsPerSecond", typeof(float), missing);
+                fHeldItem = Field(t, "gunBurstHeldItem", typeof(ItemClass), missing);      // round NB1 (review)
                 gAuto = Getter(t, "GunBurstTargetRpsAuto", missing);
                 gSemi = Getter(t, "GunBurstTargetRpsSemi", missing);
                 gWindow = Getter(t, "GunBurstWindow", missing);
@@ -674,6 +675,10 @@ namespace SurvivorCommunity
         /// is full auto and that 0-XNPCCore planned as semi-auto, the plan is made again as automatic:
         /// GunBurstRules.Plan with the gun's rounds a second and 0-XNPCCore's own targets and window (an MP5 at 800
         /// RPM: bursts of 7, about 3 s apart). Counted wg2-auto-promoted; logged once per gun.
+        /// Round NB1 (review): 0-XNPCCore plans once per held item and keeps it, and a plan made before the gun is in the hand
+        /// (ScDress: its model on its way, or a switch is running; StartHolding sets the rate) has no rate and no pause, or another
+        /// weapon's - that gun then fired as fast as it was pressed until another gun was held. Such a plan is forgotten, and the next
+        /// press makes it again.
         /// </summary>
         [HarmonyPatch]
         public static class Patch_AutoPlan
@@ -691,7 +696,13 @@ namespace SurvivorCommunity
             [HarmonyPostfix]
             public static void Postfix(object __instance, EntityAlive __0, ItemActionRanged __1)
             {
-                try { Promote(__instance, __0, __1); }
+                try
+                {
+                    ItemActionRanged.ItemActionDataRanged d = HeldRanged(__0);
+                    bool unseen = d == null || d.Delay <= 0f && d.OriginalDelay <= 0f || !ScDress.BuiltForIt(__0.inventory.holdingItemData);
+                    if (burstBound && unseen && ScXnpc.IsBody(__0)) { fHeldItem.SetValue(__instance, null); return; }
+                    Promote(__instance, __0, __1);
+                }
                 catch (Exception ex) { ScLog.Once("wg2-auto-plan", ex); }
             }
         }

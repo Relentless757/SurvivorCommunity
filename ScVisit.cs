@@ -492,8 +492,11 @@ namespace SurvivorCommunity
                               + player.PlayerDisplayName + " for the tour (rounds FV2 and PT1: tier " + p.Tier + (p.Desperate ? ", desperate" : "") + (p.Held ? ", held favor" : "") + ")");
                 }
                 else
+                {
+                    if (ScCommunity.HiredBy(npc) <= 0) Wait(npc);       // round NB1: the talk no longer told her to wait - the look clock needs her here
                     ScLog.Out(p.Name + " is shown " + ScRegistry.Current.Label + "'s home by " + player.PlayerDisplayName + " - inside the claim already, she looks around"
                               + (ScCommunity.HiredBy(npc) > 0 ? " (the player's hired companion already)" : " (0-XNPCCore's party is full: no escort)") + " (rounds FV2 and PT1)");
+                }
             }
             else if (ScCommunity.HiredBy(npc) > 0)
             {
@@ -795,6 +798,43 @@ namespace SurvivorCommunity
             Vector3 at = npc.position;
             Vector3 look = at + Quaternion.Euler(0f, npc.rotation.y, 0f) * Vector3.forward * 4f;
             ScEnclavePeople.GuardAt(npc, at, look);
+        }
+
+        /// <summary>
+        /// Round NB1: a favor just taken on (favour.start, favor.raiders): the one who asked waits where they stand, so the player finds
+        /// them again when it is done - what the talk itself used to do. Not an enclave's person (their own routine, E3), one who
+        /// comes along or is somebody's hired companion, nor one who holds a spot already (a guest at home: Judge's). True when the
+        /// order was given. The caller saves (favour.start marks the favor right before).
+        /// </summary>
+        internal static bool WaitForFavor(Prospect p, EntityAlive npc)
+        {
+            if (p == null || npc == null || npc.IsDead() || p.EncPersonId > 0 || p.Done) return false;
+            if (escorts.ContainsKey(p.Id) || IsEscortBody(npc) || ScCommunity.HiredBy(npc) > 0) return false;
+            if (EntityUtilities.GetCurrentOrder(npc.entityId) == EntityUtilities.Orders.Guard) return false;
+            ScCommunity.DropPath(npc);
+            Wait(npc);
+            p.NpcPos = npc.GetBlockPosition();
+            ScLog.Out(p.Name + " waits at " + p.NpcPos + " until the favor is done (round NB1)");
+            return true;
+        }
+
+        /// <summary>
+        /// Round NB1, ScTicker.TrackProspects (server, their body loaded): a stranger who was only talked to by an older build, whose
+        /// talk left them on Guard where they stood - they go on with their day, once (Prospect.TalkFree). One with a visit or a favor
+        /// taken on keeps waiting, and so does a hired companion's order. Review: one nobody has talked to is a radio contact an older
+        /// build sent to its marker - they wait there until somebody comes. True: the record changed (the caller saves).
+        /// </summary>
+        internal static bool FreeMet(Prospect p, EntityAlive npc)
+        {
+            if (p == null || npc == null || p.TalkFree) return false;
+            bool left = p.Stage == VisitStage.Met && !p.Started && !p.Done && p.EncPersonId <= 0 && ScCommunity.HiredBy(npc) <= 0
+                        && EntityUtilities.GetCurrentOrder(npc.entityId) == EntityUtilities.Orders.Guard;
+            if (left && ScConfig.ScMetAwayHours > 0f && !ScMet.AnyoneTalkedTo(npc.entityId)) return false;      // at 0 no talks are kept, so nobody can tell
+            p.TalkFree = true;
+            if (!left) return true;
+            npc.Buffs.AddBuff("buffOrderWander");
+            ScLog.Out(p.Name + " (" + npc.entityId + ") was left waiting at " + npc.GetBlockPosition() + " by an older version's talk - goes on with their day (round NB1)");
+            return true;
         }
 
         // ------------------------------------------------------------------ the tick (server) ----

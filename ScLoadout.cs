@@ -1460,6 +1460,7 @@ namespace SurvivorCommunity
                 ScArms.SyncOrderPref(e);                 // round nc1 (D4): an older weapon order of SC's gets 0-XNPCCore's preference too
 #endif
                 ApplyWeaponMods(e);                      // rounds n05/n08: attachments on the pair, after SCore's toolbelt fill
+                for (int i = 0; e.inventory != null && i < e.inventory.SlotCount; i++) ScDress.WantWeapon(e.inventory.GetItem(i).itemValue);      // round NB1: the model of the one in her hand; the pair's other one is asked for as it is drawn
                 bool raider = ScXnpc.IsRaider(e);
                 if (raider) SetRaiderXp(e);              // every PostInit, before the seeded raider returns below
                 if (runnerRestore) return;               // the rest: AfterRunnerRestore, on the bag the runner keeps
