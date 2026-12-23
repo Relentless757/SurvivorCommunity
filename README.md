@@ -125,7 +125,7 @@ The community window's **GUIDE** (section 17) explains all of this in the game, 
 **A good first hour:**
 
 1. Place a land claim where you want to live, hold **E** on it and pick **Start a community here**.
-2. Craft a **Packing Station** (from your backpack) and put it inside the claim.
+2. Craft a **Packing Station** (from your backpack) and put it inside the claim: it packs supplies into bundles.
 3. Put a few beds (bedrolls count) inside the claim, one per future member.
 4. Find a survivor, ask them to join, and do their favor.
 5. Pack some food and water into bundles and deposit them, so your people have something to eat.
@@ -1521,26 +1521,45 @@ luxuries**. You fill it with **bundles**.
   README, what a run brings home, an outpost makes or stashes, a cost asks or the community uses up is counted in units.
 - Bundles stack to 10 and weigh nothing. They cannot be sold or scrapped. You can **open** one to get goods back
   (below).
-- You deposit bundles at a **packing station**. You can also carry them to hand to enclaves (section 12).
+- You deposit bundles at a **packing station**, or all at once with **Deposit bundles** in the community window (both
+  below). You can also carry them to hand to enclaves (section 12).
 
 ### The packing station
 
 Craft a **Packing Station** from your backpack (30 wood, 5 forged iron, 2 duct tape). It is a lockable crate with an
-8x4 box. Open it and a strip appears under the grid, as wide as the grid. Its buttons carry short names (Food, Water,
-Meds, Ammo, Mats, Fuel, Lux); hold the pointer over one to see what it does (a Take button's also says what it costs).
-Under them, the stockpile's stock with your Influence at the end, and the last action's message.
+8x4 box. Open it and a panel appears under the grid, in two halves, with the last action's message at the bottom.
 
-- **Pack** (food, water, medical, ammo, materials, fuel, luxuries) turns what is in the box into bundles: as many units
-  as its bundles can hold, in the fewest bundles, the biggest first.
+**Add supplies** is three steps, and the button to press next is lit:
+
+1. **Put supplies in the box.**
+2. **Pack all** turns everything in the box into bundles. To pack only one kind, press its icon beside it (the same icons
+   as in the list below); an icon is dim while the box has too little of that kind for a bundle.
+3. **Deposit bundles** moves every bundle in the box into the stockpile, and earns you Influence. The button says how many
+   there are.
+
+**Take supplies** lists the seven resources with what the stockpile has of each. **Take** puts one Small bundle of it in the
+box. The number on the button, beside the star, is its price in **Influence** (below): 10, or 15 for medical and ammo, 20
+for luxuries, for each unit the Small bundle holds (3 by default, 2 for luxuries: 30, 45 and 40 Influence). A button is dim
+while you can't take one: press it anyway and the message says why.
+
+- **How much a pack makes:** as many units as the bundles can hold, in the fewest bundles, the biggest first.
   At the default sizes (3, 5 and 7) 17 units make two Large bundles and a Small one, 11 units a Medium and two Small
   ones, and 4 units a Small one with a unit left over; with food at 2, 5 and 10 (section 20), 17 units make a Large, a
   Medium and a Small bundle, and 8 units four Small ones. The most valuable stacks go first, and anything short of a
   Small bundle stays in the box: part of a unit, and with a Small bundle above one unit the units too few for one (the
   message says so).
-- **Take** puts one Small bundle of that resource from the stockpile back in the box, to carry. It costs **Influence**
-  (below): 10, or 15 for medical and ammo, 20 for luxuries, for each unit the Small bundle holds (3 by default, 2 for
-  luxuries: 30, 45 and 40 Influence).
-- **Deposit bundles** moves every bundle in the box into the stockpile, and earns you Influence.
+
+**Without walking to the station:** the community window (section 17) has a **Deposit bundles** button too, at the right end
+of the stockpile's numbers. One press puts every bundle you carry (backpack and toolbelt) into the stockpile, and every
+bundle in the vehicles parked on the same land claim.
+
+- It works while you stand on your home's land claim, or at one of your outposts. The line under the button says how many
+  bundles you carry and how many are in vehicles there. For a player who joined it counts only what they carry; a press
+  takes the bundles in the vehicles too.
+- It empties vehicles you could open yourself: your own, one you have the code to, or a community mate's that is not locked.
+  A vehicle somebody has open is skipped, and the message says so.
+- A bundle in a locked slot stays where it is, in your backpack and in a vehicle.
+- It earns the same Influence as a deposit at the station.
 
 What goes into each resource:
 
@@ -1675,8 +1694,8 @@ Admins can see every balance with `sc influence` in the console.
 - **With no community yet,** the same place says your Influence is held: it is added to your balance when you start or
   join one, and the Influence view takes the favors panel's place.
 - **The Home Status panel** (section 9), beside the member count.
-- **The packing station:** the stock line ends with your Influence, each Take button's tooltip says what one bundle
-  costs, and the message under the buttons says what a Take cost, what a refund gave back and what a deposit earned.
+- **The packing station:** your Influence is at the top of **Take supplies**, the price of a bundle is on each Take
+  button, and the message at the bottom says what a Take cost, what a refund gave back and what a deposit earned.
 - **The member inventory panel** (section 15): a gold Influence mark in the corner of a weapon or armor slot where
   taking it off, or swapping it for something worse, costs Influence.
 - In multiplayer you see your own balance and changes only: the server never sends anyone another player's.
@@ -1689,7 +1708,7 @@ before Influence gives every current player their 50 once.
 
 | How | Influence |
 |---|---|
-| Depositing bundles at a packing station or an outpost's claim box | 2 a unit (4 for medical, ammo and luxuries) |
+| Depositing bundles (a packing station, an outpost's claim box or the community window) | 2 a unit (4 for medical, ammo and luxuries) |
 | An enclave request you accepted, finished | Its standing gain, 3 to 30 (a gun request pays its points, from 3; a missing survivor reported dead pays 8); a siege also pays each player at the fight |
 | A survivor's favor, done | 15 |
 | A runner's distress call answered, an outpost held, the home held | 20 to each community player there |
@@ -1716,10 +1735,13 @@ radiated, charged and infernal ones, and other mods' zombies built on one of the
 | Zombie Bear | 20 |
 | Grace | 50 |
 | With Elisk's Zombie Pack: Hush | 5 |
+| Bloodshot | 5 |
 | Mole | 15 |
 | Reaper | 25 |
+| Apex Bloodshot | 30 |
 | Conductor | 35 |
 | Charger | 50 |
+| Reaper Harvester | 50 |
 
 - **Your kill:** the killing blow is yours, whether from a gun, a bow, melee, a thrown weapon or explosive, a vehicle you
   drive, or your own turret, dart trap, blade trap or electric fence (its shock). A kill by a member who is following you
@@ -2621,7 +2643,7 @@ tab is the third one.
     accept (a trader's quest has locked it since, or a supply run or a favor uses it), GRANITE withdraws the offer at no
     cost.
   - **Hunt a special zombie** (only with **Elisk's Zombie Pack** installed): "Hunt a Charger in the Desert". The kinds:
-    Charger, Mole, Riot Cop, Conductor, Hush, Reaper and Reaper Harvester. The biome opens with the highest game stage
+    Charger, Mole, Conductor, Reaper, Reaper Harvester and Apex Bloodshot. The biome opens with the highest game stage
     of your community's players online when the board is posted: the pine forest from the start, the burnt forest from 25,
     the desert from 40, the snow from 70, the wasteland from 120 (only the biomes this map has). The zombie's variant
     follows the game stage of the player who takes it: feral from 60, radiated from 120, charged from 200, infernal from
@@ -2736,7 +2758,7 @@ What it makes depends on the building:
 - **Outpost** opens the community window on the Outposts tab.
 - **Linked storage** radios home and opens the home storage right there.
 - **Outpost storage** links that building's own boxes.
-- The claim's box has the packing strip.
+- The claim's box has the packing station's panel (section 5).
 - **Disband outpost** needs two presses. The claim stays yours.
 
 ### People, levels and perks
@@ -3586,7 +3608,7 @@ a community, with that page's Favors and Requests), the **Players** list and the
 each notch of the mouse wheel over them, as their arrows do, and stop at the first and the last page. The Facilities
 list scrolls a row at a time instead (below).
 
-Across the top is the stockpile: each resource's count, and beside it what the next day's end will add or take,
+Across the top is the stockpile, with **Deposit bundles** at its right end (section 5): each resource's count, and beside it what the next day's end will add or take,
 **+N** in green, **-N** in red, **±0** when it adds and takes as much. It counts everything that happens every day: the
 outposts' deliveries (an ordinary day's: units that piled up while the radio was down are a one-off and not
 counted), upkeep, haulage and workshops, your allies' supplies, the garden, the wells and dew collectors,

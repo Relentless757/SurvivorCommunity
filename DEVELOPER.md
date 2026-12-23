@@ -3057,9 +3057,11 @@ replay harness.
     would need handling first.
   - **Strips:** `Tools/generate_strips_ui.py`'s `moth` look puts each strip 534 down (8 under MothUI's 526-tall loot
     card) at MothUI's own width binding, `{% v2i_x(gridDimensions) * 70 + 38 }`; the name resolves up the controller
-    chain to `XUiC_LootWindow`. `mui_box` takes width and height, not anchors. Known limit: MothUI's MenuLayout scales
-    the loot screen without counting the strip, so on an ultrawide screen at a small UI scale (an XUi height above about
-    1218 at 21:9) the packing strip's bottom can run past the screen edge.
+    chain to `XUiC_LootWindow`. `mui_box` takes width and height, not anchors. MothUI's MenuLayout scales the loot screen
+    without counting the strip: about 210 units are left under the card at 16:9 and 180 at 21:9, so the packing panel has
+    a low layout of its own there (round PK1: `packing_low`, at most `LOW_MAX` = 166 tall, same buttons and bindings).
+    `packing_low(look, show=<another look>)` draws it on that look's plate, to see it without MothUI. Known limit: on an
+    ultrawide screen at a small UI scale (an XUi height above about 1218 at 21:9) its bottom can run past the screen edge.
   - **Not done:** the cosmetic pass (`mothui.md` 6.7) - SC's own windows keep the vanilla look on MothUI's glass.
 - **PhysicalPDA** ships its own SC adapter (reflection on SC's types); the user leaves it to its author. Renaming public
   SC members it reads (`ScMorale`, `XUiC_ScCommunity`, `XUiC_ScDialogLine`, ...) breaks it - see the analysis.
@@ -3300,6 +3302,15 @@ Round MP0 is the groundwork:
     `stock.packed` pay their XP with no per-player rate limit, so a modified client could farm Logistics or Craftsmanship XP;
     and a withdrawal's refund ticket stays valid for its 120 s even after the bundle went into the box, so a modified client
     could refund a unit it keeps. Neither adds an item a modified client could not already claim through `stock.deposit`.
+  - **Round PK1, `stock.depositall`** (`ScDepositAll`; the community window's button in `XUiC_ScCommunityDeposit`; protocol 45):
+    ints = carried bundles, then their units per `Resource`. The pressing player's machine empties its own bag and toolbelt
+    first (a refusal gives them back), the server empties the vehicles on the same ground: the home claim, or a held outpost's
+    plot plus its flag's own claim. Whose: `MayOpen` (their own, shared by keypad, or unlocked and nobody's or a community
+    mate's; in Shared mode every player is a mate). A vehicle with its storage open or being picked up is skipped (`busy`).
+    Locked slots are never touched. A slot is judged by what it holds after the write, not by whether the write returned
+    (`Emptied`): it raises "changed" events, and a listener that throws must not lose a bundle. A client shows only what it
+    carries: the server never sends one client's change to a vehicle's bag to another, so a client's copy can be old. Known
+    gap, vanilla's own: a client still loading a vehicle sends its old bag back to the server.
 
 - **Round MP3 (part G), the member panel's gear and station crafting** (`ScActionsGear`, `ScMemberEquip`, `ScAmmoChoice`,
   `XUiC_ScMemberInv`, `ScCraftStation`, `Patches_Craft`):
@@ -5304,7 +5315,7 @@ adds the spends and IN4 the UI.
   (once), so a favor already done never pays again.
 - **Paying** (`Pay(EntityPlayer, base, reason, tellKey, args)`): the player's own Leadership bonus (`Scaled`), the daily cap, then
   `ScInfluence.Earn(EntityPlayer)` (their community or their personal record), then one tell by key with the amount as `{0}`
-  (`scIn2Deposit`, `scIn2DepositOne`, `scIn2Request`, `scIn2Siege`, `scIn2Favor`, `scIn2Rescue`, `scIn2OutpostHeld`,
+  (`scIn2Request`, `scIn2Siege`, `scIn2Favor`, `scIn2Rescue`, `scIn2OutpostHeld`,
   `scIn2BaseHeld`, `scIn2Retaken`, `scIn2Stipend`; `scIn2Threat` for the penalty), and `scIn2Capped` when the cap cut it.
   `PayEach` pays a list, each player once. The log's `influence:` line and `sc influence log` carry the reason, the bonus and any
   amount past the cap.
@@ -5522,8 +5533,8 @@ the XML. **Protocol 13** (`ScNet.Protocol`, was 12). No save change and no new H
   noise moved to 200 / 214 (176 wide). Steelshot UI, SteelUI, CATUI and MothUI only move or reskin the window, so the cell comes with it.
   AshfallUI dresses this panel itself and is maintained apart: its maintainer has a handover note naming these bindings and
   elements.
-- **The packing strip** (`XUiC_ScPackingStrip`, `Tools/generate_strips_ui.py`): the stock line ends with `scIn4StripInfluence`; the
-  Take buttons' tooltips are bound (`{sctaketip<category>}`: `scIn4TakeTip` with the cost, the plain words with Influence off); a Take,
+- **The packing panel** (`XUiC_ScPackingStrip`, `Tools/generate_strips_ui.py`): `{scinfluence}` beside "Take supplies" and each price on
+  its Take button (round PK1; `{scpriced}` / `{scunpriced}`: Influence on or off); the Take buttons' tooltips are bound (`{sctaketip<category>}`: `scIn4TakeTip` with the cost, the plain words with Influence off); a Take,
   refund and deposit line add `scIn4StripPaid` / `Back` / `Earned` from the reply's hints. The server's refusal (`scIn3TakeShort`, the
   shortfall) is shown as before.
 - **The member panel** (`XUiC_ScMemberInv`, `Tools/generate_member_inventory_ui.py`): `{invhers0..5}` marks (the `scui_influence` icon

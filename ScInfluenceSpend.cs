@@ -32,7 +32,7 @@ namespace SurvivorCommunity
     public static class ScInfluenceSpend
     {
         // ---- the tells and refusals (Config/Localization.csv): {0} is always the amount ----
-        public const string TellTake = "scIn3Take", TellTakeRefund = "scIn3TakeRefund", KeyTakeShort = "scIn3TakeShort", KeyRadioShort = "scIn3RadioShort";
+        public const string TellTakeRefund = "scIn3TakeRefund", KeyTakeShort = "scIn3TakeShort", KeyRadioShort = "scIn3RadioShort";
 
         // ---- the radio's acts that cost Influence ----
         public const string RadioDrop = "drop", RadioScout = "scout", RadioFighter = "fighter", RadioAllyDrop = "allydrop";
@@ -375,13 +375,6 @@ namespace SurvivorCommunity
             if (Charge(sender, cost, "took a small " + ScNames.Key(r) + " bundle from the stockpile", out charged, out shortfall)) return true;
             refusal = ShortText(KeyTakeShort, cost, shortfall, Localization.Get(ScNames.LocKey(r)));
             return false;
-        }
-
-        /// <summary>The sender paid for a Take that went through: told how much (scIn3Take).</summary>
-        internal static void TellTaken(EntityPlayer sender, Resource r, int charged)
-        {
-            if (sender == null || charged <= 0) return;
-            ScCommunity.TellKey(sender, TellTake, "", charged, ScCommunity.LocArg(ScNames.LocKey(r)));
         }
 
         /// <summary>

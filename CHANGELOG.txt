@@ -4,6 +4,24 @@ Unreleased
 Changes since pre-release 6.
 
 
+A clearer packing station, and Deposit bundles in the community window (round PK1; sections 5, 10 and 17)
+---------------------------------------------------------------------------------------------------------
+
+- The packing station has a new panel. It says what to do in three steps: put supplies in the box, Pack all, Deposit
+  bundles. The button to press next is lit. To pack only one kind, press its icon.
+- Taking supplies back is a list now: what the stockpile has of each resource, and a Take button with its price in
+  Influence on it. It used to be two rows of the same small buttons, with the prices hidden in their tooltips.
+- With MothUI the panel is a low one, so all of it fits under MothUI's loot window.
+- Deposit bundles in the community window. One press adds every bundle you carry, and every bundle in the vehicles on
+  the same land claim, to the stockpile. It works on your home's land claim and at your outposts. Bundles in locked
+  slots stay.
+- GRANITE's special hunts: the Riot Cop and the Hush are no longer hunted, and the Apex Bloodshot can be. A hunt you
+  already took runs on.
+- Killing the zombie pack's newer specials pays more Influence: a Bloodshot 5, an Apex Bloodshot 30, a Reaper Harvester
+  50 (they paid 2, 2 and nothing).
+- Multiplayer: the protocol is 45 now, so the host and every player need this version.
+
+
 Survivors appear without a hitch (round NB1; sections 3 and 20)
 ---------------------------------------------------------------
 

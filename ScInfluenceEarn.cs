@@ -50,7 +50,7 @@ namespace SurvivorCommunity
     public static class ScInfluenceEarn
     {
         // ---- the tells (Config/Localization.csv): {0} is always the amount, the rest follow ----
-        public const string TellDeposit = "scIn2Deposit", TellDepositOne = "scIn2DepositOne", TellRequest = "scIn2Request", TellSiege = "scIn2Siege",
+        public const string TellRequest = "scIn2Request", TellSiege = "scIn2Siege",
                             TellFavor = "scIn2Favor", TellRescue = "scIn2Rescue", TellOutpostHeld = "scIn2OutpostHeld", TellBaseHeld = "scIn2BaseHeld",
                             TellRetaken = "scIn2Retaken", TellStipend = "scIn2Stipend", TellThreat = "scIn2Threat", TellCapped = "scIn2Capped";
 
@@ -414,7 +414,7 @@ namespace SurvivorCommunity
                               + "): deposits earn only while Take is charged (else Take and deposit again would be a free farm)");
                     return 0;
                 }
-                return Pay(sender, b, why, moved == 1 ? TellDepositOne : TellDeposit, moved);
+                return Pay(sender, b, why, null);      // round PK1: no tell - the answer's own line says it (the panel's, or the window's button)
             }
             catch (Exception e) { ScLog.Once("in2-deposit", e); return 0; }
         }

@@ -2679,8 +2679,8 @@
 			     Abandoning a contract (Abandon on the tab, or removing its quest in the journal) loses MilitaryContractAbandonRep.
 			     The kinds: kill zombies (the taker or anyone of their community counts; the target by the community's level from
 			     MilitaryKillTargets); clear an infestation near home (one already there, or a building there the dead take over
-			     when the contract is taken - Infestations must be on); hunt a special zombie of Elisk's Zombie Pack in a biome (only
-			     with that pack installed; the biomes open by the community's highest game stage online, MilitarySpecialBiomeGS, and
+			     when the contract is taken - Infestations must be on); hunt a special zombie of Elisk's Zombie Pack in a biome (a
+			     Charger, Mole, Conductor, Reaper, Reaper Harvester or Apex Bloodshot; only with that pack installed; the biomes open by the community's highest game stage online, MilitarySpecialBiomeGS, and
 			     the zombie's variant follows the game stage of the player who takes it, MilitarySpecialTierGS). A hunt's target is
 			     marked on open ground in the stretch of that biome nearest home, and appears when someone of the community comes
 			     near it.
@@ -2977,7 +2977,7 @@
 			     within this many seconds. Only the last player's hit on a listed zombie is kept, and only that long. A Cop
 			     explodes about 6.5 seconds after the hit that primes it (a Demolition zombie about 2.6), so a value under 7
 			     stops a Cop's paying (the log warns at load). 0 = such a zombie pays nobody. -->
-			<property name="InfluenceKills" value="zombieSpider:2,zombieFatCop:5,zombieScreamer:8,zombieRancher:10,zombieChuck:15,zombieDemolition:20,zombieMutated:15,animalDireWolf:15,animalZombieBear:20,animalBossGrace:50,zombieHush:5,zombieMoleFeral:15,zombieCharger:50,zombieConductor:35,zombieReaper:25,zombieHallucinationSpider:0" />
+			<property name="InfluenceKills" value="zombieSpider:2,zombieFatCop:5,zombieScreamer:8,zombieRancher:10,zombieChuck:15,zombieDemolition:20,zombieMutated:15,animalDireWolf:15,animalZombieBear:20,animalBossGrace:50,zombieHush:5,zombieMoleFeral:15,zombieCharger:50,zombieConductor:35,zombieReaper:25,zombieBloodshot:5,zombieBloodshotApex:30,zombieReaperHarvester:50,zombieHallucinationSpider:0" />
 			<property name="InfluenceKillsByFollowers" value="true" />
 			<property name="InfluenceKillsLastHitSeconds" value="10" />
 			<!-- CraftFromBaseStorage: true = SC switches on 0-SCore's Craft from Storage ("AdvancedRecipes ReadFromContainers",

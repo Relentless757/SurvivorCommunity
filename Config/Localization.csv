@@ -198,15 +198,34 @@ scPackLuxury,UI,Packing,,,,Pack the alcohol in the box into luxury bundles
 scTakeWater,UI,Packing,,,,Take one small water bundle from the stockpile
 scTakeLuxury,UI,Packing,,,,Take one small luxury bundle from the stockpile
 scDepositTip,UI,Packing,,,,Add every bundle in the box to the community's stockpile
-scStripPack,UI,Packing,,,,Pack
-scStripTake,UI,Packing,,,,Take
-scStripFood,UI,Packing,,,,Food
-scStripWater,UI,Packing,,,,Water
-scStripMeds,UI,Packing,,,,Meds
-scStripAmmo,UI,Packing,,,,Ammo
-scStripMats,UI,Packing,,,,Mats
-scStripFuel,UI,Packing,,,,Fuel
-scStripLux,UI,Packing,,,,Lux
+scPkAdd,UI,Packing,,,,Add supplies
+scPkStep1,UI,Packing,,,,Put supplies in the box above.
+scPkPackAll,UI,Packing,,,,Pack all
+scPkPackAllTip,UI,Packing,,,,Turn everything in the box into bundles
+scPkOrJust,UI,Packing,,,,or just
+scPkDeposit,UI,Packing,,,,Deposit {0} bundles
+scPkDepositOne,UI,Packing,,,,Deposit 1 bundle
+scPkDepositNote,UI,Packing,,,,adds them to the stockpile
+scPkTake,UI,Packing,,,,Take supplies
+scPkHave,UI,Packing,,,,You have {0} Influence
+scPkTakeNote,UI,Packing,,,,"Each press puts one small bundle in the box, for Influence."
+scPkTakeNoteFree,UI,Packing,,,,Each press puts one small bundle in the box.
+scPkTakeBtn,UI,Packing,,,,Take
+scPkPackedAll,UI,Packing,,,,Packed into bundles: {0}. Now deposit them.
+scPkPackNone,UI,Packing,,,,Put supplies in the box first: nothing in it makes a bundle.
+scPkPackNoneLeft,UI,Packing,,,,Nothing left to pack. Deposit the bundles.
+scDepAll,UI,Packing,,,,Deposit bundles
+scDepAllTip,UI,Packing,,,,"Add every bundle you carry, and every bundle in the vehicles on this land claim, to the stockpile. Works on your home's land claim and at your outposts. Bundles in locked slots and in other players' locked vehicles stay where they are."
+scDepAllNoteAway,UI,Packing,,,,Not on your land claim
+scDepAllNoteNone,UI,Packing,,,,No bundles on you
+scDepAllNoteCarried,UI,Packing,,,,{0} carried
+scDepAllNoteBoth,UI,Packing,,,,"{0} carried, {1} in vehicles"
+scDepAllNoteDone,UI,Packing,,,,{0} deposited
+scDepAllNotHere,UI,Packing,,,,You can only deposit on your home's land claim or at one of your outposts.
+scDepAllNone,UI,Packing,,,,"No bundles to deposit, on you or in the vehicles here. Bundles in locked slots stay where they are."
+scDepAllBusy,UI,Packing,,,,No bundles to deposit. A vehicle here is in use: try again when it is closed.
+scDepAllFromCars,UI,Packing,,,,{0} of them came from {1} vehicle(s).
+scDepAllSkipped,UI,Packing,,,,A vehicle in use was skipped.
 scStockText,UI,Packing,,,,"Stock: food {0}, water {5}, meds {1}, ammo {2}, mats {3}, fuel {4}, lux {6}"
 scPacked,UI,Packing,,,,"Packed {0} {1} bundle(s)."
 scPackShort,UI,Packing,,,,"Not enough {0} in the box for a bundle ({1} of {2} points)."
@@ -214,7 +233,7 @@ scPackWorthless,UI,Packing,,,,"Left in the box, worth nothing in trade: {0}."
 scPackLeft,UI,Packing,,,,The goods for {0} more unit(s) stay in the box: a small bundle holds {1}.
 scDeposited,UI,Packing,,,,"{0} bundle(s) added to the stockpile."
 scNoBundles,UI,Packing,,,,There are no bundles in the box.
-scWithdrawn,UI,Packing,,,,One small {0} bundle taken from the stockpile.
+scWithdrawn,UI,Packing,,,,One small {0} bundle from the stockpile is in the box now.
 scStockEmpty,UI,Packing,,,,"The stockpile has no {0} bundles."
 scStockBelowSmall,UI,Packing,,,,"The stockpile has only {0} unit(s) of {1}: a small bundle holds {2}."
 scBoxFull,UI,Packing,,,,The box is full.
@@ -2838,6 +2857,7 @@ scMilContractsNoCommunity,UI,Menu,,,,GRANITE offers contracts to communities onl
 scMilAskKills,UI,Menu,,,,Kill {0} zombies
 scMilAskInfest,UI,Menu,,,,Clear the infestation at {0}
 scMilAskHunt,UI,Menu,,,,Hunt a {0} in the {1}
+scMilAskHuntAn,UI,Menu,,,,Hunt an {0} in the {1}
 scMilReward,UI,Menu,,,,+{0}
 scMilStateOffered,UI,Menu,,,,Offered
 scMilStateTaken,UI,Menu,,,,Taken by {0}
@@ -3444,8 +3464,6 @@ scMoraleBreaking_8Said,UI,Tooltip,,,,I used to believe in this place.
 scIn1Lost,UI,Tooltip,,,,The community of {1} was disbanded: your {0} Influence with it is lost.
 scIn1LostShared,UI,Tooltip,,,,The community of {1} was disbanded: its shared {0} Influence is lost.
 # round IN2 - Influence: earning (each earn tells the player how much; the amount is always {0})
-scIn2Deposit,UI,Tooltip,,,,Deposited {1} bundles: +{0} Influence.
-scIn2DepositOne,UI,Tooltip,,,,Deposited 1 bundle: +{0} Influence.
 scIn2Request,UI,Tooltip,,,,{1}'s request is done: +{0} Influence.
 scIn2Siege,UI,Tooltip,,,,You helped {1} hold off the horde: +{0} Influence.
 scIn2Favor,UI,Tooltip,,,,{1}'s favor is done: +{0} Influence.
@@ -3457,7 +3475,6 @@ scIn2Stipend,UI,Tooltip,,,,"Morale {1}: the community's thanks, +{0} Influence."
 scIn2Threat,UI,Tooltip,,,,Threatening {1} cost you {0} Influence.
 scIn2Capped,UI,Tooltip,,,,Today's Influence cap of {0} is reached: {1} more was not earned.
 # round IN3 - Influence: spending (taking from the stockpile and radio calls and a member's own gear cost Influence; {0} is always the amount)
-scIn3Take,UI,Tooltip,,,,You took a small {1} bundle from the stockpile: -{0} Influence.
 scIn3TakeRefund,UI,Tooltip,,,,The small {1} bundle went back to the stockpile: {0} Influence back.
 scIn3TakeShort,UI,Packing,,,,"Not enough Influence to take a small {3} bundle: it costs {0}, you hold {1} ({2} short)."
 scIn3RadioShort,UI,Menu,,,,"Not enough Influence for {3}: it costs {0}, you hold {1} ({2} short)."
@@ -3480,7 +3497,6 @@ scIn3KeepNotYours,UI,Tooltip,,,,{1} keeps their own weapon: only their own commu
 scIn3RadioRefund,UI,Tooltip,,,,{1} could not get it to you: {0} Influence back.
 scIn3GearUpdate,UI,Menu,,,,"This leaves {1} worse equipped than when they joined, which costs {0} Influence, and your copy of SurvivorCommunity is too old to pay it. Update the mod to make this change. Changes that cost nothing still work."
 scIn3KeepAuto,UI,Tooltip,,,,"{1} keeps their own {2}: the {3} would cost {0} Influence. To pay for it, drop it on their Ranged or Melee slot in their inventory panel."
-scIn4StripInfluence,UI,Packing,,,,Influence {0}
 scIn4StripPaid,UI,Packing,,,,-{0} Influence.
 scIn4StripBack,UI,Packing,,,,{0} Influence back.
 scIn4StripEarned,UI,Packing,,,,+{0} Influence.
@@ -3574,7 +3590,7 @@ scGuide_gear_body,UI,Guide,,,,"Pick Character... when you talk to a member to op
 scGuide_morale_title,UI,Guide,,,,Morale
 scGuide_morale_body,UI,Guide,,,,"Morale, from 0 to 100, is how your whole community feels. It shows in your buff bar, on the Home Status panel and in the window's morale panel, which lists what helps and hurts it. Its word there is Thriving from 75, Steady from 50, Uneasy from 25 and Breaking below that.\n\nIt starts at 50, then by default:\n\n[CEB278]-[-] Food adds up to 20, the more days it lasts: the days under the food in the window, which count what the garden, outposts and allies bring in each day. Hungry: -20 until the stockpile holds a day's food again. Thirsty: -20, the same with water.\n[CEB278]-[-] A bed for everyone: +10. Each missing bed: -5.\n[CEB278]-[-] Workshop stations and campfires +3 each, up to 15; a lounge +2 to +6; enough clean latrines +2, each short -2; at most +20 together.\n[CEB278]-[-] Recreation adds up to +15 on top of the facilities' +20.\n[CEB278]-[-] Supplies in stock add a little. An injured member and no medicine: -10.\n[CEB278]-[-] Each death: -15, fading over three days.\n[CEB278]-[-] Outposts, allies and won fights add to it; lost outposts, lost allies and infestations near home take away.\n\nWhat it does:\n\n[CEB278]-[-] Above 75, members learn half again as fast and supply runs bring back one more unit.\n[CEB278]-[-] Below 25 for two days, the unhappiest member threatens to leave, and goes unless morale is back above 25 by the next day.\n[CEB278]-[-] At 60 or more, it pays you Influence each day.\n\nTo lift it, use the FACILITIES tab. Pour a round in the Lounge (it needs one) costs 4 luxuries and 1 food: +15 for 15 minutes. Prepare a feast in the Kitchen needs a cook at home and a working stove or a campfire, and costs 3 food: +10 and extra stamina for an hour. Each works once a day. Like every FACILITIES button, each costs Influence too: the price is on the button. Enact rationing saves food, but everyone grumbles. Prepare a feast and Enact rationing are on the Kitchen row."
 scGuide_stockpile_title,UI,Guide,,,,The stockpile and packing station
-scGuide_stockpile_body,UI,Guide,,,,"Your community lives off a shared stockpile of seven resources: food, water, medical, ammo, materials, fuel and luxuries. You fill it with bundles. Small, Medium and Large bundles are worth 3, 5 and 7 units (luxuries 2, 3 and 4) unless the settings give a resource other sizes (a bundle's description says how many units it holds); they stack to 10 and weigh nothing.\n\nCraft a Packing Station in your backpack (30 wood, 5 forged iron, 2 duct tape) and place it inside your claim. Open it, put goods in its box, and use the strip under the grid:\n\n[CEB278]-[-] Pack, then a resource, turns what is in the box into bundles. Anything short of a Small bundle stays in the box.\n[CEB278]-[-] Deposit bundles moves every bundle in the box into the stockpile, and earns you Influence.\n[CEB278]-[-] Take, then a resource, puts one Small bundle from the stockpile into the box. It costs Influence.\n\nPoint at any button to see what it does. The stock line shows what the stockpile holds.\n\nTo get goods back, open a bundle: hold it and click, or pick Open in your backpack. It gives about three quarters of what packing it took.\n\nEach day every member eats 1 food and drinks 1 water by default, and injured members use medical. Dew collectors and wells in the base add water. Crops you grow from seed add food; aloe, goldenrod and chrysanthemum add medical instead, but only while a member with the Medicine specialty is at home. Wild crops don't count. Store crates always hold a bundle; other loot, air drops and quest rewards sometimes do.\n\nLinked storage (on your claim's radial, or Open storage in the window) shows every storage box in your base as one grid. Using your own boxes is always free."
+scGuide_stockpile_body,UI,Guide,,,,"Your community lives off a shared stockpile of seven resources: food, water, medical, ammo, materials, fuel and luxuries. You fill it with bundles. Small, Medium and Large bundles are worth 3, 5 and 7 units (luxuries 2, 3 and 4) unless the settings give a resource other sizes (a bundle's description says how many units it holds); they stack to 10 and weigh nothing.\n\nCraft a Packing Station in your backpack (30 wood, 5 forged iron, 2 duct tape) and place it inside your claim. Open it, put supplies in its box, and use the panel under it. The button to press next is lit:\n\n[CEB278]-[-] Pack all turns everything in the box into bundles. To pack only one kind, press its icon instead. Anything short of a Small bundle stays in the box.\n[CEB278]-[-] Deposit bundles moves every bundle in the box into the stockpile, and earns you Influence.\n[CEB278]-[-] Take, beside a resource, puts one Small bundle of it from the stockpile into the box. The number on the button is its price in Influence.\n\nCarrying bundles already? Press Deposit bundles at the top of this window. It adds every bundle you carry, and every bundle in the vehicles on the same land claim, while you are on your home's claim or at an outpost.\n\nTo get goods back, open a bundle: hold it and click, or pick Open in your backpack. It gives about three quarters of what packing it took.\n\nEach day every member eats 1 food and drinks 1 water by default, and injured members use medical. Dew collectors and wells in the base add water. Crops you grow from seed add food; aloe, goldenrod and chrysanthemum add medical instead, but only while a member with the Medicine specialty is at home. Wild crops don't count. Store crates always hold a bundle; other loot, air drops and quest rewards sometimes do.\n\nLinked storage (on your claim's radial, or Open storage in the window) shows every storage box in your base as one grid. Using your own boxes is always free."
 scGuide_facilities_title,UI,Guide,,,,Your base's facilities
 scGuide_facilities_tabs,UI,Guide,,x,,"facilities_overview,gym,farm,areas,upkeep"
 scGuide_facilities_overview_title,UI,Guide,,,,Overview

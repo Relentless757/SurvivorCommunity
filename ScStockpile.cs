@@ -225,6 +225,49 @@ namespace SurvivorCommunity
             return Math.Max(1, (int)Math.Round(ScConfig.PointsPerBundle[(int)r] * packMult));
         }
 
+        /// <summary>The box's goods of a kind: their stacks (slots, worthless: may be null) and their worth in thousandths of a point.</summary>
+        private static long Goods(ItemStack[] items, Resource r, List<Slot> slots, List<string> worthless)
+        {
+            long totalMilli = 0;
+            for (int i = 0; i < items.Length; i++)
+            {
+                ItemStack s = items[i];
+                if (s == null || s.IsEmpty() || s.itemValue == null) continue;
+                if (!ScCategories.Is(s.itemValue.ItemClass, r)) continue;
+                long each = ScCategories.MilliEach(s.itemValue.ItemClass);
+                if (each <= 0) { if (worthless != null) NoteWorthless(worthless, s.itemValue.ItemClass); continue; }
+                if (slots != null) slots.Add(new Slot { Index = i, Count = s.count, MilliEach = each });
+                totalMilli += each * s.count;
+            }
+            return totalMilli;
+        }
+
+        /// <summary>
+        /// Round PK1: the units Pack would make of the box's goods of a kind now (0: too little for a bundle) - its own sums, nothing
+        /// changed. For the packing panel's next step.
+        /// </summary>
+        public static int PackUnits(TEFeatureStorage st, Resource r)
+        {
+            ItemStack[] items = st != null && st.ItemGrid != null ? st.ItemGrid.items : null;
+            if (items == null) return 0;
+            ScConfig.EnsureParsed();
+            long totalMilli = Goods(items, r, null, null);
+            if (totalMilli <= 0) return 0;
+            int threshold = PackThreshold(r, ScSkills.SpecialistStars(Specialty.Craftsmanship)), large, medium, small;
+            int worth = (int)Math.Min(int.MaxValue, totalMilli / (threshold * ScCategories.MilliPerPoint));
+            return worth - SplitUnits(r, worth, out large, out medium, out small);
+        }
+
+        /// <summary>Round PK1: the bundles in the box (any resource, any size).</summary>
+        public static int BundlesIn(TEFeatureStorage st)
+        {
+            ItemStack[] items = st != null && st.ItemGrid != null ? st.ItemGrid.items : null;
+            int n = 0, units;
+            Resource r;
+            for (int i = 0; items != null && i < items.Length; i++) if (IsBundle(items[i], out r, out units)) n += items[i].count;
+            return n;
+        }
+
         /// <summary>
         /// Packs one category. Returns the number of bundles made (0 with a message key + args).
         /// Round MP3: runs on the machine that has the station open (the host, or a client in its own open grid - the box is
@@ -254,17 +297,7 @@ namespace SurvivorCommunity
                 // box as items, and a piece worth 0 (no price, or a ValueOverrides entry of 0) is never taken.
                 var slots = new List<Slot>();
                 var worthless = new List<string>();     // round pv1 (review): stacks of this kind with no trade value, named in the message
-                long totalMilli = 0;
-                for (int i = 0; i < items.Length; i++)
-                {
-                    ItemStack s = items[i];
-                    if (s == null || s.IsEmpty() || s.itemValue == null) continue;
-                    if (!ScCategories.Is(s.itemValue.ItemClass, r)) continue;
-                    long each = ScCategories.MilliEach(s.itemValue.ItemClass);
-                    if (each <= 0) { NoteWorthless(worthless, s.itemValue.ItemClass); continue; }
-                    slots.Add(new Slot { Index = i, Count = s.count, MilliEach = each });
-                    totalMilli += each * s.count;
-                }
+                long totalMilli = Goods(items, r, slots, worthless);        // round PK1: shared with PackUnits (the panel's next step)
                 // Craftsmanship: stationed craftsmen pack tighter (threshold x (1 - PackBonusPerStar x stars), floor 0.6)
                 // round MP3: on a client the members are the server's copy (status, specialty and stars: a pure read of it)
                 int craftStars = ScSkills.SpecialistStars(Specialty.Craftsmanship);
@@ -601,14 +634,6 @@ namespace SurvivorCommunity
             Community c = ScRegistry.Community;
             return string.Format(Localization.Get("scStockText"), c.Get(Resource.Food), c.Get(Resource.Meds), c.Get(Resource.Ammo), c.Get(Resource.Materials), c.Get(Resource.Fuel),
                                  c.Get(Resource.Water), c.Get(Resource.Luxury));
-        }
-
-        /// <summary>Round MP3: the same line from given figures (one per Resource): a client shows the server's answer at once.</summary>
-        public static string StockText(int[] n)
-        {
-            if (n == null || n.Length < ScNames.ResourceCount) return StockText();
-            return string.Format(Localization.Get("scStockText"), n[(int)Resource.Food], n[(int)Resource.Meds], n[(int)Resource.Ammo], n[(int)Resource.Materials],
-                                 n[(int)Resource.Fuel], n[(int)Resource.Water], n[(int)Resource.Luxury]);
         }
 
         // ---- daily use ----

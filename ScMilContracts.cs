@@ -113,23 +113,28 @@ namespace SurvivorCommunity
             public readonly string Id, NameClass;
             /// <summary>base, feral, radiated, charged, infernal (MilitarySpecialTierGS' order).</summary>
             public readonly string[] Tiers;
-            public HuntKind(string id, string nameClass, string[] tiers) { Id = id; NameClass = nameClass; Tiers = tiers; }
+            /// <summary>Round PK1: may a new board offer it? A retired kind stays known, so a contract taken before the update keeps its name and its zombie.</summary>
+            public readonly bool Offered;
+            public HuntKind(string id, string nameClass, string[] tiers, bool offered = true) { Id = id; NameClass = nameClass; Tiers = tiers; Offered = offered; }
         }
 
         /// <summary>
         /// Elisk's Zombie Pack's special zombies (its Config/entityclasses.xml; each localized by its class name). The Mole and the
-        /// Reaper Harvester have no base variant (feral is their first); the Conductor and the Hush have one; the Reaper's Shadow
-        /// (its invisible variant) stands at the radiated step.
+        /// Reaper Harvester have no base variant (feral is their first); the Conductor, the Hush and the Apex Bloodshot have one; the
+        /// Reaper's Shadow (its invisible variant) stands at the radiated step.
+        /// Round PK1 (the user, 2026-12-22): the Riot Cop and the Hush are no hunts any more, the Apex Bloodshot is one (the plain
+        /// Bloodshot is too easy to take down).
         /// </summary>
         private static readonly HuntKind[] HuntKinds =
         {
             new HuntKind("charger", "zombieCharger", new[] { "zombieCharger", "zombieChargerFeral", "zombieChargerRadiated", "zombieChargerCharged", "zombieChargerInfernal" }),
             new HuntKind("mole", "zombieMoleFeral", new[] { null, "zombieMoleFeral", "zombieMoleRadiated", "zombieMoleCharged", "zombieMoleInfernal" }),
-            new HuntKind("riotcop", "zombieRiotCop", new[] { "zombieRiotCop", "zombieRiotCopFeral", "zombieRiotCopRadiated", "zombieRiotCopCharged", "zombieRiotCopInfernal" }),
+            new HuntKind("riotcop", "zombieRiotCop", new[] { "zombieRiotCop", "zombieRiotCopFeral", "zombieRiotCopRadiated", "zombieRiotCopCharged", "zombieRiotCopInfernal" }, false),
             new HuntKind("conductor", "zombieConductor", new[] { "zombieConductor", null, null, null, null }),
-            new HuntKind("hush", "zombieHush", new[] { "zombieHush", null, null, null, null }),
+            new HuntKind("hush", "zombieHush", new[] { "zombieHush", null, null, null, null }, false),
             new HuntKind("reaper", "zombieReaper", new[] { "zombieReaper", null, "zombieReaperShadow", null, null }),
             new HuntKind("harvester", "zombieReaperHarvester", new[] { null, "zombieReaperHarvester", "zombieReaperHarvesterRadiated", "zombieReaperHarvesterCharged", "zombieReaperHarvesterInfernal" }),
+            new HuntKind("apex", "zombieBloodshotApex", new[] { "zombieBloodshotApex", null, null, null, null }),
         };
 
         private static readonly string[] StateWords = { "offered", "taken", "done", "failed", "abandoned", "withdrawn" };
@@ -210,10 +215,16 @@ namespace SurvivorCommunity
             {
                 case MilContract.KindKills: return string.Format(L("scMilAskKills"), target);
                 case MilContract.KindInfest: return string.Format(L("scMilAskInfest"), ScQuests.SafeName(place ?? ""));
-                case MilContract.KindHunt: return string.Format(L("scMilAskHunt"), L(zombieClass ?? ""), BiomeName(biome));
+                case MilContract.KindHunt:
+                {
+                    string name = L(zombieClass ?? "");
+                    return string.Format(L(StartsWithVowel(name) ? "scMilAskHuntAn" : "scMilAskHunt"), name, BiomeName(biome));      // round PK1: "Hunt an Apex Bloodshot"
+                }
                 default: return kind ?? "";
             }
         }
+
+        private static bool StartsWithVowel(string s) { return !string.IsNullOrEmpty(s) && "AEIOUaeiou".IndexOf(s[0]) >= 0; }
 
         public static string WhatText(MilContract k) { return k != null ? WhatText(k.Kind, k.Target, k.Place, KindNameClass(k), k.Biome) : ""; }
 
@@ -299,14 +310,36 @@ namespace SurvivorCommunity
             return !string.IsNullOrEmpty(cls) && ScCommunity.ClassExists(EntityClass.FromString(cls));
         }
 
-        /// <summary>The special zombie kinds whose classes exist now (Elisk's Zombie Pack loaded): a kind with any variant.</summary>
+        /// <summary>The special zombie kinds a board may offer whose classes exist now (Elisk's Zombie Pack loaded): a kind with any variant.</summary>
         private static List<HuntKind> HuntKindsHere()
         {
             var l = new List<HuntKind>();
             foreach (HuntKind h in HuntKinds)
+            {
+                if (!h.Offered) continue;
                 foreach (string t in h.Tiers)
                     if (ClassExists(t)) { l.Add(h); break; }
+            }
             return l;
+        }
+
+        /// <summary>
+        /// Round PK1: a board posted before the update can still offer a hunt of a retired kind: it gets another zombie, in the same slot and
+        /// biome at the same pay (withdrawn when there is no other kind). One that was taken runs on: the player keeps their contract.
+        /// </summary>
+        private static void SwapRetiredHunts(World w, Community c)
+        {
+            foreach (MilContract k in c.Mil.Board)
+            {
+                if (k.Kind != MilContract.KindHunt || k.State != MilContract.Offered) continue;
+                HuntKind h = HuntKindOf(k.Zombie);
+                if (h == null || h.Offered) continue;
+                List<HuntKind> kinds = HuntKindsHere();
+                if (kinds.Count == 0) { Withdraw(k, h.Id + " is no hunt any more"); continue; }
+                k.Zombie = kinds[w.GetGameRandom().RandomRange(0, kinds.Count)].Id;
+                ScRegistry.SaveAtomic();
+                ScLog.Out("military: contract #" + k.Id + " offered a " + h.Id + ", no hunt any more - it is a hunt for the " + k.Zombie + " now");
+            }
         }
 
         // ------------------------------------------------------------------ the tick (the server) ----
@@ -352,6 +385,7 @@ namespace SurvivorCommunity
                     DayPass(w, c, cs, "the day's start (day " + day + ")");
                     Roll(w, c, cs, day);
                 }
+                SwapRetiredHunts(w, c);                         // round PK1: a board posted before a kind was taken off the hunts
                 TickHunts(w, c, cs);
                 SyncHostJournal();
             }

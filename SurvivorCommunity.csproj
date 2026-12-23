@@ -137,6 +137,7 @@
     <Compile Include="TEFeatureSCPacking.cs" />
     <Compile Include="ScStockpile.cs" />
     <Compile Include="ScActionsStock.cs" />    <!-- round MP3 (part T): the packing station's and bundle opening's requests -->
+    <Compile Include="ScDepositAll.cs" />      <!-- round PK1: the community window's DEPOSIT BUNDLES - carried bundles and those in vehicles on the claim -->
     <Compile Include="ScEconomy.cs" />
     <Compile Include="ScFacilities.cs" />
     <Compile Include="ScActivities.cs" />
@@ -551,6 +552,7 @@
     <Compile Include="XUiC_ScFacilityArea.cs" />    <!-- round BX1: the area editor window (windowScFacilityArea) and its draft -->
     <Compile Include="XUiC_ScAreaKeys.cs" />        <!-- round AE1: the keys mode's HUD panel (windowScAreaKeys) -->
     <Compile Include="XUiC_ScCommunityHudMove.cs" />   <!-- round HM1: the community window's MOVE HUD PANELS -->
+    <Compile Include="XUiC_ScCommunityDeposit.cs" />   <!-- round PK1: the community window's DEPOSIT BUNDLES -->
     <Compile Include="XUiC_ScCommunitySafe.cs" />      <!-- round SA1: the Members tab's safe area order buttons and count -->
     <Compile Include="XUiC_ScCommunityWheel.cs" />     <!-- round UW1: the wheel turns the community window's lists' pages -->
   </ItemGroup>

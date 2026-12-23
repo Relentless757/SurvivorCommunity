@@ -198,6 +198,37 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round PK1 (2026-12-22): the packing station's panel, Deposit bundles in the community window, the hunts
+
+The packing station's strip is a panel now (`Tools/generate_strips_ui.py`, `XUiC_ScPackingStrip`): Add supplies in three steps with
+the next one lit, Take supplies as a list with prices. The community window has **Deposit bundles** at the right end of the
+stockpile's numbers (`ScDepositAll`, `XUiC_ScCommunityDeposit`; the op `stock.depositall`). GRANITE's hunts: no Riot Cop, no Hush,
+the Apex Bloodshot new. **Protocol 45.** Not deployed yet. Checked in a private copy of 3.5 (steps 1 to 8, single player); the
+steps below are for the real game. The new texts: approved by the user (2026-12-22); the review's corrections (the button's tooltip, its
+"No bundles to deposit" answer, the guide's and the CHANGELOG's "in the vehicles", the CHANGELOG's MothUI and Influence lines, the
+README's line about joined players): approved by the user (2026-12-22).
+
+1. **The panel.** Open a packing station: Add supplies on top, Take supplies under it, nothing cut off or overlapping, the panel
+   ends above the health dial and the toolbelt. The same at an outpost's claim box.
+2. **The steps.** Goods in the box: **Pack all** is lit. Press it: every kind that makes a bundle is packed, **Deposit N bundles**
+   is lit. Press that: the numbers in the list below go up, and the message says what went in and the Influence it earned.
+   Pick a stack up and click the panel's bare part: the stack stays on the cursor (it used to land on the ground).
+3. **One kind.** With food and wood in the box, press only the food icon: the wood stays. Icons of kinds the box has too little of
+   are dim, and pressing one says how much is missing.
+4. **Take.** Each button shows its price; a press puts one small bundle in the box, takes the units and the Influence, and does not
+   light Deposit. Too little stock, too little Influence or a full box: the button is dim, and a press says why.
+5. **Deposit bundles, carried.** On your land claim with bundles in your backpack and on your toolbelt, press it in the community
+   window: all of them go in, the line under it says "N deposited". A bundle in a locked slot stays.
+6. **Deposit bundles, vehicles.** Bundles in a vehicle parked on your claim go in too (the line says how many it sees); the
+   vehicle's other cargo stays. A vehicle parked outside the claim keeps its bundles. At an outpost, a car on the street in front counts
+   too, as long as it stands inside its flag's own land claim.
+7. **Elsewhere.** Away from home the line says "Not on your land claim", and a press only says where it works. At an outpost it works.
+8. **Hunts.** `sc mil contract roll` a few times: never a Riot Cop or a Hush; "Hunt an Apex Bloodshot in the ..." turns up. Take
+   one, go near the marker: the Apex is there, and killing it finishes the contract.
+9. **Influence.** `sc influence kills zombieBloodshotApex` says 30, `zombieBloodshot` 5, `zombieReaperHarvester` 50.
+10. **Multiplayer.** A joined player: the panel, and Deposit bundles with their own vehicle on the claim. A vehicle another player has
+   open is skipped, and the message says so.
+
 ## Round NB1 (2026-12-22): survivors come without the hitch, nobody stuck on Guard after a talk, faces with EFTX
 
 A survivor's body enters the world as its skeleton and is dressed once its files are loaded in the background (`ScDress`);

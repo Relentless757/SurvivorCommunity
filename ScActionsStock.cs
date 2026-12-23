@@ -45,6 +45,7 @@ namespace SurvivorCommunity
     /// Ops (whole numbers unless marked s:; x, y, z = the station's block position):
     ///   stock.packed    x, y, z, resource, units, large, medium, small, threshold   the craftsmen's XP for one pack
     ///   stock.deposit   x, y, z, bundles, units per Resource (7)                    the stockpile credited; hint stock
+    ///   stock.depositall (round PK1: ScDepositAll) the community window's DEPOSIT BUNDLES: no station, the claim's or outpost's ground
     ///   stock.withdraw  x, y, z, resource, room (1: the box had an empty slot)       one Small bundle's units out; hints
     ///                                                                                ticket, stock
     ///   stock.refund    ticket                                                       those units back (box full or closed);
@@ -159,7 +160,7 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ checks (the server) ----
 
-        private static void SetStockHint(ScActionReply reply)
+        internal static void SetStockHint(ScActionReply reply)
         {
             Community c = ScRegistry.Community;
             var parts = new string[ScNames.ResourceCount];
@@ -218,6 +219,12 @@ namespace SurvivorCommunity
         private static long BoxCapacity(TEFeatureStorage st)
         {
             int slots = st != null && st.ItemGrid != null ? st.ItemGrid.Length : 0;
+            return (long)slots * LargestStack();
+        }
+
+        /// <summary>The largest stack of any bundle item (round PK1: ScDepositAll's too).</summary>
+        internal static int LargestStack()
+        {
             int stack = 1;
             for (int i = 0; i < ScNames.ResourceCount; i++)
                 for (int s = 0; s <= 3; s++)
@@ -225,7 +232,7 @@ namespace SurvivorCommunity
                     ItemClass ic = ItemClass.GetItemClass(ScNames.BundleItem((Resource)i, (BundleSize)s));
                     if (ic != null) stack = Math.Max(stack, ic.Stacknumber.Value);
                 }
-            return (long)slots * stack;
+            return stack;
         }
 
         private static string Who(EntityPlayer p)
@@ -350,7 +357,6 @@ namespace SurvivorCommunity
             reply.SetHint(HintTicket, Issue(sender, r, payer, charged, units));
             SetStockHint(reply);
             if (charged > 0) reply.SetHint(ScInfluenceView.HintPaid, charged);     // round IN4: the strip's line says what it cost
-            ScInfluenceSpend.TellTaken(sender, r, charged);
         }
 
         /// <summary>Round BS1 (fix round 1): scStockBelowSmall's hints - the stockpile's units of r and its Small size.</summary>

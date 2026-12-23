@@ -166,6 +166,7 @@ namespace SurvivorCommunity
                 InitGuide();                        // round gd1: the Community Guide's page
                 InitHudMove();                      // round HM1: MOVE HUD PANELS (XUiC_ScCommunityHudMove.cs)
                 InitSafe();                         // round SA1: the safe area order (XUiC_ScCommunitySafe.cs)
+                InitDeposit();                      // round PK1: DEPOSIT BUNDLES (XUiC_ScCommunityDeposit.cs)
                 InitWheel();                        // round UW1: the wheel turns the lists' pages (XUiC_ScCommunityWheel.cs)
                 searchInput = GetChildById("searchInput") as XUiC_TextInput;
                 if (searchInput != null) searchInput.OnChangeHandler += OnSearchChanged;
@@ -1324,6 +1325,7 @@ namespace SurvivorCommunity
             if (InfluenceBinding(_bindingName, ref _value)) return true;   // round IN4
             if (GuideBinding(_bindingName, ref _value)) return true;       // round gd1
             if (HudMoveBinding(_bindingName, ref _value)) return true;     // round HM1
+            if (DepositBinding(_bindingName, ref _value)) return true;     // round PK1
             if (PartBinding(_bindingName, "help", helping, ref _value)) return true;
             if (PartBinding(_bindingName, "hurt", hurting, ref _value)) return true;
             if (TraitBinding(_bindingName, sel, ref _value)) return true;

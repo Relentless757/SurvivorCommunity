@@ -136,6 +136,7 @@ OP_CONTROLLER = "SurvivorCommunity.ScOutpostRow, SurvivorCommunity"
 WIN_W, WIN_H, DEPTH = 1500, 924, 20   # at 924 tall it reaches the toolbelt: depth 20, as SO's pages
 M = 24
 RES_Y, RES_H = 88, 88                 # the resources strip
+DEP_CELL, DEP_BTN_W, DEP_BTN_H = 196, 172, 40     # round PK1: its eighth cell, DEPOSIT BUNDLES (the seven were 207 wide, now 179)
 PAN_Y, PAN_H = 188, 696               # the three panels
 FOOT_Y = 892
 HINT_W = 560                          # round HM1: the footer's hint box (was 700; the line needs about 340)
@@ -382,8 +383,9 @@ def header():
 
 
 def resources():
-    """Seven cells of (1500 - 48) / 7 = 207: the icon on the left, label / number / delta / extra line beside it."""
-    gw = (WIN_W - 2 * M) // len(RESOURCES)
+    """Seven cells of (1500 - 48 - DEP_CELL) / 7 = 179: the icon on the left, label / number / delta / extra line beside it; round
+    PK1: and an eighth with DEPOSIT BUNDLES (btnDepositAll, {depallnote} under it: XUiC_ScCommunityDeposit), hidden with no community."""
+    gw = (WIN_W - 2 * M - DEP_CELL) // len(RESOURCES)
     # round gd1: in a wrapper the guide's page hides ({resvisible}); depth 0, so every depth inside is as before
     o = ['<rect depth="0" name="resourceStrip" pos="0,0" width="%d" height="%d" visible="{resvisible}">' % (WIN_W, WIN_H),
          plate("scui_window", M, -RES_Y, WIN_W - 2 * M, RES_H)]
@@ -398,6 +400,15 @@ def resources():
         o.append(label(x0 + 120, -(RES_Y + 39), gw - 128, 22, 17, "{op%scolor}" % binding[3:], text="{op%s}" % binding[3:], extra='justify="right"'))
         if extra:
             o.append(label(x0 + 66, -(RES_Y + 66), gw - 72, 18, 13, DIM, text="{%s}" % extra))
+    x0 = WIN_W - M - DEP_CELL
+    bx = x0 + (DEP_CELL - DEP_BTN_W) // 2
+    o += ['<rect depth="0" name="depositCell" pos="0,0" width="%d" height="%d" visible="{storagevisible}">' % (WIN_W, WIN_H),
+          "\t" + rule(x0, -(RES_Y + 14), 2, RES_H - 28),
+          "\t" + button("btnDepositAll", bx, -(RES_Y + 13), DEP_BTN_W, DEP_BTN_H, extra='tooltip_key="scDepAllTip"'),
+          "\t" + icon("ui_game_symbol_store_all_down", bx + 22, -(RES_Y + 13 + DEP_BTN_H // 2), 24, depth=4),
+          "\t" + centred(bx + 38, -(RES_Y + 13), DEP_BTN_W - 44, DEP_BTN_H, 16, BODY, key="scDepAll", extra='justify="center" upper_case="true"'),
+          "\t" + label(x0 + 6, -(RES_Y + 59), DEP_CELL - 12, 20, 15, "{depallcolor}", text="{depallnote}", extra='justify="center"'),
+          "</rect>"]
     return [o[0]] + ["\t" + line for line in o[1:]] + ["</rect>"]
 
 

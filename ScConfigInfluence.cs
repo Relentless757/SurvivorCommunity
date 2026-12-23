@@ -93,11 +93,13 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round IN5: InfluenceKills' default - the user's numbers: vanilla's special zombies (Spider, Cop, Screamer, Rancher, Chuck, Demolition,
         /// Mutated, Dire Wolf, Zombie Bear, Grace), then Elisk's Zombie Pack's (Hush, Mole, Charger, Conductor, Reaper; its Mole's base class
-        /// is zombieMoleFeral). AtmosphericWeather's hallucination spider extends zombieSpiderFeral and dies at a touch: listed at 0.
+        /// is zombieMoleFeral; round PK1, the user's numbers of 2026-12-22: Bloodshot, Apex Bloodshot, Reaper Harvester - the first two paid
+        /// as the Spider they extend before, the third nothing). AtmosphericWeather's hallucination spider extends zombieSpiderFeral and dies at a touch: listed at 0.
         /// </summary>
         public const string InfluenceKillsDefault = "zombieSpider:2,zombieFatCop:5,zombieScreamer:8,zombieRancher:10,zombieChuck:15,zombieDemolition:20,"
                                                     + "zombieMutated:15,animalDireWolf:15,animalZombieBear:20,animalBossGrace:50,"
                                                     + "zombieHush:5,zombieMoleFeral:15,zombieCharger:50,zombieConductor:35,zombieReaper:25,"
+                                                    + "zombieBloodshot:5,zombieBloodshotApex:30,zombieReaperHarvester:50,"
                                                     + "zombieHallucinationSpider:0";
         /// <summary>
         /// Round IN5: what killing a special zombie pays, "class:amount" entries separated by commas; each class's variants and children pay as
