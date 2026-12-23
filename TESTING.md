@@ -202,9 +202,13 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 The land claim block (and the Outpost Claim Block) is a command desk, the packing station a packing bench: concept A of three each,
 the user's picks. Modeled for this mod; `Tools/build_props_bundle.py` builds both bundles and icons, `Patches_BlockModels.cs` puts them on
-the game's block shader. Sizes as before. No protocol change (45). Not deployed yet. The texts (README sections 2 and 5, the block
+the game's block shader. Sizes as before. No protocol change (45). The texts (README sections 2 and 5, the block
 table, the CHANGELOG, the in-game guide's page about the land claim): approved by the user 2026-12-22. The radio was redone the same
 evening at the user's request (more detail, a microphone that rests on it).
+**Deployed to 3.5 on 2026-12-22 at 22:44** (618a6590, the live DLL `84000706bf1102e3acf0d6354267d6e1`, with the user's go-ahead; the
+review found nothing that held it). Seen in a private copy of the game beforehand: both blocks stand in the right cells by day, at night
+and in a closed room, as bright as the game's desk and locker; aiming, damage, repair, both placement ghosts and the station's panel work;
+no error in the log.
 
 1. **Claims that stand.** Load your save: the home's claim block is the command desk, in the same place and facing the same way, and
    hold E on it opens the same radial. The same at an outpost.
