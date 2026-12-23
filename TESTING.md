@@ -202,12 +202,14 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 GRANITE's fourth kind of contract. The user's decisions: a crash site with a wreck (concept A, "hard landing"), walk or drive the pilot home, up to
 6 km away ("Players will have vehicles"), never a contract against raiders. `ScMilPilot.cs`, `ScPilotSmoke.cs`, the block `scPilotWreck`; protocol 47.
-The texts and the spoken lines: approved by the user 2026-12-23, recorded the same day (24 pilot lines in 8 voices, 9 of GRANITE's: 201 clips). Not deployed yet.
+The texts and the spoken lines: approved by the user 2026-12-23, recorded the same day (24 pilot lines in 8 voices, 9 of GRANITE's: 201 clips).
+**DEPLOYED to 3.5 on 2026-12-23 at 04:17** (812c5126, the live DLL `6864780c7db4e45cc012051352933430`, with the user's go-ahead). Untested by the user.
 Checked beforehand in a private copy of the game (no errors of this mod in the log), in single player: steps 1-15 (9: a car with a free seat; 14: also that
 the wreck is gone two days later), the wreck in all five biomes, abandoning the contract (-1 reputation, the pilot goes their own way), the talk window in
 the fight and on the way, the community disbanded with a pilot at home, a player's workbench, forge, crate and mine on the very spot (they stay, the wreck
 lies beside them), 40 searches for a crash site (0.1 ms each), and one whole rescue with the recordings; with a real server and a joined client: step 16.
-Reviewed twice; the first review's blocker (a pilot whose time was over while they were not loaded stayed for good) and what else it found are fixed.
+The player whom the pilot follows dying (also with the pilot down) too. Reviewed three times; the first review's blocker (a pilot whose time was over while they
+were not loaded stayed for good) and what else the reviews found are fixed.
 Not tried: a vehicle without a free seat, two communities, two players at the same pilot. Early on the site lies in the pine forest only, as with the hunts:
 other biomes count once the community's game stage opens them.
 
