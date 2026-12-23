@@ -203,7 +203,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 A survivor's body enters the world as its skeleton and is dressed once its files are loaded in the background (`ScDress`);
 attachments are picked from a list (`ScModIndex`); opening a talk no longer puts a stranger on Guard (`ScFavours.Ensure`,
 `ScVisit.WaitForFavor`, `FreeMet`); the EFTX pack's head guard is shown the head a look really has (`ScHeadGuard`).
-**Protocol 44, unchanged.** NOT DEPLOYED. New Harmony targets: `EntityAsyncManager::Update`, `Hand::Equip`, `Hand::OnUpdate`,
+**Protocol 44, unchanged.** **DEPLOYED to 3.5 on 2026-12-22 20:14 (d7e83c1e, DLL fa6c9f2e).** Tested in a private copy only; the
+steps below are for the real game. New Harmony targets: `EntityAsyncManager::Update`, `Hand::Equip`, `Hand::OnUpdate`,
 `Hand::Execute`, `AvatarSdcsNpcController::SdcsLauncherBuildProjectiles`, `SdcsMedic::PruneClocks`, `Morphable::MorphHeadgear` and
 `ItemClassModifier::GetDesiredItemModWithAnyTags`; a second patch on `EntityAlive::UseHoldingItem` and
 `EntityAliveSDXV4::ExecuteAction`. The CHANGELOG and README wording: approved by the user (2026-12-22).
