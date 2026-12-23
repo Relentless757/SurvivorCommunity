@@ -206,7 +206,7 @@ attachments are picked from a list (`ScModIndex`); opening a talk no longer puts
 **Protocol 44, unchanged.** NOT DEPLOYED. New Harmony targets: `EntityAsyncManager::Update`, `Hand::Equip`, `Hand::OnUpdate`,
 `Hand::Execute`, `AvatarSdcsNpcController::SdcsLauncherBuildProjectiles`, `SdcsMedic::PruneClocks`, `Morphable::MorphHeadgear` and
 `ItemClassModifier::GetDesiredItemModWithAnyTags`; a second patch on `EntityAlive::UseHoldingItem` and
-`EntityAliveSDXV4::ExecuteAction`. The CHANGELOG and README wording: `AWAITING APPROVAL`.
+`EntityAliveSDXV4::ExecuteAction`. The CHANGELOG and README wording: approved by the user (2026-12-22).
 
 Measured in a private copy of 3.5 with the user's mods:
 ten new survivors, the longest frame each one caused: 99 ms in the middle case and 245 at most before, 28 and 44 now (a still
