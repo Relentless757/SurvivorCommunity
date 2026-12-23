@@ -779,15 +779,15 @@ namespace SurvivorCommunity
                 if (line.Remote)
                 {
                     if (line.Forced) { how = "forced (the console)"; return true; }      // round t107
-                    if (!line.RadioOk) { how = "the guard has no handheld radio and no station at home has power"; return false; }
+                    if (!line.RadioOk) { how = "the guard has no handheld radio and the radio at home has no power"; return false; }
                     if (!ScHandheld.Carries(p)) { how = "you carry no handheld radio"; return false; }
                     how = "the server's word that the guard can send";
                     return true;
                 }
                 if (!ScHandheld.Carries(p)) { how = "you carry no handheld radio"; return false; }
                 if (ScHandheld.NpcCarries(npc)) { how = "their handheld"; return true; }
-                if (ScDefence.Radio()) { how = "the home station"; return true; }
-                how = "no handheld radio on them and no station at home has power";
+                if (ScDefence.Radio()) { how = "the radio at home"; return true; }
+                how = "no handheld radio on them and the radio at home has no power";
                 return false;
             }
             return ScRadioSpeaker.Hears(p, out how);

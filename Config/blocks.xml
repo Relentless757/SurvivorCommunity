@@ -7,6 +7,14 @@
 		<property class="TEFeatureSCCommunity" />
 	</append>
 
+	<!-- The claim takes a power wire and is the community's radio (round LC3): connect it with a wire tool, like a light, from
+	     any of its cells. Its watts: RequiredPower. Without power its radio, its lamp and its switch box's light are dark;
+	     with it they light up, and "Radio" on the claim's radial opens the radio window - at the home's claim and at an
+	     outpost's. A community starts only at a claim with power (StartNeedsPower, below). ScClaimPower.cs has the how. -->
+	<append xpath="/blocks/block[@name='keystoneBlock']">
+		<property name="RequiredPower" value="5" />
+	</append>
+
 	<!-- The claim's look (round MD1): SC's own model, a command desk - a plank wall with a map board, a steel locker, a desk with
 	     a radio and a lamp, on one platform. Built by Tools/build_props_bundle.py; Patches_BlockModels.cs puts it on the game's
 	     block shader. (Before round MD1 it was four of the game's own models baked into one, of the same size.)
@@ -167,10 +175,15 @@
 			<!-- the community home is opt-in (round 32a): no land claim becomes it by itself - hold E on a claim of yours and
 			     pick "Start a community here" (later "Set as community home" on another claim moves it). Until then nobody
 			     joins. true: the old way - your first land claim becomes the home the first time it is needed (talking to a
-			     survivor, the claim's Community or Linked storage), and again when the home's claim is gone. A home a save
+			     survivor, the claim's Community or Linked storage; with StartNeedsPower below, only while the claim has power),
+			     and again when the home's claim is gone. A home a save
 			     already has is kept either way. With CommunityMode PerPlayer or PerParty (single player too) it adopts
 			     nothing for a player who has no community yet: theirs starts only from "Start a community here". -->
 			<property name="AutoHomeFirstClaim" value="false" />
+			<!-- StartNeedsPower (round LC3): a community starts only at a land claim with power - a wire (wire tool) from a running
+			     generator, battery bank or solar bank to the claim. true (default) or false. Moving the home to another claim needs
+			     none, and a community whose claim loses its power goes on: only its radio is silent until the power is back. -->
+			<property name="StartNeedsPower" value="true" />
 
 			<!-- daily use, in whole units (round ie1: every daily change to the stockpile is a whole number, nothing carried
 			     to the next day): MemberFoodPerDay food each member eats a day (a trait's eats= instead). Members still on their
@@ -1075,7 +1088,7 @@
 			     linked storage window, 7 in its AshfallUI look, and with RE Inventory the rows its grid shows on your
 			     screen); a number only lowers that. Rows are 9 wide (8 with AshfallUI), so N rows means N x 9 cells. -->
 			<property name="LinkedStorageRows" value="0" />
-			<!-- radio station. RadioOnlyAirdrops: vanilla's scheduled air drops are refused; the sandbox "air drop
+			<!-- the radio (the land claim's, while it has power). RadioOnlyAirdrops: vanilla's scheduled air drops are refused; the sandbox "air drop
 			     frequency" (hours) is the radio's cooldown instead (round MIL1: the radio's air drop is in the Military tab, and
 			     with the sandbox's loot abundance at 0 the radio refuses it, as vanilla would drop an empty crate; from
 			     level 2 (Recognized) with GRANITE it is an aimed drop instead: Military* below). Calls find a hireable survivor at a real POI
@@ -1101,16 +1114,16 @@
 			<property name="RescueBundles" value="1" />
 			<!-- R2, the handheld radio (game 3.4; item scHandheldRadio: a workbench recipe, rare in electrical loot, now and then
 			     at traders). HandheldRadioTab: while you carry one (anywhere in the backpack or toolbelt) a Radio tab shows left
-			     of the Community tab and opens the radio station's window from anywhere - relayed through a radio station at home
-			     with power; without one the window opens and says so, the station's controls grayed. Calling a runner home from
-			     its Supply runs section needs no station (radio to radio). false: no tab.
+			     of the Community tab and opens the radio's window from anywhere - relayed through the radio on the home's land
+			     claim, which needs power; without it the window opens and says so, its controls grayed. Calling a runner home from
+			     its Supply runs section needs no power at home (radio to radio). false: no tab.
 			     RunnerRadioTalk: a member who carries one (put it in their inventory) talks to you on it during a supply run -
 			     setting out, at the site, a good or a poor haul, trouble, heading back, almost home, a recall answered - each at
 			     most once a run, heard only while you carry a handheld too; their own voice through a radio (RunnerRadioVolume,
 			     0-1; RunnerRadioEffect: band-limited with a squelch in and out, false: the plain recording), the words as a
 			     message; until their voice has the line recorded, the message alone.
 			     DistressNeedsRadio: a runner radios for help (RadioDistressChance) only while carrying a radio, and the call
-			     lands when you carry a handheld or a station at home has power. false: any runner, while a station at home has
+			     lands when you carry a handheld or the home's land claim has power. false: any runner, while the home's claim has
 			     power, as before.
 			     RaiderRadioChance: one of SC's raiders drops a handheld radio where it dies, in a backpack of its own.
 			     "sc radio" shows it all: your radio, the tab, each runner's radio and what they said, this session's counts. -->
@@ -1127,13 +1140,13 @@
 			     or at the site, radios for help once a run - their trouble line on the radio, a message saying where they are,
 			     and a map marker on them while the fight lasts (gone when it is over, or when they die). They fight or flee as
 			     always; you can go and help. Not without their radio, not with you within 30 m of them, and only when the call
-			     can be heard: you carry a handheld or a radio station at home has power. false: no such call. -->
+			     can be heard: you carry a handheld or the home's land claim has power. false: no such call. -->
 			<property name="RunnerCallsWhenAttacked" value="true" />
 			<!-- HordeVoiceLines (vo4): the base's horde warnings are spoken as well as shown, in the speaker's own voice. At home
 			     the guard on watch says the horde is gathering, first sighted, and that it is over (the all clear, with a
 			     message of its own): in person when you are within 30 m of them, else on the radio while you carry a handheld
-			     and they can send (a handheld radio in their inventory, or a radio station at home with power). Away, the radio
-			     from home (a station with power) speaks the call, the arrival and the result while you carry a handheld: the
+			     and they can send (a handheld radio in their inventory, or power on the home's land claim). Away, the radio
+			     from home (its land claim with power) speaks the call, the arrival and the result while you carry a handheld: the
 			     guard on watch, else someone at home. Over the radio it sounds as the runners do (RunnerRadioVolume,
 			     RunnerRadioEffect); VoiceLines false silences it too. The messages show as before either way. false: the
 			     messages alone. "sc radio horde" says one now, to test. -->
@@ -1142,8 +1155,8 @@
 			     group's demand and its answer, a group moving or joining you, drifters thanking you, and (once they are recorded)
 			     a request or a siege call and its call again at half time - the speaker's own recorded voice says their words as
 			     the message shows: in person when they are within 30 m of you, else on the radio (as the runners sound) while you
-			     carry a handheld radio or stand within 30 m of one of your radio stations with power (at home, or one at an
-			     outpost). Otherwise, or with VoiceLines false, the message alone.
+			     carry a handheld radio or stand within 30 m of a land claim of yours with power (your home's, or an
+			     outpost's). Otherwise, or with VoiceLines false, the message alone.
 			     On the radio a siege call goes ahead of the horde warnings and the runners; the other lines wait behind them.
 			     false: the messages alone. "sc radio enc" says one now, to test. -->
 			<property name="EnclaveVoiceLines" value="true" />
@@ -2661,8 +2674,8 @@
 			     reputation, reaches or loses a level, or the channel is closed or opened again; and (round MIL2) when the day's
 			     contracts are posted, one is taken, a hunt's target is sighted, and one is done, failed or abandoned. The first time it speaks to a
 			     community it introduces itself. The text messages stay as they are; the voice comes beside them, with its words
-			     as a caption. You hear it as every radio voice: with a handheld radio, or within 30 m of one of your radio stations
-			     with power. RunnerRadioVolume and RunnerRadioEffect set its volume and the radio effect; VoiceLines false
+			     as a caption. You hear it as every radio voice: with a handheld radio, or within 30 m of your home's or an outpost's land
+			     claim with power. RunnerRadioVolume and RunnerRadioEffect set its volume and the radio effect; VoiceLines false
 			     silences it too. false = the text messages alone. -->
 			<property name="MilitaryVoice" value="true" />
 			<!-- GRANITE's daily contracts (round MIL2), on the radio's Military tab. Each community gets a board of
@@ -2698,8 +2711,9 @@
 			<property name="MilitarySpecialBiomeGS" value="pine_forest:0,burnt_forest:25,desert:40,snow:70,wasteland:120" />
 			<property name="MilitarySpecialTierGS" value="0,60,120,200,300" />
 			<!-- GRANITE's first contact (round MILi): the stranded soldier. GRANITE does not answer until a community has helped
-			     one of its soldiers home. The first time a community's radio station has power, a distress call comes over the
-			     radio MilitaryIntroDelayHours later (never during a blood moon: it waits until after, and needs the radio on): a
+			     one of its soldiers home. MilitaryIntroDelayDays after a community started, and MilitaryIntroDelayHours more (at least
+			     those hours after its radio first has power), a distress call comes over the
+			     radio (never during a blood moon: it waits until after, and needs the radio on): a
 			     soldier is trapped in a building MilitaryIntroMin-MilitaryIntroMax meters from home, marked on the map and the
 			     compass as "Distress call". The call comes again each morning (from MilitaryIntroMorningHour) until someone of the
 			     community gets there. The soldier is in the building when you come near; when someone of the community comes
@@ -2716,7 +2730,8 @@
 			     Switching it to false is one-way: a community whose intro it ended keeps GRANITE's contact when it is true
 			     again; the console's "sc mil intro reset" brings the intro back for the community you act for.
 			     MilitaryIntroZombies: 1-100. MilitaryIntroZombiesAlive: 1-30. MilitaryIntroMin, MilitaryIntroMax: 50-5000 m (the
-			     building's center from home's). MilitaryIntroDelayHours: "low,high" game hours, 0-48. MilitaryIntroMorningHour:
+			     building's center from home's). MilitaryIntroDelayDays: 0-60 days (round LC3; a community from before it waits the
+			     hours alone). MilitaryIntroDelayHours: "low,high" game hours, 0-48. MilitaryIntroMorningHour:
 			     0-23. MilitaryIntroGun: the soldier's gun (an item name; the game's Tactical Assault Rifle when it is missing;
 			     EFTX's M4A1 with EFTX installed, below). MilitaryIntroArmor: the armor sets he wears one of (round MIL4: the
 			     armor-set rule below, under GRANITE's recon and Overwatch; ArmyCombat when an armor mod adds it, else Commando or
@@ -2729,6 +2744,7 @@
 			<property name="MilitaryIntroZombiesAlive" value="8" />
 			<property name="MilitaryIntroMin" value="300" />
 			<property name="MilitaryIntroMax" value="1200" />
+			<property name="MilitaryIntroDelayDays" value="3" />
 			<property name="MilitaryIntroDelayHours" value="1,3" />
 			<property name="MilitaryIntroMorningHour" value="7" />
 			<property name="MilitaryIntroGun" value="gunMGT2TacticalAR" />
@@ -3997,14 +4013,15 @@
 	</append>
 
 	<append xpath="/blocks">
-		<!-- The radio station: a powered consumer (wire it like a light). Its "Use radio" command opens the radio
-		     window while it has power. Model: vanilla's ham radio prop.
+		<!-- The radio station: retired in round LC3, the radio is the land claim's now. No recipe, not in the creative menu; one that
+		     stands in a save is a decoration that says where the radio is. A wrench gives back what it was made of.
+		     Model: vanilla's ham radio prop.
 		     Round PW1: BlockScRadio is a BlockScPoweredProp (meta bit 2 holds on/off; see DEVELOPER.md). PoweredEmission:
 		     the dials' glow (the material's _EmissionColor) is black without power. PoweredLoop: a quiet loop while powered.
 		     Decision 43 wants SC's own static loop; until it exists (a sounds.xml clip has to come from a Unity bundle),
 		     vanilla's neon-sign buzz stands in (NeonSignLP: NoiseScale 0, so it never draws zombies). -->
 		<block name="scRadioStation">
-			<property name="CreativeMode" value="Player" />
+			<property name="CreativeMode" value="None" />
 			<property name="Class" value="ScRadio, SurvivorCommunity" />
 			<property name="PoweredEmission" value="true" />
 			<property name="PoweredLoop" value="NeonSignLP" />
@@ -4027,6 +4044,11 @@
 			<property class="RepairItems">
 				<property name="resourceElectricParts" value="2" />
 			</property>
+			<drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble" />
+			<drop event="Harvest" name="resourceForgedIron" count="15" tag="salvageHarvest" />
+			<drop event="Harvest" name="resourceElectricParts" count="6" tag="salvageHarvest" />
+			<drop event="Harvest" name="resourceMechanicalParts" count="4" tag="salvageHarvest" />
+			<drop event="Harvest" name="resourceScrapPolymers" count="10" tag="salvageHarvest" />
 			<drop event="Destroy" name="resourceScrapIron" count="2,5" />
 			<drop event="Fall" name="terrDestroyedStone" count="1" prob="0.75" stick_chance="1" />
 			<property name="SortOrder1" value="B106" />
@@ -4036,7 +4058,7 @@
 		</block>
 	</append>
 	<!-- Round PW1 (decisions 44-45): vanilla's ham radio (plain deco in many buildings, the traders' among them) can be picked
-	     up, and crafts into a radio station in the backpack (recipes.xml). Vanilla's own rules still refuse the pickup inside a
+	     up, as a decoration (until round LC3 it also crafted into a radio station). Vanilla's own rules still refuse the pickup inside a
 	     trader's area (while the trader-area sandbox option is at its default) and in another player's land claim (World.CanPickupBlockAt), and a damaged one must be repaired first.
 	     The wrench harvest for parts is unchanged. No vanilla quest, loot list or recipe names radioHam. -->
 	<append xpath="/blocks/block[@name='radioHam']">

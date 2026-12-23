@@ -198,6 +198,39 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round LC3 (2026-12-22): the land claim takes power and is the radio
+
+The user's idea: the Radio Station is retired, its menu and functions belong to the land claim (and the Outpost Claim Block), and a community
+starts only at a claim with power. `ScClaimPower.cs` (the wire), `ScClaimLook.cs` (dark and lit), `Patches_ClaimPower.cs` (the wire tool).
+Protocol 46. Not deployed yet. The texts: AWAITING the user's approval.
+Checked beforehand in a private copy of the game (no errors of this mod in the log): in single player steps 1-11 (11: the handheld radio, not
+a horde warning; 5: the wrench's last hit) and 13, 14, a save from before the round included (its claim takes a wire, its old station lists are
+dropped), a claim destroyed by damage, a claim owned by another player of the community, a claim of one cell (it says why it takes no
+wire), and the wiring again with a lock and power mod installed that also touches the wire tool; with a real server and a joined client:
+placing, the refusal, wiring, dark and lit, starting, the radio window, power off and on, walking away and back, the wire off, the claim
+removed. Reviewed twice; nothing held it. Not tried: two players at once.
+
+1. **Your home.** Load your save: the claim's radio, lamp and the switch box's light are dark. Point a wire tool at the claim: "5W", gray.
+   Click your generator, then the claim (any part of it): the wire goes to the insulators on top of the wall. (The game shows wires only while
+   you hold a wire tool, and a wire has to start at the power source.)
+2. **Power on.** The display, the meter, the lamp and the green light come on, the lamp lights the desk, and it hums quietly. The label is
+   yellow. Switch the generator off: all dark again within a second. At night both ways.
+3. **Radio.** Hold E on the claim: **Radio** opens the window with everything it had. Without power it says to run a wire to the claim.
+4. **An outpost's claim** with a wire of its own: Radio there too, and the Facilities tab's Radio row counts it ("Outposts with their own power").
+5. **The old Radio Station** says where the radio is now; pick it up, or take it apart with a wrench: 15 forged iron, 6 electrical parts, 4
+   mechanical parts, 10 polymer scrap (more with the wrench perk). It is not in the crafting list.
+6. **A new community** (a new save, or a world without a home): Start a community here without power is refused and says how; with power it starts.
+7. **GRANITE** calls 3 days and 1 to 3 hours after that start (`sc mil intro` shows it), not on the first day. A community from before this
+   version whose radio never had power: 1 to 3 hours after its claim gets power.
+8. **Save, leave, load:** the wire is still there and drawn, the claim is lit.
+9. **Remove the claim** (hold E, Remove) with the wire on it: no wire hangs in the air, no red error; place a new one in the same spot and wire it.
+10. **The wire tool's other button** on the claim takes its wire off.
+11. **The handheld radio** and the horde warnings from home work while the home's claim has power, as with the station before.
+12. **A joined player** who does not own the claim sees "Press E to use" and Radio on the home's claim, and sees it lit or dark. Wiring it takes the
+    owner or an ally of theirs.
+13. **Power through the claim:** a wire from the claim on to a light or a relay carries power, as from any powered block.
+14. **Lights out** switches the generator off, and the radio with it, until dawn.
+
 ## Round MD1 (2026-12-22): SC's own models for the land claim and the packing station
 
 The land claim block (and the Outpost Claim Block) is a command desk, the packing station a packing bench: concept A of three each,
@@ -207,8 +240,10 @@ table, the CHANGELOG, the in-game guide's page about the land claim): approved b
 evening at the user's request (more detail, a microphone that rests on it).
 **Deployed to 3.5 on 2026-12-22 at 22:44** (618a6590, the live DLL `84000706bf1102e3acf0d6354267d6e1`, with the user's go-ahead; the
 review found nothing that held it). Seen in a private copy of the game beforehand: both blocks stand in the right cells by day, at night
-and in a closed room, as bright as the game's desk and locker; aiming, damage, repair, both placement ghosts and the station's panel work;
-no error in the log.
+and in a closed room, as bright as the game's desk and locker; aiming, damage and repair (tried on the claim), both placement ghosts and
+the station's panel work; no error in the log. Also there: the Outpost Claim Block, both blocks placed again after the game had thrown the old
+models away (step 10), a second world in one session (step 9), a packing station that falls, the icons in the inventory (step 8), and both
+placed in a dark room are as dark as the game's desk (step 4).
 
 1. **Claims that stand.** Load your save: the home's claim block is the command desk, in the same place and facing the same way, and
    hold E on it opens the same radial. The same at an outpost.

@@ -140,6 +140,12 @@ namespace SurvivorCommunity
                 if (adopt) { reply.Done(); return; }                        // nothing to adopt any more
                 if (ScZone.Home == claim) { reply.Done(); return; }        // round MP2 (review radials NIT 1): already the home - nothing to set
             }
+            else
+            {
+                // round LC3 (the user): a community starts at a claim with power (moving a home asks for none)
+                why = ScClaimPower.WhyNotPowered(claim);
+                if (why != null) { reply.Fail(why); return; }
+            }
             ScZone.SetHome(claim, sender);
             ScRegistry.SaveAtomic();
             if (adopt)

@@ -334,6 +334,8 @@ namespace SurvivorCommunity
         /// (also when the home's claim is gone), and the claim radial's Community / Linked storage adopt the claim they are on.
         /// </summary>
         public static bool AutoHomeFirstClaim = false;
+        /// <summary>Round LC3 (the user, 2026-12-22): a community starts only at a land claim with power (moving a home needs none).</summary>
+        public static bool StartNeedsPower = true;
         public static int LowMoraleDays = 2;
         public static int MissingDaysToPurge = 30;
         public static float RunRiskBase = 0.15f;
@@ -1670,6 +1672,7 @@ namespace SurvivorCommunity
             NpcKeepLoadedMargin = 2;
             NpcKeepLoadedMax = 8;
             AutoHomeFirstClaim = false;
+            StartNeedsPower = true;
             DefendBaseRadius = 22;
             LowMoraleDays = 2;
             MissingDaysToPurge = 30;
@@ -2293,6 +2296,9 @@ namespace SurvivorCommunity
                 bool autoHome = AutoHomeFirstClaim;
                 if (p.Values.ContainsKey("AutoHomeFirstClaim")) p.ParseBool("AutoHomeFirstClaim", ref autoHome);
                 AutoHomeFirstClaim = autoHome;
+                bool startPower = StartNeedsPower;
+                if (p.Values.ContainsKey("StartNeedsPower")) p.ParseBool("StartNeedsPower", ref startPower);
+                StartNeedsPower = startPower;
                 ParseInt(p, "LowMoraleDays", ref LowMoraleDays, 1, 30);
                 ParseInt(p, "MissingDaysToPurge", ref MissingDaysToPurge, 1, 1000);
                 ParseFloat(p, "RunRiskBase", ref RunRiskBase, 0f, 1f);
@@ -3280,7 +3286,7 @@ namespace SurvivorCommunity
                           + " cropsPerMeds=" + CropsPerMeds + " medicinalCrops=" + string.Join("/", MedicinalCrops.ToArray()) + " otherCrops=" + string.Join("/", OtherCrops.ToArray())   // round FP1
                           + " AmmoPerRangedDay=" + AmmoPerRangedDay + " PointsPerBundle=[" + string.Join(",", Array.ConvertAll(PointsPerBundle, x => x.ToString())) + "]"
                           + " BundleUnits=" + BundleUnitsText()        // round BS1: the sizes unlike the defaults (DF1)
-                          + " PostRadius=" + PostRadius + " AutoHomeFirstClaim=" + AutoHomeFirstClaim + " DefendBaseRadius=" + DefendBaseRadius + " LowMoraleDays=" + LowMoraleDays + " traits=" + Traits.Count
+                          + " PostRadius=" + PostRadius + " AutoHomeFirstClaim=" + AutoHomeFirstClaim + " StartNeedsPower=" + StartNeedsPower + " DefendBaseRadius=" + DefendBaseRadius + " LowMoraleDays=" + LowMoraleDays + " traits=" + Traits.Count
                           + " beds=" + BedBlocks.Count + " facilities=" + FacilityBlocks.Count + " favours=" + SuppliesFavours.Count
                           + " MemberWaterPerDay=" + MemberWaterPerDay + " luxuryItems=" + LuxuryItems.Count
                           + " wells=" + WellBlocks.Count + "x" + WellWaterPerLevel + " dew=" + DewCollectorBlocks.Count + "x" + DewWaterPerLevel

@@ -38,7 +38,7 @@ namespace SurvivorCommunity
     /// </summary>
     public static class ScScan
     {
-        private const byte KNone = 0, KBed = 1, KFacility = 2, KCrop = 3, KRadio = 4, KDefense = 5, KMedCrop = 6, KOtherCrop = 7;
+        private const byte KNone = 0, KBed = 1, KFacility = 2, KCrop = 3, KDefense = 5, KMedCrop = 6, KOtherCrop = 7;
 
         private static Block[] tableFor;
         private static byte[] kinds;
@@ -479,7 +479,7 @@ namespace SurvivorCommunity
                 // there now; ScUpkeep.Prune, after the pass, forgets it only for a source at a level that pays no upkeep (it
                 // starts over)
                 if (fac && !ScRegistry.Community.WaterStopped.Contains(p)) water += ScFacilities.WaterAt(p, bv);
-                if (fac || kind == KFacility || kind == KRadio) (sites ?? (sites = new List<KeyValuePair<Vector3i, string>>())).Add(new KeyValuePair<Vector3i, string>(p, SiteName(t)));
+                if (fac || kind == KFacility) (sites ?? (sites = new List<KeyValuePair<Vector3i, string>>())).Add(new KeyValuePair<Vector3i, string>(p, SiteName(t)));
                 if (piece != 0) (pieces ?? (pieces = new List<FacPiece>())).Add(ScFacilityKinds.MakePiece(ch, piece, p, bv, prevPieces));   // round FA1
                 switch (kind)
                 {
@@ -488,7 +488,6 @@ namespace SurvivorCommunity
                     case KCrop: n[4]++; if (!hasCrop) { cropAt = p; hasCrop = true; } break;    // round TG1: cropAt
                     case KMedCrop: med++; if (!hasCrop) { cropAt = p; hasCrop = true; } break;              // round FP1
                     case KOtherCrop: other++; if (!hasCrop) { cropAt = p; hasCrop = true; } break;
-                    case KRadio: ScRadio.NoteRadio(p); break;
                     case KDefense: defences++; break;
                 }
             }
@@ -590,8 +589,7 @@ namespace SurvivorCommunity
                 try { name = b.GetBlockName(); } catch (Exception) { continue; }
                 if (string.IsNullOrEmpty(name)) continue;
                 int crop;
-                if (string.Equals(name, ScRadio.BlockName, StringComparison.OrdinalIgnoreCase)) k[t] = KRadio;
-                else if ((crop = CropKind(name, grownInto[t], playerFamilies.Contains(CropFamily(name)))) != CropNone)
+                if ((crop = CropKind(name, grownInto[t], playerFamilies.Contains(CropFamily(name)))) != CropNone)
                 {
                     // round FP1: a wild crop counts as nothing; the others by kind - a model block from the model lists, any
                     // other shape (a billboard plant) from the voxel pass

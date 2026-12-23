@@ -970,6 +970,16 @@ namespace SurvivorCommunity
             // SC's own block models' shader swap (Patches_BlockModels). Listed so it joins the
             // MISSING PATCH net and does not report itself as an unlisted patch every startup.
             Add(t, "BlockShapeModelEntity::PoolLoadCallback", AccessTools.DeclaredMethod(typeof(BlockShapeModelEntity), "PoolLoadCallback", new Type[0]));
+            // round LC3 (Patches_ClaimPower): the wire tool works on a land claim
+            Add(t, "ItemActionConnectPower::OnHoldingUpdate", Patches_ClaimPower.ConnectUpdate());
+            Add(t, "ItemActionConnectPower::GetCrosshairType", Patches_ClaimPower.Crosshair());
+            Add(t, "ItemActionConnectPower::GetPoweredBlock(look)", Patches_ClaimPower.ConnectLooked());
+            Add(t, "ItemActionConnectPower::GetPoweredBlock(position)", Patches_ClaimPower.ConnectStart());
+            Add(t, "ItemActionDisconnectPower::OnHoldingUpdate", Patches_ClaimPower.DisconnectUpdate());
+            Add(t, "ItemActionDisconnectPower::GetPoweredBlock", Patches_ClaimPower.DisconnectLooked());
+            Add(t, "NetPackageWireActions::GetPoweredTileEntity", Patches_ClaimPower.NetWire());
+            Add(t, "NetPackageWireToolActions::ProcessPackage", Patches_ClaimPower.NetTool());
+            Add(t, "TEFeatureLandClaim::GetActivationText", Patches_ClaimPower.Hint());
             Add(t, "BlockCollector::GetBlockActivationCommands", AccessTools.DeclaredMethod(typeof(BlockCollector), "GetBlockActivationCommands", new[] { typeof(WorldBase), typeof(BlockValue), typeof(Vector3i), typeof(EntityAlive) }));
             Add(t, "Block::OnBlockPlaceBefore", AccessTools.DeclaredMethod(typeof(Block), "OnBlockPlaceBefore", new[] { typeof(WorldBase), typeof(BlockPlacement.Result).MakeByRefType(), typeof(EntityAlive), typeof(GameRandom) }));
             Add(t, "BlockCollector::OnBlockActivated(string)", AccessTools.DeclaredMethod(typeof(BlockCollector), "OnBlockActivated", new[] { typeof(string), typeof(WorldBase), typeof(Vector3i), typeof(BlockValue), typeof(EntityPlayerLocal) }));
@@ -1074,6 +1084,8 @@ namespace SurvivorCommunity
                 // wheel's roster leave residents out
                 Add(t, "VCCommandRouter::MutateLoot", ScJobs.MutateLootTarget());   // Voice Control 3.4.06's (npc, arg, leader), or (npc, arg)
                 Add(t, "PhraseTriggerHandler::Loot", ScJobs.VoiceLootTarget());
+                // round MILVO: the spoken jobs GRANITE's soldier refuses ("Loot" is the line above; one this Voice Control lacks says so itself)
+                foreach (MethodBase m in ScJobs.SoldierJobTargets()) if (m.Name != "Loot") Add(t, "PhraseTriggerHandler::" + m.Name, m);
                 Add(t, "XNPCVoiceControlMod::GetHiredRoster", ScJobs.RosterTarget());
                 Add(t, "VCCommandRouter::ExecuteForSquad", ScJobs.SquadTarget());
                 // round m1w (P2): every order Voice Control runs is noted, so the order wheel's spoken slot label becomes the

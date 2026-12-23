@@ -177,8 +177,10 @@ namespace SurvivorCommunity
                 // round MP6 (fix G-m2): never another community's home or outpost ground (home.set's own refusal)
                 if (ScGates.OtherCommunityInClaim(lp, ScRegistry.CurrentId) >= 0) return false;
                 bool started = !c.HasHome;
+                if (started && ScClaimPower.WhyNotPowered(lp) != null) return false;       // round LC3: this adoption starts a community too
                 c.Home = lp;
                 c.HasHome = true;
+                if (started) NoteFounded(c);
                 // round MP7 (core), the user's decision 11: the owner is written only when the community starts, and only when it has
                 // none - re-adopting a claim for a home whose claim is gone never changes it
                 if (started && string.IsNullOrEmpty(c.OwnerId) && string.IsNullOrEmpty(c.Owner))
@@ -294,6 +296,7 @@ namespace SurvivorCommunity
             bool started = !c.HasHome;
             c.Home = claim;
             c.HasHome = true;
+            if (started) NoteFounded(c);                        // round LC3
             if (owner != null && started && string.IsNullOrEmpty(c.OwnerId) && string.IsNullOrEmpty(c.Owner))
             {
                 c.Owner = owner.PlayerDisplayName ?? "";
@@ -306,6 +309,13 @@ namespace SurvivorCommunity
             // round IN1: a community started (every way a first home is set: "Start a community here", home.set, sc home set, the
             // adoption) - its players get Influence's starting grant once; a founder's personal balance is already their entry here
             if (started) ScInfluence.OnFounded(ScRegistry.Current);
+        }
+
+        /// <summary>Round LC3: when a community starts (GRANITE's first call waits from it: ScMilIntro).</summary>
+        private static void NoteFounded(Community c)
+        {
+            World w = ScCommunity.World;
+            c.FoundedAt = w != null ? Math.Max(1UL, w.worldTime) : 0UL;
         }
 
         public static bool HasHome { get { return ScRegistry.Community.HasHome; } }

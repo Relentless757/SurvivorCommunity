@@ -810,13 +810,13 @@ namespace SurvivorCommunity
             return ScActivities.WhyNotDrinks() == null ? Good : Bad;
         }
 
-        // ------------------------------------------------------------------ the radio station ----
+        // ------------------------------------------------------------------ the radio ----
 
+        /// <summary>Round LC3: the land claim's radio - always there, on while the claim has power; the outposts whose own claims have power.</summary>
         private static void AddRadio(List<FacilityEntry> into, EntityPlayer viewer)
         {
+            if (!ScZone.HasHome) return;
             Community c = ScRegistry.Community;
-            int radios = 0;
-            foreach (Vector3i p in c.Radios) if (ScZone.Contains(p)) radios++;
             bool on = ScOutposts.RadioOnlineAnywhere();
             World w = ScCommunity.World;
             var e = new FacilityEntry
@@ -824,13 +824,17 @@ namespace SurvivorCommunity
                 Key = Radio,
                 Name = L("scUiFacRadio"),
                 Icon = "ui_game_symbol_talk",
-                Status = L(radios == 0 ? "scUiFacRadioNone" : on ? "scUiFacRadioOn" : "scUiFacRadioOff"),
-                StatusColor = radios == 0 ? Off : on ? Good : Bad,
-                Sub = L(radios == 0 ? "scUiFacRadioSubNone" : on ? "scUiFacRadioSubOn" : "scUiFacRadioSubOff"),
+                Status = L(on ? "scUiFacRadioOn" : "scUiFacRadioOff"),
+                StatusColor = on ? Good : Bad,
+                Sub = L(on ? "scUiFacRadioSubOn" : "scUiFacRadioSubOff"),
             };
-            e.Fact("scUiFacRadioCount", N(radios), radios > 0 ? Body : Off);
-            e.Fact("scUiFacRadioPower", L(on ? "scUiFacYes" : "scUiFacNo"), on ? Good : radios > 0 ? Bad : Off);
-            e.Fact("scUiFacRadioRelays", N(c.Relays.Count));
+            e.Fact("scUiFacRadioPower", L(on ? "scUiFacYes" : "scUiFacNo"), on ? Good : Bad);
+            if (!ScMirror.Active)          // a client's copy doesn't know the power of claims out of its view
+            {
+                int held = 0, own = 0;
+                foreach (Outpost o in ScRegistry.Outposts) if (o.Holding) { held++; if (ScOutposts.RelayOnline(o)) own++; }
+                if (held > 0) e.Fact("scUiFacRadioRelays", Fmt("scUiFacRadioRelaysOf", own, held));
+            }
             if (w != null)
                 e.Fact("scUiFacRadioDrop", c.RadioNextDrop <= w.worldTime ? L("scUiActReady")
                        : Fmt("scUiFacHours", Mathf.CeilToInt((c.RadioNextDrop - w.worldTime) / 1000f)), c.RadioNextDrop <= w.worldTime ? Good : Body);

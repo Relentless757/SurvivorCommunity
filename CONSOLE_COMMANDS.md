@@ -97,7 +97,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc farmboost [on\|off]` | Boost Yields: the setting, the boost's state, tonight's yields with it, the gardener and the price; boost today for free, or forget the boost. [READ; on and off: CHEAT] |
 | `sc run <member> <res>` / `sc runners` | Send a supply run; list who is out. |
 | `sc run <member> mine` / `clay` | Send a mining run (Mine, Dig clay). [CHEAT] |
-| `sc radio` | Radio stations, power, handheld radio state, runner talk. [READ] |
+| `sc radio` | The land claims' radios and their power, handheld radio state, runner talk. [READ] |
 | `sc radio give <member>` | Put a handheld radio in a member's inventory. [CHEAT] |
 | `sc radio horde <moment>` | Hear a horde warning now (gather, spotted, clear, call, arrived, held, damaged, overrun). [CHEAT] |
 | `sc radio enc <moment> [id]` | Hear an enclave's or a drifter band's line now, by the radio rule (fighter, drop, demand, join, thanks, hurry ...). [CHEAT] |
@@ -739,7 +739,7 @@ Example: `sc tower repaint`
 ## 7. Radio
 
 ### `sc radio` [READ]
-Remembered radio stations and their live power, whether the home station is online, the handheld radio state, each runner's radio talk, queue and counters, how the horde warnings would be heard now (who is on watch, in person or on the radio), and whether an enclave's message would be heard aloud now (and who speaks for the nearest group).
+The radios of the community you act for (its home's land claim and its outposts'), each with its power and what it is wired to, the handheld radio state, each runner's radio talk, queue and counters, how the horde warnings would be heard now (who is on watch, in person or on the radio), and whether an enclave's message would be heard aloud now (and who speaks for the nearest group).
 
 ### `sc radio give <member>` [CHEAT]
 Puts a handheld radio in the member's inventory.
@@ -753,13 +753,13 @@ Example: `sc radio talk Dana trouble`
 The member's call for help as if a zombie had just hurt them. `force` ignores the rules.
 
 ### `sc radio horde <gather|spotted|clear|call|arrived|held|damaged|overrun> [side] [member] [force]` [CHEAT]
-Says a horde warning now, in the speaker's own voice, the way the moment would (no horde needed, and the attack's once-only marks are left alone). `gather`, `spotted` and `clear` are the guard on watch at home: in person within 30 m, else on the radio if you carry a handheld and the guard has one or the home station has power; they also show their message. `call`, `arrived`, `held`, `damaged` and `overrun` are the radio from home: they need the station with power and your handheld, and only speak (their messages carry the attack's numbers). `side` is north, northeast ... northwest (or n, ne ...; default the open attack's side, else a random one). `member` defaults to the one the rules pick: at home the guard on watch, away the guard on watch, else someone at home. `force` ignores HordeVoiceLines, your handheld, the guard's radio and the station.
+Says a horde warning now, in the speaker's own voice, the way the moment would (no horde needed, and the attack's once-only marks are left alone). `gather`, `spotted` and `clear` are the guard on watch at home: in person within 30 m, else on the radio if you carry a handheld and the guard has one or the home's land claim has power; they also show their message. `call`, `arrived`, `held`, `damaged` and `overrun` are the radio from home: they need power on the home's land claim and your handheld, and only speak (their messages carry the attack's numbers). `side` is north, northeast ... northwest (or n, ne ...; default the open attack's side, else a random one). `member` defaults to the one the rules pick: at home the guard on watch, away the guard on watch, else someone at home. `force` ignores HordeVoiceLines, your handheld, the guard's radio and the power at home.
 Example: `sc radio horde gather northeast`, `sc radio horde held Dana force`
 
 ### `sc radio enc <moment> [id] [force]` [CHEAT]
 Shows the message an enclave or a drifter band would give you, and says its line now the way the real moment would:
 in person when the speaker stands within 30 m of you, else on the radio only while you carry a handheld radio or stand
-within 30 m of one of your radio stations with power (at home or at an outpost). Then it tells you what happened, and
+within 30 m of your home's or an outpost's land claim with power. Then it tells you what happened, and
 why when nothing was heard.
 Nothing else happens (no request, siege, move or join).
 - `<moment>`: `fighter`, `drop` and `fail` (an ally's answers to a radio call), `hello` (their fighter's hello: the one
@@ -952,7 +952,7 @@ round MIL4's `recon`, `reconresult`, `overwatchsent`, `overwatchend`, `soldierlo
 `drone.danger`, `drone.away`, `drone.impact`, `drone.refuse`. (Round MIL2 turned the bands into levels; the moments keep
 MIL1's names: `refuseband` is a refusal for the level, `bandup.recognized` is level 2 reached, `bandup.trusted` level 3,
 `bandup.honored` level 4, `banddown` a level lost.) Without `force` it follows the radio's rule (a handheld, or a
-powered station within 30 m) and needs GRANITE's voice on; `force` plays it anyway. `say firstcontact` plays one without
+land claim of yours with power within 30 m) and needs GRANITE's voice on; `force` plays it anyway. `say firstcontact` plays one without
 spending first contact. Not said when it has no recording or a line of the same moment still waits.
 Round MILi: `firstcontact.intro` is GRANITE's intro call (the military intro's first contact); without `force`, GRANITE
 says nothing to a community before its first contact (`sc mil intro`).
@@ -1010,8 +1010,8 @@ Ends the intro now as done: the soldier is removed and the Military tab opens. G
 the first time GRANITE speaks to the community it introduces itself as before round MILi (unless it already had).
 
 ### `sc mil intro reset` [CHEAT] [HOST]
-Starts the intro over (the soldier removed): the distress call is scheduled again the next time a radio station of the
-community has power, and GRANITE is locked until its call. GRANITE's reputation and first contact are not touched.
+Starts the intro over (the soldier removed): the distress call is scheduled again the next time the home's land claim
+has power, and GRANITE is locked until its call. GRANITE's reputation and first contact are not touched.
 
 ### `sc mil intro granite` [CHEAT] [HOST]
 GRANITE's intro call now (its message, and its line by the radio rule): first contact made, the intro done, the Military

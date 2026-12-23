@@ -20,6 +20,10 @@ namespace SurvivorCommunity
     /// Round MP2 (multiplayer): the entries show on a client too, from its copy of the community, for its own claims; what
     /// they change goes to the server as ScActions requests (ScActionsClaim), which checks the claim against the sender.
     /// Round MP3: Linked storage and Outpost storage too (storage.open, ScStorageServer).
+    ///
+    /// Round LC3 (the user, 2026-12-22): the claim is the community's radio, and it takes a power wire (ScClaimPower). "Radio" on the
+    /// home's claim and on a held outpost's opens the radio window (the Radio Station block's old entry), for every player of the
+    /// community, not only the claim's owner; "Start a community here" needs power on the claim (the server's check).
     /// </summary>
     [Preserve]
     public class TEFeatureSCCommunity : TEFeatureAbs
@@ -33,6 +37,8 @@ namespace SurvivorCommunity
         public const string CmdOutpost = "outpost";
         public const string CmdDisband = "disband";
         public const string CmdOutpostStorage = "opstorage";
+        /// <summary>Round LC3: "Radio" - the radio window, at the home's claim and at a held outpost's.</summary>
+        public const string CmdRadio = "radio";
 
         public TEFeatureSCCommunity()
         {
@@ -84,6 +90,7 @@ namespace SurvivorCommunity
         {
             base.InitBlockActivationCommands(_addCallback);
             _addCallback(new BlockActivationCommand(CmdCommunity, "frames", _enabled: false), TileEntityComposite.EBlockCommandOrder.Normal, base.FeatureData);
+            _addCallback(new BlockActivationCommand(CmdRadio, "talk", _enabled: false), TileEntityComposite.EBlockCommandOrder.Normal, base.FeatureData);
             _addCallback(new BlockActivationCommand(CmdSetHome, "block_upgrade", _enabled: false), TileEntityComposite.EBlockCommandOrder.Normal, base.FeatureData);
             _addCallback(new BlockActivationCommand(CmdStartHome, "block_upgrade", _enabled: false), TileEntityComposite.EBlockCommandOrder.Normal, base.FeatureData);
             _addCallback(new BlockActivationCommand(CmdStorage, "search", _enabled: false), TileEntityComposite.EBlockCommandOrder.Normal, base.FeatureData);
@@ -93,10 +100,39 @@ namespace SurvivorCommunity
             _addCallback(new BlockActivationCommand(CmdOutpostStorage, "loot_sack", _enabled: false), TileEntityComposite.EBlockCommandOrder.Normal, base.FeatureData);
         }
 
+        // ------------------------------------------------------------------ round LC3: power and look ----
+
+        /// <summary>The claim's chunk loaded: its power connection (a claim from a save made before round LC3 has none yet).</summary>
+        public override void OnLoad()
+        {
+            base.OnLoad();
+            try { ScClaimPower.EnsureLater(ToWorldPos()); }
+            catch (Exception e) { ScLog.Once("TEFeatureSCCommunity.OnLoad", e); }
+        }
+
+        /// <summary>The claim block is taken out of the world (not: its chunk unloads): its power connection goes with it.</summary>
+        public override void OnRemove(World _world)
+        {
+            base.OnRemove(_world);
+            ScClaimPower.Remove(_world, ToWorldPos());
+        }
+
+        /// <summary>The claim's model shows on this machine: lit or dark, and where its wire ends.</summary>
+        public override void SetBlockEntityData(BlockEntityData _blockEntityData)
+        {
+            base.SetBlockEntityData(_blockEntityData);
+            try
+            {
+                if (_blockEntityData != null && _blockEntityData.transform != null) ScClaimLook.Show(_blockEntityData.transform, ToWorldPos());
+            }
+            catch (Exception e) { ScLog.Once("TEFeatureSCCommunity.SetBlockEntityData", e); }
+        }
+
         /// <summary>An Outpost Claim Block went down: it tries to establish itself on the next ticker second.</summary>
         public override void OnAdded(Vector3i _blockPos, BlockValue _blockValue)
         {
             base.OnAdded(_blockPos, _blockValue);
+            ScClaimPower.EnsureLater(_blockPos);         // round LC3: every claim, on every machine
             try
             {
                 if (!ScCommunity.IsHost || base.Parent == null) return;
@@ -149,9 +185,12 @@ namespace SurvivorCommunity
                 bool outpost = CommandIs(_commandName, CmdOutpost);
                 bool disband = CommandIs(_commandName, CmdDisband);
                 bool opStorage = CommandIs(_commandName, CmdOutpostStorage);
-                if (!community && !setHome && !startHome && !storage && !establish && !outpost && !disband && !opStorage) return true;
+                bool radio = CommandIs(_commandName, CmdRadio);
+                if (!community && !setHome && !startHome && !storage && !establish && !outpost && !disband && !opStorage && !radio) return true;
                 using (ScGates.ScopeOfPlayer(_entityFocusing as EntityPlayer))     // round MP6 (part G): the focusing player's community
-                    return Allow(setHome, startHome, storage, establish, outpost, disband, opStorage, _blockPos, _entityFocusing as EntityPlayer);
+                    // round LC3: the radio is everybody's of the community this claim belongs to, as the Radio Station was - not the
+                    // claim owner's alone (a client: by its copy of the community)
+                    return radio ? (ScCommunity.IsHost || ScRegistry.Ready) && ScClaimPower.IsStation(_blockPos) : Allow(setHome, startHome, storage, establish, outpost, disband, opStorage, _blockPos, _entityFocusing as EntityPlayer);
             }
             catch (Exception e)
             {
@@ -241,6 +280,11 @@ namespace SurvivorCommunity
                     if (atOutpost) { ScStorage.RequestOpen(_player, ScStorage.KindHomeLink, _blockPos); return true; }
                     if (!ScZone.HasHome && ScConfig.AutoHomeFirstClaim) ScActionsClaim.RequestHome(_blockPos, ScActionsClaim.HomeAdoptStorage, _player);
                     ScStorage.RequestOpen(_player, ScStorage.KindHome, _blockPos);
+                    return true;
+                }
+                if (CommandIs(_commandName, CmdRadio))
+                {
+                    ScRadio.Open(GameManager.Instance.World, _blockPos, _player);
                     return true;
                 }
                 if (CommandIs(_commandName, CmdEstablish))

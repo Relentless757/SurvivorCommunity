@@ -128,7 +128,7 @@ namespace SurvivorCommunity
             Mute(p.playerInput);
             On = true;
             Publish(L("scMilAimNone"), "", false);
-            ScLog.Out("drone aim: started (" + (radio[0] == ScActionsRadio.ModeHandheld ? "handheld radio" : "radio station " + radio[1] + ", " + radio[2] + ", " + radio[3]) + "; "
+            ScLog.Out("drone aim: started (" + (radio[0] == ScActionsRadio.ModeHandheld ? "handheld radio" : "the land claim's radio at " + radio[1] + ", " + radio[2] + ", " + radio[3]) + "; "
                       + muted.Count + " input actions held back)");
         }
 

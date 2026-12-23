@@ -1810,10 +1810,8 @@ namespace SurvivorCommunity
                     break;
                 case "radiodrop": { ulong u; if (ulong.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out u)) c.RadioNextDrop = u; break; }
                 case "radiocall": c.RadioNextCallDay = I(val); break;
-                case "radios":
-                    c.Radios.Clear();
-                    foreach (string part in val.Split(';')) { Vector3i v; if (part.Length > 0 && TryVec(part, out v) && !c.Radios.Contains(v)) c.Radios.Add(v); }
-                    break;
+                // "radios" / "relays" (the Radio Stations remembered) are no longer read: round LC3, the radios are the land claims
+                case "founded": { ulong u; if (ulong.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out u)) c.FoundedAt = u; break; }
                 case "radioday": c.RadioOnlineDay = I(val); break;
                 // "upkeepdebt" / "hauldebt" are no longer read (round ie1: no debt; an old save's is forgiven, the flags below stay)
                 case "rundown": c.OutpostRunDown = val == "1"; break;
@@ -1821,10 +1819,6 @@ namespace SurvivorCommunity
                 case "outpostloss": { float f; if (float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out f)) c.OutpostLoss = Math.Max(0f, f); break; }
                 case "scouts": ScScouting.Decode(val, c.Scouts); break;
                 case "scoutday": c.RadioNextScoutDay = I(val); break;
-                case "relays":
-                    c.Relays.Clear();
-                    foreach (string part in val.Split(';')) { Vector3i v; if (part.Length > 0 && TryVec(part, out v) && !c.Relays.Contains(v)) c.Relays.Add(v); }
-                    break;
                 case "barterday": c.RadioNextBarterDay = I(val); break;
                 case "triumph": { float f; if (float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out f)) c.OutpostTriumph = Math.Max(0f, f); break; }
                 case "noiseev": { float f; if (float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out f)) c.NoiseEvents = Math.Max(0f, f); break; }
@@ -2577,12 +2571,7 @@ namespace SurvivorCommunity
             sb.AppendLine("radiodrop=" + c.RadioNextDrop.ToString(CultureInfo.InvariantCulture));
             sb.AppendLine("radiocall=" + c.RadioNextCallDay);
             if (legacy) sb.AppendLine("contactid=" + c.NextContactId);        // round MP6 (core): the world's (in [world] since MP6)
-            if (c.Radios.Count > 0)
-            {
-                var rd = new StringBuilder();
-                foreach (Vector3i v in c.Radios) { if (rd.Length > 0) rd.Append(';'); rd.Append(Vec(v)); }
-                sb.AppendLine("radios=" + rd);
-            }
+            if (c.FoundedAt > 0UL) sb.AppendLine("founded=" + c.FoundedAt.ToString(CultureInfo.InvariantCulture));       // round LC3
             sb.AppendLine("radioday=" + c.RadioOnlineDay);
             if (legacy) sb.AppendLine("outpostid=" + c.NextOutpostId);        // round MP6 (core): the world's
             sb.AppendLine("rundown=" + (c.OutpostRunDown ? 1 : 0));
@@ -2590,12 +2579,6 @@ namespace SurvivorCommunity
             sb.AppendLine("outpostloss=" + c.OutpostLoss.ToString("0.###", CultureInfo.InvariantCulture));
             if (c.Scouts.Count > 0) sb.AppendLine("scouts=" + ScScouting.Encode(c.Scouts));   // already sanitised: ';' and '|' separate
             sb.AppendLine("scoutday=" + c.RadioNextScoutDay);
-            if (c.Relays.Count > 0)
-            {
-                var rl = new StringBuilder();
-                foreach (Vector3i v in c.Relays) { if (rl.Length > 0) rl.Append(';'); rl.Append(Vec(v)); }
-                sb.AppendLine("relays=" + rl);
-            }
             sb.AppendLine("barterday=" + c.RadioNextBarterDay);
             if (c.OutpostTriumph > 0f) sb.AppendLine("triumph=" + c.OutpostTriumph.ToString("0.##", CultureInfo.InvariantCulture));
             if (c.NoiseEvents > 0f) sb.AppendLine("noiseev=" + c.NoiseEvents.ToString("0.###", CultureInfo.InvariantCulture));

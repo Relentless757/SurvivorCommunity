@@ -383,86 +383,14 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the radio ----
 
         /// <summary>
-        /// A persisted radio inside the home zone with power in the power graph. The power graph ticks on the
-        /// server for every source whether or not its chunk is loaded (PowerManager.Update), so this answers
-        /// from anywhere - ScRadio.Online needs the tile entity and so only works at home.
+        /// The home's radio has power: its land claim's connection in the power graph (round LC3: ScClaimPower; before, any Radio Station
+        /// remembered inside the home zone). The power graph ticks on the server for every source whether or not its chunk is loaded
+        /// (PowerManager.Update), so this answers from anywhere.
         /// </summary>
         public static bool RadioOnlineAnywhere()
         {
-            try
-            {
-                if (ScMirror.Active) return ScMirror.Bool("radio");     // round MP1: power is the server's (a client's graph is not)
-                if (!ScZone.HasHome || !PowerManager.HasInstance) return false;
-                PowerManager pm = PowerManager.Instance;
-                foreach (Vector3i pos in ScRegistry.Community.Radios)
-                {
-                    if (!ScZone.Contains(pos)) continue;
-                    PowerItem item = pm.GetPowerItemByWorldPos(pos);
-                    if (item != null && item.IsPowered) return true;
-                }
-                foreach (Vector3i pos in ScRadio.Radios)
-                {
-                    if (!ScZone.Contains(pos)) continue;
-                    PowerItem item = pm.GetPowerItemByWorldPos(pos);
-                    if (item != null && item.IsPowered) return true;
-                }
-            }
-            catch (Exception e)
-            {
-                ScLog.Once("outpost-radio", e);
-            }
-            return false;
-        }
-
-        /// <summary>Remembers a radio for good (ScRadio.NoteRadio): only radios inside the home zone count.</summary>
-        public static void RememberRadio(Vector3i pos)
-        {
-            try
-            {
-                if (!ScCommunity.IsHost || !ScRegistry.Loaded || !ScZone.HasHome) return;
-                if (!ScZone.Contains(pos)) { RememberRelay(pos); return; }
-                List<Vector3i> radios = ScRegistry.Community.Radios;
-                if (radios.Contains(pos)) return;
-                // one powered radio is all it takes: past the cap, new ones are simply not remembered (evicting
-                // would make every scan swap them in and out, each with a save)
-                if (radios.Count >= 16) { ScLog.Once("radios-full", "16 radios remembered in the home zone - further ones are not tracked"); return; }
-                radios.Add(pos);
-                ScLog.Out("radio at " + pos + " remembered: outposts can report in to it from anywhere");
-                ScRegistry.SaveAtomic();
-            }
-            catch (Exception e)
-            {
-                ScLog.Once("outpost-remember-radio", e);
-            }
-        }
-
-        /// <summary>A radio outside the home zone: kept as a relay (it counts for any outpost whose POI it stands in).</summary>
-        private static void RememberRelay(Vector3i pos)
-        {
-            List<Vector3i> relays = ScRegistry.Community.Relays;
-            if (relays.Contains(pos)) return;
-            if (relays.Count >= 16) { ScLog.Once("relays-full", "16 radio relays remembered - further ones are not tracked"); return; }
-            relays.Add(pos);
-            Outpost o = OutpostAt(pos.x, pos.z);
-            ScLog.Out("radio relay at " + pos + " remembered" + (o != null ? " for the outpost at " + o.Name : " (no outpost there yet)"));
-            ScRegistry.SaveAtomic();
-        }
-
-        /// <summary>BlockScRadio.OnBlockRemoved: a radio picked up or destroyed is forgotten at once.</summary>
-        public static void ForgetRadio(Vector3i pos)
-        {
-            try
-            {
-                if (!ScCommunity.IsHost || !ScRegistry.Loaded) return;
-                Community c = ScRegistry.Community;
-                bool any = c.Radios.Remove(pos) | c.Relays.Remove(pos);
-                ScRadio.Radios.Remove(pos);
-                if (any) { ScLog.Out("radio at " + pos + " removed - forgotten"); ScRegistry.SaveAtomic(); }
-            }
-            catch (Exception e)
-            {
-                ScLog.Once("outpost-forget-radio", e);
-            }
+            if (ScMirror.Active) return ScMirror.Bool("radio");     // round MP1: power is the server's (a client's graph is not)
+            return ScZone.HasHome && ScClaimPower.Powered(ScZone.Home);
         }
 
         /// <summary>The held outpost whose POI footprint holds this column, or null.</summary>
@@ -472,34 +400,10 @@ namespace SurvivorCommunity
             return null;
         }
 
-        /// <summary>A powered radio relay stands inside this outpost's POI.</summary>
+        /// <summary>This outpost's own land claim has power: it reports in without the home's radio (round LC3; before, a Radio Station inside it).</summary>
         public static bool RelayOnline(Outpost o)
         {
-            if (o == null || !PowerManager.HasInstance) return false;
-            PowerManager pm = PowerManager.Instance;
-            foreach (Vector3i pos in ScRegistry.Community.Relays)
-            {
-                if (!o.Contains(pos.x, pos.z)) continue;
-                PowerItem item = pm.GetPowerItemByWorldPos(pos);
-                if (item != null && item.IsPowered) return true;
-            }
-            return false;
-        }
-
-        /// <summary>A powered radio inside a POI that is not an outpost yet (establishing in the field).</summary>
-        private static bool PoweredRadioIn(PrefabInstance pi)
-        {
-            if (pi == null || !PowerManager.HasInstance) return false;
-            PowerManager pm = PowerManager.Instance;
-            var all = new List<Vector3i>(ScRegistry.Community.Relays);
-            all.AddRange(ScRadio.Radios);
-            foreach (Vector3i pos in all)
-            {
-                if (!ScSecurity.FootprintContains(pi, pos)) continue;
-                PowerItem item = pm.GetPowerItemByWorldPos(pos);
-                if (item != null && item.IsPowered) return true;
-            }
-            return false;
+            return o != null && ScClaimPower.Powered(o.Flag);
         }
 
         // ------------------------------------------------------------------ establish ----
@@ -533,7 +437,7 @@ namespace SurvivorCommunity
             if (ByPoi(poi.boundingBoxPosition) != null) return string.Format(Localization.Get("scOpAlready"), name);
             int held = HeldCount(), slots = Slots();
             if (held >= slots) return string.Format(Localization.Get(held >= ScConfig.OutpostMax ? "scOpMaxed" : "scOpNoSlot"), held, slots);
-            if (!RadioOnlineAnywhere() && !PoweredRadioIn(poi)) return Localization.Get("scOpNoRadio");   // home radio, or one on site
+            if (!RadioOnlineAnywhere() && !ScClaimPower.Powered(claim)) return Localization.Get("scOpNoRadio");   // the home's radio, or this claim's
             Community c = ScRegistry.Community;
             int feeMats = ScOutpostPerks.FeeMats(), feeFuel = ScOutpostPerks.FeeFuel();   // a materials outpost's salvage yard cuts it
             if (c.Get(Resource.Materials) < feeMats || c.Get(Resource.Fuel) < feeFuel)
@@ -1005,7 +909,7 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ ticker, markers ----
 
-        /// <summary>ScTicker, every second (works every 10): radio report-in stamp, claim check, markers, radio list upkeep.</summary>
+        /// <summary>ScTicker, every second (works every 10): radio report-in stamp, claim check, markers.</summary>
         public static void Tick(World w, EntityPlayer player)
         {
             try
@@ -1017,7 +921,6 @@ namespace SurvivorCommunity
                 Community c = ScRegistry.Community;
                 int today = ScCommunity.Today;
                 if (c.RadioOnlineDay < today && RadioOnlineAnywhere()) c.RadioOnlineDay = today;   // saved with the next save
-                PruneRadios(w);
                 // round MP6 (fix N-m1): restored for the host's own player in its own community's pass (HostOwner) - once per community the host is in: the flag was one for the world, set in whichever community's pass came first (a remote anchor drew nothing), and a host moved by sc community join kept the old community's (before the "no outposts" return: a community with none clears the old ones too)
                 EntityPlayerLocal host = ScMarkers.HostOwner();
                 if (host != null && markersFor != ScRegistry.CurrentId)
@@ -1181,42 +1084,6 @@ namespace SurvivorCommunity
             if (player != null) ScPlayers.TellCommunityKey("scOpRetaken", "", o.Name);   // round MP0: community news
             NoteLedger(string.Format(Localization.Get("scOpRetaken"), o.Name));
             ScLog.Out("outpost " + o.Id + " at " + o.Name + " is ours again");
-        }
-
-        /// <summary>Forgets remembered radios that are gone (loaded and no longer a radio) or outside a moved home.</summary>
-        private static void PruneRadios(World w)
-        {
-            List<Vector3i> relays = ScRegistry.Community.Relays;
-            for (int i = relays.Count - 1; i >= 0; i--)
-            {
-                Vector3i pos = relays[i];
-                if (!ScZone.IsLoaded(pos)) continue;
-                BlockValue rv = w.GetBlock(pos);
-                if (!rv.isair && rv.Block is BlockScRadio) continue;
-                relays.RemoveAt(i);
-                ScRadio.Radios.Remove(pos);
-                ScLog.Out("radio relay at " + pos + " is gone - forgotten");
-                ScRegistry.SaveAtomic();
-            }
-            List<Vector3i> radios = ScRegistry.Community.Radios;
-            if (radios.Count == 0) return;
-            bool changed = false;
-            for (int i = radios.Count - 1; i >= 0; i--)
-            {
-                Vector3i pos = radios[i];
-                bool drop = ScZone.HasHome && !ScZone.Contains(pos);
-                if (!drop && ScZone.IsLoaded(pos))
-                {
-                    BlockValue bv = w.GetBlock(pos);
-                    drop = bv.isair || !(bv.Block is BlockScRadio);
-                }
-                if (!drop) continue;
-                radios.RemoveAt(i);
-                ScRadio.Radios.Remove(pos);
-                changed = true;
-                ScLog.Out("radio at " + pos + " is gone - forgotten");
-            }
-            if (changed) ScRegistry.SaveAtomic();
         }
 
         public static string NavClassFor(Outpost o)

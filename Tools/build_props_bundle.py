@@ -40,7 +40,7 @@ say = shared.say
 # and one thing whose place shows that nothing is mirrored or turned: (lowest y, highest y, least z) -> about where (x, z) in Unity
 PROPS = {
     "SC_LandClaim": dict(folder="CommandDesk", source="SC_CommandDesk", bundle="sclandclaim", to="SCLandClaim.unity3d", icon="scLandClaim.png",
-                         sizes=(4096, 2048, 2048), damage=True, mark=((1.52, 1.70, -0.30), (1.01, -0.075), "the strongbox on the locker")),
+                         sizes=(4096, 2048, 2048), damage=True, mark=((1.52, 1.70, -0.25), (1.01, -0.075), "the strongbox on the locker")),
     "SC_PackingStation": dict(folder="PackingBench", source="SC_PackingStation", bundle="scpackingstation", to="SCPackingStation.unity3d", icon="scPackingStation.png",
                               sizes=(4096, 2048, 1024), damage=False, mark=((1.12, 1.30, -1.0), (0.0, -0.285), "the paper roll")),
 }

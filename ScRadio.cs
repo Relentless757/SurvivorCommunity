@@ -22,7 +22,9 @@ namespace SurvivorCommunity
     }
 
     /// <summary>
-    /// The radio station (block scRadioStation, powered). Four jobs:
+    /// The community's radio. Round LC3 (the user, 2026-12-22): it is the land claim itself - the home's, and each held outpost's -
+    /// while the claim has power (ScClaimPower); a "station" in this code and in the radio.* ops is such a claim, named by its position.
+    /// (Before, it was a block of its own, scRadioStation: retired, BlockScRadio.) Four jobs:
     ///   Airdrop  - vanilla's own air drop, on request only: the AIDirector's scheduled drops are gated off
     ///              (Patches_Radio) and the sandbox "air drop frequency" (hours) is the radio's cooldown.
     ///   Call     - reach out for survivors: one of the community's 0-XNPCCore survivors (never a pack NPC - those no
@@ -36,8 +38,8 @@ namespace SurvivorCommunity
     ///              R2 (3.4): only a runner carrying a handheld radio calls, and the call needs the player's handheld or a
     ///              powered station at home to land (ScHandheld.DistressAllowed); the window opens over a handheld too
     ///              (the Radio tab: "remote", relayed through the home station - XUiC_ScRadio).
-    ///   Outposts - radios inside the home zone are remembered in the registry; ScOutposts.RadioOnlineAnywhere
-    ///              reads their power from the power graph, so establishing and the daily report-in work from afar.
+    ///   Outposts - ScOutposts.RadioOnlineAnywhere reads the home claim's power from the power graph, so establishing and the
+    ///              daily report-in work from afar; an outpost whose own claim has power reports in by itself.
     /// Host only. Contacts, cooldowns and distress runs persist in the registry.
     /// Round MP5 (part R): any community player uses the window - at a powered station, or over a handheld radio where the
     /// host can. A client opens it on its own machine (Open) and asks the server for every act and for what its copy of the
@@ -46,7 +48,6 @@ namespace SurvivorCommunity
     /// </summary>
     public static class ScRadio
     {
-        public const string BlockName = "scRadioStation";
         public const string WindowGroup = "scradio";
         public const string NavClass = "sc_radio_contact";
         public const string StandInCvar = "sc_standin";
@@ -59,9 +60,6 @@ namespace SurvivorCommunity
         /// </summary>
         public static EntityPlayer DropFor;
 
-        /// <summary>Radio blocks seen this session (daily scan + activation).</summary>
-        public static readonly HashSet<Vector3i> Radios = new HashSet<Vector3i>();
-
         private static readonly Dictionary<int, Vector3> markers = new Dictionary<int, Vector3>();
         /// <summary>Round MP6 (fix N-m1): the community whose contact markers the host's map shows (-1: none restored yet).</summary>
         private static int markersFor = -1;
@@ -71,7 +69,6 @@ namespace SurvivorCommunity
 
         public static void Reset()
         {
-            Radios.Clear();
             markers.Clear();
             markersFor = -1;
             homeTicks.Reset();                    // round MP6 (fix H-N3): every community's throttle (was the scope's row only)
@@ -84,38 +81,16 @@ namespace SurvivorCommunity
 #endif
         }
 
-        public static void NoteRadio(Vector3i pos)
-        {
-            Radios.Add(pos);
-            ScOutposts.RememberRadio(pos);      // persisted: outposts check its power from anywhere
-        }
-
-        /// <summary>A powered radio inside the community zone (loaded).</summary>
+        /// <summary>The home's radio has power (from anywhere: the power graph; a client: the server's word).</summary>
         public static bool Online()
         {
-            try
-            {
-                World w = ScCommunity.World;
-                if (w == null) return false;
-                foreach (Vector3i pos in Radios)
-                {
-                    if (ScZone.HasHome && !ScZone.Contains(pos)) continue;
-                    TileEntityPowered te = w.GetTileEntity(pos) as TileEntityPowered;
-                    if (te != null && te.IsPowered) return true;
-                }
-                return ScOutposts.RadioOnlineAnywhere();     // the power graph: works with the home unloaded
-            }
-            catch (Exception e)
-            {
-                ScLog.Once("radio-online", e);
-            }
-            return false;
+            return ScOutposts.RadioOnlineAnywhere();
         }
 
+        /// <summary>Does the radio at this claim have power?</summary>
         public static bool IsPoweredAt(World w, Vector3i pos)
         {
-            TileEntityPowered te = w != null ? w.GetTileEntity(pos) as TileEntityPowered : null;
-            return te != null && te.IsPowered;
+            return w != null && ScClaimPower.Powered(pos);
         }
 
         // ------------------------------------------------------------------ airdrop ----
@@ -1038,9 +1013,12 @@ namespace SurvivorCommunity
                 // - it was "host only"; a client that cannot ask (no SC on the server, another version, no copy yet) says why
                 string refusal = ScActionsWindow.RequestRefusal();
                 if (refusal != null) { ScCommunity.TellKey(player, refusal, "ui_denied"); return; }
-                if (ScCommunity.IsHost) NoteRadio(pos);      // round MP5: never on a client's copy - the server notes a client's station at its first request
                 CurrentRadio = pos;
-                if (!IsPoweredAt(w, pos)) { ScCommunity.TellKey(player, "scRadioNoPower", "ui_denied"); return; }
+                if (!IsPoweredAt(w, pos))
+                {
+                    ScCommunity.TellKey(player, ScClaimPower.Ensure(w, pos) == null ? ScClaimPower.NoWireKey(pos, player) : "scRadioClaimNoPower", "ui_denied");
+                    return;
+                }
                 GUIWindow win;
                 if (!player.PlayerUI.windowManager.TryGetWindow(WindowGroup, out win)) { ScCommunity.TellKey(player, "scNoWindow", "ui_denied"); return; }
 #if SC_V34

@@ -54,8 +54,9 @@ namespace SurvivorCommunity
     /// Round MILi (research/mil/MIL_DESIGN.md section 9): GRANITE's first contact - the stranded soldier. GRANITE is locked until
     /// this is done (Contacted: no aimed or supply drops, no contracts, no passive reputation, no GRANITE voice; vanilla's air
     /// drop by plane works as before). The flow, per community, on the server:
-    ///   None       the first time the community's radio station has power: the distress call is scheduled
-    ///              MilitaryIntroDelayHours later (Scheduled).
+    ///   None       the first time the community's radio (its land claim) has power: the distress call is scheduled
+    ///              MilitaryIntroDelayHours later, and never before MilitaryIntroDelayDays after the community started (round LC3:
+    ///              a community starts with power on its claim, so its radio is on from the first hour) (Scheduled).
     ///   Scheduled  due, no blood moon, the radio on: a building is picked (ScInfestations.IntroCandidate: uncleared, not
     ///              quest-locked, no trader, MilitaryIntroMin..Max from home), the scout's distress call goes out on the
     ///              radio with its message, and the building is marked (Calling).
@@ -406,7 +407,7 @@ namespace SurvivorCommunity
         private static int Day(World w) { return GameUtils.WorldTimeToDays(w.worldTime); }
         private static int Hour(World w) { return GameUtils.WorldTimeToHours(w.worldTime); }
 
-        /// <summary>The station has power for the first time: the call is scheduled.</summary>
+        /// <summary>The radio has power for the first time: the call is scheduled.</summary>
         private static void TickNone(World w, CommunityState cs, ScMilIntroState s)
         {
             if (!ScOutposts.RadioOnlineAnywhere()) return;
@@ -414,9 +415,13 @@ namespace SurvivorCommunity
             GameRandom rnd = w.GetGameRandom();
             int minutes = lo * 60 + (hi > lo ? rnd.RandomRange(0, (hi - lo) * 60 + 1) : 0);
             s.Stage = StageScheduled;
-            s.Due = Now(w) + (ulong)minutes * TicksPerHour / 60UL;
+            // round LC3: counted from the community's start (one from before the round has no start: from now); with the world clock set
+            // back since then it is counted from now
+            ulong now = Now(w), from = now, founded = cs.Community.FoundedAt;
+            if (founded > 0UL) from = Math.Max(now, Math.Min(founded, now) + (ulong)Math.Max(0, ScConfig.MilitaryIntroDelayDays) * 24UL * TicksPerHour);
+            s.Due = from + (ulong)minutes * TicksPerHour / 60UL;
             ScRegistry.SaveAtomic();
-            ScLog.Out("military intro: " + cs.Label + "'s radio has power - the distress call in " + (minutes / 60f).ToString("0.#", CultureInfo.InvariantCulture)
+            ScLog.Out("military intro: " + cs.Label + "'s radio has power - the distress call in " + ((s.Due - now) / (float)TicksPerHour).ToString("0.#", CultureInfo.InvariantCulture)
                       + " game hour(s) (round MILi)");
         }
 

@@ -84,8 +84,10 @@ namespace SurvivorCommunity
         public static int MilitaryIntroZombies = 15, MilitaryIntroZombiesAlive = 8;
         /// <summary>The soldier's building lies this far from home (meters, its center).</summary>
         public static int MilitaryIntroMin = 300, MilitaryIntroMax = 1200;
-        /// <summary>The distress call comes this many game hours after the radio station first has power ("low,high").</summary>
+        /// <summary>The distress call comes this many game hours after the radio first has power ("low,high"), and not before MilitaryIntroDelayDays.</summary>
         public static int MilitaryIntroDelayHoursMin = 1, MilitaryIntroDelayHoursMax = 3;
+        /// <summary>Round LC3 (the user): GRANITE's first call comes no sooner than this many days after the community started.</summary>
+        public static int MilitaryIntroDelayDays = 3;
         /// <summary>The morning repeat of the call and GRANITE's call the day after come from this hour (0-23).</summary>
         public static int MilitaryIntroMorningHour = 7;
         /// <summary>The soldier's gun (an item name; missing: the Tactical Assault Rifle). Config/blocks.xml sets EFTX's M4A1 when EFTX is loaded.</summary>
@@ -271,6 +273,7 @@ namespace SurvivorCommunity
             MilitaryIntroMax = 1200;
             MilitaryIntroDelayHoursMin = 1;
             MilitaryIntroDelayHoursMax = 3;
+            MilitaryIntroDelayDays = 3;
             MilitaryIntroMorningHour = 7;
             MilitaryIntroGun = "gunMGT2TacticalAR";
             MilitaryIntroArmor = "ArmyCombat|Commando,Nomad";        // round MIL4: ScArmorSets' tiers
@@ -407,6 +410,7 @@ namespace SurvivorCommunity
             }
             if (p.Values.TryGetValue("MilitaryIntroDelayHours", out v) && !string.IsNullOrEmpty(v))
                 ParseMilitaryPair("MilitaryIntroDelayHours", v, 0, 48, ref MilitaryIntroDelayHoursMin, ref MilitaryIntroDelayHoursMax);
+            ParseInt(p, "MilitaryIntroDelayDays", ref MilitaryIntroDelayDays, 0, 60);
             ParseInt(p, "MilitaryIntroMorningHour", ref MilitaryIntroMorningHour, 0, 23);
             if (p.Values.TryGetValue("MilitaryIntroGun", out v) && !string.IsNullOrEmpty(v)) MilitaryIntroGun = v.Trim();
             if (p.Values.TryGetValue("MilitaryIntroArmor", out v)) MilitaryIntroArmor = (v ?? "").Trim();
@@ -697,7 +701,7 @@ namespace SurvivorCommunity
         internal static string MilitaryIntroLine()
         {
             return (MilitaryIntro ? "on" : "OFF") + " zombies=" + MilitaryIntroZombies + " (" + MilitaryIntroZombiesAlive + " alive) range=" + MilitaryIntroMin
-                   + "-" + MilitaryIntroMax + "m delay=" + MilitaryIntroDelayHoursMin + "-" + MilitaryIntroDelayHoursMax + "h morning=" + MilitaryIntroMorningHour
+                   + "-" + MilitaryIntroMax + "m delay=" + MilitaryIntroDelayDays + "d+" + MilitaryIntroDelayHoursMin + "-" + MilitaryIntroDelayHoursMax + "h morning=" + MilitaryIntroMorningHour
                    + ":00 gun=" + MilitaryIntroGun + " armor=" + (MilitaryIntroArmor.Length > 0 ? MilitaryIntroArmor : "(rolled)") + " ammo=" + MilitaryIntroAmmo
                    + " leave=" + MilitaryIntroLeaveHours + "h follow=" + MilitaryIntroFollowRange + "m";
         }

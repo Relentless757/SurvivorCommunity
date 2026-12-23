@@ -25,7 +25,7 @@ Contents
 7. Orders: following, home, crafting and jobs
 8. Supply runs and runners
 9. Defending the base
-10. The radio station and the handheld radio
+10. The radio and the handheld radio
 11. Outposts
 12. Enclaves
 13. Bands on the road and wild raiders
@@ -93,8 +93,8 @@ Two rules for your save
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 - Use a new save. SC sets up enclaves, spawns and other world records when a save first starts.
-- Do not remove the mod from a save that used it. SC adds blocks (radio station, guard tower, watch post, packing
-  station), and loading that save without the mod can damage the chunks those blocks are in.
+- Do not remove the mod from a save that used it. SC adds blocks (guard tower, watch post, packing station, the Outpost
+  Claim Block), and loading that save without the mod can damage the chunks those blocks are in.
 
 
 2. Getting started: your community home
@@ -105,35 +105,44 @@ claim if you use the included Upgradable Land Claim Block (section 19).
 
 The community window's GUIDE (section 17) explains all of this in the game, before you have a community too.
 
-- Starting a community is up to you. No land claim becomes home by itself: hold E on a land claim block you own and pick
-  Start a community here. That claim is the home from then on. You can move home later: hold E on another land claim
-  block you own and pick Set as community home. (The old way, where your first land claim became home on its own, is the
-  setting "AutoHomeFirstClaim", section 20.)
+- Starting a community is up to you, and it takes power. With a wire tool, run a wire from a running generator, battery
+  bank or solar bank to a land claim block you own, as you would to a light: click the power source first, then the
+  claim (5 watts). When its lamp and radio light up, hold E on it and pick Start a community here. That claim is the
+  home from then on. ("StartNeedsPower", section 20, turns the power rule off.) You can move home later: hold E on
+  another land claim block you own and pick Set as community home. (The old way, where your first land claim became home
+  on its own, is the setting "AutoHomeFirstClaim", section 20.)
 - The land claim's radial menu (hold E on the block) gets these entries:
   - Community: opens the community window. It does not start a community.
+  - Radio: on the home's claim and on an outpost's, for everyone in the community: opens the radio window while the
+    claim has power (section 10).
   - Start a community here: only while you have no home yet. Makes this claim the home.
   - Set as community home: on your other claims once you have a home (never on the home's own claim). Moves the home
     here.
   - Linked storage: one window showing every storage box in the base (section 5). Only once you have a home.
+- When the claim loses its power the community goes on. Its lamp and its radio go dark, and nobody hears you on the air
+  until the power is back.
 - Nobody will agree to join until you have a home. Until then, a survivor you ask says you need a home for your people
   first, and a message tells you to start a community from a land claim's radial. The radio's survivor calls, outposts,
   watch posts and the Guard Tower wait for a home too.
-- If you pick up the home's land claim block, the community keeps its home there but nobody new joins until you pick Set
-  as community home on another claim of yours (or put a claim back on the same spot).
+- If the home's land claim block is removed or destroyed, the community keeps its home there but nobody new joins until
+  you place a claim on the same spot or pick Set as community home on another claim of yours.
 - The land claim block has a look of its own: a command desk. A steel locker full of papers, a desk with a field radio
   and a lamp, and a map board behind it, all on one wooden platform. It takes a space 3 blocks wide, 2 high and 1 deep,
   turns to face you as you place it (as the game's chemistry station does), and can be turned but not tipped over. The
   Outpost Claim Block (section 11) looks the same. A land claim block from a game without this mod takes on the look
   where it stands, so it may overlap something built right beside it.
 
-A good first hour:
+A good start:
 
-1. Place a land claim where you want to live, hold E on it and pick Start a community here.
+1. Place a land claim where you want to live, run a wire to it from a generator, battery bank or solar bank (wire tool),
+   hold E on it and pick Start a community here. You can make a generator with Electrician at 25, or buy one from a
+   trader. A wire tool takes 9 forged steel at a workbench; traders sell it now and then, and it turns up in
+   construction crates and toolboxes.
 2. Craft a Packing Station (from your backpack) and put it inside the claim: it packs supplies into bundles.
 3. Put a few beds (bedrolls count) inside the claim, one per future member.
 4. Find a survivor, ask them to join, and do their favor.
 5. Pack some food and water into bundles and deposit them, so your people have something to eat.
-6. Later, build a Radio Station at a workbench (or from a ham radio you find) and wire it to power.
+6. Hold E on the land claim and pick Radio: call for survivors who are looking for a home.
 
 The community window opens from the ESC menu (Community), from the land claim radial, from a member's talk ("Let's talk
 about the community.") and from the Community tab, which sits on its own small plate just left of the player menu's tab
@@ -149,7 +158,7 @@ Where you meet survivors
 - In the wild: SC's own survivors spawn in every biome, in the wilderness, in towns and in city centers, by day and by
   night. While SC is installed, they (and SC's raiders) are the only wild NPCs that turn up; character packs' NPCs that
   are already in your world stay as they are.
-- Radio contacts: a powered radio station can call for survivors looking for a home (section 10).
+- Radio contacts: the land claim's radio can call for survivors looking for a home while it has power (section 10).
 - Enclaves: groups living in buildings. Once a group is your ally, you can recruit some of their people (section 12).
 - Drifters on the road: whole bands can come to live with you (section 13).
 - Hired companions: someone you hired the normal way can be asked to join too. Joining ends the paid hire; members are
@@ -2200,8 +2209,8 @@ Put a Handheld Radio (section 10) in a member's inventory before a run, and:
   marks the building. Get within 70 m and zombies close in on them (more for a veteran: about 4 plus a share of your
   gamestage, at most 24); they show on your compass and map as red zombie heads, to your community's players only. Clear
   them and the run comes home with 1 more unit. Leave them for 12 game hours and the run ends the way bad runs do.
-  - A runner rolls for distress only while carrying a radio, and the call is heard only while you carry a handheld or a
-    radio station at home has power.
+  - A runner rolls for distress only while carrying a radio, and the call is heard only while you carry a handheld or
+    your home's land claim has power.
   - A runner you are escorting (within 70 m on arrival) does not roll for distress.
 - Calling them home: you can turn a runner around with Call home in the Supply runs section of the radio window's Our
   people tab, or with Recall home in the community window. Both need the runner to carry a radio (or you to be with
@@ -2305,8 +2314,8 @@ Lights out is an order for a quiet night, on the community window's Facilities t
 - You can give it from 2 hours before dusk until dawn ("LightsOutBeforeDuskHours"), and it lasts until dawn.
 - Your people keep it down: the noise they make by living at home is halved.
 - Every running generator inside the base is switched off, and with it whatever it powers: lights, but also electric
-  traps and turrets, and a radio station on that power (it can't warn you of an attack while you are away). Solar panels
-  and batteries are left alone.
+  traps and turrets, and the land claim's radio (it can't warn you of an attack while you are away). Solar panels and
+  batteries are left alone.
 - At dawn the generators it switched off go back on, unless they ran dry, lost their engines, have water beside them or
   were replaced. One you switch back on yourself in the night stays on.
 - Lights on on the same button ends it at once, and so does moving the community home.
@@ -2394,7 +2403,7 @@ shows the ones your settings use.
   the north!") and when they first see it, and an orange skull marker shows its side on the compass and map. When the
   attack is held they call the all clear, unless it was a stalled fight that ended with zombies still standing (then the
   base's "held" message comes without it). They say each of these out loud in their own voice: in person within 30 m,
-  farther away over your handheld radio, when they carry one too or the radio station at home has power
+  farther away over your handheld radio, when they carry one too or the land claim at home has power
   ("HordeVoiceLines").
 - A guard on watch cannot follow you, go on a supply run or be posted to an outpost until relieved. A guard who is hurt
   with no medicine comes down. Picking up, breaking or building over a manned post ends the watch.
@@ -2424,19 +2433,30 @@ The Guard Tower kit puts up a wooden watch tower with a Watch Post on its deck i
   in the console (F1).
 
 
-10. The radio station and the handheld radio
---------------------------------------------
+10. The radio and the handheld radio
+------------------------------------
 
-The radio station
-~~~~~~~~~~~~~~~~~
+The land claim's radio
+~~~~~~~~~~~~~~~~~~~~~~
 
-Craft a Radio Station at a workbench (15 forged iron, 6 electrical parts, 4 mechanical parts, 10 polymer scrap), or in
-your backpack from a ham radio (1 ham radio, 2 electrical parts, 2 duct tape). Ham radios sit in many buildings: press E
-on one to pick it up. You can't take one from a trader's compound (with the game's default trader-area setting) or from
-another player's land claim, and a wrench still takes one apart for parts.
+The radio stands on the desk of your land claim block. The claim is a powered block: wire it like a light (5 watts).
+With a wire tool, click the power source, then any part of the claim. Without power its radio, its lamp and the light on
+its switch box are dark. With power they light up, the lamp gives light, and it hums quietly (a stand-in sound for now).
+Then hold E on the claim and pick Radio.
 
-It is a powered block: wire it like a light. Hold E and pick Use the radio while it has power. Without power its dials
-are dark and it is silent; with power they light up and it hums quietly (a stand-in sound for now).
+- An outpost's claim is a radio too: with power of its own it opens the same window, and the outpost reports in without
+  the home's radio (section 11).
+- Before you have a community there is no radio: a claim is one as a home or an outpost only. With this mod air drops
+  come only when called, so none come until then ("RadioOnlyAirdrops", section 20).
+- A claim that takes no wire was placed before its block had this shape (in a game without this mod, or with its
+  pre-releases 1 and 2). At home, remove it (hold E) and place a new one in the same spot; a grown claim (section 19)
+  starts small again. Leave an outpost's claim alone: the outpost is lost with it, and the radio at home covers it.
+- On a server every player of the community can use the radio. Wiring a claim is for its owner and their allies, as with
+  everything in a land claim.
+- Radio Stations from before this version are decorations now: using one tells you where the radio is. They can't be
+  made any more. Pick one up, or take it apart with a wrench to get back what it was made of.
+- Ham radios still sit in many buildings: press E on one to pick it up as a decoration. You can't take one from a
+  trader's compound (with the game's default trader-area setting) or from another player's land claim.
 
 The radio window has five tabs and an alert strip above them:
 
@@ -2484,13 +2504,13 @@ is the third one.
 - First contact: the stranded soldier. GRANITE doesn't answer a community it doesn't know. Until it does, the tab says
   "No contact. Nobody answers on the military channel yet.": no level, no reputation, no contracts, and every GRANITE
   request is refused. The air drop by plane works as before (it is the game's own), and reputation does not grow.
-  - The call. 1 to 3 game hours after your community's radio station first has power, a distress call comes over the
-    radio: a soldier is trapped in a building 300 to 1200 m from home, with the dead closing in. The message names the
-    building and how far it is, and the building is marked on your map and compass as "Distress call". Never during a
-    blood moon (it waits until after), and only while a radio station of yours has power. The building is one nobody has
-    cleared, not a trader's and not locked by a trader's quest. If nobody comes, he calls again every morning (from
-    7:00). He waits in a spot with room to stand, never right beside a door. Should he find no place to stand in it, he
-    calls from another building, with a new marker.
+  - The call. 3 days after your community started (and 1 to 3 game hours more), a distress call comes over the radio: a
+    soldier is trapped in a building 300 to 1200 m from home, with the dead closing in. The message names the building
+    and how far it is, and the building is marked on your map and compass as "Distress call". Never during a blood moon
+    (it waits until after), and only while your home's land claim has power. The building is one nobody has cleared, not
+    a trader's and not locked by a trader's quest. If nobody comes, he calls again every morning (from 7:00). He waits
+    in a spot with room to stand, never right beside a door. Should he find no place to stand in it, he calls from
+    another building, with a new marker.
   - The fight. He is inside when one of your community gets near. When you come within 20 m of him (or into the building
     with him), he follows you and 15 zombies of your game stage come at the building, at most 8 at a time. The zombies
     show on your compass and map as red zombie heads, to your community's players only. If the dead find him before you
@@ -2504,7 +2524,7 @@ is the third one.
   - The thanks. When the last zombie is dead, talk to him. He thanks you; either answer ends the talk with his goodbye,
     and he heads home on foot (he leaves out of sight). If nobody talks to him within 4 game hours, he leaves all the
     same.
-  - GRANITE calls. The next morning (from 7:00, with a radio station that has power) GRANITE calls your community: one
+  - GRANITE calls. The next morning (from 7:00, with power on your home's land claim) GRANITE calls your community: one
     of its scouts put in a good word for you. That is first contact: the Military tab opens at reputation 0 (level 1,
     Unknown), and from then on everything below works.
   - It happens once per community. A game saved before this version whose community already has anything of GRANITE's
@@ -2589,7 +2609,7 @@ is the third one.
     this version it took the Influence and started the wait, but no crate came.
 - Support. From level 3 (Trusted) GRANITE lends a hand in the field: press Recon flyover or Overwatch, and from level 4
   (Honored) Drone strike. The three lines under the buttons say, for each, what it does and costs, what is under way, or
-  why it can't be called now (the level, the wait, a radio station without power).
+  why it can't be called now (the level, the wait, a radio without power).
   - Recon flyover (75 Influence). GRANITE flies over you, too high to see or hear. For 10 minutes (real time) every
     hostile within 150 m of you is marked: zombies and hostile animals, raiders, and any survivor or group hostile to
     your community. The circle moves with you, and anything hostile that comes into it is marked too (a sleeper once it
@@ -2639,7 +2659,7 @@ is the third one.
       game hasn't loaded). Nothing is charged until you call the strike in, and aiming ends by itself, free, after 30
       seconds, when any window opens (Esc, chat, your backpack), when you get into a vehicle, or when you are knocked
       down or die. The radio must still be in reach when you call it in: carry a handheld radio, or stay within 10 m of
-      the station.
+      the land claim.
     - Where GRANITE won't strike (the rings are red, and nothing is charged): more than 200 m from you; where the blast
       would reach a community's home, an outpost, a trader or another player's land claim; within 30 m of an enclave's
       grounds; or with you or another player within 25 m of the spot.
@@ -2742,9 +2762,9 @@ is the third one.
   GRANITE says each of them once before it repeats one. The first time it speaks to a community it introduces itself
   first, once per community (kept in the save); with the stranded soldier (above), its call the morning after is that
   introduction, and it says nothing to your community before it.
-  - You hear it like every radio voice: with a handheld radio, or within 30 m of one of your radio stations with power,
-    through the radio's filter ("RunnerRadioEffect", "RunnerRadioVolume"), with its words as a caption ("GRANITE on the
-    radio: ..."). Out of range you still get the text message.
+  - You hear it like every radio voice: with a handheld radio, or within 30 m of your home's or an outpost's land claim
+    with power, through the radio's filter ("RunnerRadioEffect", "RunnerRadioVolume"), with its words as a caption
+    ("GRANITE on the radio: ..."). Out of range you still get the text message.
   - The text messages stay as they were; the voice comes beside them. On the air keeps the message and does not list the
     spoken line too; a line with no message of its own (first contact, a refusal) is listed as said.
   - The drops and the refusals are said to the player who called; the reputation, level and channel lines to every
@@ -2765,10 +2785,10 @@ The Handheld Radio works by being carried anywhere in your backpack or toolbelt.
 - How to get one: craft it at a workbench (3 electrical parts, 2 mechanical parts, 5 polymer scrap, 2 duct tape), find
   one now and then in electrical loot (Working Stiffs crates, garages, Mo' Power shelves and crates, construction
   crates), buy one when a trader stocks it, or take one from a dead raider (they rarely carry one).
-- The Radio tab: while you carry one, a Radio tab shows left of the Community tab. It opens the radio station's window
-  from anywhere, relayed through your home station, which must have power. Without power the window opens, says the home
-  station is offline, and grays out the station's controls. The lists stay readable, and runners who carry a radio can
-  still be called home (radio to radio).
+- The Radio tab: while you carry one, a Radio tab shows left of the Community tab. It opens the radio window from
+  anywhere, relayed through the radio on your home's land claim, which must have power. Without power the window opens,
+  says the radio at home can't relay, and grays out its controls. The lists stay readable, and runners who carry a radio
+  can still be called home (radio to radio).
 - For runners: see section 8.
 - Enclaves and drifters: while you carry one, their messages to you are spoken aloud too (section 12, "Their voices on
   the radio").
@@ -2788,7 +2808,7 @@ Establishing an outpost
    building) counts as cleared too, for outposts and for a survivor's "clear that building" favor.
 2. Place a land claim inside it and pick Establish outpost on the claim's radial, or place an Outpost Claim Block, which
    establishes itself when placed.
-3. It needs a powered radio station, the one at home or one inside the building itself, and a fee of 2 materials and 1
+3. It needs power on your home's land claim (or on the claim in the building itself), and a fee of 2 materials and 1
    fuel from the stockpile.
 
 You can hold 1 outpost, plus 1 per 4 members, at most 4. Outposts over the limit go idle; nothing is destroyed. One
@@ -2828,7 +2848,8 @@ Every rollover each outpost sends home whole units, step by step:
 - Nothing is owed: the stockpile pays what it can. A day it cannot pay the whole upkeep, the network is run-down: each
   outpost makes 1 less (it can make nothing) until a day the upkeep is paid in full. A day it cannot pay the hauling,
   the outposts go on foot: each makes at most 2 until the hauling is paid in full.
-- Without power at the home radio, supplies wait at the outpost (up to 3 days' worth) and arrive once it reports in.
+- Without power on the home's land claim, supplies wait at the outpost (up to 3 days' worth) and arrive once it reports
+  in. An outpost whose own claim has power reports in by itself.
 
 At the outpost (the claim's radial)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3105,9 +3126,8 @@ their words in their own voice: the same voice you hear when you talk to them.
   fails), the fighter's hello when they reach you, a raider enclave's demand on an outpost and its answer when you Pay
   or Refuse, a Friendly or Allied group telling you it is moving away, a leader's answer as their whole group joins you,
   and drifters thanking you for your help and answering as they join you.
-- Over the radio you hear it, with the radio's crackle, only while you carry a handheld radio or stand within 30 m of
-  one of your radio stations that has power (the one at home, or one at an outpost; with no home yet, any of them).
-  Otherwise you get the message alone, as before.
+- Over the radio you hear it, with the radio's crackle, only while you carry a handheld radio or stand within 30 m of a
+  land claim of yours that has power (your home's or an outpost's). Otherwise you get the message alone, as before.
 - In person: when the speaker is within 30 m of you, they say it out loud where they stand. No radio needed. If they are
   farther away by the time it is their turn to speak, you hear it over the radio instead (by the rule above), or not at
   all.
@@ -3822,7 +3842,8 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
   as that facility; with an area set, the notes give its size and the pieces outside it (section 4, A facility's area).
   It closes this window: you set the area with the numpad while you walk around, and Keypad 5 (or Edit area again) opens
   the editor window.
-- Radio station: whether it has power, relays at outposts, and when the next air drop can be called.
+- Radio: whether the land claim has power, how many outposts have power of their own (not shown to joined players), and
+  when the next air drop can be called.
 - Watch posts: each post and its guard, who is resting, and Assign guard for the first empty post.
 - Guard Tower: towers built and whether there is room for one more.
 - Each well and dew collector: its level, water a day and the next level's cost, and Upgrade (while you are at the
@@ -3845,11 +3866,10 @@ Everything is shown from what was counted when you were last home, so the tab re
 
 - Packing Station - What it is: Packing bench with a lockable box: packs goods into bundles and deposits them; How to
   get it: Backpack: 30 wood, 5 forged iron, 2 duct tape
-- Radio Station - What it is: Powered radio: air drops, survivor calls, scouting, barter, outposts, enclaves; dark and
-  silent without power; How to get it: Workbench: 15 forged iron, 6 electrical parts, 4 mechanical parts, 10 polymer
-  scrap; or backpack: 1 ham radio, 2 electrical parts, 2 duct tape
+- Old Radio Station - What it is: A decoration from earlier versions: the radio is the land claim's now (section 10);
+  How to get it: Can't be made any more; a wrench gives its parts back
 - Ham Radio (the game's own) - What it is: Now picked up from buildings (not in a trader's compound or another player's
-  land claim); crafts into a Radio Station; How to get it: Found in buildings
+  land claim), as a decoration; How to get it: Found in buildings
 - Handheld Radio - What it is: Opens the radio window from anywhere (with home power); lets runners talk to you; How to
   get it: Workbench: 3 electrical parts, 2 mechanical parts, 5 polymer scrap, 2 duct tape; rare electrical loot; traders
   now and then; rare raider drop
@@ -3891,7 +3911,8 @@ Everything is shown from what was counted when you were last home, so the tab re
   now and then the trash
 - Guard Tower - What it is: Kit that puts up a watch tower with a Watch Post; How to get it: Backpack: 782 wood, 4 nails
 - Land Claim Block (the game's own, new look) - What it is: Your land claim, now a command desk with a locker, a radio
-  and a map board (3 x 2 x 1); it starts and holds your community (section 2); How to get it: As in the game
+  and a map board (3 x 2 x 1); with power it starts your community and is its radio (sections 2 and 10); How to get it:
+  As in the game
 - Outpost Claim Block - What it is: A land claim that becomes an outpost when placed in a cleared building away from
   home; it looks like the land claim block; How to get it: Backpack: 5 small stones, 5 cloth, 5 scrap iron
 - Small / Medium / Large bundles (food, water, medical, ammo, materials, fuel, luxury) - What it is: 3 / 5 / 7 stockpile
@@ -3995,8 +4016,10 @@ Community
   time). They are let go once you are more than the margin in chunks (16 m each) farther away, and at most this many
   areas are kept at once, those already kept first. In multiplayer the margin also keeps a survivor in a player's game
   that much past the game's 80 m (0: no extra distance)
-- AutoHomeFirstClaim = false: true: your first land claim becomes the home by itself, as before (false: you start a
-  community from a claim's radial)
+- AutoHomeFirstClaim = false: true: your first land claim becomes the home by itself, as before, once it has power
+  (false: you start a community from a claim's radial)
+- StartNeedsPower = true: A community starts only at a land claim with power (section 2). false: any land claim of yours
+  will do. Moving the home needs no power either way
 - CommunityFriendlyFire = false: true lets your shots hurt your own members
 - FriendlyWarnings / FriendlyWarningsCombat = 1 / 5: How many warnings friendly people give you before the next hit
   turns them on you, out of combat and in a fight (0-100 each; section 3, Warnings). In a fight it is never fewer than
@@ -4375,7 +4398,7 @@ Supply runs and radio
 - HordeVoiceLines = true: Horde warnings are spoken too: the guard on watch at home, the radio from home while you're
   away
 - EnclaveVoiceLines = true: Enclaves and drifters speak their messages to you: in person within 30 m, else on the radio
-  while you carry a handheld or stand within 30 m of one of your radio stations with power
+  while you carry a handheld or stand within 30 m of your home's or an outpost's land claim with power
 
 The military (GRANITE)
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -4430,7 +4453,9 @@ The military (GRANITE)
 - MilitaryIntroZombies / MilitaryIntroZombiesAlive = 15 / 8: The zombies of the soldier's fight in all (1-100), and at
   most this many at once (1-30)
 - MilitaryIntroMin / MilitaryIntroMax = 300 / 1200: The soldier's building lies this many meters from home (50-5000)
-- MilitaryIntroDelayHours = 1,3: The distress call comes this many game hours after your radio station first has power
+- MilitaryIntroDelayDays = 3: The distress call comes this many days after your community started, plus the hours below
+  (0-60). A community from before this version waits the hours alone
+- MilitaryIntroDelayHours = 1,3: And this many game hours more, at least that long after your land claim first has power
   ("low,high", 0-48)
 - MilitaryIntroMorningHour = 7: The hour the call repeats each morning, and GRANITE's call the morning after (0-23)
 - MilitaryIntroGun = gunMGT2TacticalAR: The soldier's gun (an item name). With EFTX installed (and its NPC fix) it is

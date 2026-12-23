@@ -49,8 +49,8 @@ namespace SurvivorCommunity
     /// Round m1v, voiced enclave radio calls (ROADMAP item 2, round V-a; the user's decisions 2026-11-17). When an enclave or a
     /// drifter band contacts the player, the toast they get today shows as before, and the speaker's own recorded voice says
     /// their words (RadioSpeaker, ScRadioSpeaker.Say): in person when their body stands near, else on the radio - heard aloud
-    /// only while the player carries a handheld radio or stands within 30 m of a powered SC radio station (at home, an
-    /// outpost's relay, or with no home any: ScRadioSpeaker.Hears); otherwise the toast alone. Wiring only: the lines recorded
+    /// only while the player carries a handheld radio or stands within 30 m of a land claim of the community's with power (the home's or a
+    /// held outpost's: ScRadioSpeaker.Hears); otherwise the toast alone. Wiring only: the lines recorded
     /// in round vo2 (Tools/voice_lines.py's RUNTIME_FIXED) are said; a key with no recording stays text only - the siege call
     /// (scEncSiegeCallSaid_1..3), its half-time repeat (scEncSiegeHurrySaid) and the request offer (scEncReqHeardSaid_&lt;kind&gt;)
     /// go through the same path, so round V-b only has to add their clips.

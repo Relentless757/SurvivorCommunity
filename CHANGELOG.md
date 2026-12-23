@@ -2,6 +2,23 @@
 
 Changes since pre-release 6.
 
+## The land claim is your radio, and a community starts with power (round LC3; sections 2, 10 and 11)
+
+- **The radio stands on your land claim now.** Run a wire to the claim with a wire tool, like to a light (5 watts). With power its radio
+  and its lamp light up, the lamp gives light, and **Radio** on the claim's radial opens the radio window: air drops, calls for
+  survivors, scouting, barter, enclaves, allies and GRANITE. Everyone in the community can use it. An outpost's claim with power
+  works the same way, and that outpost reports in by itself.
+- **Starting a community needs power.** Run a wire from a running generator, battery bank or solar bank to the land claim first.
+  Communities you already have go on as they are; only the radio is silent until your home's claim has power. The setting
+  `StartNeedsPower` turns the rule off.
+- **The Radio Station is retired.** It can't be made any more. One that stands is a decoration: pick it up, or take it apart with a
+  wrench to get back what it was made of. Ham radios are decorations too.
+- **GRANITE's first distress call** comes 3 days after your community started, so you can settle in first
+  (`MilitaryIntroDelayDays`).
+- Your home's land claim needs a wire after this update: until then the radio, and everything that goes over it, is silent.
+- There is no radio before you have a community: until now a station with power could call an air drop without one.
+- **Multiplayer:** the protocol is 46 now, so the server and every player need this version.
+
 ## The land claim and the packing station have models of their own (round MD1; sections 2 and 5)
 
 - **The land claim block is a command desk now:** a steel locker full of papers, a desk with a field radio and a lamp, and

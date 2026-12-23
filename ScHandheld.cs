@@ -9,9 +9,9 @@ namespace SurvivorCommunity
     /// R2 (round 27, research_radio_DESIGN_R2.md): the handheld radio, item scHandheldRadio (Config/items.xml; crafted at a
     /// workbench, found now and then in electrical loot, sold by traders, dropped by SC's raiders now and then).
     ///  - Carried by the player anywhere in the bag or the toolbelt (Carries): the Radio tab shows left of the Community tab
-    ///    (XUiC_ScRadioTab) and opens the radio station's window from anywhere ("remote", XUiC_ScRadio), which relays through
-    ///    a powered radio station at home - without one it opens and says so, its station pages grayed. Runners who carry
-    ///    one are heard (ScRadioTalk), and a distress call reaches the player even with the home station down.
+    ///    (XUiC_ScRadioTab) and opens the radio's window from anywhere ("remote", XUiC_ScRadio), which relays through
+    ///    the radio on the home's land claim - without power there it opens and says so, its controls grayed. Runners who carry
+    ///    one are heard (ScRadioTalk), and a distress call reaches the player even with the radio at home down.
     ///  - Carried by a member (their inventory window or bag: NpcCarries): on a supply run they talk to the player over it
     ///    (ScRadioTalk), may radio for help (decision 5: only with a radio, DistressAllowed) and can be told to come home from
     ///    the radio window. Whether a runner carries one is snapshot into the record (Member.RunRadio) when the run starts and
@@ -158,7 +158,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Decision 5: may this runner radio for help? With DistressNeedsRadio (the default) only while carrying a radio, and the
-        /// call must reach someone - the player carrying a handheld, or a radio station at home with power (ScRadio.Online).
+        /// call must reach someone - the player carrying a handheld, or the radio at home with power (ScRadio.Online).
         /// Without it, the rule before R2: any runner, while a station at home has power.
         /// </summary>
         public static bool DistressAllowed(Member m, EntityPlayerLocal player)

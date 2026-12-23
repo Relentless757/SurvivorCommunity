@@ -331,7 +331,8 @@ namespace SurvivorCommunity
 
         private static List<MethodBase> soldierJobTargets;
 
-        private static List<MethodBase> SoldierJobTargets()
+        /// <summary>Those of them this Voice Control has (ModApi.ExpectedTargets lists them too).</summary>
+        internal static List<MethodBase> SoldierJobTargets()
         {
             if (soldierJobTargets != null) return soldierJobTargets;
             var list = new List<MethodBase>();

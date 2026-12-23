@@ -23,8 +23,8 @@ namespace SurvivorCommunity
     /// Supply drop (ScEncCalls), each greyed with the reason in its label as the station's own calls are; the hint line
     /// shows the call that is on with that ally (on the way, with you until when) when nothing newer is to be said.
     /// R2 (round 27, 3.4 build) - the handheld radio: opened from the Radio tab (XUiC_ScRadioTab) the window is "remote" and
-    /// relays through a powered radio station at home (ScRadio.Online); with none it opens and says so (the status line and
-    /// the message), and every control that needs the station is grayed with "Home station offline" and refused when pressed
+    /// relays through the radio at home (ScRadio.Online); with none it opens and says so (the status line and
+    /// the message), and every control that needs the station is grayed with "Home radio offline" and refused when pressed
     /// (StationControls). Opened at a radio block (ScRadio.Open sets ScRadio.OpeningAtBlock around its open) it works as
     /// before. The left column's distress section became Supply runs: a runner pick (by name, the first with a radio first)
     /// with where they are, and Call home (decision 6) - ScRunners.Recall for a physical runner who carries a radio, not
@@ -1023,7 +1023,7 @@ namespace SurvivorCommunity
                 if (!remote && Client && WalkedAway())
                 {
                     ScLog.Out("radio window: more than " + ScActionsRadio.StationReach.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
-                              + " m from the radio station - closing the window");
+                              + " m from the radio - closing the window");
                     EntityPlayerLocal p = Player;
                     if (p != null) ScCommunity.TellKey(p, "scRadioTooFar", "ui_denied");
                     Close();

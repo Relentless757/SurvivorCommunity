@@ -180,7 +180,7 @@ namespace SurvivorCommunity
             if (cs == null) return true;
             Community c = cs.Community;
             if (c.HasHome || cs.Members.Count > 0 || cs.Outposts.Count > 0 || cs.Prospects.Count > 0 || cs.EncRequests.Count > 0 || cs.Contacts.Count > 0
-                || cs.Grudges.Count > 0 || c.Scouts.Count > 0 || c.Radios.Count > 0 || c.Relays.Count > 0 || c.WatchPosts.Count > 0 || c.Towers.Count > 0) return false;
+                || cs.Grudges.Count > 0 || c.Scouts.Count > 0 || c.WatchPosts.Count > 0 || c.Towers.Count > 0) return false;
             for (int i = 0; i < ScNames.ResourceCount; i++) if (c.Stock[i] > 0) return false;
             if (ScInfluence.Holds(cs)) return false;        // round IN1: a balance held (a personal record's is never pruned at load)
             if (ScMilitary.HoldsAnything(c)) return false;  // round MIL1p (review): GRANITE's reputation, a paid call, a freeze, a clock
@@ -496,6 +496,8 @@ namespace SurvivorCommunity
                 {
                     if (!ScOwnerRule.May(sender, cs)) { message = "scActionDenied"; return false; }
                     if (cs.Community.HasHome) { message = "scHomeAlreadyStarted"; return false; }
+                    why = ScClaimPower.WhyNotPowered(claim);      // round LC3 (the user): a community starts at a claim with power
+                    if (why != null) { message = why; return false; }
                     cs.Personal = false;                     // round MP7 (core review): n3 - a flag a Shared save carries means nothing
                     ScZone.SetHome(claim, sender);
                     ScRegistry.SaveAtomic();
@@ -513,6 +515,8 @@ namespace SurvivorCommunity
                     message = "scMp7MaxCommunities";
                     return false;
                 }
+                why = ScClaimPower.WhyNotPowered(claim);          // round LC3, as above
+                if (why != null) { message = why; return false; }
                 cs.Personal = false;
                 ScZone.SetHome(claim, sender);           // the owner: the founder's already (SetHome writes one only when there is none)
                 string pid = ScPlayers.IdOf(sender);

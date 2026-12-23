@@ -32,6 +32,8 @@ namespace SurvivorCommunity
         public Color GlowColor = new Color(1f, 0.55f, 0.25f);
         public float GlowRange = 1.5f, GlowIntensity = 1.2f;
         public Vector3 GlowOffset;
+        /// <summary>Round LC3: the light casts soft shadows (the land claim's lamp).</summary>
+        public bool GlowShadows;
 
         /// <summary>Does it change the model at all (else no component is ever added)?</summary>
         public bool Any
@@ -87,6 +89,8 @@ namespace SurvivorCommunity
         private readonly List<GameObject> flames = new List<GameObject>();
         private string flamesFor;
         private Light glow;
+        /// <summary>Round LC3: the light is wanted (on), and the camera is near enough for it (LightNear; true for every other look).</summary>
+        private bool glowOn, glowNear = true;
 
         public void Show(BlockScPoweredProp _block, bool _on)
         {
@@ -386,6 +390,7 @@ namespace SurvivorCommunity
         /// <summary>A point light (the spec's color, range and intensity, no shadows) at its offset, enabled only while on.</summary>
         private void ShowGlow(ScLookSpec _spec, bool _on)
         {
+            glowOn = _spec.Glow && _on;
             if (!_spec.Glow)
             {
                 DropGlow();
@@ -398,20 +403,29 @@ namespace SurvivorCommunity
                 go.transform.SetParent(transform, false);
                 glow = go.AddComponent<Light>();
                 glow.type = LightType.Point;
-                glow.shadows = LightShadows.None;
+                glow.shadows = _spec.GlowShadows ? LightShadows.Soft : LightShadows.None;
                 glow.enabled = false;
             }
             glow.transform.localPosition = _spec.GlowOffset;
             glow.color = _spec.GlowColor;
             glow.range = _spec.GlowRange;
             glow.intensity = _spec.GlowIntensity;
-            if (glow.enabled != _on) glow.enabled = _on;
+            if (glow.enabled != (_on && glowNear)) glow.enabled = _on && glowNear;
+        }
+
+        /// <summary>Round LC3: the light rests while nobody is near (a light with shadows costs; the game's lamps do the same).</summary>
+        internal void LightNear(bool _near)
+        {
+            glowNear = _near;
+            if (glow != null && glow.enabled != (glowOn && _near)) glow.enabled = glowOn && _near;
         }
 
         private void DropGlow()
         {
             if (glow != null) Destroy(glow.gameObject);
             glow = null;
+            glowOn = false;
+            glowNear = true;
         }
 
         private void Mute()

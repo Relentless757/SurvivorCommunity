@@ -41,7 +41,7 @@ namespace SurvivorCommunity
     ///  - At home (Gather, Spotted, Clear): the guard on watch who raised the call, from their body. Within
     ///    ScRadioTalk.InPersonRange of the player: in person - the plain voice from the body, positional (ScVoice.PlayBark, as
     ///    a greeting). Farther: on the radio, if the player carries a handheld radio (ScHandheld.Carries) and the guard can
-    ///    send - a handheld radio in their inventory window or bag (ScHandheld.NpcCarries), or a radio station at home with
+    ///    send - a handheld radio in their inventory window or bag (ScHandheld.NpcCarries), or the radio at home with
     ///    power (ScDefence.Radio). Otherwise no voice: the text shows alone.
     ///  - Away (Call, Arrived, Held / Damaged / Overrun): only where the radio's text shows (a station at home with power), and
     ///    only while the player carries a handheld radio. The guard on watch speaks if there is one, else a member at home (a
@@ -207,11 +207,11 @@ namespace SurvivorCommunity
                         if (!own && !station)
                         {
                             ScHandheld.Count("horde unsaid: the guard cannot send");
-                            ScLog.Verbose(m.Name + "'s horde warning " + key + " went unsaid (no handheld radio on them, no station at home with power)");
-                            return m.Name + " has no handheld radio and no station at home has power";
+                            ScLog.Verbose(m.Name + "'s horde warning " + key + " went unsaid (no handheld radio on them, no power for the radio at home)");
+                            return m.Name + " has no handheld radio and the radio at home has no power";
                         }
                     }
-                    how = "on the radio (" + (own ? "their handheld" : station ? "the home station" : "forced") + ")";
+                    how = "on the radio (" + (own ? "their handheld" : station ? "the radio at home" : "forced") + ")";
                 }
                 ScRadioTalk.QueueHorde(m, key, path, voice, inPerson, player);
                 ScLog.Out(m.Name + (ScWatch.OnWatch(m) ? " on watch" : "") + " says " + key + " in " + voice + ", " + how);
@@ -242,7 +242,7 @@ namespace SurvivorCommunity
                 if (!force)
                 {
                     if (!ScConfig.HordeVoiceLines) { ScHandheld.Count("horde off"); return "HordeVoiceLines is off"; }
-                    if (!ScDefence.Radio()) { ScHandheld.Count("horde unsaid: no station with power"); return "no radio station at home has power"; }
+                    if (!ScDefence.Radio()) { ScHandheld.Count("horde unsaid: no power at home"); return "the radio at home has no power"; }
                     if (!remote && (player == null || player.IsDead() || !ScHandheld.Carries(player)))
                     {
                         ScHandheld.Count("horde unheard: you carry no radio");
@@ -428,12 +428,12 @@ namespace SurvivorCommunity
                   .Append(near ? "in person"
                           : !ScHandheld.Carries(player) ? "unheard (you carry no handheld)"
                           : own ? "on the radio (their handheld)"
-                          : ScDefence.Radio() ? "on the radio (the home station)"
-                          : "unsaid (no handheld on them, no station with power)");
+                          : ScDefence.Radio() ? "on the radio (the one at home)"
+                          : "unsaid (no handheld on them, no power for the radio at home)");
             }
             Member a = AwaySpeaker();
             sb.Append("; away: ").Append(a == null ? "nobody at home" : (ScWatch.OnWatch(a) ? a.Name + " on watch" : "a resident (random, e.g. " + a.Name + ")"))
-              .Append(", ").Append(!ScDefence.Radio() ? "no station with power (no radio text, no voice; the result waits for your return)" : !ScHandheld.Carries(player) ? "the text only (you carry no handheld)" : "voiced with the text");
+              .Append(", ").Append(!ScDefence.Radio() ? "the radio at home has no power (no radio text, no voice; the result waits for your return)" : !ScHandheld.Carries(player) ? "the text only (you carry no handheld)" : "voiced with the text");
             return sb.ToString();
         }
     }

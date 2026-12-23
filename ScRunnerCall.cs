@@ -16,7 +16,7 @@ namespace SurvivorCommunity
     ///    the on-screen icon with its distance) - that follows her while the fight lasts.
     /// She fights or flees by her own rules; nothing else changes (no distress event, no rescue quest, no zombies spawned). No
     /// call without her radio, with the player within ScRadioTalk.InPersonRange of her (they would just shout), when nothing
-    /// can hear it - the reach part of ScHandheld.DistressAllowed: the player carries a handheld or a radio station at home has
+    /// can hear it - the reach part of ScHandheld.DistressAllowed: the player carries a handheld or the radio at home has
     /// power -, during a distress call (she radioed already), or once Trouble was said this run (Member.RunTalk, saved: a
     /// reload does not bring a second call). RunnerCallsWhenAttacked (ScConfigRadio.cs) false: none.
     ///
@@ -172,7 +172,7 @@ namespace SurvivorCommunity
                 if (AnyLiving() == null) { result = "no live player"; return false; }      // round MP5 (part N): any community player (was the host's own)
                 EntityPlayer beside = Beside(m);                                              // round MP5 (part N): any community player beside her
                 if (beside != null) { ScHandheld.Count("attack call skipped: you are with them"); result = (beside is EntityPlayerLocal ? "you are" : beside.PlayerDisplayName + " is") + " within " + ScRadioTalk.InPersonRange.ToString("0", CultureInfo.InvariantCulture) + " m of " + m.Name; return false; }
-                if (!ScRadio.Online() && !ScHandheld.Carries(lp)) { ScHandheld.Count("attack call skipped: no station or handheld to hear it"); result = "nothing hears it: no handheld this server can read and no radio station at home has power"; return false; }
+                if (!ScRadio.Online() && !ScHandheld.Carries(lp)) { ScHandheld.Count("attack call skipped: no radio at home or handheld to hear it"); result = "nothing hears it: no handheld this server can read and the radio at home has no power"; return false; }
             }
             if (player == null) { result = "no player"; return false; }
             Vector3 at = body.position;

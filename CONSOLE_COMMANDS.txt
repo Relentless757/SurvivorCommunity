@@ -156,7 +156,7 @@ Most useful for testing
   price; boost today for free, or forget the boost. [READ; on and off: CHEAT]
 - sc run <member> <res> / sc runners: Send a supply run; list who is out.
 - sc run <member> mine / clay: Send a mining run (Mine, Dig clay). [CHEAT]
-- sc radio: Radio stations, power, handheld radio state, runner talk. [READ]
+- sc radio: The land claims' radios and their power, handheld radio state, runner talk. [READ]
 - sc radio give <member>: Put a handheld radio in a member's inventory. [CHEAT]
 - sc radio horde <moment>: Hear a horde warning now (gather, spotted, clear, call, arrived, held, damaged, overrun).
   [CHEAT]
@@ -1134,9 +1134,10 @@ that aren't loaded are skipped. Example: "sc tower repaint"
 
 sc radio [READ]
 ~~~~~~~~~~~~~~~
-Remembered radio stations and their live power, whether the home station is online, the handheld radio state, each
-runner's radio talk, queue and counters, how the horde warnings would be heard now (who is on watch, in person or on the
-radio), and whether an enclave's message would be heard aloud now (and who speaks for the nearest group).
+The radios of the community you act for (its home's land claim and its outposts'), each with its power and what it is
+wired to, the handheld radio state, each runner's radio talk, queue and counters, how the horde warnings would be heard
+now (who is on watch, in person or on the radio), and whether an enclave's message would be heard aloud now (and who
+speaks for the nearest group).
 
 sc radio give <member> [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1154,19 +1155,20 @@ sc radio horde <gather|spotted|clear|call|arrived|held|damaged|overrun> [side] [
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Says a horde warning now, in the speaker's own voice, the way the moment would (no horde needed, and the attack's
 once-only marks are left alone). "gather", "spotted" and "clear" are the guard on watch at home: in person within 30 m,
-else on the radio if you carry a handheld and the guard has one or the home station has power; they also show their
-message. "call", "arrived", "held", "damaged" and "overrun" are the radio from home: they need the station with power
-and your handheld, and only speak (their messages carry the attack's numbers). "side" is north, northeast ... northwest
-(or n, ne ...; default the open attack's side, else a random one). "member" defaults to the one the rules pick: at home
-the guard on watch, away the guard on watch, else someone at home. "force" ignores HordeVoiceLines, your handheld, the
-guard's radio and the station. Example: "sc radio horde gather northeast", "sc radio horde held Dana force"
+else on the radio if you carry a handheld and the guard has one or the home's land claim has power; they also show their
+message. "call", "arrived", "held", "damaged" and "overrun" are the radio from home: they need power on the home's land
+claim and your handheld, and only speak (their messages carry the attack's numbers). "side" is north, northeast ...
+northwest (or n, ne ...; default the open attack's side, else a random one). "member" defaults to the one the rules
+pick: at home the guard on watch, away the guard on watch, else someone at home. "force" ignores HordeVoiceLines, your
+handheld, the guard's radio and the power at home. Example: "sc radio horde gather northeast",
+"sc radio horde held Dana force"
 
 sc radio enc <moment> [id] [force] [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Shows the message an enclave or a drifter band would give you, and says its line now the way the real moment would: in
 person when the speaker stands within 30 m of you, else on the radio only while you carry a handheld radio or stand
-within 30 m of one of your radio stations with power (at home or at an outpost). Then it tells you what happened, and
-why when nothing was heard. Nothing else happens (no request, siege, move or join).
+within 30 m of your home's or an outpost's land claim with power. Then it tells you what happened, and why when nothing
+was heard. Nothing else happens (no request, siege, move or join).
 - "<moment>": "fighter", "drop" and "fail" (an ally's answers to a radio call), "hello" (their fighter's hello: the one
   of theirs with you, else their speaker), "demand", "paid" and "refused" (a raider enclave), "move", "movelost" and
   "movenest" (a group moving), "join" and "joinfollow" (a leader as their whole group joins), "thanks" and "bandjoin"
@@ -1366,11 +1368,11 @@ contact first while it is not made). Moments: "firstcontact", "dropplane", "drop
 round MIL4's "recon", "reconresult", "overwatchsent", "overwatchend", "soldierlost"; round MIL5's "drone.inbound",
 "drone.danger", "drone.away", "drone.impact", "drone.refuse". (Round MIL2 turned the bands into levels; the moments keep
 MIL1's names: "refuseband" is a refusal for the level, "bandup.recognized" is level 2 reached, "bandup.trusted" level 3,
-"bandup.honored" level 4, "banddown" a level lost.) Without "force" it follows the radio's rule (a handheld, or a
-powered station within 30 m) and needs GRANITE's voice on; "force" plays it anyway. "say firstcontact" plays one without
-spending first contact. Not said when it has no recording or a line of the same moment still waits. Round MILi:
-"firstcontact.intro" is GRANITE's intro call (the military intro's first contact); without "force", GRANITE says nothing
-to a community before its first contact ("sc mil intro").
+"bandup.honored" level 4, "banddown" a level lost.) Without "force" it follows the radio's rule (a handheld, or a land
+claim of yours with power within 30 m) and needs GRANITE's voice on; "force" plays it anyway. "say firstcontact" plays
+one without spending first contact. Not said when it has no recording or a line of the same moment still waits. Round
+MILi: "firstcontact.intro" is GRANITE's intro call (the military intro's first contact); without "force", GRANITE says
+nothing to a community before its first contact ("sc mil intro").
 
 Example: "sc mil voice say landed force"
 
@@ -1433,8 +1435,8 @@ it: the first time GRANITE speaks to the community it introduces itself as befor
 
 sc mil intro reset [CHEAT] [HOST]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Starts the intro over (the soldier removed): the distress call is scheduled again the next time a radio station of the
-community has power, and GRANITE is locked until its call. GRANITE's reputation and first contact are not touched.
+Starts the intro over (the soldier removed): the distress call is scheduled again the next time the home's land claim
+has power, and GRANITE is locked until its call. GRANITE's reputation and first contact are not touched.
 
 sc mil intro granite [CHEAT] [HOST]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

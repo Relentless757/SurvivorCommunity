@@ -218,8 +218,8 @@
 		</item>
 	</append>
 	<!-- R2 (round 27): the handheld radio. It works by being carried, anywhere in the bag or the toolbelt (no use action):
-	     the Radio tab shows left of the Community tab and opens the radio station's window from anywhere, relayed through a
-	     radio station at home with power (XUiC_ScRadioTab, XUiC_ScRadio). Put in a member's inventory, it lets them talk to
+	     the Radio tab shows left of the Community tab and opens the radio's window from anywhere, relayed through the
+	     radio on the home's land claim, which needs power (XUiC_ScRadioTab, XUiC_ScRadio). Put in a member's inventory, it lets them talk to
 	     you during a supply run, radio for help and be called home (ScRadioTalk, ScHandheld). Made at a workbench
 	     (recipes.xml), found now and then in electrical loot (loot.xml), sold now and then by traders (traders.xml), dropped
 	     by SC's raiders now and then (RaiderRadioChance). The icon is UIAtlases/ItemIconAtlas/scHandheldRadio.png (the user's

@@ -8,7 +8,7 @@ namespace SurvivorCommunity
     /// carry a radio talking to you on it (ScRadioTalk), the distress rule (ScHandheld.DistressAllowed), the raiders' drop
     /// (ScHandheld.OnRaiderDied), since round 29b, a runner's call for help when attacked (ScRunnerCall), and since vo4 the
     /// spoken horde warnings (ScHordeVoice, HordeVoiceLines). Kept apart from ScConfig.cs's long lists, as ScConfigVoices and ScConfigCraft. Config/blocks.xml,
-    /// block ConfigSurvivorCommunity, after RescueBonus (the radio station's keys); each key is commented there. ResetRadio also
+    /// block ConfigSurvivorCommunity, after RescueBonus (the radio's keys); each key is commented there. ResetRadio also
     /// clears ScHandheld's and ScRadioTalk's per-world state (ScConfig.Reset runs at GameStarting).
     /// </summary>
     public static partial class ScConfig
@@ -21,7 +21,7 @@ namespace SurvivorCommunity
         public static float RunnerRadioVolume = 0.8f;
         /// <summary>The radio sound: band-limited, a little grit, a squelch in and out (false: the plain recording, flat, wherever you are).</summary>
         public static bool RunnerRadioEffect = true;
-        /// <summary>A runner radios for help only while carrying a radio (false: any runner, while a radio station at home has power - the rule before R2).</summary>
+        /// <summary>A runner radios for help only while carrying a radio (false: any runner, while the radio at home has power - the rule before R2).</summary>
         public static bool DistressNeedsRadio = true;
         /// <summary>The chance one of SC's raiders drops a handheld radio where it dies.</summary>
         public static float RaiderRadioChance = 0.04f;
@@ -45,7 +45,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round m1v (the user, 2026-11-17): an enclave's or a drifter band's words to you are spoken too, in the speaker's own
         /// voice (ScEncRadio): in person when they are near, else on the radio while you carry a handheld or stand within 30 m
-        /// of a powered radio station of yours (at home or an outpost's relay). The messages show as before either way. false:
+        /// of a land claim of yours with power (your home's or an outpost's). The messages show as before either way. false:
         /// the messages alone.
         /// </summary>
         public static bool EnclaveVoiceLines = true;

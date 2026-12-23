@@ -203,8 +203,8 @@ namespace SurvivorCommunity
     /// (ScRadioTalk's in-person line: ScVoice.PlayBark, after the lines ahead of it), or, for a line said as a talk with them
     /// closes, as the talk's own parting line (ScVoice.SayAfterTalk: the close does not cut it).
     /// On the radio: anywhere else, heard aloud only when the player carries a handheld radio or stands within
-    /// StationHearRange of a powered SC radio station (the user, 2026-11-17: at home, an outpost's relay, or with no home any
-    /// of them - as ScRadio.Online counts them); then into ScRadioTalk's queue at its
+    /// StationHearRange of a radio of the community's with power (the user, 2026-11-17; since round LC3 the home's land claim or a held
+    /// outpost's); then into ScRadioTalk's queue at its
     /// priority, on the radio's own source with its filters and squelch (RunnerRadioEffect, RunnerRadioVolume). Unheard: the
     /// text the caller shows is all the player gets, as before.
     /// A key with no recording in the speaker's voices is not said: the text alone (the siege call and the request offer
@@ -216,15 +216,15 @@ namespace SurvivorCommunity
     /// </summary>
     public static class ScRadioSpeaker
     {
-        /// <summary>The user's rule: a powered SC radio station within this many meters of the player lets them hear the radio.</summary>
+        /// <summary>The user's rule: a land claim of the community's with power within this many meters of the player lets them hear the radio.</summary>
         public const float StationHearRange = 30f;
 
         private static readonly System.Random rnd = new System.Random();
 
         /// <summary>
-        /// Can the player hear a transmission aloud now? Their handheld radio anywhere, or a powered SC radio station within
-        /// StationHearRange (3D, to the block's center): one at home, an outpost's relay, or - with no home - any SC station
-        /// (the m1v review's fix 5: as ScRadio.Online counts them, relays added). how: what lets them hear it, or why not.
+        /// Can the player hear a transmission aloud now? Their handheld radio anywhere, or a radio of their community's within
+        /// StationHearRange (3D, to the block's center): the home's land claim or a held outpost's, with power (round LC3).
+        /// how: what lets them hear it, or why not.
         /// </summary>
         public static bool Hears(EntityPlayer player, out string how)
         {
@@ -235,17 +235,18 @@ namespace SurvivorCommunity
             float d;
             if (NearStation(player.position, out at, out d))
             {
-                how = "the radio station at " + at + ", " + d.ToString("0", CultureInfo.InvariantCulture) + " m from you";
+                how = "the land claim's radio at " + at + ", " + d.ToString("0", CultureInfo.InvariantCulture) + " m from you";
                 return true;
             }
-            how = "you carry no handheld radio and no powered radio station of yours is within " + StationHearRange.ToString("0", CultureInfo.InvariantCulture) + " m";
+            how = "you carry no handheld radio and no land claim of your community's with power is within " + StationHearRange.ToString("0", CultureInfo.InvariantCulture) + " m";
             return false;
         }
 
+        private static readonly List<Vector3i> stationBuf = new List<Vector3i>();
+
         /// <summary>
-        /// The nearest powered SC radio station within StationHearRange of pos: the remembered ones at home and the outposts'
-        /// relays, and those seen this session - with a home, one inside the home zone or a remembered relay; with no home, any
-        /// (ScRadio.Online's rule).
+        /// The nearest radio with power within StationHearRange of pos: the land claims of the community in scope (its home's, its held
+        /// outposts' - a client's by its copy of the registry, their power by its copy of the claims near it). at: the claim.
         /// </summary>
         internal static bool NearStation(Vector3 pos, out Vector3i at, out float dist)
         {
@@ -253,39 +254,23 @@ namespace SurvivorCommunity
             dist = float.MaxValue;
             try
             {
-                PowerManager pm = PowerManager.HasInstance ? PowerManager.Instance : null;
-                World w = ScCommunity.World;
-                // round MP4 review m5: a client's copy of the registry too (ScRegistry.Ready), so a client hears the base's stations
-                bool home = ScRegistry.Ready && ScZone.HasHome;
-                List<Vector3i> relays = ScRegistry.Ready ? ScRegistry.Community.Relays : null;
-                if (ScRegistry.Ready)
+                if (!ScRegistry.Ready) return false;
+                stationBuf.Clear();
+                ScClaimPower.Stations(stationBuf);
+                for (int i = 0; i < stationBuf.Count; i++)
                 {
-                    Consider(ScRegistry.Community.Radios, pos, pm, w, home, relays, ref at, ref dist);
-                    Consider(relays, pos, pm, w, home, relays, ref at, ref dist);
+                    Vector3i p = stationBuf[i];
+                    float d = Vector3.Distance(pos, new Vector3(p.x + 0.5f, p.y + 0.5f, p.z + 0.5f));
+                    if (d > StationHearRange || d >= dist || !ScClaimPower.Powered(p)) continue;
+                    at = p;
+                    dist = d;
                 }
-                Consider(ScRadio.Radios, pos, pm, w, home, relays, ref at, ref dist);
             }
             catch (Exception e)
             {
                 ScLog.Once("radio-speaker-station", e);
             }
             return dist <= StationHearRange;
-        }
-
-        private static void Consider(IEnumerable<Vector3i> radios, Vector3 pos, PowerManager pm, World w, bool home, List<Vector3i> relays, ref Vector3i at, ref float dist)
-        {
-            if (radios == null) return;
-            foreach (Vector3i p in radios)
-            {
-                if (home && !ScZone.Contains(p) && (relays == null || !relays.Contains(p))) continue;   // fix 5: home or a relay
-                float d = Vector3.Distance(pos, new Vector3(p.x + 0.5f, p.y + 0.5f, p.z + 0.5f));
-                if (d > StationHearRange || d >= dist) continue;
-                PowerItem item = pm != null ? pm.GetPowerItemByWorldPos(p) : null;
-                bool powered = (item != null && item.IsPowered) || ScRadio.IsPoweredAt(w, p);
-                if (!powered) continue;
-                at = p;
-                dist = d;
-            }
         }
 
         /// <summary>

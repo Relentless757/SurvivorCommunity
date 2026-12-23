@@ -185,9 +185,10 @@ namespace SurvivorCommunity
     /// and in single player each handler runs inline with the host's own player and its window shows the answer exactly as the
     /// old inline call did (the same tells, lines and sounds).
     ///
-    /// Where the radio is: every op starts with mode, x, y, z - mode 0 at a radio station (x, y, z: its block; the window's
+    /// Where the radio is: every op starts with mode, x, y, z - mode 0 at a radio station (round LC3: a land claim, the home's or a held
+    /// outpost's; x, y, z: its position; the window's
     /// ScRadio.CurrentRadio), 1 over a handheld radio (the Radio tab; x, y, z unused). For a remote sender the server checks a
-    /// station request against the world (a radio station block there, the sender within StationReach of it, and for an act
+    /// station request against the world (such a claim there, the sender within StationReach of it, and for an act
     /// through it power there or at the home station: the host's window opens only with power) and notes it as
     /// theirs (ScRadio.NoteStationFor: ScRadio.Usable(who) then reads its power, as the host's window reads CurrentRadio); a
     /// handheld request is trusted (the bag is the client's own: co-op trust, as the audit allows) while HandheldRadioTab is on.
@@ -256,7 +257,6 @@ namespace SurvivorCommunity
                     string why = WhyNotStation(sender, pos);
                     if (why != null) { reply.Fail(why); return false; }
                     ScRadio.NoteStationFor(sender, pos);
-                    if (!ScRadio.Radios.Contains(pos)) ScRadio.NoteRadio(pos);      // as the host's Open notes its own
                     // a powered station (theirs, or the home one): the host's window opens only with power - a client's act
                     // through the station is refused once it has none (the view grays those buttons: View)
                     if (stationControl && !ScRadio.Usable(sender)) { reply.Fail(Localization.Get("scRadioNoPower")); return false; }
@@ -290,17 +290,17 @@ namespace SurvivorCommunity
         /// <summary>WhyNotStation's "too far" (a key).</summary>
         internal const string TooFar = "scRadioTooFar";
 
-        /// <summary>A sender's station: a radio station block at pos, within StationReach of them; null when it is, else the refusal's key.</summary>
+        /// <summary>A sender's station: a claim of their community's (its home's or a held outpost's) at pos, within StationReach of them; null when it is, else the refusal's key.</summary>
         private static string WhyNotStation(EntityPlayer sender, Vector3i pos)
         {
             World w = ScCommunity.World;
             if (w == null || sender == null) return "scActionNotReady";
-            BlockValue bv = w.GetBlock(pos);
-            if (!(bv.Block is BlockScRadio)) return "scRadioGone";
             Vector3 c = new Vector3(pos.x + 0.5f, pos.y + 0.5f, pos.z + 0.5f);
-            if (Vector3.Distance(sender.position, c) > StationReach) return TooFar;
+            if (Vector3.Distance(sender.position, c) > StationReach) return TooFar;      // first: far away its chunk may not be loaded
+            Vector3i claim;
+            if (!ScClaimPower.ClaimAt(w, pos, out claim) || claim != pos) return "scRadioGone";
             if (ScGates.OutsiderAt(pos, sender)) return "scGateNotYourStation";     // round MP6 (part G): another community's station (decision 3)
-            return null;
+            return ScClaimPower.IsStation(pos) ? null : "scRadioGone";              // a claim that is neither the home nor an outpost any more
         }
 
         private static bool ResourceArg(ScActionArgs args, int i, int count, out Resource r)

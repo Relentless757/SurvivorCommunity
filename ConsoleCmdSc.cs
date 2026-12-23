@@ -3572,25 +3572,27 @@ namespace SurvivorCommunity
         private static void RadioCmd()
         {
             Community c = ScRegistry.Community;
-            PowerManager pm = PowerManager.Instance;
-            Output("[SC] radio: online(loaded)=" + ScRadio.Online() + " online(anywhere)=" + ScOutposts.RadioOnlineAnywhere()
-                   + " last reported day " + c.RadioOnlineDay + " (today " + ScCommunity.Today + "), " + c.Radios.Count + " remembered, " + ScRadio.Radios.Count + " seen this session");
-            var all = new HashSet<Vector3i>(c.Radios);
-            foreach (Vector3i v in ScRadio.Radios) all.Add(v);
-            foreach (Vector3i v in all)
+            Output("[SC] radio: the home's " + (ScOutposts.RadioOnlineAnywhere() ? "has power" : "has NO power") + ", last reported day " + c.RadioOnlineDay
+                   + " (today " + ScCommunity.Today + ")");
+            var claims = new List<Vector3i>();
+            ScClaimPower.Stations(claims);
+            foreach (Vector3i v in claims)
             {
-                PowerItem item = pm != null ? pm.GetPowerItemByWorldPos(v) : null;
-                Output("[SC]   " + v + (c.Radios.Contains(v) ? " remembered" : " session-only") + (ScZone.Contains(v) ? ", in the home zone" : ", OUTSIDE the home zone")
-                       + ", power item " + (item == null ? "none (not wired?)" : (item.IsPowered ? "POWERED" : "unpowered") + " (" + item.GetType().Name + ")")
+                Outpost at = ScOutposts.AtClaim(v);
+                PowerItem item = PowerManager.HasInstance ? PowerManager.Instance.GetPowerItemByWorldPos(ScClaimPower.CellOf(v)) : null;
+                Output("[SC]   land claim " + v + (at != null ? ", outpost " + at.Id + " (" + at.Name + ")" : ", the home") + ", "
+                       + (item == null ? "no power connection yet" : (item.IsPowered ? "POWERED" : "no power") + ", " + item.RequiredPower + " W, "
+                          + (item.Parent != null ? "wired to the block at " + item.Parent.Position : "not wired"))
                        + (ScZone.IsLoaded(v) ? ", loaded" : ", unloaded"));
             }
+            if (claims.Count == 0) Output("[SC]   no home and no outpost: no radio");
 #if SC_V34
             // R2: the handheld radio - yours, the tab, every runner's radio and moments said, the queue, this session's counters
             EntityPlayer pl = Me;                    // round MP2: the sender's (the Radio tab is the host's own window only)
             EntityPlayerLocal lpl = pl as EntityPlayerLocal;
             Output("[SC] handheld radio: item " + (ScHandheld.Item() != null ? ScHandheld.ItemName : "MISSING (items.xml did not apply)") + "; you carry one: "
                    + ScHandheld.Carries(pl) + "; Radio tab " + (lpl == null ? "? (your own game's window)" : XUiC_ScRadioTab.Wanted(lpl.PlayerUI != null ? lpl.PlayerUI.xui : null) ? "shown" : "hidden")
-                   + " (HandheldRadioTab=" + ScConfig.HandheldRadioTab + "); the home station " + (ScRadio.Online() ? "has power" : "is OFFLINE")
+                   + " (HandheldRadioTab=" + ScConfig.HandheldRadioTab + "); the radio at home " + (ScRadio.Online() ? "has power" : "has NO power")
                    + "; DistressNeedsRadio=" + ScConfig.DistressNeedsRadio + ", RunnerRadioTalk=" + ScConfig.RunnerRadioTalk);
             int outCount = 0;
             foreach (Member m in ScRegistry.Members.Values)
@@ -3710,7 +3712,7 @@ namespace SurvivorCommunity
             bool ok = ScRadio.ForceDistress(m, Me, w != null ? w.GetGameRandom() : null);      // round MP2: the sender
             if (ok && ScRunners.IsPhysical(m) && w != null) ScRunners.BeginLeg(m, RunLeg.AtSite, ScRunners.C(m.RunSite), ScRunners.C(m.RunSite), w.worldTime);   // held for RunDistressHours
             if (ok) ScRegistry.SaveAtomic();
-            Output("[SC] " + (ok ? m.Name + " radios for help from " + m.RunPoiName + " " + m.RunPoi : "no POI in range or no radio online (radios seen: " + ScRadio.Radios.Count + ", online " + ScRadio.Online() + ")"));
+            Output("[SC] " + (ok ? m.Name + " radios for help from " + m.RunPoiName + " " + m.RunPoi : "no POI in range or no radio online (the home's radio: " + (ScRadio.Online() ? "power" : "no power") + ")"));
         }
 
         private static void Scan()

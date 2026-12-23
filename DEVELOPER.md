@@ -600,12 +600,11 @@ walk back.
     a search, while the last moves are answered) a search change and `Refresh` start from the page that layout goes to
     (`PageAhead`; LP1 took the page shown).
 
-## Radio station
+## The radio
 
-- **The block.** `scRadioStation` (workbench: forged iron, electric and mechanical parts, polymers; or, since round PW1,
-  the backpack: a ham radio, electrical parts, duct tape) is a powered consumer - wire it like a light. **Use radio** opens
-  its window while it has power. Since PW1 its dials are dark and silent without power (see **Powered props and ham radios
-  (round PW1)**).
+- **Where it is.** Since round LC3 on the land claim: the home's claim and each held outpost's are the community's radios while
+  they have power (see **The land claim's power and radio (round LC3)**). Before, it was a block of its own, `scRadioStation`,
+  which is a decoration now.
 - **Air drops on request.** With this mod installed vanilla's scheduled air drops never come; the radio
   requests one, and the sandbox **air drop frequency** is its cooldown - the same day range vanilla would
   have scheduled (every 3 days, 1-7 days...). Turn that setting off and the radio cannot call a plane.
@@ -3901,7 +3900,8 @@ Round MP0 is the groundwork:
     runner id; quiet), `radio.drop`, `radio.call`, `radio.scout` (+ resource), `radio.barter` (+ give, get), `radio.demand`
     (+ outpost id seen, pay 1/0), `radio.siege` (+ 1 on our way / 2 can't come, siege id seen), `radio.allytrade` (+ enclave
     id, give, get), `radio.allycall` (+ enclave id, 0 fighter / 1 drop), `radio.recall` (+ member id). Access Community. For a
-    remote sender the server checks a station request against the world (a `BlockScRadio` there, the sender within
+    remote sender the server checks a station request against the world (a radio of theirs there - since round LC3 the home's
+    or a held outpost's land claim, before a `BlockScRadio` -, the sender within
     `ScActionsRadio.StationReach`, 10 m) and keeps it as theirs (`ScRadio.NoteStationFor` / `StationFor`: the per-player
     `CurrentRadio`); `ScRadio.Usable(who)` and the verbs' `Can*` take the player (`ScBarter`, `ScScouting`, `ScEncBarter`,
     `ScEncCalls`). A handheld request is trusted (the bag is the client's: it closes its window when the radio leaves it)
@@ -14221,6 +14221,54 @@ reflection beyond those, no save change.
   `REInvMags.NpcMagazines`' `Arm`, `Refill`, `Rounds`, `Record`, `Restore` and `Carries`, bound with their exact
   signatures once per game); there is no reference to its DLL. Missing or throwing, it is switched off for the game
   with one log line, and SC's NPCs use loose rounds.
+
+## The land claim's power and radio (round LC3)
+
+The user, 2026-12-22: the Radio Station is retired, its menu and functions are the land claim's (and the Outpost Claim Block's), and a
+community starts only at a claim with power. Old stations are decorations; GRANITE's first call comes 3 days after the founding.
+
+**A wire into a composite block** (`ScClaimPower.cs`). `keystoneBlock` is a `BlockCompositeTileEntity`: its tile entity has no place for a
+wire, and a cell holds one tile entity. So the claim's connection is a vanilla `TileEntityPoweredBlock` in the claim's own upper middle
+cell, `CellOf(claim)` = claim + up. Why there: the block is 3 x 2 x 1 and turns round the vertical only (`Basic90`), so that cell is
+always the claim's own, and it is always in the claim's chunk (a cell beside it may not be).
+
+- The game does the rest: the node in `PowerManager` (it also runs while the chunk is unloaded, so `Powered` answers from anywhere on the
+  server), power.dat, the chunk's save, the wires, the copy a joined player gets. `RequiredPower` on `keystoneBlock` is its watts.
+- It is made a frame after `TEFeatureSCCommunity.OnAdded` / `OnLoad` on every machine, and by the model (`ScClaimLook`) when it is still
+  missing; it goes in `OnRemove`, the way `BlockPowered.OnBlockRemoved` does it. `NetPackageTileEntity` drops a message for a cell without
+  one, so a client that was slower just gets the next.
+- **Never set its `BlockTransform` property.** The setter turns the wire offset by the cell's own rotation, and a child cell keeps the way
+  to its parent in the rotation bits (the upper cell reads as rotation 31, which only works because the table has 32 entries).
+  `ScClaimLook` writes the fields: a transform in the middle of the cell, and `WireOffset` from there to the insulators on the model.
+- A claim placed before its block had six cells (in a game without this mod, or with its pre-releases 1 and 2: `MultiBlockDim` came
+  with f59d4116) has no upper cell of its own. It gets no connection (`scClaimNoWire`: remove it, place a new one in the same spot) - a
+  tile entity in a cell of somebody else's block would be a trap.
+- On a dedicated server the connection gets its place on the model too: `TileEntityPowered.DrawWires` gives up on every wire of a block
+  while one it feeds has no `BlockTransform`, and trip wires work by their wire there.
+- Back on the version before LC3, a claim removed there leaves its connection and node behind. Nothing uses them; another powered block
+  in that very cell would.
+
+**The wire tool** (`Patches_ClaimPower.cs`) asks for a `BlockPowered` at the cell looked at (and a ninth patch
+there gives the community's other players the claim's "Press E to use", which the game shows to its owner alone). While its update runs, `HitInfo.hit.blockPos`
+is the connection's cell when the player looks at any cell of a claim (`Aim`, put back in a finalizer); its four lookups answer with the
+connection; label and crosshair show as on a light. Two of the eight tool targets are the server's side of a joined player's wire: the game
+makes a missing tile entity from a `BlockPowered` and throws for any other block.
+
+**The look** (`ScClaimLook.cs`, on the model): twice a second it reads the connection's `IsPowered` - on a client that is the copy the
+server keeps sent, so nothing of SC's own travels - and has `ScPoweredLook` darken or light the model: the emission (display, meter,
+bulb, the switch box's pilot light: one emission map), a point light at the lamp (range 4, soft shadows, off beyond 30 m, as the game's
+desk lamp) and the hum. The display and the meter have a picture for each state: the plain one is the look without power, the emission
+map adds the lit one.
+
+**The radio.** `ScClaimPower.Stations` / `IsStation` name a community's radios: its home's claim and its held outposts' (`Outpost.Flag`). A
+"station" in `ScRadio`, `ScRadioSpeaker` and the `radio.*` ops is such a claim, by its position. The lists of remembered stations
+(`radios=`, `relays=`) are gone from the save; an old save's are not read. `RadioOnlineAnywhere` = the home's claim, `RelayOnline(o)` = that
+outpost's.
+
+**Starting.** `WhyNotPowered` in `ScMembership.Start`, `home.set` (a start only) and `AutoHomeFirstClaim`'s adoption; `sc home set` asks for no
+power. `founded=` in the save is the world time of the start: `ScMilIntro` counts `MilitaryIntroDelayDays` from it.
+
+Protocol 46: an older client would send its old station's position, and could not wire a claim.
 
 ## SC's own block models: the land claim and the packing station (round MD1)
 

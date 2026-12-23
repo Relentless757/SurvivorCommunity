@@ -880,8 +880,11 @@ namespace SurvivorCommunity
         public readonly ScMilState Mil = new ScMilState();
         /// <summary>Round MP6 (core): forwards to the world's contact id counter (ScWorldState: ids never collide between communities).</summary>
         public int NextContactId { get { return ScRegistry.WorldState.NextContactId; } set { ScRegistry.WorldState.NextContactId = value; } }
-        /// <summary>Radio blocks inside the home zone, remembered so outposts can check their power from anywhere.</summary>
-        public readonly List<Vector3i> Radios = new List<Vector3i>();
+        /// <summary>
+        /// Round LC3: the world time the community started (its first home set: ScZone.SetHome); 0 for one started before the round.
+        /// GRANITE's first call waits from it (ScMilIntro).
+        /// </summary>
+        public ulong FoundedAt;
         /// <summary>The last day the home radio had power: that day's outpost deliveries report in.</summary>
         public int RadioOnlineDay = -1;
         /// <summary>Round MP6 (core): forwards to the world's outpost id counter (ScWorldState).</summary>
@@ -897,8 +900,6 @@ namespace SurvivorCommunity
         /// <summary>Radio scouting: sites marked by the chatter, and the day the next scout may go out.</summary>
         public readonly List<Scout> Scouts = new List<Scout>();
         public int RadioNextScoutDay;
-        /// <summary>Radio blocks OUTSIDE the home zone: a powered one inside an outpost lets it report in on its own.</summary>
-        public readonly List<Vector3i> Relays = new List<Vector3i>();
         /// <summary>Radio barter: the day the next trade may go through.</summary>
         public int RadioNextBarterDay;
         /// <summary>Morale from outposts held in a fight (OutpostWinMorale each, fades 1 a day, at most 10).</summary>
