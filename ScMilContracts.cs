@@ -12,8 +12,10 @@ namespace SurvivorCommunity
     /// </summary>
     public sealed class MilContract
     {
-        /// <summary>The kinds (the save's words): kill a number of zombies, clear an infestation, hunt a special zombie.</summary>
-        public const string KindKills = "kill", KindInfest = "inf", KindHunt = "hunt";
+        /// <summary>The kinds (the save's words): kill a number of zombies, clear an infestation, hunt a special zombie; round MIL6b: bring a downed pilot home (ScMilPilot).</summary>
+        public const string KindKills = "kill", KindInfest = "inf", KindHunt = "hunt", KindPilot = "pilot";
+        /// <summary>Round MIL6b, a pilot contract's Stage: the crash site to reach, the fight there, the way home.</summary>
+        public const int PilotReach = 0, PilotFight = 1, PilotHome = 2;
         /// <summary>The states (the save's words: StateWords).</summary>
         public const int Offered = 0, Taken = 1, Done = 2, Failed = 3, Abandoned = 4, Withdrawn = 5;
 
@@ -24,8 +26,11 @@ namespace SurvivorCommunity
         public int State;
         /// <summary>The reputation it pays when done, fixed when the board was rolled.</summary>
         public int Rep;
-        /// <summary>A kill contract's target and the kills counted since it was taken.</summary>
+        /// <summary>A kill contract's target and the kills counted since it was taken; a pilot's: the zombies at the wreck, and how many of them are dead.</summary>
         public int Target, Progress;
+        /// <summary>Round MIL6b, a pilot's: how far it is (PilotReach, PilotFight, PilotHome), and the world time it was taken (it may run past midnight: ScMilPilot.Holds).</summary>
+        public int Stage;
+        public ulong TakenAt;
         /// <summary>
         /// An infestation contract's infestation (ScInfestations; 0 while it names a POI not infested yet - infested when taken),
         /// its POI's name and prefab, footprint corner (the POI key) and size.
@@ -35,7 +40,7 @@ namespace SurvivorCommunity
         public Vector3i At, Size;
         /// <summary>A hunt: the biome (biomes.xml's name), the zombie kind (HuntKinds' id) and, once taken, the class picked by the taker's game stage.</summary>
         public string Biome = "", Zombie = "", ZombieClass = "";
-        /// <summary>A hunt: its spot (At) was chosen and marked (when taken).</summary>
+        /// <summary>A hunt: its spot (At) was chosen and marked (when taken). A pilot's: always (the offer says how far it is).</summary>
         public bool Spot;
         /// <summary>The taker's platform id (the server's only: never to a client) and display name.</summary>
         public string Taker = "", TakerName = "";
@@ -73,6 +78,9 @@ namespace SurvivorCommunity
     ///    player of the community comes within HuntSpawnRange of the spot with its chunk loaded, Dynamic (never saved with the
     ///    chunk), and made again after a load while the contract is taken. Done when that zombie dies, whoever killed it. At
     ///    the day's start an unfinished hunt fails and its zombie goes when no player is near.
+    ///  - round MIL6b: bring a downed pilot home (KindPilot; ScMilPilot is all that happens out there): on MilitaryPilotChance of
+    ///    the boards, one at most, its crash site chosen with the offer (300 m to 6 km from home, in a biome open to the
+    ///    community), +MilitaryPilotRep. It may run past midnight (ScMilPilot.Holds) and then keeps its slot on the new board.
     /// Voice (ScMilVoice): the board rolled, the High Priority kind's offer line to the community's players online who hear
     /// the radio; taken: accepted (the taker); a hunt's spot: targetsighted (the taker); done (the community); failed (the
     /// community, once per day's pass); abandoned (the taker).
@@ -151,6 +159,8 @@ namespace SurvivorCommunity
         private static HashSet<string> mapBiomes;
         /// <summary>A quest closed by code (its QuestRemoved is not the player abandoning it).</summary>
         private static bool closingByCode;
+        /// <summary>Round MIL6b, the console: the next board has a downed pilot whatever the chance.</summary>
+        private static bool forcePilot;
         private static EntityPlayerLocal hookedPlayer;
         private static bool updateHooked;
         private static float nextHookCheck;
@@ -220,13 +230,18 @@ namespace SurvivorCommunity
                     string name = L(zombieClass ?? "");
                     return string.Format(L(StartsWithVowel(name) ? "scMilAskHuntAn" : "scMilAskHunt"), name, BiomeName(biome));      // round PK1: "Hunt an Apex Bloodshot"
                 }
+                case MilContract.KindPilot: return L("scMilAskPilot");
                 default: return kind ?? "";
             }
         }
 
         private static bool StartsWithVowel(string s) { return !string.IsNullOrEmpty(s) && "AEIOUaeiou".IndexOf(s[0]) >= 0; }
 
-        public static string WhatText(MilContract k) { return k != null ? WhatText(k.Kind, k.Target, k.Place, KindNameClass(k), k.Biome) : ""; }
+        public static string WhatText(MilContract k)
+        {
+            if (k != null && k.Kind == MilContract.KindPilot && k.Spot && ScZone.HasHome) return string.Format(L("scMilAskPilotAt"), ScMilPilot.Where(k.At));    // round MIL6b: "Rescue a downed pilot, 2.4 km northeast of home"
+            return k != null ? WhatText(k.Kind, k.Target, k.Place, KindNameClass(k), k.Biome) : "";
+        }
 
         /// <summary>The class whose name the offer shows ("Hunt a Charger"): the kind's own, whatever variant comes (a variant's name may start with a vowel).</summary>
         private static string KindNameClass(MilContract k)
@@ -258,6 +273,8 @@ namespace SurvivorCommunity
             {
                 case MilContract.Offered: return L("scMilStateOffered");
                 case MilContract.Taken:
+                    if (k.Kind == MilContract.KindPilot && k.Stage > MilContract.PilotReach)
+                        return string.Format(L(k.Stage == MilContract.PilotFight ? "scMilStatePilotFight" : "scMilStatePilotHome"), who);
                     return k.Kind == MilContract.KindKills ? string.Format(L("scMilStateProgress"), k.Progress, k.Target, who) : string.Format(L("scMilStateTaken"), who);
                 case MilContract.Done: return string.Format(L("scMilStateDone"), who);
                 case MilContract.Failed: return L("scMilStateFailed");
@@ -287,14 +304,30 @@ namespace SurvivorCommunity
         public static int OpenTaken(Community c = null)
         {
             int n = 0;
-            foreach (MilContract k in Board(c)) if (k.State == MilContract.Taken) n++;
+            foreach (MilContract k in Board(c)) if (k.State == MilContract.Taken && EndsAtMidnight(k)) n++;
             return n;
         }
 
-        /// <summary>A kill contract quest's live status ("12/27"; "" for the others), from the record (the client's copy too).</summary>
+        /// <summary>
+        /// Does this taken contract fail at the coming midnight when nothing more is done? Every kind does but a pilot's (round MIL6b):
+        /// not within MilitaryPilotHoldHours of being taken, nor while the pilot is with somebody (ScMilPilot.Holds; a joined player's
+        /// machine knows that of a pilot around them). Any machine, the community in scope.
+        /// </summary>
+        public static bool EndsAtMidnight(MilContract k)
+        {
+            if (k == null || k.Kind != MilContract.KindPilot) return k != null;
+            World w = ScCommunity.World;
+            if (w == null || k.TakenAt == 0UL || k.TakenAt + (ulong)Math.Max(0, ScConfig.MilitaryPilotHoldHours) * 1000UL > w.worldTime + TicksToMidnight()) return false;
+            return k.Stage == MilContract.PilotReach || !ScMilPilot.InCompany(w);
+        }
+
+        /// <summary>A kill contract quest's live status ("12/27"), a pilot's what to do now; "" for the others - from the record (the client's copy too).</summary>
         public static string StatusFor(int cid, int id)
         {
             MilContract k = Find(cid, id);
+            if (k != null && k.Kind == MilContract.KindPilot)
+                return k.Stage == MilContract.PilotReach ? L("scObjectiveMilPilotReach")
+                       : k.Stage == MilContract.PilotHome ? L("scObjectiveMilPilotHome") : string.Format(L("scObjectiveMilPilotFight"), Math.Max(0, k.Target - k.Progress));
             if (k == null || k.Kind != MilContract.KindKills) return "";
             return k.Progress.ToString(CultureInfo.InvariantCulture) + "/" + k.Target.ToString(CultureInfo.InvariantCulture);
         }
@@ -401,10 +434,11 @@ namespace SurvivorCommunity
         /// </summary>
         private static void DayPass(World w, Community c, CommunityState cs, string why)
         {
-            int failed = 0, levelWas = ScMilitary.LevelOf(ScMilitary.Rep(c));
+            int failed = 0, held = 0, levelWas = ScMilitary.LevelOf(ScMilitary.Rep(c));
             foreach (MilContract k in c.Mil.Board)
             {
                 if (k.State != MilContract.Taken) continue;
+                if (ScMilPilot.Holds(w, cs, k)) { held++; continue; }       // round MIL6b: a pilot's rescue runs on
                 Fail(w, c, k, why, false);
                 failed++;
             }
@@ -413,19 +447,20 @@ namespace SurvivorCommunity
             int offers = 0;
             foreach (MilContract k in c.Mil.Board) if (k.State == MilContract.Offered) offers++;
             if (c.Mil.Board.Count > 0)
-                ScLog.Out("military: " + cs.Label + "'s board of day " + c.Mil.BoardDay + " ends (" + why + "): " + failed + " taken contract(s) failed, " + offers + " offer(s) never taken");
+                ScLog.Out("military: " + cs.Label + "'s board of day " + c.Mil.BoardDay + " ends (" + why + "): " + failed + " taken contract(s) failed, " + offers + " offer(s) never taken" + (held > 0 ? ", " + held + " rescue(s) run on" : ""));
         }
 
         /// <summary>A taken contract fails: its loss (quiet AddRep: this tell carries it), the community told, the quest removed, a hunt's zombie gone when nobody is near.</summary>
-        private static void Fail(World w, Community c, MilContract k, string why, bool voice)
+        private static void Fail(World w, Community c, MilContract k, string why, bool voice, bool dead = false)
         {
             k.State = MilContract.Failed;
             int loss = Math.Max(0, ScConfig.MilitaryContractFailRep);
             int made = loss > 0 ? ScMilitary.AddRep(-loss, "scMilWhyContractFailed", "contract #" + k.Id + " (" + Describe(k) + ") failed: " + why, true) : 0;
-            ScPlayers.TellCommunityKey("scMilContractFailed", "ui_denied", TakerWords(k), made.ToString(CultureInfo.InvariantCulture));
-            if (voice) ScMilVoice.ToCommunity(ScMilVoice.Failed);
+            ScPlayers.TellCommunityKey(dead ? "scMilPilotDied" : "scMilContractFailed", "ui_denied", TakerWords(k), made.ToString(CultureInfo.InvariantCulture));
+            if (voice) ScMilVoice.ToCommunity(dead ? ScMilVoice.PilotLost : ScMilVoice.Failed);
             CloseQuestFor(k, false);
             RemoveHuntZombie(w, k, false);
+            if (k.Kind == MilContract.KindPilot) ScMilPilot.OnClosed(w, ScRegistry.Current, k, false, why);
             ScMilitary.Count(c, "contractsfailed");
             ScLog.Out("military: contract #" + k.Id + " of " + ScRegistry.Current.Label + " failed (" + why + "), " + made + " reputation");
             ScRegistry.SaveAtomic();
@@ -441,18 +476,25 @@ namespace SurvivorCommunity
         private static void Roll(World w, Community c, CommunityState cs, int day)
         {
             ScMilState m = c.Mil;
+            List<MilContract> held = m.Board.FindAll(x => ScMilPilot.Holds(w, cs, x));      // round MIL6b: a rescue under way keeps its slot
             m.Board.Clear();
+            m.Board.AddRange(held);
             m.BoardDay = day;
             GameRandom rnd = w.GetGameRandom();
             int n = Math.Max(1, Math.Min(MaxSlots, ScConfig.MilitaryContractsPerDay));
-            int hp = rnd.RandomRange(1, n + 1);
+            var free = new List<int>();
+            for (int i = 1; i <= n; i++) if (!held.Exists(x => x.Slot == i)) free.Add(i);
+            int hp = free.Count > 0 ? free[rnd.RandomRange(0, free.Count)] : 0, pilotAt = 0;
+            string pilotNo;
+            if (free.Count > 0 && held.Count == 0 && (forcePilot || rnd.RandomFloat < ScConfig.MilitaryPilotChance) && ScMilPilot.Available(out pilotNo)) pilotAt = free[rnd.RandomRange(0, free.Count)];
+            forcePilot = false;
             int level = ScMilitary.LevelOf(ScMilitary.Rep(c));
             int stage = HighestStage(cs.Id);
             List<HuntKind> hunts = HuntKindsHere();
             List<string> biomes = BiomesFor(w, stage);
             var count = new Dictionary<string, int>(StringComparer.Ordinal);
             var notes = new StringBuilder();
-            for (int slot = 1; slot <= n; slot++)
+            foreach (int slot in free)
             {
                 var kinds = new List<string>();
                 foreach (string kd in new[] { MilContract.KindKills, MilContract.KindInfest, MilContract.KindHunt })
@@ -462,7 +504,7 @@ namespace SurvivorCommunity
                     if (had < 2) kinds.Add(kd);
                 }
                 if (hunts.Count == 0 || biomes.Count == 0) kinds.Remove(MilContract.KindHunt);
-                MilContract k = null;
+                MilContract k = slot == pilotAt ? Make(MilContract.KindPilot, slot, level, hunts, biomes, rnd, m.Board, notes) : null;
                 while (k == null && kinds.Count > 0)
                 {
                     string kind = kinds[rnd.RandomRange(0, kinds.Count)];
@@ -472,17 +514,18 @@ namespace SurvivorCommunity
                 if (k == null) k = Make(MilContract.KindKills, slot, level, hunts, biomes, rnd, m.Board, notes);    // a third kill contract before none
                 k.Id = m.NextContractId++;
                 k.Hp = slot == hp;
-                int pay = Math.Max(0, ScConfig.MilitaryContractRep);
+                int pay = Math.Max(0, k.Kind == MilContract.KindPilot ? ScConfig.MilitaryPilotRep : ScConfig.MilitaryContractRep);
                 k.Rep = k.Hp ? (int)Math.Floor(pay * ScConfig.MilitaryHighPriorityMult + 0.5f) : pay;
                 m.Board.Add(k);
                 int c0;
                 count.TryGetValue(k.Kind, out c0);
                 count[k.Kind] = c0 + 1;
             }
+            m.Board.Sort((a, b) => a.Slot.CompareTo(b.Slot));
             ScRegistry.SaveAtomic();
-            MilContract top = m.Board.Find(x => x.Hp);
-            if (m.Board.Count == 1) ScPlayers.TellCommunityKey("scMilBoardRolledOne", "");   // the review's NIT-2: MilitaryContractsPerDay 1
-            else ScPlayers.TellCommunityKey("scMilBoardRolled", "", m.Board.Count);
+            MilContract top = m.Board.Find(x => x.Hp && x.State == MilContract.Offered);
+            if (free.Count == 1) ScPlayers.TellCommunityKey("scMilBoardRolledOne", "");   // the review's NIT-2: MilitaryContractsPerDay 1
+            else if (free.Count > 1) ScPlayers.TellCommunityKey("scMilBoardRolled", "", free.Count);
             ScMilVoice.ToCommunity(OfferStem(top));
             var sb = new StringBuilder();
             foreach (MilContract k in m.Board) sb.Append(sb.Length > 0 ? "; " : "").Append(k.Slot).Append(' ').Append(Describe(k)).Append(k.Hp ? " (high priority)" : "").Append(" +").Append(k.Rep);
@@ -497,6 +540,7 @@ namespace SurvivorCommunity
             {
                 case MilContract.KindInfest: return ScMilVoice.OfferInfestation;
                 case MilContract.KindHunt: return ScMilVoice.OfferSpecial;
+                case MilContract.KindPilot: return ScMilVoice.OfferPilot;
                 default: return ScMilVoice.OfferKills;
             }
         }
@@ -523,13 +567,27 @@ namespace SurvivorCommunity
                 case MilContract.KindHunt:
                 {
                     if (hunts.Count == 0 || biomes.Count == 0) return null;
-                    k.Zombie = hunts[rnd.RandomRange(0, hunts.Count)].Id;
+                    List<HuntKind> others = hunts.FindAll(x => !board.Exists(b => b.Kind == MilContract.KindHunt && b.Zombie == x.Id));      // round MIL6b: not the same hunt twice on one board
+                    if (others.Count == 0) others = hunts;
+                    k.Zombie = others[rnd.RandomRange(0, others.Count)].Id;
                     k.Biome = biomes[rnd.RandomRange(0, biomes.Count)];
+                    return k;
+                }
+                case MilContract.KindPilot:
+                {
+                    // round MIL6b: the crash site is chosen now - the offer says how far and which way
+                    string why;
+                    if (!ScMilPilot.FindSpot(ScCommunity.World, biomes, rnd, out k.At, out k.Biome, out why)) { notes.Append(notes.Length > 0 ? "; " : "").Append("no pilot to rescue: ").Append(why); return null; }
+                    k.Size = Vector3i.one;
+                    k.Spot = true;
                     return k;
                 }
             }
             return null;
         }
+
+        /// <summary>The biomes the community's hunts and rescues may be in now (its highest game stage online).</summary>
+        internal static List<string> OpenBiomes(World w, CommunityState cs) { return BiomesFor(w, HighestStage(cs.Id)); }
 
         /// <summary>
         /// An infestation contract's target for the scope's community, into k: an infestation within InfestHomeRange of home that
@@ -764,6 +822,22 @@ namespace SurvivorCommunity
                 k.Size = Vector3i.one;
                 k.Spot = true;
             }
+            if (k.Kind == MilContract.KindPilot)
+            {
+                // round MIL6b: the site chosen with the offer, unless somebody built or claimed there since: then another
+                string why;
+                if (w == null || ScRegistry.Community == null || !ScRegistry.Community.HasHome || !ScMilPilot.Available(out why)) { Withdraw(k, "no pilot to rescue here now"); reply.Fail("scMilContractGone"); return; }
+                Vector3i spot;
+                string biome;
+                if (!ScMilPilot.StillGood(w, k.At, k.Biome))
+                {
+                    if (!ScMilPilot.FindSpot(w, OpenBiomes(w, ScRegistry.Current), w.GetGameRandom(), out spot, out biome, out why)) { Withdraw(k, "no crash site: " + why); reply.Fail("scMilContractGone"); return; }
+                    k.At = spot;
+                    k.Biome = biome;
+                }
+                k.TakenAt = w.worldTime;
+                ScMilPilot.Begin(w, ScRegistry.Current, k);
+            }
             k.State = MilContract.Taken;
             k.Taker = pid;
             k.TakerName = sender.PlayerDisplayName ?? "";
@@ -776,6 +850,7 @@ namespace SurvivorCommunity
             {
                 case MilContract.KindKills: ScPlayers.TellCommunityKey("scMilTakenKills", "", k.TakerName, k.Target); break;
                 case MilContract.KindInfest: ScPlayers.TellCommunityKey("scMilTakenInfest", "", k.TakerName, ScQuests.SafeName(place)); break;
+                case MilContract.KindPilot: ScPlayers.TellCommunityKey("scMilTakenPilot", "", k.TakerName, ScMilPilot.Far(k.At), ScCommunity.LocArg(ScMilPilot.DirKey(k.At))); break;
                 default: ScPlayers.TellCommunityKey("scMilTakenHunt", "", k.TakerName, ScCommunity.LocArg(k.ZombieClass), BiomeArg(k.Biome)); break;
             }
             if (!inPerson) ScMilVoice.ToCaller(sender, ScMilVoice.Accepted);        // round MIL6: taken from a patrol, nobody is on the radio
@@ -785,6 +860,7 @@ namespace SurvivorCommunity
                 ScCommunity.TellKey(sender, "scMilContractSighted", "", ScCommunity.LocArg(k.ZombieClass), m);
                 if (!inPerson) ScMilVoice.ToCaller(sender, ScMilVoice.TargetSighted);
             }
+            if (k.Kind == MilContract.KindPilot && !inPerson) ScMilVoice.ToCaller(sender, ScMilVoice.PilotSite);
             ScLog.Out("military: " + k.TakerName + " took contract #" + k.Id + " (" + Describe(k) + (k.Hp ? ", high priority" : "") + ") for " + ScRegistry.Current.Label);
             reply.Done("scMilContractInJournal");
         }
@@ -821,6 +897,7 @@ namespace SurvivorCommunity
             ScMilVoice.ToCaller(sender, ScMilVoice.Abandoned);
             if (!fromJournal) CloseQuestFor(k, false);
             RemoveHuntZombie(ScCommunity.World, k, false);
+            if (k.Kind == MilContract.KindPilot) ScMilPilot.OnClosed(ScCommunity.World, ScRegistry.Current, k, false, "abandoned");
             ScMilitary.Count(ScRegistry.Community, "contractsabandoned");
             ScLog.Out("military: contract #" + k.Id + " of " + ScRegistry.Current.Label + " abandoned by " + k.TakerName + (fromJournal ? " (journal)" : "") + ", " + made + " reputation");
             ScRegistry.SaveAtomic();
@@ -837,6 +914,7 @@ namespace SurvivorCommunity
                 ScPlayers.TellCommunityKey("scMilContractWithdrawn", "", TakerWords(k));
                 CloseQuestFor(k, false);
                 RemoveHuntZombie(ScCommunity.World, k, false);
+                if (k.Kind == MilContract.KindPilot) ScMilPilot.OnClosed(ScCommunity.World, ScRegistry.Current, k, false, why);
             }
             ScLog.Out("military: contract #" + k.Id + " (" + Describe(k) + ") of " + ScRegistry.Current.Label + " withdrawn, no cost: " + why);
             ScRegistry.SaveAtomic();
@@ -863,6 +941,7 @@ namespace SurvivorCommunity
                         {
                             CloseQuestFor(k, false);
                             RemoveHuntZombie(ScCommunity.World, k, true);
+                            if (k.Kind == MilContract.KindPilot) ScMilPilot.OnClosed(ScCommunity.World, cs, k, false, why);
                         }
                         k.State = MilContract.Withdrawn;
                         n++;
@@ -902,13 +981,46 @@ namespace SurvivorCommunity
             {
                 case MilContract.KindKills: ScPlayers.TellCommunityKey("scMilDoneKills", "", TakerWords(k), k.Target, signed); break;
                 case MilContract.KindInfest: ScPlayers.TellCommunityKey("scMilDoneInfest", "", TakerWords(k), ScQuests.SafeName(k.Place), signed); break;
+                case MilContract.KindPilot: ScPlayers.TellCommunityKey("scMilDonePilot", "", TakerWords(k), signed); break;
                 default: ScPlayers.TellCommunityKey("scMilDoneHunt", "", TakerWords(k), ScCommunity.LocArg(ZombieClassShown(k)), signed); break;
             }
-            if (!levelUp) ScMilVoice.ToCommunity(ScMilVoice.Done);
+            if (!levelUp) ScMilVoice.ToCommunity(k.Kind == MilContract.KindPilot ? ScMilVoice.PilotHome : ScMilVoice.Done);
             CloseQuestFor(k, true);
+            if (k.Kind == MilContract.KindPilot) ScMilPilot.OnClosed(ScCommunity.World, ScRegistry.Current, k, true, why);
             ScMilitary.Count(ScRegistry.Community, "contractsdone");
             ScLog.Out("military: contract #" + k.Id + " of " + ScRegistry.Current.Label + " done (" + why + "): +" + made + " reputation, +" + infl + " Influence to " + k.TakerName);
             ScRegistry.SaveAtomic();
+        }
+
+        // ---- round MIL6b: what ScMilPilot reports (the scope's community) ----
+
+        /// <summary>The pilot is home: done.</summary>
+        internal static void CompletePilot(MilContract k, string why) { if (k != null && k.State == MilContract.Taken) Complete(k, why); }
+
+        /// <summary>The pilot died before they were home: failed.</summary>
+        internal static void FailPilot(CommunityState cs, int id, string why)
+        {
+            MilContract k = cs.Community.Mil.Board.Find(x => x.Id == id && x.Kind == MilContract.KindPilot);
+            if (k != null && k.State == MilContract.Taken) Fail(ScCommunity.World, cs.Community, k, why, true, true);
+        }
+
+        /// <summary>The wreck finds no place anywhere: withdrawn, no cost.</summary>
+        internal static void WithdrawPilot(MilContract k, string why) { if (k != null && k.Open) Withdraw(k, why); }
+
+        /// <summary>The taker's quest takes the contract's shape now: its marker at the crash site, or at home on the way back.</summary>
+        internal static void UpdateQuest(MilContract k)
+        {
+            EntityPlayer taker = TakerOnline(k);
+            if (taker == null || k.State != MilContract.Taken) return;
+            QuestData d = QuestData.Of(ScRegistry.CurrentId, k);
+            if (taker is EntityPlayerLocal) Reshape(FindQuest(taker, d.Cid, d.Id), d);
+            else if (ScQuestNet.SendMilStart(taker, d)) SentSet(taker).Add(ShapeKey(d.Cid, k));      // one the journal has already is reshaped (ScQuestNet)
+        }
+
+        /// <summary>What a taker's marker shows: the stage and the place (the home on the way back).</summary>
+        private static string ShapeKey(int cid, MilContract k)
+        {
+            return "shape:" + cid + ":" + k.Id + ":" + k.Stage + ":" + (k.Stage == MilContract.PilotHome ? ScZone.Home : k.At);
         }
 
         // ------------------------------------------------------------------ the hooks (the server) ----
@@ -1071,7 +1183,7 @@ namespace SurvivorCommunity
             return false;
         }
 
-        private static bool OpenGround(World w, DynamicPrefabDecorator dec, int x, int z, string biome, Vector3i wmin, Vector3i wmax)
+        internal static bool OpenGround(World w, DynamicPrefabDecorator dec, int x, int z, string biome, Vector3i wmin, Vector3i wmax)
         {
             if (x < wmin.x + 64 || x > wmax.x - 64 || z < wmin.z + 64 || z > wmax.z - 64) return false;
             if (!BiomeIs(w, x, z, biome)) return false;
@@ -1174,23 +1286,33 @@ namespace SurvivorCommunity
         {
             public int Cid, Id, Slot, Target;
             public bool Hp, HasPlace;
+            /// <summary>Round MIL6b, a pilot's: MilContract.Stage - on the way back its place is home.</summary>
+            public int Stage;
             /// <summary>Zombie: the variant's class (the objective's "Kill the Feral Charger"); ZombieName: the kind's name class (the title's "Hunt a Charger").</summary>
             public string Kind = "", Place = "", Biome = "", Zombie = "", ZombieName = "";
             public Vector3i At, Size;
 
             public static QuestData Of(int cid, MilContract k)
             {
-                bool place = k.Kind == MilContract.KindInfest || (k.Kind == MilContract.KindHunt && k.Spot);
+                bool pilot = k.Kind == MilContract.KindPilot, back = pilot && k.Stage == MilContract.PilotHome && ScZone.HasHome;
+                bool place = k.Kind == MilContract.KindInfest || ((k.Kind == MilContract.KindHunt || pilot) && k.Spot);
                 return new QuestData
                 {
                     Cid = cid, Id = k.Id, Slot = k.Slot, Target = k.Target, Hp = k.Hp, HasPlace = place, Kind = k.Kind ?? "", Place = k.Place ?? "",
-                    Biome = k.Biome ?? "", Zombie = ZombieClassShown(k) ?? "", ZombieName = KindNameClass(k) ?? "", At = k.At,
-                    Size = k.Kind == MilContract.KindHunt ? Vector3i.one : k.Size
+                    Biome = k.Biome ?? "", Zombie = ZombieClassShown(k) ?? "", ZombieName = KindNameClass(k) ?? "", At = back ? ScZone.Home : k.At,
+                    Size = k.Kind == MilContract.KindHunt || pilot ? Vector3i.one : k.Size, Stage = k.Stage
                 };
             }
 
-            public int[] Ints() { return new[] { Cid, Slot, Target, Hp ? 1 : 0, HasPlace ? 1 : 0, At.x, At.y, At.z, Size.x, Size.y, Size.z }; }
+            public int[] Ints() { return new[] { Cid, Slot, Target, Hp ? 1 : 0, HasPlace ? 1 : 0, At.x, At.y, At.z, Size.x, Size.y, Size.z, Stage }; }
             public string[] Strs() { return new[] { Kind, Place, Biome, Zombie, ZombieName }; }
+
+            /// <summary>The marked place's name, in this machine's language.</summary>
+            internal string PlaceName()
+            {
+                if (Kind == MilContract.KindPilot) return L(Stage == MilContract.PilotHome ? "scMilPilotHomeMark" : "scMilPilotSiteMark");
+                return Kind == MilContract.KindHunt ? BiomeName(Biome) : Place;
+            }
 
             public static QuestData From(int id, int[] ints, string[] strs)
             {
@@ -1200,7 +1322,7 @@ namespace SurvivorCommunity
                 {
                     Id = id, Cid = at(0), Slot = at(1), Target = at(2), Hp = at(3) != 0, HasPlace = at(4) != 0,
                     At = new Vector3i(at(5), at(6), at(7)), Size = new Vector3i(at(8), at(9), at(10)),
-                    Kind = st(0), Place = st(1), Biome = st(2), Zombie = st(3), ZombieName = st(4).Length > 0 ? st(4) : st(3)
+                    Kind = st(0), Place = st(1), Biome = st(2), Zombie = st(3), ZombieName = st(4).Length > 0 ? st(4) : st(3), Stage = at(11)
                 };
             }
         }
@@ -1229,7 +1351,8 @@ namespace SurvivorCommunity
             try
             {
                 if (player == null || d == null) { error = "no player or contract"; return null; }
-                if (FindQuest(player, d.Cid, d.Id) != null) return null;   // in the journal already
+                Quest had = FindQuest(player, d.Cid, d.Id);
+                if (had != null) { Reshape(had, d); return null; }         // in the journal already
                 string id = QuestPrefix + Mathf.Clamp(d.Slot, 1, MaxSlots).ToString(CultureInfo.InvariantCulture);
                 if (QuestClass.s_Quests == null || !QuestClass.s_Quests.ContainsKey(id))
                 {
@@ -1250,7 +1373,7 @@ namespace SurvivorCommunity
                 {
                     q.SetPositionData(Quest.PositionDataTypes.POIPosition, new Vector3(d.At.x, d.At.y, d.At.z));
                     q.SetPositionData(Quest.PositionDataTypes.POISize, new Vector3(Math.Max(1, d.Size.x), 1f, Math.Max(1, d.Size.z)));
-                    q.DataVariables[ScQuests.PoiNameVar] = ScQuests.SafeName(d.Kind == MilContract.KindHunt ? BiomeName(d.Biome) : d.Place);
+                    q.DataVariables[ScQuests.PoiNameVar] = ScQuests.SafeName(d.PlaceName());
                 }
                 q.DataVariables[IdVar] = d.Id.ToString(CultureInfo.InvariantCulture);
                 q.DataVariables[CidVar] = d.Cid.ToString(CultureInfo.InvariantCulture);
@@ -1272,7 +1395,7 @@ namespace SurvivorCommunity
 #else
                 j.AddQuest(q);
 #endif
-                if (d.Kind == MilContract.KindHunt) j.TrackedQuest = q;         // the marked spot on screen at once
+                if (d.Kind == MilContract.KindHunt || d.Kind == MilContract.KindPilot) j.TrackedQuest = q;         // the marked spot on screen at once
                 return q;
             }
             catch (Exception ex)
@@ -1281,6 +1404,25 @@ namespace SurvivorCommunity
                 error = "the journal threw (see the log)";
                 return null;
             }
+        }
+
+        /// <summary>Round MIL6b: a quest in the journal whose contract's place moved (the crash site, then home): its marker goes there. Any machine, its own journal.</summary>
+        internal static void Reshape(Quest q, QuestData d)
+        {
+            try
+            {
+                if (q == null || d == null || d.Kind != MilContract.KindPilot || !d.HasPlace) return;
+                Vector3 pos, want = new Vector3(d.At.x, d.At.y, d.At.z);
+                q.DataVariables[ScQuests.PoiNameVar] = ScQuests.SafeName(d.PlaceName());
+                if (q.GetPositionData(out pos, Quest.PositionDataTypes.POIPosition) && pos == want) return;
+                q.SetPositionData(Quest.PositionDataTypes.POIPosition, want);
+                q.SetPositionData(Quest.PositionDataTypes.POISize, new Vector3(Math.Max(1, d.Size.x), 1f, Math.Max(1, d.Size.z)));
+                if (q.NavObject != null && NavObjectManager.HasInstance) NavObjectManager.Instance.UnRegisterNavObject(q.NavObject);
+                q.NavObject = null;
+                ScQuests.EnsureMapObject(q);
+                ScLog.Verbose("contract #" + d.Id + "'s marker moved to " + d.At);
+            }
+            catch (Exception ex) { ScLog.Once("mil-quest-reshape", ex); }
         }
 
         /// <summary>
@@ -1365,7 +1507,7 @@ namespace SurvivorCommunity
                 if (!IsQuest(q) || q.CurrentState != Quest.QuestState.InProgress) continue;
                 int id = IntVar(q, IdVar), qc = IntVar(q, CidVar);
                 MilContract k = qc == cid ? Find(qc, id) : null;
-                if (k != null && TakenBy(k, lp)) continue;
+                if (k != null && TakenBy(k, lp)) { Reshape(q, QuestData.Of(cid, k)); continue; }
                 CloseQuest(lp, qc, id, k != null && k.State == MilContract.Done);
                 closed++;
             }
@@ -1409,7 +1551,13 @@ namespace SurvivorCommunity
                 {
                     if (e.Kind != ScJournalReport.KindMilContract || !e.InProgress) continue;
                     MilContract k = e.EncPerson == cid ? Find(cid, e.Id) : null;
-                    if (k != null && TakenBy(k, p)) { held.Add(k.Id); continue; }
+                    if (k != null && TakenBy(k, p))
+                    {
+                        held.Add(k.Id);
+                        // round MIL6b: a pilot's contract may have moved on while the taker was away: its marker, once for each stage and place
+                        if (k.Kind == MilContract.KindPilot && SentSet(p).Add(ShapeKey(cid, k))) ScQuestNet.SendMilStart(p, QuestData.Of(cid, k));
+                        continue;
+                    }
                     ScQuestNet.SendMilClose(p, e.EncPerson, e.Id, k != null && k.State == MilContract.Done);
                 }
                 CommunityState cs = ScRegistry.Current;
@@ -1520,7 +1668,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// milboard=: "day:12,next:57" then '|' and each contract as name:value pairs between commas (values %-escaped): id, slot,
-        /// kind, hp, state (a word), rep, target, prog, inf, place, prefab, ax/ay/az, sx/sy/sz, biome, zombie, cls, spot, taker
+            /// kind, hp, state (a word), rep, target, prog, inf, place, prefab, ax/ay/az, sx/sy/sz, biome, zombie, cls, spot, pst and tat (round MIL6b: a pilot's stage and when it was taken), taker
         /// (never to a client), name, tday. A reader skips the names it does not know (a later round's fields), and a contract of a kind or
         /// state it does not know (logged). An older build has no case for the key and drops it at its next save.
         /// </summary>
@@ -1544,6 +1692,12 @@ namespace SurvivorCommunity
                     s.Append(",biome:").Append(Esc(k.Biome)).Append(",zombie:").Append(Esc(k.Zombie));
                     if (k.ZombieClass.Length > 0) s.Append(",cls:").Append(Esc(k.ZombieClass));
                     if (k.Spot) s.Append(",spot:1,ax:").Append(Num(k.At.x)).Append(",ay:").Append(Num(k.At.y)).Append(",az:").Append(Num(k.At.z));
+                }
+                if (k.Kind == MilContract.KindPilot)                       // round MIL6b
+                {
+                    s.Append(",biome:").Append(Esc(k.Biome)).Append(",spot:1,ax:").Append(Num(k.At.x)).Append(",ay:").Append(Num(k.At.y)).Append(",az:").Append(Num(k.At.z));
+                    if (k.State != MilContract.Offered)
+                        s.Append(",target:").Append(Num(k.Target)).Append(",prog:").Append(Num(k.Progress)).Append(",pst:").Append(Num(k.Stage)).Append(",tat:").Append(k.TakenAt.ToString(CultureInfo.InvariantCulture));
                 }
                 if (k.State != MilContract.Offered)
                 {
@@ -1610,10 +1764,12 @@ namespace SurvivorCommunity
                         case "taker": k.Taker = Unesc(raw); break;
                         case "name": k.TakerName = Unesc(raw); break;
                         case "tday": if (num) k.TakenDay = n; break;
+                        case "pst": if (num) k.Stage = Math.Max(MilContract.PilotReach, Math.Min(MilContract.PilotHome, n)); break;     // round MIL6b
+                        case "tat": { ulong u; if (ulong.TryParse(raw.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out u)) k.TakenAt = u; break; }
                         // any other name: a later round's field - skipped
                     }
                 }
-                if (k.Kind != MilContract.KindKills && k.Kind != MilContract.KindInfest && k.Kind != MilContract.KindHunt)
+                if (k.Kind != MilContract.KindKills && k.Kind != MilContract.KindInfest && k.Kind != MilContract.KindHunt && k.Kind != MilContract.KindPilot)
                 {
                     ScLog.Once("mil-board-kind-" + k.Kind, "registry: skipped a contract of a kind this build does not know (" + k.Kind + "): " + parts[i]);
                     continue;
@@ -1623,7 +1779,7 @@ namespace SurvivorCommunity
                     ScLog.Warn("registry: skipped a contract it cannot read: " + parts[i]);
                     continue;
                 }
-                if (k.Kind == MilContract.KindHunt && k.Spot) k.Size = Vector3i.one;
+                if ((k.Kind == MilContract.KindHunt || k.Kind == MilContract.KindPilot) && k.Spot) k.Size = Vector3i.one;
                 if (k.Kind == MilContract.KindKills) k.Progress = Math.Min(k.Progress, Math.Max(1, k.Target));
                 m.Board.RemoveAll(x => x.Slot == k.Slot);
                 m.Board.Add(k);
@@ -1643,6 +1799,7 @@ namespace SurvivorCommunity
                 case MilContract.KindKills: return "kill " + k.Target + " zombies";
                 case MilContract.KindInfest: return (k.InfId > 0 ? "clear infestation #" + k.InfId : "clear an infestation (not started yet: " + k.Prefab + ")") + " at " + k.Place + " " + k.At;
                 case MilContract.KindHunt: return "hunt a " + k.Zombie + (k.ZombieClass.Length > 0 ? " (" + k.ZombieClass + ")" : "") + " in " + k.Biome + (k.Spot ? " at " + k.At : "");
+                case MilContract.KindPilot: return "rescue a pilot in " + k.Biome + " at " + k.At + (ScZone.HasHome ? ", " + ScMilPilot.Far(k.At) + " from home" : "") + (k.State == MilContract.Taken ? ScMilPilot.Describe(ScRegistry.Current, k) : "");
                 default: return k.Kind;
             }
         }
@@ -1668,8 +1825,9 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// sc mil contract [list | roll | done &lt;slot&gt; | fail &lt;slot&gt; | spawn &lt;slot&gt; [here]] - the console community's board. roll:
-        /// a fresh board now, every contract on the old one withdrawn with no cost (taken ones' quests removed); done and fail: a
+        /// sc mil contract [list | roll [pilot] | done &lt;slot&gt; | fail &lt;slot&gt; | spawn &lt;slot&gt; [here] | pilot [meters]] - the console community's board. roll:
+        /// a fresh board now, every contract on the old one withdrawn with no cost (taken ones' quests removed), with a downed pilot on it when asked;
+        /// pilot (round MIL6b): slot 1 becomes a pilot's contract, its crash site that many meters ahead of the typing player (none: found as a board's); done and fail: a
         /// taken contract finished or failed now; spawn: a taken hunt's zombie made now at its spot (its chunk loaded), or here:
         /// beside the typing player (the spot moves there).
         /// </summary>
@@ -1694,9 +1852,40 @@ namespace SurvivorCommunity
                 {
                     if (!On) { output("[SC] contracts are off (Military " + ScConfig.Military + ", MilitaryContracts " + ScConfig.MilitaryContracts + ")"); return; }
                     foreach (MilContract k in c.Mil.Board) if (k.Open) Withdraw(k, "sc mil contract roll");
+                    forcePilot = p.Count > 3 && p[3].ToLowerInvariant() == "pilot";
                     Roll(w, c, cs, c.LastDay);
                     output("[SC] a new board for " + cs.Label + " (day " + c.LastDay + "):");
                     foreach (MilContract k in c.Mil.Board) output("[SC]   " + Line(k));
+                    return;
+                }
+                case "pilot":
+                {
+                    string why;
+                    if (!On) { output("[SC] contracts are off (Military " + ScConfig.Military + ", MilitaryContracts " + ScConfig.MilitaryContracts + ")"); return; }
+                    if (!ScMilPilot.Available(out why)) { output("[SC] no pilot's contract: " + why); return; }
+                    if (c.Mil.Board.Exists(x => x.Kind == MilContract.KindPilot && x.State == MilContract.Taken)) { output("[SC] a pilot's contract is taken already - finish it first (sc mil contract)"); return; }
+                    int meters = 0;
+                    if (p.Count > 3 && !int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out meters)) { output("[SC] usage: sc mil contract pilot [meters ahead of you]"); return; }
+                    var k = new MilContract { Slot = 1, Kind = MilContract.KindPilot, State = MilContract.Offered, Size = Vector3i.one, Spot = true, Rep = Math.Max(0, ScConfig.MilitaryPilotRep) };
+                    if (meters > 0)
+                    {
+                        if (me == null) { output("[SC] with a distance it needs a player in the world"); return; }
+                        Vector3 f = me.GetForwardVector();
+                        f.y = 0f;
+                        Vector3 at = me.position + f.normalized * meters;
+                        k.At = new Vector3i(Mathf.FloorToInt(at.x), Mathf.FloorToInt(w.GetHeightAt(at.x, at.z)) + 1, Mathf.FloorToInt(at.z));
+                        BiomeDefinition bd = w.GetBiomeInWorld(k.At.x, k.At.z);
+                        k.Biome = bd != null ? bd.m_sBiomeName ?? "" : "";
+                        if (!ScMilPilot.StillGood(w, k.At, k.Biome)) { output("[SC] no open ground " + meters + " m ahead of you (a building, a trader, a claim, an enclave or water): turn, or take another distance"); return; }
+                    }
+                    else if (!ScMilPilot.FindSpot(w, OpenBiomes(w, cs), w.GetGameRandom(), out k.At, out k.Biome, out why)) { output("[SC] no crash site: " + why); return; }
+                    foreach (MilContract old in c.Mil.Board) if (old.Open && (old.Slot == 1 || old.Kind == MilContract.KindPilot)) Withdraw(old, "sc mil contract pilot");
+                    c.Mil.Board.RemoveAll(x => x.Slot == 1 || x.Kind == MilContract.KindPilot);
+                    k.Id = c.Mil.NextContractId++;
+                    c.Mil.Board.Insert(0, k);
+                    if (c.Mil.BoardDay < 0) c.Mil.BoardDay = c.LastDay;
+                    ScRegistry.SaveAtomic();
+                    output("[SC] " + Line(k));
                     return;
                 }
                 case "done":
@@ -1728,7 +1917,7 @@ namespace SurvivorCommunity
                     return;
                 }
                 default:
-                    output("[SC] usage: sc mil contract [list | roll | done <slot> | fail <slot> | spawn <slot> [here]]");
+                    output("[SC] usage: sc mil contract [list | roll [pilot] | done <slot> | fail <slot> | spawn <slot> [here] | pilot [meters]]");
                     return;
             }
         }

@@ -179,7 +179,7 @@ namespace SurvivorCommunity
             int n = 0;
             foreach (MilContract k in ScMilContracts.Board())
             {
-                if (k.State != MilContract.Taken) continue;
+                if (k.State != MilContract.Taken || !ScMilContracts.EndsAtMidnight(k)) continue;       // round MIL6b: a pilot's rescue may run on
                 n++;
                 if (first == null || (k.Hp && !first.Hp)) first = k;
             }

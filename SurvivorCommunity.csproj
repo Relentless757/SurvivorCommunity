@@ -855,6 +855,8 @@
     <Compile Include="ScMilSoldier.cs" />
     <Compile Include="ScBandsPatrol.cs" />
     <Compile Include="ScMilPatrol.cs" />
+    <Compile Include="ScMilPilot.cs" />        <!-- round MIL6b: the downed pilot - the crash site, the fight, the way home -->
+    <Compile Include="ScPilotSmoke.cs" />      <!-- round MIL6b: the crashed helicopter's smoke, and the column that shows it from afar -->
   </ItemGroup>
 
   <!-- round MIL5 (2026-12-21): GRANITE's drone strike (ScMilDrone), aimed by sight (ScDroneAim: the look, the clicks; ScDroneRing:

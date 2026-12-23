@@ -1001,6 +1001,7 @@ namespace SurvivorCommunity
             // rows - its Influence back to the payer in the record first, so it adds up below with the rest
             ScInfluenceSpend.RefundCallsOf(from.Id, "the record joined " + into.Label);
             ScMilDrops.RefundAll(from.Community, "the record joined " + into.Label);   // round MIL1: GRANITE's drops on their way, the same way
+            ScMilPilot.Retire(from, "the record joined " + into.Label);              // round MIL6b: its pilots and wrecks (before their contracts close)
             ScMilContracts.RetireAll(from, "the record joined " + into.Label);       // round MIL2: its open contracts (none normally: records get no board)
             ScMilOverwatch.Retire(from, "the record joined " + into.Label, false);          // round MIL4 (review M1): its Overwatch loan (refunded before the Influence merges)
             ScMilDrone.Retire(from, "the record joined " + into.Label, false);              // round MIL5: its drone strike in the air, the same way
@@ -1799,6 +1800,8 @@ namespace SurvivorCommunity
                     }
                     // round MIL2 (delta review): every disband path - its open GRANITE contracts end at no cost, their quests closed
                     // and a hunt's zombie removed (RetireAll catches its own failures)
+                    step = "GRANITE's downed pilots";
+                    ScMilPilot.Retire(cs, "the community was disbanded");       // round MIL6b: before their contracts close
                     step = "GRANITE's contracts";
                     ScMilContracts.RetireAll(cs, "the community was disbanded");
                     // 5. its players keep what it knew, by mode

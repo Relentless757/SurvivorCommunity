@@ -104,6 +104,24 @@ namespace SurvivorCommunity
         /// <summary>A community player this close to him (meters) - or in the building with him - and he follows them: the fight starts.</summary>
         public static int MilitaryIntroFollowRange = 20;
 
+        // ---- round MIL6b: the downed pilot (ScMilPilot, a contract of ScMilContracts) ----
+        /// <summary>GRANITE's boards may hold a downed pilot to bring home, and how often: the share of the boards that have one (never two).</summary>
+        public static bool MilitaryPilot = true;
+        public static float MilitaryPilotChance = 0.5f;
+        /// <summary>The crash site lies this far from home (meters, in a straight line; the user: up to 6 km, players have vehicles).</summary>
+        public static int MilitaryPilotMin = 300, MilitaryPilotMax = 6000;
+        /// <summary>The reputation it pays (the High Priority one this times MilitaryHighPriorityMult); its Influence is MilitaryContractInfluence.</summary>
+        public static int MilitaryPilotRep = 20;
+        /// <summary>The zombies that come at the wreck in all, and at most this many alive at once; they come once a community player is this near the pilot (meters).</summary>
+        public static int MilitaryPilotZombies = 12, MilitaryPilotZombiesAlive = 6, MilitaryPilotFightRange = 40;
+        /// <summary>The pilot's health when they are found, in percent; their sidearm (item names, the first one there is).</summary>
+        public static int MilitaryPilotHealth = 40;
+        public static string MilitaryPilotGun = "gunHandgunT1Pistol";
+        /// <summary>The contract never fails sooner than this many game hours after it was taken (and not while the pilot is with somebody).</summary>
+        public static int MilitaryPilotHoldHours = 24;
+        /// <summary>Brought home, the pilot leaves from this hour (0-23); the wreck goes this many days after the contract ended.</summary>
+        public static int MilitaryPilotLeaveHour = 7, MilitaryPilotWreckDays = 2;
+
         // ---- round MIL3: weapon and vehicle drops (ScMilDrops, ScMilVehicles) ----
         /// <summary>A weapon drop's Influence by tier (1-3), and the level that opens each tier.</summary>
         public static int[] MilitaryCostWeapons = { 200, 300, 450 }, MilitaryLevelWeapons = { 2, 3, 4 };
@@ -258,6 +276,19 @@ namespace SurvivorCommunity
             MilitaryContractInfluence = 20;
             MilitaryContractFailRep = 2;
             MilitaryContractAbandonRep = 1;
+            MilitaryPilot = true;                      // round MIL6b: the downed pilot
+            MilitaryPilotChance = 0.5f;
+            MilitaryPilotMin = 300;
+            MilitaryPilotMax = 6000;
+            MilitaryPilotRep = 20;
+            MilitaryPilotZombies = 12;
+            MilitaryPilotZombiesAlive = 6;
+            MilitaryPilotFightRange = 40;
+            MilitaryPilotHealth = 40;
+            MilitaryPilotGun = "gunHandgunT1Pistol";
+            MilitaryPilotHoldHours = 24;
+            MilitaryPilotLeaveHour = 7;
+            MilitaryPilotWreckDays = 2;
             MilitaryKillLow = new[] { 20, 30, 40, 50 };
             MilitaryKillHigh = new[] { 30, 40, 50, 60 };
             MilitarySpecialBiomes = new[] { "pine_forest", "burnt_forest", "desert", "snow", "wasteland" };
@@ -397,6 +428,25 @@ namespace SurvivorCommunity
             if (p.Values.TryGetValue("MilitarySpecialBiomeGS", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryBiomes(v);
             if (p.Values.TryGetValue("MilitarySpecialTierGS", out v) && !string.IsNullOrEmpty(v)) ParseMilitaryTiers(v);
             ParseBoolKey(p, "MilitaryDropPlane", ref MilitaryDropPlane);   // round MIL1p
+            // round MIL6b: the downed pilot
+            ParseBoolKey(p, "MilitaryPilot", ref MilitaryPilot);
+            ParseFloat(p, "MilitaryPilotChance", ref MilitaryPilotChance, 0f, 1f);
+            ParseInt(p, "MilitaryPilotMin", ref MilitaryPilotMin, 50, 20000);
+            ParseInt(p, "MilitaryPilotMax", ref MilitaryPilotMax, 50, 20000);
+            if (MilitaryPilotMax < MilitaryPilotMin)
+            {
+                ScLog.Warn("config MilitaryPilotMax=" + MilitaryPilotMax + " is below MilitaryPilotMin=" + MilitaryPilotMin + " - using " + MilitaryPilotMin + " for both");
+                MilitaryPilotMax = MilitaryPilotMin;
+            }
+            ParseInt(p, "MilitaryPilotRep", ref MilitaryPilotRep, 0, 1000);
+            ParseInt(p, "MilitaryPilotZombies", ref MilitaryPilotZombies, 1, 100);
+            ParseInt(p, "MilitaryPilotZombiesAlive", ref MilitaryPilotZombiesAlive, 1, 30);
+            ParseInt(p, "MilitaryPilotFightRange", ref MilitaryPilotFightRange, 5, 100);
+            ParseInt(p, "MilitaryPilotHealth", ref MilitaryPilotHealth, 1, 100);
+            if (p.Values.TryGetValue("MilitaryPilotGun", out v)) MilitaryPilotGun = (v ?? "").Trim();
+            ParseInt(p, "MilitaryPilotHoldHours", ref MilitaryPilotHoldHours, 0, 240);
+            ParseInt(p, "MilitaryPilotLeaveHour", ref MilitaryPilotLeaveHour, 0, 23);
+            ParseInt(p, "MilitaryPilotWreckDays", ref MilitaryPilotWreckDays, 0, 60);
             // round MILi: the military intro
             ParseBoolKey(p, "MilitaryIntro", ref MilitaryIntro);
             ParseInt(p, "MilitaryIntroZombies", ref MilitaryIntroZombies, 1, 100);
@@ -704,6 +754,14 @@ namespace SurvivorCommunity
                    + "-" + MilitaryIntroMax + "m delay=" + MilitaryIntroDelayDays + "d+" + MilitaryIntroDelayHoursMin + "-" + MilitaryIntroDelayHoursMax + "h morning=" + MilitaryIntroMorningHour
                    + ":00 gun=" + MilitaryIntroGun + " armor=" + (MilitaryIntroArmor.Length > 0 ? MilitaryIntroArmor : "(rolled)") + " ammo=" + MilitaryIntroAmmo
                    + " leave=" + MilitaryIntroLeaveHours + "h follow=" + MilitaryIntroFollowRange + "m";
+        }
+
+        /// <summary>Round MIL6b: the downed pilot's settings in one line (sc mil).</summary>
+        internal static string MilitaryPilotLine()
+        {
+            return (MilitaryPilot ? "on, " + (100f * MilitaryPilotChance).ToString("0.#", CultureInfo.InvariantCulture) + "% of the boards" : "OFF") + ", " + MilitaryPilotMin + "-" + MilitaryPilotMax + " m, +" + MilitaryPilotRep
+                   + " reputation, " + MilitaryPilotZombies + " zombies (" + MilitaryPilotZombiesAlive + " alive) within " + MilitaryPilotFightRange + " m, health " + MilitaryPilotHealth + "%, gun " + MilitaryPilotGun
+                   + ", holds " + MilitaryPilotHoldHours + " h, leaves " + MilitaryPilotLeaveHour + ":00, wreck " + MilitaryPilotWreckDays + " d";
         }
 
         /// <summary>Round MIL2: the kill targets as the setting writes them.</summary>

@@ -96,6 +96,12 @@ namespace SurvivorCommunity
         public const string DroneImpact = "mil.drone.impact";
         public const string DroneRefuse = "mil.drone.refuse";
 
+        // ---- round MIL6b's moments: a downed pilot (ScMilContracts, ScMilPilot) ----
+        public const string OfferPilot = "mil.offer.pilot";
+        public const string PilotSite = "mil.pilotsite";
+        public const string PilotHome = "mil.pilothome";
+        public const string PilotLost = "mil.pilotlost";
+
         /// <summary>A refusal to the same player is voiced at most once in this many real seconds (Request pressed again and again).</summary>
         public const float RefuseGapSeconds = 10f;
 
@@ -123,7 +129,8 @@ namespace SurvivorCommunity
             FirstContactIntro,                                                                                   // round MILi
             DropWeapons, DropVehicle,                                                                            // round MIL3
             Recon, ReconResult, OverwatchSent, OverwatchEnd, SoldierLost,                                        // round MIL4
-            DroneInbound, DroneDanger, DroneAway, DroneImpact, DroneRefuse                                       // round MIL5
+            DroneInbound, DroneDanger, DroneAway, DroneImpact, DroneRefuse,                                      // round MIL5
+            OfferPilot, PilotSite, PilotHome, PilotLost                                                          // round MIL6b
         };
 
         /// <summary>
@@ -150,7 +157,11 @@ namespace SurvivorCommunity
             { OfferInfestation, new[] { "scMilBoardRolled", "scMilBoardRolledOne" } },
             { OfferKills, new[] { "scMilBoardRolled", "scMilBoardRolledOne" } },
             { OfferSpecial, new[] { "scMilBoardRolled", "scMilBoardRolledOne" } },
-            { Accepted, new[] { "scMilTakenKills", "scMilTakenInfest", "scMilTakenHunt" } },
+            { Accepted, new[] { "scMilTakenKills", "scMilTakenInfest", "scMilTakenHunt", "scMilTakenPilot" } },
+            { OfferPilot, new[] { "scMilBoardRolled", "scMilBoardRolledOne" } },                                   // round MIL6b
+            { PilotSite, new[] { "scMilTakenPilot" } },
+            { PilotHome, new[] { "scMilDonePilot" } },
+            { PilotLost, new[] { "scMilPilotDied" } },
             { TargetSighted, new[] { "scMilContractSighted" } },
             { Done, new[] { "scMilDoneKills", "scMilDoneInfest", "scMilDoneHunt" } },
             { Failed, new[] { "scMilContractFailed" } },
@@ -523,7 +534,7 @@ namespace SurvivorCommunity
                 all += n;
                 sb.Append(sb.Length > 0 ? ", " : "").Append(m.Substring(4)).Append(' ').Append(r).Append('/').Append(n);
             }
-            o.Add("moments hooked (MIL1, MIL2, MILi, MIL3, MIL4, MIL5): " + Moments.Length + ", recorded " + have + " of " + all + " lines (" + sb + ")");
+            o.Add("moments hooked (MIL1 to MIL6b): " + Moments.Length + ", recorded " + have + " of " + all + " lines (" + sb + ")");
             o.Add("first contact with " + ScRegistry.Current.Label + ": " + (c != null && c.Mil.Contact ? "made" : "not yet"));
             o.Add("this session: " + said + " moment(s) said, " + unheard + " line(s) unheard here, " + noClip + " with no recording, " + skipped + " refusal(s) not repeated");
             return o;

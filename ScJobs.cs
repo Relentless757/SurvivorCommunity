@@ -376,7 +376,7 @@ namespace SurvivorCommunity
                     EntityAlive npc = __args != null && __args.Length > 0 ? __args[0] as EntityAlive : null;
                     if (npc == null || !ScMilitary.SpeaksAsSoldier(npc)) return true;
                     string name = __originalMethod != null ? __originalMethod.Name : "?";
-                    if (name == "RoleOn" && __args.Length > 4 && !ScMilitary.IsPatrolBody(npc))      // round MIL6: a patrol's soldier takes no role at all
+                    if (name == "RoleOn" && __args.Length > 4 && !ScMilitary.IsPatrolBody(npc) && !ScMilPilot.IsPilotBody(npc))      // round MIL6: a patrol's soldier takes no role at all (nor a downed pilot: round MIL6b)
                     {
                         string role = (__args[4] as string ?? "").ToLowerInvariant();
                         if (role.Contains("medic") || role.Contains("driv")) return true;

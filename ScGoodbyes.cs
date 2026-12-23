@@ -224,6 +224,7 @@ namespace SurvivorCommunity
             why = null;
             if (npc == null || player == null) { why = "nobody"; return null; }
             if (ScMilIntro.IsSoldierBody(npc)) { why = "the stranded soldier (his own goodbye: round MILi)"; return null; }
+            if (ScMilPilot.IsPilotBody(npc)) { why = "a downed pilot (their answers are the goodbye: round MIL6b)"; return null; }
             using (ScRegistry.Use(player))
             {
                 Member m = ScRegistry.GetMember(npc.entityId);

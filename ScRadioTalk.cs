@@ -1036,7 +1036,9 @@ namespace SurvivorCommunity
             // round MIL2: the levels (in place of MIL1's bands) and the contracts
             "scMilLevelUp2", "scMilLevelUp3", "scMilLevelUp4", "scMilLevelUp", "scMilLevelDown", "scMilBoardRolled", "scMilBoardRolledOne", "scMilTakenKills",
             "scMilTakenInfest", "scMilTakenHunt", "scMilContractSighted", "scMilDoneKills", "scMilDoneInfest", "scMilDoneHunt",
-            "scMilContractFailed", "scMilContractAbandoned", "scMilContractWithdrawn", "scMilContractInfluence"
+            "scMilContractFailed", "scMilContractAbandoned", "scMilContractWithdrawn", "scMilContractInfluence",
+            // round MIL6b: the downed pilot
+            "scMilTakenPilot", "scMilPilotMoved", "scMilDonePilot", "scMilPilotDied"
         };
 
         public static void Clear()

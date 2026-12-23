@@ -84,7 +84,13 @@ namespace SurvivorCommunity
                 EntityAlive e = ScNpc.As(EntityFactory.CreateEntity(classId, at, rotation));
                 if (e != null)
                 {
-                    if (known != null) ScStreamerNames.Keep(e);
+                    if (known != null)
+                    {
+                        ScStreamerNames.Keep(e);
+                        // round MIL6b: before the spawn - joined players near are told of the body then, name and all (Identify comes after). Not a
+                        // raider's: its record has the title in the name, and a joined machine rolls the title again
+                        if (!ScXnpc.IsRaiderClass(classId)) ScNpc.SetName(e, known.Name, "");
+                    }
                     else ScStreamerNames.New(e, kind);
                 }
                 return e;

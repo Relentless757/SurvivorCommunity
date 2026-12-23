@@ -92,6 +92,7 @@ namespace SurvivorCommunity
                     else
 #endif
                     if (!soldier && (ScXnpc.IsBody(__instance) || (ScNpc.IsV4(__instance) && ScXnpc.IsCommunity(__instance)))) DropWindow(__instance);
+                    if (ScMilPilot.OnBodyDied(__instance)) return;          // round MIL6b: a downed pilot's death - their contract fails
                     if (!ScRegistry.Loaded) return;
                     // round MP6 (part G): a stand-in's death and a member's in her community's scope (a stand-in carries her member id)
                     if (__instance.Buffs != null && __instance.Buffs.HasCustomVar(ScRadio.StandInCvar))

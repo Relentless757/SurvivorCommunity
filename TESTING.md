@@ -198,6 +198,43 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MIL6b (2026-12-23): rescue a downed pilot
+
+GRANITE's fourth kind of contract. The user's decisions: a crash site with a wreck (concept A, "hard landing"), walk or drive the pilot home, up to
+6 km away ("Players will have vehicles"), never a contract against raiders. `ScMilPilot.cs`, `ScPilotSmoke.cs`, the block `scPilotWreck`; protocol 47.
+The texts and the spoken lines: approved by the user 2026-12-23, recorded the same day (24 pilot lines in 8 voices, 9 of GRANITE's: 201 clips). Not deployed yet.
+Checked beforehand in a private copy of the game (no errors of this mod in the log), in single player: steps 1-15 (9: a car with a free seat; 14: also that
+the wreck is gone two days later), the wreck in all five biomes, abandoning the contract (-1 reputation, the pilot goes their own way), the talk window in
+the fight and on the way, the community disbanded with a pilot at home, a player's workbench, forge, crate and mine on the very spot (they stay, the wreck
+lies beside them), 40 searches for a crash site (0.1 ms each), and one whole rescue with the recordings; with a real server and a joined client: step 16.
+Reviewed twice; the first review's blocker (a pilot whose time was over while they were not loaded stayed for good) and what else it found are fixed.
+Not tried: a vehicle without a free seat, two communities, two players at the same pilot. Early on the site lies in the pine forest only, as with the hunts:
+other biomes count once the community's game stage opens them.
+
+Quick way: on the Military tab's board, or `sc mil contract pilot 150` (slot 1 becomes a rescue 150 m in front of you), then **Accept** on the tab.
+
+1. **The offer** says "Rescue a downed pilot, 2.4 km northeast of home": the distance and direction fit the marker you get.
+2. **Accept:** the crash site is on the map and the compass, the quest is tracked, and its line says "reach the crash site".
+3. **The smoke** stands over the place from far away (up to 1.6 km), and the wreck's own smoke takes over as you come near.
+4. **The wreck** lies flat on the ground, also on a slope: no skid in the air, none buried. Walk round it: glass, seats, the bag, the torn
+   door. You can't walk through it, and you don't hit your head on the rotor.
+5. **The pilot** stands beside it, hurt, with a pistol, and calls you over. 12 zombies come, at most 6 at once; the quest counts them down.
+6. **When they are dead** the pilot follows you without being asked, and the marker is at your home now.
+7. **"Come with me. We're leaving."** in the middle of the fight: they come at once, and past 70 m no new zombies follow.
+   Go far away in the middle of the fight (130 m and more) without them: the zombies leave, and the rest come again when you are back.
+8. **"Wait here. I'll be right back."** and back again: they stay, then come along when asked.
+9. **By vehicle:** get in, they sit beside you; drive home. In one with no free seat they come along out of sight, as any follower
+   does, and step out when you do.
+10. **Home:** inside your land claim (out of the vehicle) the contract is done: +20 reputation, 20 Influence, GRANITE says so.
+11. **The next morning** from 7:00 they say goodbye and walk off. Be far from home at 7:00 instead: when you are back they are gone.
+12. **Down:** let them be shot down: "The pilot is down!", revive them. Let them bleed out: the contract fails, -2 reputation.
+    **You die** on the way home: they stay where they are and follow again once you are back with them.
+13. **Midnight** with the pilot beside you, and with the contract taken less than a day ago: it goes on, in its old slot on the new board.
+14. **The wreck:** search it once; take it apart with a wrench. Another one left alone is gone two days after the contract ended.
+15. **Save, leave, load** at the wreck, in the fight and on the way home: the pilot is there and goes on.
+16. **A joined player** takes the contract, sees the smoke, the marker, the wreck and the pilot's talk; the pilot follows them.
+17. **`MilitaryPilot` false:** no pilot on any board.
+
 ## Round LC3 (2026-12-22): the land claim takes power and is the radio
 
 The user's idea: the Radio Station is retired, its menu and functions belong to the land claim (and the Outpost Claim Block), and a community

@@ -1,7 +1,10 @@
 """Build the bundles of SC's own block models (round MD1): Resources/SCLandClaim.unity3d (the Land Claim: a command desk, prefab
-SC_LandClaim) and Resources/SCPackingStation.unity3d (the Packing Station: a packing bench, prefab SC_PackingStation), and their icons.
+SC_LandClaim), Resources/SCPackingStation.unity3d (the Packing Station: a packing bench, prefab SC_PackingStation) and, round MIL6b,
+Resources/SCPilotWreck.unity3d (the downed pilot's helicopter, prefab SC_ScoutWreck), and their icons.
 
-    python -I Tools/build_props_bundle.py --props <folder> [--project <Unity project>] [--unity <Unity.exe>] [--no-copy]
+    python -I Tools/build_props_bundle.py --props <folder> [--only <prefab>,...] [--project <Unity project>] [--unity <Unity.exe>] [--no-copy]
+
+--only: these alone, the other bundles stay as they are.
 
 Each path can come from an environment variable instead (no machine-specific defaults; this repo is public):
     --props    SC_PROPS          required: the folder with the models' Blender scripts and what they export (below)
@@ -14,6 +17,7 @@ model on the maker's computer, baked into one set of maps. So the bundles and ic
     <Folder>/game/<Source>_d.png        color          _n.png  normal (OpenGL, as Blender and Unity have it)
     <Folder>/game/<Source>_rmom.png     the game's own packing: red roughness, green metal, blue ambient occlusion, alpha 1
     <Folder>/game/<Source>_e.png        what glows (optional)
+    <Folder>/game/<Source>_glass.png    panes: color and, in alpha, how dense (only a model with glass: GLASS0, GLASS1, GLASS2 in its fbx)
     <Folder>/preview/icon_big.png       the icon, large, on a clear ground
 
  1. Copies those and art/props/*.cs into the project. 2. Checks the project's tags and color space. 3. Runs Unity in batch mode
@@ -43,17 +47,19 @@ PROPS = {
                          sizes=(4096, 2048, 2048), damage=True, mark=((1.52, 1.70, -0.25), (1.01, -0.075), "the strongbox on the locker")),
     "SC_PackingStation": dict(folder="PackingBench", source="SC_PackingStation", bundle="scpackingstation", to="SCPackingStation.unity3d", icon="scPackingStation.png",
                               sizes=(4096, 2048, 1024), damage=False, mark=((1.12, 1.30, -1.0), (0.0, -0.285), "the paper roll")),
+    "SC_ScoutWreck": dict(folder="ScoutHelicopter", source="SC_ScoutWreck", bundle="scpilotwreck", to="SCPilotWreck.unity3d", icon="scPilotWreck.png",
+                          sizes=(4096, 2048, 1024), damage=False, glass=2048, streams=True, mark=((0.36, 0.44, 1.50), (-0.21, 1.72), "the light under the nose")),
 }
 
 
-def copy_inputs(props, project):
+def copy_inputs(props, project, wanted):
     dst = os.path.join(project, SUB)
     editor = os.path.join(project, "Assets", "Editor")
     os.makedirs(dst, exist_ok=True)
     os.makedirs(editor, exist_ok=True)
-    for p in PROPS.values():
+    for p in wanted.values():
         src = os.path.join(props, p["folder"], "game")
-        for tail in (".fbx", "_d.png", "_n.png", "_rmom.png", "_e.png"):
+        for tail in (".fbx", "_d.png", "_n.png", "_rmom.png", "_e.png") + (("_glass.png",) if p.get("glass") else ()):
             f = os.path.join(src, p["source"] + tail)
             if os.path.isfile(f):
                 shared.write_if_changed(os.path.join(dst, p["source"] + tail), open(f, "rb").read())
@@ -68,13 +74,13 @@ def copy_inputs(props, project):
     shared.write_if_changed(os.path.join(project, "Assets", "RootTransformRefParent.cs"), open(os.path.join(art, "RootTransformRefParent.cs"), "rb").read())
 
 
-def run_unity(unity, project):
+def run_unity(unity, project, wanted):
     log = os.path.join(project, "build_scprops.log")
     if os.path.exists(log):
         os.remove(log)
     shutil.rmtree(os.path.join(project, BUILT), ignore_errors=True)
     say("  running Unity (a few minutes the first time)...")
-    code = subprocess.call([unity, "-batchmode", "-quit", "-projectPath", project, "-executeMethod", "BuildScProps.Build", "-buildTarget", "Win64", "-logFile", log])
+    code = subprocess.call([unity, "-batchmode", "-quit", "-projectPath", project, "-executeMethod", "BuildScProps.Build", "-buildTarget", "Win64", "-logFile", log, "-scprops", ",".join(wanted)])
     text = open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else ""
     ours, seen = [line.split("[ScProps] ", 1)[1] for line in text.splitlines() if "[ScProps] " in line], set()
     for line in ours:
@@ -115,10 +121,10 @@ def check(path, prefab, p):
             t = obj.read()
             size, fmt = max(t.m_Width, t.m_Height), getattr(t.m_TextureFormat, "name", str(t.m_TextureFormat))
             tail = t.m_Name.rsplit("_", 1)[1]
-            want = dict(d=p["sizes"][0], n=p["sizes"][1], rmom=p["sizes"][2]).get(tail)
-            ignore = obj.read_typetree().get("m_IgnoreMipmapLimit")
-            say("    %s %d %s, %d mips, full size at any Texture Quality: %s" % (t.m_Name, size, fmt, t.m_MipCount, ignore))
-            if (want and size != want) or t.m_MipCount < 9 or not ignore or t.image is None:
+            want = dict(d=p["sizes"][0], n=p["sizes"][1], rmom=p["sizes"][2], glass=p.get("glass")).get(tail)
+            ignore, streams = obj.read_typetree().get("m_IgnoreMipmapLimit"), bool(obj.read_typetree().get("m_StreamingMipmaps"))
+            say("    %s %d %s, %d mips, full size at any Texture Quality: %s, streams: %s" % (t.m_Name, size, fmt, t.m_MipCount, ignore, streams))
+            if streams != bool(p.get("streams")) or (want and size != want) or t.m_MipCount < 9 or not ignore or t.image is None:
                 bad.append("texture %s is not as wanted (%s)" % (t.m_Name, want))
         elif kind == "Mesh":
             tree, h = obj.read_typetree(), MeshHandler(obj.read())
@@ -128,7 +134,7 @@ def check(path, prefab, p):
             agree = shared.winding_agrees(obj)
             tris = sum(len(s) for s in h.get_triangles())
             say("    %s: %d triangles, %s to %s, faces and normals agree %.0f%%" % (tree["m_Name"], tris, v.min(0).round(3).tolist(), v.max(0).round(3).tolist(), 100 * agree))
-            if agree < 0.97:
+            if agree < 0.97 and not tree["m_Name"].startswith("GLASS"):       # a pane has two faces back to back
                 bad.append("mesh %s is inside out (%.0f%%)" % (tree["m_Name"], 100 * agree))
             if tree["m_Name"] != "Solid" and uv.get("format") != 0:
                 bad.append("mesh %s has short UVs" % tree["m_Name"])
@@ -152,8 +158,9 @@ def check(path, prefab, p):
         bad.append("one of %s is missing, or tagged" % (groups,))
     if "Assembly-CSharp, RootTransformRefParent" not in scripts:
         bad.append("no RootTransformRefParent from Assembly-CSharp")
-    if count.get("MeshCollider") != 1 or count.get("BoxCollider") or count.get("Mesh") != 4 or count.get("Material") != 1:
-        bad.append("expected one mesh collider, four meshes and one material")
+    panes = 1 if p.get("glass") else 0
+    if count.get("MeshCollider") != 1 or count.get("BoxCollider") or count.get("Mesh") != 4 + 3 * panes or count.get("Material") != 1 + panes:
+        bad.append("expected one mesh collider, %d meshes and %d material(s)" % (4 + 3 * panes, 1 + panes))
     for b in bad:
         say("  PROBLEM: " + b)
     return not bad
@@ -177,24 +184,28 @@ def main():
     ap.add_argument("--project", default=os.environ.get("SC_PROPS_UNITY"))
     ap.add_argument("--unity", default=shared.UNITY)
     ap.add_argument("--no-copy", action="store_true")
+    ap.add_argument("--only", default="")
     a = ap.parse_args()
+    wanted = {k: v for k, v in PROPS.items() if not a.only or k in a.only.split(",")}
+    if not wanted:
+        sys.exit("--only names none of " + ", ".join(PROPS))
     if not a.props or not os.path.isdir(a.props):
         sys.exit("--props <folder> (or SC_PROPS): the models' folder")
     project = a.project or os.path.join(a.props, "Unity")
     if not os.path.isfile(a.unity):
         sys.exit("no Unity at " + a.unity)
-    copy_inputs(a.props, project)
+    copy_inputs(a.props, project, wanted)
     shared.ensure_tags(project)
     if "m_ActiveColorSpace: 1" not in open(os.path.join(project, "ProjectSettings", "ProjectSettings.asset"), encoding="utf-8").read():
         sys.exit("the Unity project is not in Linear color space, and the game is")
-    run_unity(a.unity, project)
-    good = [check(os.path.join(project, BUILT, p["bundle"]), name, p) for name, p in PROPS.items()]
+    run_unity(a.unity, project, wanted)
+    good = [check(os.path.join(project, BUILT, p["bundle"]), name, p) for name, p in wanted.items()]
     if not all(good):
         sys.exit("a bundle is not as it must be: nothing copied")
     if a.no_copy:
         say("checked; not copied")
         return
-    for p in PROPS.values():
+    for p in wanted.values():
         shutil.copyfile(os.path.join(project, BUILT, p["bundle"]), os.path.join(REPO, "Resources", p["to"]))
         say("  Resources/" + p["to"])
         icon(os.path.join(a.props, p["folder"], "preview", "icon_big.png"), os.path.join(REPO, "UIAtlases", "ItemIconAtlas", p["icon"]))

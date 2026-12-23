@@ -344,6 +344,7 @@ namespace SurvivorCommunity
             if (ScTrust.IsHostileTo(npc, player) || ScEnclavePeople.IsHostileBodyTo(npc, player)) return null;
             if (npc.Buffs != null && npc.Buffs.HasCustomVar(ScRadio.StandInCvar)) return null;
             if (ScMilIntro.IsSoldierBody(npc)) return null;          // round MILi: the stranded soldier says his own lines only
+            if (ScMilPilot.IsPilotBody(npc)) return null;            // round MIL6b: a downed pilot too (ScMilPilot)
             if (ScMilOverwatch.IsSoldierBody(npc)) return ScCommunity.HiredBy(npc) == player.entityId ? "follower" : null;   // round MIL4: his leader's
             if (ScMilitary.IsPatrolBody(npc)) return ScCommunity.HiredBy(npc) == player.entityId ? "follower" : PatrolRel;   // round MIL6: a patrol's soldier, their own greetings (any machine)
             // round vo11 (the user's decision 9): another community's member greeting an outsider - Relation never compared

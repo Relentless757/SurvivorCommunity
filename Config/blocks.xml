@@ -2710,6 +2710,36 @@
 			<property name="MilitaryKillTargets" value="20-30,30-40,40-50,50-60" />
 			<property name="MilitarySpecialBiomeGS" value="pine_forest:0,burnt_forest:25,desert:40,snow:70,wasteland:120" />
 			<property name="MilitarySpecialTierGS" value="0,60,120,200,300" />
+			<!-- A downed pilot (round MIL6b): a contract some of GRANITE's boards have, one at most. A scout helicopter came down on
+			     open ground; the offer says how far from home and which way. Take it, and the crash site is marked: the wreck, its
+			     smoke, and the pilot beside it, hurt, with a sidearm. Come near and the dead come too. Hold them off (or ask the pilot
+			     to come along at once), then bring the pilot home, on foot or in your vehicle: inside your land claim the contract is
+			     done. They cost nothing and are none of your followers. They go down before they die and anyone can revive them; a pilot
+			     who dies fails the contract. They leave in the morning. The wreck can be searched and taken apart with a wrench until
+			     it goes. This contract may run past midnight: while the pilot is with somebody, and for a time after it was taken.
+			     MilitaryPilot: true (default) or false (never on a board). MilitaryPilotChance: the share of the boards with one, 0-1.
+			     MilitaryPilotMin, MilitaryPilotMax: how far from home the crash site may be, in meters in a straight line (as far as the
+			     map goes). MilitaryPilotRep: the reputation it pays (the High Priority one this x MilitaryHighPriorityMult); its
+			     Influence is MilitaryContractInfluence.
+			     MilitaryPilotZombies: the zombies that come, by game stage; MilitaryPilotZombiesAlive: at most this many at once;
+			     MilitaryPilotFightRange: they come once one of the community is this near the pilot (meters).
+			     MilitaryPilotHealth: the pilot's health when found, in percent. MilitaryPilotGun: their sidearm, item names, the first
+			     one the game has. MilitaryPilotHoldHours: the contract never fails sooner than this many game hours after it was taken.
+			     MilitaryPilotLeaveHour: brought home, the pilot leaves from this hour (0-23). MilitaryPilotWreckDays: the wreck goes this
+			     many days after the contract ended, when nobody is near. -->
+			<property name="MilitaryPilot" value="true" />
+			<property name="MilitaryPilotChance" value="0.5" />
+			<property name="MilitaryPilotMin" value="300" />
+			<property name="MilitaryPilotMax" value="6000" />
+			<property name="MilitaryPilotRep" value="20" />
+			<property name="MilitaryPilotZombies" value="12" />
+			<property name="MilitaryPilotZombiesAlive" value="6" />
+			<property name="MilitaryPilotFightRange" value="40" />
+			<property name="MilitaryPilotHealth" value="40" />
+			<property name="MilitaryPilotGun" value="gunHandgunT1Pistol" />
+			<property name="MilitaryPilotHoldHours" value="24" />
+			<property name="MilitaryPilotLeaveHour" value="7" />
+			<property name="MilitaryPilotWreckDays" value="2" />
 			<!-- GRANITE's first contact (round MILi): the stranded soldier. GRANITE does not answer until a community has helped
 			     one of its soldiers home. MilitaryIntroDelayDays after a community started, and MilitaryIntroDelayHours more (at least
 			     those hours after its radio first has power), a distress call comes over the
@@ -4206,6 +4236,57 @@
 			<drop event="Destroy" count="0" />
 			<drop event="Fall" count="0" prob="0" />
 			<property name="FilterTags" value="MC_building,SC_decor" />
+		</block>
+	</append>
+	<!-- Round MIL6b (2026-12-23), the downed pilot's helicopter (ScMilPilot places it at a contract's crash site and takes it out again
+	     days later): one oversized block, as the game's own car and truck wrecks are - TerrainAlignment lays it onto the ground,
+	     TEFeatureStorage makes it searchable once, a wrench takes it apart. SC's own model (Resources/SCPilotWreck.unity3d; its shader,
+	     its glass and its smoke: Patches_BlockModels). In the creative menu for map makers, never craftable. OversizedBounds: the cells the
+	     body, the skids and the tail lie on; the rotor reaches over them without stopping anybody. -->
+	<append xpath="/blocks">
+		<block name="scPilotWreck">
+			<property name="CreativeMode" value="Dev" />
+			<property name="Class" value="CompositeTileEntity" />
+			<property class="CompositeFeatures">
+				<property class="TEFeatureStorage">
+					<property name="LootList" value="scPilotWreck" />
+				</property>
+			</property>
+			<property name="DescriptionKey" value="scPilotWreckDesc" />
+			<property name="CustomIcon" value="scPilotWreck" />
+			<property name="DisplayType" value="blockMulti" />
+			<property name="TerrainAlignment" value="Vehicle" />
+			<property name="Material" value="Mmetal" />
+			<property name="MaxDamage" value="1500" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="#@modfolder:Resources/SCPilotWreck.unity3d?SC_ScoutWreck" />
+			<property name="ModelOffset" value="0,0,0" />
+			<property name="OversizedBounds" value="(0,1,-1.5),(3,3,8)" />
+			<property name="ImposterDontBlock" value="true" />
+			<property name="WaterFlow" value="permitted" />
+			<property name="ParticleOnDeath" value="car_destruction_dmg2" />
+			<property name="Place" value="TowardsPlacer" />
+			<property name="PlacementDistance" value="6" />
+			<property name="BigDecorationRadius" value="6" />
+			<property name="IsTerrainDecoration" value="true" />
+			<property name="CanDecorateOnSlopes" value="false" />
+			<property name="CanPlayersSpawnOn" value="false" />
+			<property name="ShowModelOnFall" value="false" />
+			<drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble" />
+			<drop event="Harvest" name="resourceScrapIron" count="60,90" tag="allHarvest,perkJunkMiner" />
+			<drop event="Harvest" name="resourceScrapPolymers" count="20,35" tag="allHarvest,perkJunkMiner" />
+			<drop event="Harvest" name="resourceMechanicalParts" count="8,12" tag="salvageHarvest" />
+			<drop event="Harvest" name="resourceElectricParts" count="8,12" tag="salvageHarvest" />
+			<drop event="Harvest" name="resourceMetalPipe" count="3,6" tag="salvageHarvest" />
+			<drop event="Harvest" name="resourceSpring" count="2,4" tag="salvageHarvest" />
+			<drop event="Harvest" name="resourceOil" count="1,3" tag="salvageHarvest" />
+			<drop event="Harvest" name="ammoGasCan" count="100,250" tag="salvageHarvest" />
+			<drop event="Harvest" name="resourceForgedSteel" count="4,8" tag="PercMasterySteelHarvest" tool_category="Disassemble" />
+			<drop event="Destroy" count="0" />
+			<drop event="Fall" name="scrapMetalPile" count="1" prob="1" stick_chance="1" />
+			<property name="SortOrder1" value="B873" />
+			<property name="SortOrder2" value="0009" />
+			<property name="FilterTags" value="MC_building,SC_automotive" />
 		</block>
 	</append>
 	<!-- Round FV4 (2026-12-12), a keepsake's box (ScFavorKeepsake, BlockScKeepsakeBox): placed by the server in a room

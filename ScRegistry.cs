@@ -1630,6 +1630,7 @@ namespace SurvivorCommunity
                 case "inflgranted": ScInfluence.ParseWorld(ws, val); break;           // round IN3: who had Influence's starting grant in this world
                 case "keepsakebox": ScFavorKeepsake.ParseWorld(ws, val); break;       // the FV4 review's A1
                 case "met": ScMet.ParseWorld(ws, val); break;                          // round TG1: who has met whom
+                case "milwreck": ScMilPilot.ParseWorld(ws, val); break;                // round MIL6b: wrecks no community holds
                 case "contactid": ws.NextContactId = I(val); break;
                 case "outpostid": ws.NextOutpostId = I(val); break;
                 // enclaves (E1): the id counter, the seeding stamp ver:day:mode:seed:count
@@ -1912,7 +1913,7 @@ namespace SurvivorCommunity
                 // round MILv: milcontact= (GRANITE's first contact made); round MILi: milintro= (the military intro's state);
                 // round MIL4: milow= (the Overwatch loan); round MIL5: mildrone= (a paid drone strike in the air)
                 case "milrep": case "milfreeze": case "milclock": case "milpass": case "milstat": case "milcall": case "milcontact": case "milintro":
-                case "milow": case "mildrone":
+                case "milow": case "mildrone": case "milpilot":            // round MIL6b: milpilot= (the downed pilots, their wrecks)
                     ScMilitary.ParseKey(c, key, val); break;
                 case "milboard": ScMilContracts.Parse(c, val); break;      // round MIL2: GRANITE's daily contracts (an older build ignores it)
                 // round m1f: the Facilities tab's sites, Lights out, the last attack, the Guard Towers (keys an older build ignores)
@@ -2482,6 +2483,7 @@ namespace SurvivorCommunity
             ScInfluence.WriteWorld(sb, ws);                             // round IN3: inflgranted= (only once someone was granted; never in a client's snapshot)
             ScFavorKeepsake.WriteWorld(sb, ws);                         // the FV4 review's A1 (server only)
             ScMet.WriteWorld(sb, ws);                                   // round TG1: who has met whom (server only)
+            ScMilPilot.WriteWorld(sb, ws);                              // round MIL6b: milwreck= (only while there is one; server only)
             sb.AppendLine("contactid=" + ws.NextContactId);
             sb.AppendLine("outpostid=" + ws.NextOutpostId);
             WriteEnclaveIds(sb, ws);

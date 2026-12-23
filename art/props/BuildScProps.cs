@@ -4,11 +4,12 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Round MD1: builds the bundles of SC's own block models, the Land Claim's command desk (sclandclaim, prefab SC_LandClaim) and the
-// Packing Station's packing bench (scpackingstation, prefab SC_PackingStation). Both are modeled for this mod in Blender by script;
+// Round MD1: builds the bundles of SC's own block models, the Land Claim's command desk (sclandclaim, prefab SC_LandClaim), the
+// Packing Station's packing bench (scpackingstation, prefab SC_PackingStation) and, since round MIL6b, the downed pilot's helicopter
+// (scpilotwreck, prefab SC_ScoutWreck). All are modeled for this mod in Blender by script;
 // Tools/build_props_bundle.py copies their FBX and maps in, runs
-//   Unity.exe -batchmode -quit -projectPath <proj> -executeMethod BuildScProps.Build
-// and checks and copies the results. Nothing here writes into a mod folder.
+//   Unity.exe -batchmode -quit -projectPath <proj> -executeMethod BuildScProps.Build [-scprops <Name>,<Name>]
+// and checks and copies the results; -scprops: only these. Nothing here writes into a mod folder.
 //
 // What the game needs of a block model (read off its own prefabs and BlockShapeModelEntity):
 //  - The root is at identity, tagged T_Block on layer 16 (TerrainCollision), with the LODGroup. The game sets the distance the last level
@@ -26,13 +27,15 @@ using UnityEngine.Rendering;
 //     Collision       T_Block, layer 16, RootTransformRefParent, a MeshCollider of simple boxes
 //     DMG0 | Model    LOD0, LOD1, LOD2
 //     DMG1            (Land Claim only) the same three again, inactive
+//     Model > GLASS0-2  (the helicopter only) its panes, with a see-through material of their own (<Source>_glass.png: color, and how dense)
 public static class BuildScProps
 {
     sealed class Prop
     {
         public string Name, Bundle, Source;
         public Vector3 Min, Max;            // its cells: the model must stay inside (Tol)
-        public bool Damage;
+        public bool Damage, Glass;
+        public bool Stream;                 // its maps' large sizes come in only with one near: for a block most worlds never show
         public float[] Lods;                // screen heights
     }
 
@@ -41,6 +44,8 @@ public static class BuildScProps
         new Prop { Name = "SC_LandClaim", Bundle = "sclandclaim", Source = "SC_CommandDesk", Min = new Vector3(-1.5f, 0f, -0.5f), Max = new Vector3(1.5f, 2f, 0.5f), Damage = true, Lods = new[] { 0.30f, 0.12f, 0.02f } },
         // the paper roll stands a hand's breadth above its cell, as a table lamp on a desk does
         new Prop { Name = "SC_PackingStation", Bundle = "scpackingstation", Source = "SC_PackingStation", Min = new Vector3(-0.5f, 0f, -0.5f), Max = new Vector3(0.5f, 1.2f, 0.5f), Damage = false, Lods = new[] { 0.28f, 0.11f, 0.02f } },
+        // the game's vehicle wrecks reach over their cells too (blocks.xml's OversizedBounds): the rotor hangs over people's heads
+        new Prop { Name = "SC_ScoutWreck", Bundle = "scpilotwreck", Source = "SC_ScoutWreck", Min = new Vector3(-2.1f, -0.05f, -5.1f), Max = new Vector3(1.4f, 2.8f, 3.8f), Glass = true, Stream = true, Lods = new[] { 0.25f, 0.10f, 0.015f } },
     };
 
     const string SrcDir = "Assets/SurvivorCommunity/Props";
@@ -64,8 +69,11 @@ public static class BuildScProps
         Directory.CreateDirectory(GenDir);
         AssetDatabase.Refresh();
         var builds = new List<AssetBundleBuild>();
+        string[] args = System.Environment.GetCommandLineArgs();
+        int only = System.Array.IndexOf(args, "-scprops");
         foreach (Prop p in Props)
         {
+            if (only >= 0 && only + 1 < args.Length && System.Array.IndexOf(args[only + 1].Split(','), p.Name) < 0) continue;
             if (!File.Exists(SrcDir + "/" + p.Source + ".fbx")) { Log(p.Name + ": no model given, skipped"); continue; }
             string prefab = MakePrefab(p, MakeMaterial(p));
             builds.Add(new AssetBundleBuild { assetBundleName = p.Bundle, assetNames = new[] { prefab } });
@@ -99,9 +107,9 @@ public static class BuildScProps
     static Material MakeMaterial(Prop p)
     {
         string path = SrcDir + "/" + p.Source;
-        SetTexture(path + "_d.png", false, true, TextureImporterFormat.BC7);
-        SetTexture(path + "_n.png", true, false, TextureImporterFormat.DXT5);
-        SetTexture(path + "_rmom.png", false, false, TextureImporterFormat.BC7);
+        SetTexture(path + "_d.png", false, true, TextureImporterFormat.BC7, p.Stream);
+        SetTexture(path + "_n.png", true, false, TextureImporterFormat.DXT5, p.Stream);
+        SetTexture(path + "_rmom.png", false, false, TextureImporterFormat.BC7, p.Stream);
         var mat = new Material(Shader.Find("Standard")) { name = p.Name };
         mat.color = Color.white;
         mat.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(path + "_d.png"));
@@ -111,7 +119,7 @@ public static class BuildScProps
         mat.EnableKeyword("_METALLICGLOSSMAP");
         if (File.Exists(path + "_e.png"))
         {
-            SetTexture(path + "_e.png", false, true, TextureImporterFormat.DXT1);
+            SetTexture(path + "_e.png", false, true, TextureImporterFormat.DXT1, p.Stream);
             mat.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path + "_e.png"));
             mat.SetColor("_EmissionColor", Color.white);
             mat.EnableKeyword("_EMISSION");
@@ -121,7 +129,28 @@ public static class BuildScProps
         return mat;
     }
 
-    static void SetTexture(string path, bool normalMap, bool srgb, TextureImporterFormat format)
+    // Standard as glass: the panes thin or dense as the picture's alpha says, what glints on them at full strength (Transparent, premultiplied).
+    static Material MakeGlass(Prop p)
+    {
+        string path = SrcDir + "/" + p.Source + "_glass.png";
+        SetTexture(path, false, true, TextureImporterFormat.BC7, p.Stream);
+        var mat = new Material(Shader.Find("Standard")) { name = p.Name + "_Glass" };
+        mat.color = Color.white;
+        mat.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+        mat.SetFloat("_Mode", 3f);
+        mat.SetInt("_SrcBlend", (int)BlendMode.One);
+        mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+        mat.SetInt("_ZWrite", 0);
+        mat.SetFloat("_Metallic", 0f);
+        mat.SetFloat("_Glossiness", 0.9f);
+        mat.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+        mat.SetOverrideTag("RenderType", "Transparent");
+        mat.renderQueue = (int)RenderQueue.Transparent;
+        AssetDatabase.CreateAsset(mat, GenDir + "/" + p.Name + "_Glass.mat");
+        return mat;
+    }
+
+    static void SetTexture(string path, bool normalMap, bool srgb, TextureImporterFormat format, bool stream)
     {
         if (!File.Exists(path)) throw new System.Exception("missing " + path);
         var ti = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -132,6 +161,7 @@ public static class BuildScProps
         ti.alphaIsTransparency = false;
         ti.mipmapEnabled = true;
         ti.mipmapFilter = TextureImporterMipFilter.KaiserFilter;
+        ti.streamingMipmaps = stream;
         ti.ignoreMipmapLimit = true;            // the game's Texture Quality "Half" would halve one map for a whole desk of small things
         ti.anisoLevel = 8;
         ti.filterMode = FilterMode.Trilinear;
@@ -181,6 +211,7 @@ public static class BuildScProps
         var mc = collision.AddComponent<MeshCollider>();
         mc.sharedMesh = meshes["Solid"];
         mc.convex = false;
+        Material glass = p.Glass ? MakeGlass(p) : null;
         var levels = new List<Renderer>[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         foreach (string group in p.Damage ? new[] { "DMG0", "DMG1" } : new[] { "Model" })
         {
@@ -194,6 +225,15 @@ public static class BuildScProps
                 var r = o.AddComponent<MeshRenderer>();
                 r.sharedMaterial = mat;
                 levels[i].Add(r);
+                if (glass == null) continue;
+                if (!meshes.ContainsKey("GLASS" + i)) throw new System.Exception(fbx + " has no mesh GLASS" + i);
+                var q = new GameObject("GLASS" + i);
+                q.transform.SetParent(g.transform, false);
+                q.AddComponent<MeshFilter>().sharedMesh = meshes["GLASS" + i];
+                var s = q.AddComponent<MeshRenderer>();
+                s.sharedMaterial = glass;
+                s.shadowCastingMode = ShadowCastingMode.Off;
+                levels[i].Add(s);
             }
             if (group == "DMG1") g.SetActive(false);
         }

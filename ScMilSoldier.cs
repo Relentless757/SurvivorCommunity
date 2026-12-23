@@ -100,7 +100,7 @@ namespace SurvivorCommunity
                 if (m == null) return;
                 bool fresh = !npc.Buffs.HasCustomVar("sc_hp");
                 ScSkills.StampCvars(m, npc);
-                if (fresh && !npc.IsDead()) npc.Health = ScSkills.MaxHealth(npc);       // a new body starts with the health its Cardio gives
+                if (fresh && !npc.IsDead() && !ScMilPilot.IsPilotBody(npc)) npc.Health = ScSkills.MaxHealth(npc);       // a new body starts with the health its Cardio gives (round MIL6b: a downed pilot is found hurt)
             }
             catch (Exception e) { ScLog.Once("mil-soldier-stamp", e); }
         }
@@ -191,7 +191,7 @@ namespace SurvivorCommunity
             what = (armor != null ? set + " (" + string.Join(", ", armor) + ")" : "the rolled gear") + ", " + (gun ?? "a rolled gun") + " and " + (melee ?? "a rolled melee weapon");
         }
 
-        private static void Dress(Look look, string[] armor)
+        internal static void Dress(Look look, string[] armor)
         {
             if (armor == null) return;
             for (int i = 0; i < ScArmorSets.Slots; i++)

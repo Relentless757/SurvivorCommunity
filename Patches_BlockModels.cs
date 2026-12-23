@@ -6,8 +6,9 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round MD1: makes SC's own block models - the Land Claim's command desk and the Packing Station's packing bench - light like the
-    /// game's blocks. (Before it, the claim was baked from four of the game's own models and this file borrowed their materials.)
+    /// Round MD1: makes SC's own block models - the Land Claim's command desk, the Packing Station's packing bench and (round MIL6b) the
+    /// downed pilot's helicopter - light like the game's blocks. (Before it, the claim was baked from four of the game's own models and
+    /// this file borrowed their materials.)
     ///
     /// The models ship in SC's bundles on Unity's Standard, the only shader a mod project has. The game draws its blocks with
     /// "Game/Entity Tint Mask" and lights them by pushing a number into it: UpdateLight reads the sun level of the chunk the block stands
@@ -22,11 +23,17 @@ namespace SurvivorCommunity
     ///
     /// The bundle's Standard slots carry the maps in: _MainTex color, _BumpMap normal, _EmissionMap what glows, and _MetallicGlossMap the
     /// game's packed _RMOM (red roughness, green metal, blue ambient occlusion), which Standard would misread as metal.
+    ///
+    /// The helicopter's panes have a material of their own (its name ends in _Glass): see-through, on Standard, left as it is. It also
+    /// gets its smoke here (ScPilotSmoke).
     /// </summary>
     public static class Patches_BlockModels
     {
         /// <summary>The prefabs in SC's bundles, by the name blocks.xml's Model gives them.</summary>
-        private static readonly HashSet<string> Ours = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SC_LandClaim", "SC_PackingStation" };
+        private static readonly HashSet<string> Ours = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SC_LandClaim", "SC_PackingStation", Helicopter };
+
+        /// <summary>Round MIL6b: the downed pilot's helicopter (the block scPilotWreck).</summary>
+        private const string Helicopter = "SC_ScoutWreck";
 
         /// <summary>The game's block whose material's values they take: an office desk, painted wood without a tint.</summary>
         private const string Donor = "@:Entities/Furniture/deskOfficePrefab.prefab";
@@ -42,6 +49,9 @@ namespace SurvivorCommunity
                     if (__result == null || __instance == null || __instance.modelName == null || !Ours.Contains(__instance.modelName)) return;
                     if (GameManager.IsDedicatedServer) return;      // nothing is drawn there
                     Apply(__result, __instance.modelName);
+#if SC_V34
+                    if (string.Equals(__instance.modelName, Helicopter, StringComparison.OrdinalIgnoreCase)) ScPilotSmoke.AddTo(__result);
+#endif
                 }
                 catch (Exception e)
                 {
@@ -60,7 +70,7 @@ namespace SurvivorCommunity
             foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true))      // the inactive ones too: the Land Claim's second damage state
             {
                 Material m = r != null ? r.sharedMaterial : null;
-                if (m == null || !done.Add(m)) continue;
+                if (m == null || !done.Add(m) || m.name.IndexOf("_Glass", StringComparison.Ordinal) >= 0) continue;
                 if (donor != null && m.shader == donor.shader) continue;                // another block with this model came first
                 Texture color = m.GetTexture("_MainTex"), normal = m.GetTexture("_BumpMap"), rmom = m.GetTexture("_MetallicGlossMap"), glow = m.GetTexture("_EmissionMap");
                 if (donor == null)

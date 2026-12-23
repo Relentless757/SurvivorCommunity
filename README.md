@@ -314,10 +314,11 @@ A survivor who is not in your community is **Neutral** toward you, and **Friendl
 - A falling tree does not hurt your members, stand-ins, recruits, enclave people who aren't hostile or anyone's hired
   companion (turn on `FallingTreesHurtSurvivors` for the vanilla crush). Raiders, bandits and strangers nobody hired are
   still hit.
-- No trap hurts your members or your outposts' stand-ins: spikes, barbed and razor wire, blade traps, electric fences (no
-  shock either), dart traps, turrets (they do not aim at a member, and a turret a player is manning does not hurt her
-  either) and land mines (a member does not set one off). Turn off `MemberTrapImmunity` for vanilla traps. Raiders,
-  zombies and anyone who is against you are hurt as always; for other friendly people, see Warnings, below.
+- No trap hurts your members, your outposts' stand-ins or a pilot you rescue (section 10): spikes, barbed and razor
+  wire, blade traps, electric fences (no shock either), dart traps, turrets (they do not aim at a member, and a turret a
+  player is manning does not hurt her either) and land mines (a member does not set one off). Turn off
+  `MemberTrapImmunity` for vanilla traps. Raiders, zombies and anyone who is against you are hurt as always; for other
+  friendly people, see Warnings, below.
 
 ### Warnings
 
@@ -2650,7 +2651,7 @@ tab is the third one.
   - **Done:** your community gains the contract's reputation, and the player who took it gains **20 Influence** (with
     the leadership bonus and the daily cap, like every earn; paid even while they are offline, without the bonus).
   - **At midnight** the offers nobody took go away at no cost, and every contract taken but not finished **fails**: your
-    community loses **2** reputation. Under 6 game hours before midnight, a taken contract shows in the alert strip.
+    community loses **2** reputation (a pilot's rescue can run on, below). Under 6 game hours before midnight, a taken contract shows in the alert strip.
   - **Abandon** (on your own contract's row, or removing its quest in your journal) costs **1** reputation.
   - **Kill zombies:** a number of zombies (more at each level: 20-30 at level 1, up to 50-60 at level 4). Every zombie
     killed by a player of your community counts, not just the one who took it (no animals, raiders or survivors). Kills
@@ -2671,6 +2672,27 @@ tab is the third one.
     a spot on open ground in the part of that biome nearest your home (away from buildings, traders and claims), and
     the zombie appears there when one of your community comes near. Whoever kills it, the contract is done. If GRANITE
     finds no open ground in that biome, the contract stays on the board for another try.
+  - **Rescue a downed pilot:** "Rescue a downed pilot, 2.4 km northeast of home". About every other board has one, never two. A
+    GRANITE scout helicopter came down on open ground, 300 m to 6 km from your home (as far as the map goes), in a biome
+    open to your community as for the hunts. It pays **+20** reputation (High Priority: +30).
+    - **The crash site** is marked on your map and compass, and dark smoke stands over it that you can see from far
+      off. The pilot, a man or a woman in GRANITE's gear, waits beside the wreck: hurt (40% health), with a pistol.
+    - **The fight:** once one of you is within 40 m, 12 zombies of your game stage come, at most 6 at a time. When they
+      are dead, the pilot follows whoever of your community is near. In a hurry? Talk to them (as with every survivor, not
+      with a zombie within 10 m) and pick **"Come with me. We're leaving."**: they come at once, and 70 m from the wreck no
+      more zombies come after you. With none of you there the fight waits: the zombies leave, and those still missing come
+      again when one of you is back.
+    - **The way home:** they walk with you or ride in your vehicle (with no free seat they come along out of sight, as any
+      follower does). They cost nothing and are not one of your followers.
+      **"Wait here. I'll be right back."** leaves them on the spot until you ask them along again. If the player they
+      follow dies, they stay there until one of you is near again. Inside your home's land claim, out of the vehicle, the
+      contract is done.
+    - They go **down** before they die, and anyone can revive them like a companion. If they bleed out, the contract
+      fails.
+    - **Time:** this contract doesn't end at midnight while the pilot is with one of you, nor in the first 24 game hours
+      after you took it.
+    - **Afterward** the pilot stays at your home until the morning and leaves from 7:00. The wreck can be searched once
+      (some ammo, medicine, food) and taken apart with a wrench; two days after the contract ended it is gone.
   - Removing a contract's quest from your journal abandons it; a finished, failed or withdrawn contract closes its quest
     on its own. Your community's level when the board is posted sets the kill counts.
 - **The tab's note** shows your level's name from level 2 up ("Recognized"), "ready" while the air drop can be called
@@ -2682,7 +2704,7 @@ tab is the third one.
   called off, when it refuses your request (the wait, your level, a closed channel, not enough Influence), and when your
   community gains reputation (not when it loses some), reaches a level, drops a level, or its channel is closed or
   opened again. For the contracts: when the day's board is posted (a High Priority line), when one is taken, when a
-  hunt's target is sighted, and when one is done, failed or abandoned. Most of these have two or three lines, and
+  hunt's target is sighted, when a pilot's crash site is marked, and when one is done, failed or abandoned. Most of these have two or three lines, and
   GRANITE says each of them once before it repeats one. The first time it speaks to a community it introduces itself
   first, once per community (kept in the save); with the stranded soldier (above), its call the morning after is that
   introduction, and it says nothing to your community before it.
@@ -3786,6 +3808,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Small / Medium / Large bundles** (food, water, medical, ammo, materials, fuel, luxury) | 3 / 5 / 7 stockpile units by default, luxuries 2 / 3 / 4 (`BundleUnits*`, section 20); open one for an assortment of goods | Packing station, loot, air drops, trader quest rewards, allied supply drops |
 | **Allied Supply Crate** | Supply drop from an allied enclave | Radio: an ally's Supply drop |
 | **Remains** | A missing survivor's body (Search the body) | Placed by an enclave's missing-survivor request |
+| **Crashed Helicopter** | A GRANITE scout helicopter after a hard landing (its own model): search it once, take it apart with a wrench | Lies at the crash site of a downed pilot's contract (section 10); developer blocks in the creative menu |
 | **Watch Post (old cube)** | The older cube post; still works where it stands, no longer crafted | Older saves only |
 
 ---
@@ -3869,7 +3892,7 @@ These are the ones you are most likely to change. The file has many more.
 | `FriendlyWarnGap` | 2 | Hits within this many seconds of a warning are still the same attack (0-30) |
 | `FriendlyWarnDamageCut` | 0.99 | The share taken off your damage to them until the warnings are used up, and off your turrets' and traps' damage to them always (0-1): 0.99 leaves 1%. Whatever it is, those hits never kill them or knock them down |
 | `FallingTreesHurtSurvivors` | false | true lets a falling tree hurt friendly survivors (members, stand-ins, recruits, enclave people who aren't hostile, hired companions) as in the vanilla game |
-| `MemberTrapImmunity` | true | No trap hurts members or stand-ins (section 3) |
+| `MemberTrapImmunity` | true | No trap hurts members, stand-ins or a rescued pilot (section 3) |
 | `DefendBaseRadius` | 22 | Residents attack enemies inside the base within this many meters of their post (0: only what they see); beyond it a resident leaves an enemy alone unless it comes at her |
 | `MembersOpenOwnerLockedDoors` | true | Members open your locked doors |
 | `MembersOpenHatches` | true | Members open hatches and drawbridges |
@@ -4103,6 +4126,14 @@ These are the ones you are most likely to change. The file has many more.
 | `MilitaryContractInfluence` | 20 | Influence a done contract pays the player who took it (with the leadership bonus and `InfluenceDailyCap`) |
 | `MilitaryContractFailRep` / `MilitaryContractAbandonRep` | 2 / 1 | Reputation lost for a taken contract unfinished at midnight, and for one abandoned (0-1000) |
 | `MilitaryKillTargets` | 20-30,30-40,40-50,50-60 | How many zombies a kill contract asks, a "low-high" range per level in order (a level past the list uses the last) |
+| `MilitaryPilot` / `MilitaryPilotChance` | true / 0.5 | GRANITE's boards may have a downed pilot to bring home (section 10), and the share of the boards that do (0-1; never two on one board). false: none |
+| `MilitaryPilotMin` / `MilitaryPilotMax` | 300 / 6000 | The crash site lies this many meters from home, in a straight line (50-20000; as far as the map goes) |
+| `MilitaryPilotRep` | 20 | Reputation for a pilot brought home (0-1000; the High Priority one times `MilitaryHighPriorityMult`). The Influence is `MilitaryContractInfluence` |
+| `MilitaryPilotZombies` / `MilitaryPilotZombiesAlive` | 12 / 6 | The zombies that come at the wreck in all (1-100), and at most this many at once (1-30) |
+| `MilitaryPilotFightRange` | 40 | They come once one of the community is this near the pilot, in meters (5-100) |
+| `MilitaryPilotHealth` / `MilitaryPilotGun` | 40 / gunHandgunT1Pistol | The pilot's health when found, in percent (1-100), and their sidearm (item names, the first one the game has) |
+| `MilitaryPilotHoldHours` | 24 | The contract never fails sooner than this many game hours after it was taken (0-240) |
+| `MilitaryPilotLeaveHour` / `MilitaryPilotWreckDays` | 7 / 2 | Brought home, the pilot leaves from this hour (0-23); the wreck goes this many days after the contract ended (0-60) |
 | `MilitarySpecialBiomeGS` | pine_forest:0,burnt_forest:25,desert:40,snow:70,wasteland:120 | Which biomes a hunt can be in: a biome (its name in biomes.xml) opens at this highest game stage of the community's players online. A biome the map does not have is never offered |
 | `MilitarySpecialTierGS` | 0,60,120,200,300 | The game stage of the player who takes a hunt at which its zombie's variant starts: base, feral, radiated, charged, infernal |
 | `MilitaryIntro` | true | GRANITE's first contact comes through the stranded soldier (section 10): until he is home, GRANITE does not answer. false: GRANITE answers from the start. One-way: a community whose intro false ended keeps GRANITE's contact when it is true again; `sc mil intro reset` brings the intro back |

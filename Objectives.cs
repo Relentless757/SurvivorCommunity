@@ -269,7 +269,7 @@ public class ObjectiveScEncSiege : BaseObjective
 /// <summary>
 /// Round MIL2, a GRANITE contract (quest_scMilContract1..4, one class per board slot): what it asks - "Zombies killed by your
 /// community" with a live "12/27" (ScMilContracts.StatusFor, from the registry or a client's copy), "Clear the infestation at
-/// <POI>", or "Kill the <zombie> in the <biome>". A Time value with UpdateUI, as the siege's: the tracker draws the count
+/// <POI>", "Kill the <zombie> in the <biome>", or (round MIL6b) "Downed pilot:" with what to do now. A Time value with UpdateUI, as the siege's: the tracker draws the count
 /// every frame. Display only: the contract closes the quest (done, failed, abandoned, withdrawn).
 /// </summary>
 [Preserve]
@@ -291,7 +291,8 @@ public class ObjectiveScMilContract : BaseObjective
         {
             try
             {
-                if (ScEncObjectiveVars.Get(this, SurvivorCommunity.ScMilContracts.KindVar) != SurvivorCommunity.MilContract.KindKills) return "";
+                string kind = ScEncObjectiveVars.Get(this, SurvivorCommunity.ScMilContracts.KindVar);
+                if (kind != SurvivorCommunity.MilContract.KindKills && kind != SurvivorCommunity.MilContract.KindPilot) return "";      // round MIL6b: a pilot's, what to do now
                 return SurvivorCommunity.ScMilContracts.StatusFor(Var(SurvivorCommunity.ScMilContracts.CidVar), Var(SurvivorCommunity.ScMilContracts.IdVar));
             }
             catch (System.Exception) { return ""; }
@@ -304,6 +305,7 @@ public class ObjectiveScMilContract : BaseObjective
         if (kind == SurvivorCommunity.MilContract.KindKills) base.Description = Localization.Get("scObjectiveMilKills");
         else if (kind == SurvivorCommunity.MilContract.KindInfest)
             base.Description = string.Format(Localization.Get("scObjectiveMilInfest"), ScEncObjectiveVars.Get(this, SurvivorCommunity.ScMilContracts.PlaceVar));
+        else if (kind == SurvivorCommunity.MilContract.KindPilot) base.Description = Localization.Get("scObjectiveMilPilot");        // round MIL6b
         else
             base.Description = string.Format(Localization.Get("scObjectiveMilHunt"), Localization.Get(ScEncObjectiveVars.Get(this, SurvivorCommunity.ScMilContracts.ZombieVar)),
                                              SurvivorCommunity.ScMilContracts.BiomeName(ScEncObjectiveVars.Get(this, SurvivorCommunity.ScMilContracts.BiomeVar)));

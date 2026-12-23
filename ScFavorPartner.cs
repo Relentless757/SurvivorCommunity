@@ -553,7 +553,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>A body of the class (a stranger SC makes; the record's look and weapons when given), its name kept,
-        /// into the world, then its first name set. Null when none could be made.</summary>
+        /// into the world, its first name set before. Null when none could be made.</summary>
         private static EntityAlive Spawn(World w, int cls, Vector3 at, Look look, Loadout loadout, string name)
         {
             if (cls == 0 || !ScCommunity.ClassExists(cls))
@@ -569,6 +569,7 @@ namespace SurvivorCommunity
                 npc = ScSpawn.Create(cls, at + Nudge, new Vector3(0f, UnityEngine.Random.Range(0f, 360f), 0f), look, loadout, null, "partner");
                 if (npc == null) return null;
                 ScStreamerNames.Keep(npc);           // the name the favor told is theirs: no list name, no rename
+                if (!string.IsNullOrEmpty(name)) ScNpc.SetFirstName(npc, name);      // before the spawn (round MIL6b): joined players near are told of the body then, name and all
                 w.SpawnEntityInWorld(npc);
             }
             catch (Exception e)
@@ -576,7 +577,6 @@ namespace SurvivorCommunity
                 ScLog.Once("fv6-spawn", e);
                 return null;
             }
-            if (!string.IsNullOrEmpty(name)) ScNpc.SetFirstName(npc, name);
             return npc;
         }
 

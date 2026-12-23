@@ -98,6 +98,7 @@ namespace SurvivorCommunity
                 int pc = Mathf.RoundToInt(npc.Buffs.GetCustomVar(ScFavorPartner.PartnerCvar)) - 1;
                 if (ScCommunities.ById(pc) != null) cid = pc;
             }
+            if (cid < 0 && ScMilPilot.IsPilotBody(npc) && ScCommunities.ById(ScMilPilot.CommunityOf(npc)) != null) cid = ScMilPilot.CommunityOf(npc);     // round MIL6b: a downed pilot, by the community that brings them home
             // round MIL6: a patrol's soldier walking with a player, by that player's community
             if (cid < 0 && ScMilitary.IsPatrolBody(npc))
             {

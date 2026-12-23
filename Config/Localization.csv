@@ -3280,6 +3280,69 @@ scPatrolWalkOver,UI,Tooltip,,,,The patrol goes back to its route.
 scPatrolNoGun,UI,Tooltip,,,,Hold the gun you need rounds for.
 scMilWhyPatrolKilled,UI,Tooltip,,,,you killed a patrol soldier
 scMilWhyPatrolLost,UI,Tooltip,,,,a patrol soldier died walking with you
+# round MIL6b - a downed pilot to bring home (a GRANITE contract): the offer ({0}: scMilPilotWhere, "2.4 km northeast of home"), its states on the Military tab ({0} who took it), the journal, the messages ({0} who; {1} how far, {2} which way; a loss is negative) (approved by the user 2026-12-23)
+scMilAskPilot,UI,Menu,,,,Rescue a downed pilot
+scMilAskPilotAt,UI,Menu,,,,"Rescue a downed pilot, {0}"
+scMilPilotWhere,UI,Menu,,,,{0} {1} of home
+scMilStatePilotFight,UI,Menu,,,,At the crash site: {0}
+scMilStatePilotHome,UI,Menu,,,,Bringing the pilot home: {0}
+scMilTakenPilot,UI,Tooltip,,,,GRANITE: {0} took a contract - bring a downed pilot home. The crash site is {1} {2} of home.
+scMilPilotMoved,UI,Tooltip,,,,GRANITE: a better fix on the downed pilot. The crash site is {0} {1} of home.
+scMilDonePilot,UI,Tooltip,,,,GRANITE: contract done - the pilot is safe at your home ({0}). +{1} reputation.
+scMilPilotDied,UI,Tooltip,,,,GRANITE: the pilot is dead. {0}'s contract failed. {1} reputation.
+scMilPilotDiedHome,UI,Tooltip,,,,The pilot staying at your home is dead.
+scMilPilotFound,UI,Tooltip,,,,"The pilot is alive, but the dead heard the crash. Hold them off."
+scMilPilotClear,UI,Tooltip,,,,"The pilot will come with you. Bring them to your land claim, on foot or in your vehicle."
+scMilPilotDown,UI,Tooltip,,,,The pilot is down! Revive them before they bleed out.
+scMilPilotSiteMark,UI,Quest,,,,Crash site
+scMilPilotHomeMark,UI,Quest,,,,Home
+scObjectiveMilPilot,UI,Quest,,,,Downed pilot:
+scObjectiveMilPilotReach,UI,Quest,,,,reach the crash site
+scObjectiveMilPilotFight,UI,Quest,,,,"hold off the dead, {0} left"
+scObjectiveMilPilotHome,UI,Quest,,,,bring them to your land claim
+# round MIL6b - the wreck, the pilot's name, and your two answers in the talk (approved by the user 2026-12-23)
+scPilotWreck,blocks,Block,,,,Crashed Helicopter
+scPilotWreckDesc,blocks,Block,,,,"A scout helicopter that didn't make it home. Search it for what its crew carried, or take it apart with a wrench."
+scMilPilotName,UI,Tooltip,,,,Pilot
+scMilPilotCome,Dialog,Response,,,,Come with me. We're leaving.
+scMilPilotWait,Dialog,Response,,,,Wait here. I'll be right back.
+# round MIL6b - the talk's line is put in as it runs (a token only: nothing to translate or approve)
+scMilPilotSt_text,Dialog,Statement,,,,{pltalk}
+# round MIL6b - what a downed pilot says, in the soldiers' voices (sol.pl.<moment>.<n>, Tools/voice_lines.py SOLDIER; approved by the user 2026-12-23)
+scSolPlHail_1Said,UI,Tooltip,,,,Over here! By the wreck!
+scSolPlHail_2Said,UI,Tooltip,,,,"Hey! I'm hit, but I'm breathing. Over here!"
+scSolPlHail_3Said,UI,Tooltip,,,,Friendly! I'm with GRANITE! Don't shoot!
+scSolPlClear_1Said,UI,Tooltip,,,,That's the last of them. Get me out of here.
+scSolPlClear_2Said,UI,Tooltip,,,,Clear. I can walk. Lead the way.
+scSolPlClear_3Said,UI,Tooltip,,,,That's all of them. Let's move before more show up.
+scSolPlFollow_1Said,UI,Tooltip,,,,Right behind you.
+scSolPlFollow_2Said,UI,Tooltip,,,,Okay. Let's go.
+scSolPlWait_1Said,UI,Tooltip,,,,Fine. Don't be long.
+scSolPlWait_2Said,UI,Tooltip,,,,I'll stay put. Don't forget about me.
+scSolPlTalkFight_1Said,UI,Tooltip,,,,The bird's done. I'm not. Keep them off me.
+scSolPlTalkFight_2Said,UI,Tooltip,,,,Engine quit on me at four hundred feet. I walked away. Mostly.
+scSolPlTalkFight_3Said,UI,Tooltip,,,,"Radio's dead, my leg's bad, and they heard me come down. How's your day going?"
+scSolPlTalkWay_1Said,UI,Tooltip,,,,Keep going. I'll keep up.
+scSolPlTalkWay_2Said,UI,Tooltip,,,,"How far is it? No, don't tell me. Let's just go."
+scSolPlTalkWay_3Said,UI,Tooltip,,,,First round's on me when this is over.
+scSolPlHome_1Said,UI,Tooltip,,,,Walls. Actual walls. I owe you one.
+scSolPlHome_2Said,UI,Tooltip,,,,I've never been this happy to see a fence.
+scSolPlHome_3Said,UI,Tooltip,,,,You got me out. GRANITE won't forget it.
+scSolPlTalkHome_1Said,UI,Tooltip,,,,My people pick me up in the morning. Thanks for the roof.
+scSolPlTalkHome_2Said,UI,Tooltip,,,,It's quiet here. You have no idea how good that sounds.
+scSolPlLeave_1Said,UI,Tooltip,,,,That's my ride. Take care of this place.
+scSolPlLeave_2Said,UI,Tooltip,,,,Time to go. I'll put in a good word for you.
+scSolPlDropped_1Said,UI,Tooltip,,,,So that's it? Fine. I'll find my own way.
+# round MIL6b - what GRANITE says on the radio about the pilot (mil.<moment>.<n>, Tools/voice_lines.py MILITARY; approved by the user 2026-12-23)
+scMilOfferPilot_1Said,UI,Tooltip,,,,"One of our birds went down. The pilot's alive. Bring them in, and we'll remember it."
+scMilOfferPilot_2Said,UI,Tooltip,,,,We've got a pilot on the ground and nobody close enough to reach them. You are.
+scMilOfferPilot_3Said,UI,Tooltip,,,,"Scout helicopter down. We still have a beacon and a voice. Go get our pilot, station."
+scMilPilotSite_1Said,UI,Tooltip,,,,Crash site's on your map. Look for the smoke.
+scMilPilotSite_2Said,UI,Tooltip,,,,Marking the beacon for you now. Move fast. The dead heard that crash too.
+scMilPilotHome_1Said,UI,Tooltip,,,,"Our pilot just checked in from your place. Good work, station. We owe you."
+scMilPilotHome_2Said,UI,Tooltip,,,,"Copy, pilot's safe. We'll collect them in the morning."
+scMilPilotLost_1Said,UI,Tooltip,,,,"We lost the pilot's signal. They're gone, station."
+scMilPilotLost_2Said,UI,Tooltip,,,,The pilot didn't make it. That one hurts.
 # round MP6 (part relations) - grudges between communities
 scRelGrudgeHitter,UI,Tooltip,,,,{0}'s people won't forget that - they're hostile to you now.
 scRelGrudgeHit,UI,Tooltip,,,,{0} attacked {1} - our people will fight them on sight.

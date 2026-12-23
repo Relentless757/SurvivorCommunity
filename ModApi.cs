@@ -106,6 +106,8 @@ namespace SurvivorCommunity
                 ScMilRecon.Reset();                    // round MIL4: the recon flyovers, the marks shown here
                 ScMilSoldier.Reset();                  // round MIL6: the soldiers' drops and refills counted
                 ScMilPatrol.Reset();                   // round MIL6: the patrol talk
+                ScPilotSmoke.Reset();                  // round MIL6b: the smoke over the crash sites shown here
+                ScMilPilot.Reset();                    // round MIL6b: the downed pilots' session state (zombies, timers)
                 ScMilOverwatch.Reset();                // round MIL4: the Overwatch loans' session state
                 ScMilDrone.Reset();                    // round MIL5: the drone strikes in the air, the danger-close clicks
                 ScDroneAim.Reset();                    // round MIL5: nobody aims into a new world

@@ -50,6 +50,8 @@ namespace SurvivorCommunity
         public readonly ScMilOwState Ow = new ScMilOwState();
         /// <summary>Round MIL5: the drone strike paid for whose blast has not gone off yet (ScMilDrone; null: none). Saved as mildrone= (the server's only).</summary>
         public ScMilStrike Strike;
+        /// <summary>Round MIL6b: the downed pilots and their wrecks (ScMilPilot), each until both are gone. Saved as milpilot= (the server's only).</summary>
+        public readonly List<MilPilot> Pilots = new List<MilPilot>();
     }
 
     /// <summary>Round MIL1: one aimed drop on its way (ScMilDrops) - what, when, who called and paid, and the clock it set.</summary>
@@ -140,7 +142,7 @@ namespace SurvivorCommunity
         /// (IsPatrolBody) among them.
         public static bool IsGraniteBody(EntityAlive e)
         {
-            return ScXnpc.IsSoldier(e) || ScMilIntro.IsSoldierBody(e) || ScMilOverwatch.IsSoldierBody(e);
+            return ScXnpc.IsSoldier(e) || ScMilIntro.IsSoldierBody(e) || ScMilOverwatch.IsSoldierBody(e) || ScMilPilot.IsPilotBody(e);
         }
 
         /// <summary>
@@ -150,7 +152,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool SpeaksAsSoldier(EntityAlive e)
         {
-            return ScMilOverwatch.IsSoldierBody(e) || (ScXnpc.IsSoldier(e) && !ScMilIntro.IsSoldierBody(e));
+            return ScMilOverwatch.IsSoldierBody(e) || ScMilPilot.IsPilotBody(e) || (ScXnpc.IsSoldier(e) && !ScMilIntro.IsSoldierBody(e));
         }
 
         /// <summary>
@@ -470,6 +472,7 @@ namespace SurvivorCommunity
             if (!forClients) ScMilIntro.Write(c, sb);                           // round MILi: milintro= (the intro's state)
             if (!forClients) ScMilOverwatch.Write(c, sb);                       // round MIL4: milow= (the Overwatch loan)
             if (!forClients) ScMilDrone.Write(c, sb);                           // round MIL5: mildrone= (a paid drone strike in the air)
+            if (!forClients) ScMilPilot.Write(c, sb);                           // round MIL6b: milpilot= (the downed pilots, their wrecks)
         }
 
         /// <summary>One of the keys into the community. A value that does not read is skipped, logged.</summary>
@@ -535,6 +538,9 @@ namespace SurvivorCommunity
                     break;
                 case "mildrone":                                                    // round MIL5
                     ScMilDrone.Parse(c, val);
+                    break;
+                case "milpilot":                                                    // round MIL6b
+                    ScMilPilot.Parse(c, val);
                     break;
                 case "milcall":
                     m.Calls.Clear();
@@ -736,6 +742,7 @@ namespace SurvivorCommunity
             o.AddRange(ScMilDrone.StatusLines());                               // round MIL5
             o.Add(ScBands.PatrolLine() + "; " + ScMilPatrol.Report());           // round MIL6
             ScMilContracts.StatusLines(c, o);                                   // round MIL2: the day's board
+            ScMilPilot.StatusLines(ScCommunity.World, ScRegistry.Current, o);    // round MIL6b
             o.Add("settings: " + ScConfig.MilitaryLine());
             return o;
         }

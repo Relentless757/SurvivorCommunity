@@ -2372,4 +2372,29 @@
 		<!-- no next statement: the talk closes, and he heads home -->
 		<response id="scMiliBye" text="scBandBye" />
 	</append>
+
+	<!-- Round MIL6b (a downed pilot, ScMilPilot): one phase for any of their bodies (their synced sc_pilot: DialogRequirementScMilPilot
+	     "talk"), one statement whose words come through {pltalk} by how far the rescue is (at the wreck, on the way, at home, leaving:
+	     ScMilPilot.Fill), and two answers: "Come with me." while nobody or somebody else leads them, "Wait here." while the player
+	     does. Both close the talk; the pilot answers aloud. No recruit rows: GRANITE's people never join. -->
+	<append xpath="/dialogs/dialog[@id='SdcsNPC']">
+		<phase id="scMilPilotPhase" startstatementid="scMilPilotSt">
+			<requirement type="ScMilPilot, SurvivorCommunity" value="talk" />
+		</phase>
+
+		<statement id="scMilPilotSt" text="scMilPilotSt_text">
+			<response_entry id="scMilPilotCome" />
+			<response_entry id="scMilPilotWait" />
+			<response_entry id="done" />
+		</statement>
+
+		<response id="scMilPilotCome" text="scMilPilotCome">
+			<requirement type="ScMilPilot, SurvivorCommunity" requirementtype="Hide" value="come" />
+			<action type="ScMilPilot, SurvivorCommunity" value="come" />
+		</response>
+		<response id="scMilPilotWait" text="scMilPilotWait">
+			<requirement type="ScMilPilot, SurvivorCommunity" requirementtype="Hide" value="wait" />
+			<action type="ScMilPilot, SurvivorCommunity" value="wait" />
+		</response>
+	</append>
 </configs>

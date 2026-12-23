@@ -21,7 +21,8 @@ namespace SurvivorCommunity
     ///                       kinds 5, 6: the place - corner x, y, z, size x, y, z; the due day; flags (1 one of E5's kinds,
     ///                       2 a search back from the remains: its "return" phase)
     ///                       kind 8: the community, the slot, the kill target, high priority (1), has a place (1), the
-    ///                       place's corner x, y, z, size x, y, z (ScMilContracts.QuestData.Ints)
+    ///                       place's corner x, y, z, size x, y, z, round MIL6b: its stage (ScMilContracts.QuestData.Ints);
+    ///                       sent again for a quest the journal has, it moves the marker (a pilot's: the crash site, then home)
     ///   byte   m          then m strings (each cut to 512 characters):
     ///                       kind 2: the runner's name, the place's name
     ///                       kinds 5, 6: the quest class, the request's kind, the place's name, what is wanted (the server's

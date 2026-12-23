@@ -9,7 +9,7 @@ namespace SurvivorCommunity
     /// for the players of the fight's community only - a zombie as vanilla's zombie marker (the red head, pulsing: the nav class
     /// sc_fight_zombie, Config/nav_objects.xml, extends vanilla's zombie), a raider (any EntityNPC: SCore's and 0-XNPCCore's
     /// bodies) as vanilla's enemy dot (sc_fight_raider: the same, with the clear-quest sleeper's ui_game_symbol_enemy_dot). The
-    /// fights: a siege on the base (ScBaseAttack), the stranded soldier's fight (ScMilIntro), an outpost's attack, zombies or
+    /// fights: a siege on the base (ScBaseAttack), the stranded soldier's fight (ScMilIntro), a downed pilot's (ScMilPilot, round MIL6b), an outpost's attack, zombies or
     /// raiders, an enclave's raid on an outpost included (ScOutpostRisk, ScEncRaids' party), an enclave's siege (ScEncSiege) and
     /// the dead round a runner calling for rescue (ScRadio's distress event: the runner's community). Not GRANITE's contract
     /// hunts, a band's trouble or a wild raider.

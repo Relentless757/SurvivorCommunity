@@ -271,6 +271,7 @@ namespace SurvivorCommunity
             if (Active && (ScMilIntro.Essential(npc) || ScMilOverwatch.Essential(npc))) return true;     // round MIL4: the Overwatch soldier too
             if (origHasPlayerLeader(npc)) return true;
             if (!Active) return false;
+            if (ScMilPilot.IsPilotBody(npc)) return true;           // round MIL6b: a downed pilot goes down first even while nobody leads them (at the wreck, at home) - 0-XNPCCore's own rules from there on
             try
             {
                 if (ScDowned.HomeDownable(npc)) { EligibleHome++; return true; }
@@ -290,8 +291,10 @@ namespace SurvivorCommunity
         {
             // round MIL4: the Overwatch soldier too (ScMilOverwatch's own clock). Round MIL6: a patrol's soldier walking with a player
             // bleeds out as any follower does (0-XNPCCore's own answers, here and in the tells); one on the road is never downed
-            if (Active && ScMilitary.IsGraniteBody(npc) && !ScMilitary.IsPatrolBody(npc)) return false;
-            if (Active && ScMilitary.IsPatrolBody(npc) && ScCommunity.HiredBy(npc) <= 0) return true;       // the walk ended with them down: they bleed out, never lie there for good
+            // round MIL6b: a downed pilot bleeds out as a patrol's soldier does, led by somebody or not
+            bool bleeds = ScMilitary.IsPatrolBody(npc) || ScMilPilot.IsPilotBody(npc);
+            if (Active && ScMilitary.IsGraniteBody(npc) && !bleeds) return false;
+            if (Active && bleeds && ScCommunity.HiredBy(npc) <= 0) return true;       // the walk ended with them down: they bleed out, never lie there for good
             if (origLeaderPresent(npc)) return true;
             if (!Active) return false;
             try
@@ -315,7 +318,7 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (ScMilitary.IsGraniteBody(npc) && !ScMilitary.IsPatrolBody(npc)) return;          // round MIL4: the Overwatch soldier's down is ScMilOverwatch's to tell
+                    if (ScMilitary.IsGraniteBody(npc) && !ScMilitary.IsPatrolBody(npc) && !ScMilPilot.IsPilotBody(npc)) return;          // round MIL4: the Overwatch soldier's down is ScMilOverwatch's to tell
                     Member m = ScDowned.MemberOfBody(npc);
                     if (m != null)
                     {

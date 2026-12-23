@@ -335,7 +335,8 @@ namespace SurvivorCommunity
         /// Round MILv: GRANITE's lines (ScMilVoice), as key, Localization row, round, English, ... - the families
         /// mil.&lt;moment&gt;, recorded in GRANITE's voice alone (Resources/MilitaryVoices/male_White_Granite). The round is
         /// the one that plays them: MIL1's moments play from round MILv, MIL2's from round MIL2, MIL3's from round MIL3,
-        /// MIL4's from round MIL4, MIL5's (the drone strike) from round MIL5; the mortar's (round MORTAR) are data until a later
+        /// MIL4's from round MIL4, MIL5's (the drone strike) from round MIL5, MIL6b's (a downed pilot) from round MIL6b; the
+        /// mortar's (round MORTAR) are data until a later
         /// round hooks them. ScMilVoice captions them from the row (each machine
         /// in its own language), the English when the row is missing.
         /// </summary>
@@ -422,6 +423,15 @@ namespace SurvivorCommunity
             "mil.drone.impact.2", "scMilDroneImpact_2Said", "MIL5", "Direct impact. Drone's heading home.",
             "mil.drone.refuse.1", "scMilDroneRefuse_1Said", "MIL5", "Negative. We won't put a drone on that position.",
             "mil.drone.refuse.2", "scMilDroneRefuse_2Said", "MIL5", "Can't clear that strike, station.",
+            "mil.offer.pilot.1", "scMilOfferPilot_1Said", "MIL6b", "One of our birds went down. The pilot's alive. Bring them in, and we'll remember it.",
+            "mil.offer.pilot.2", "scMilOfferPilot_2Said", "MIL6b", "We've got a pilot on the ground and nobody close enough to reach them. You are.",
+            "mil.offer.pilot.3", "scMilOfferPilot_3Said", "MIL6b", "Scout helicopter down. We still have a beacon and a voice. Go get our pilot, station.",
+            "mil.pilotsite.1", "scMilPilotSite_1Said", "MIL6b", "Crash site's on your map. Look for the smoke.",
+            "mil.pilotsite.2", "scMilPilotSite_2Said", "MIL6b", "Marking the beacon for you now. Move fast. The dead heard that crash too.",
+            "mil.pilothome.1", "scMilPilotHome_1Said", "MIL6b", "Our pilot just checked in from your place. Good work, station. We owe you.",
+            "mil.pilothome.2", "scMilPilotHome_2Said", "MIL6b", "Copy, pilot's safe. We'll collect them in the morning.",
+            "mil.pilotlost.1", "scMilPilotLost_1Said", "MIL6b", "We lost the pilot's signal. They're gone, station.",
+            "mil.pilotlost.2", "scMilPilotLost_2Said", "MIL6b", "The pilot didn't make it. That one hurts.",
             "mil.mortar.danger.1", "scMilMortarDanger_1Said", "MORTAR", "Danger close. Confirm again to fire.",
             "mil.mortar.danger.2", "scMilMortarDanger_2Said", "MORTAR", "That's right on top of you, station. Confirm again.",
             "mil.mortar.shot.1", "scMilMortarShot_1Said", "MORTAR", "Shot, over.",
@@ -460,7 +470,8 @@ namespace SurvivorCommunity
         /// voice is a military one. The families sol.&lt;moment&gt; and opener.soldier and a few more variants are the soldiers'
         /// alone; their row (sc&lt;Moment&gt;_&lt;n&gt;Said) captions them in each machine's language, the English when the row is
         /// missing or empty. Who: OW the Overwatch soldier, IS the stranded soldier, IS4 his line kept off while the intro
-        /// runs, PT GRANITE's patrols (round MIL6; sol.patrolgreet, sol.patrolbye and sol.pt.* are theirs alone).
+        /// runs, PT GRANITE's patrols (round MIL6; sol.patrolgreet, sol.patrolbye and sol.pt.* are theirs alone), PL a downed
+        /// pilot (round MIL6b; sol.pl.*).
         /// </summary>
         public static readonly string[] Soldier =
         {
@@ -760,6 +771,30 @@ namespace SurvivorCommunity
             "sol.pt.walk.2", "scSolPtWalk_2Said", "PT", "On you. Lead the way.",
             "sol.pt.nowalk.1", "scSolPtNoWalk_1Said", "PT", "Negative. We've got a route to keep.",
             "sol.pt.walkend.1", "scSolPtWalkEnd_1Said", "PT", "This is where we split off. Good luck.",
+            "sol.pl.hail.1", "scSolPlHail_1Said", "PL", "Over here! By the wreck!",
+            "sol.pl.hail.2", "scSolPlHail_2Said", "PL", "Hey! I'm hit, but I'm breathing. Over here!",
+            "sol.pl.hail.3", "scSolPlHail_3Said", "PL", "Friendly! I'm with GRANITE! Don't shoot!",
+            "sol.pl.clear.1", "scSolPlClear_1Said", "PL", "That's the last of them. Get me out of here.",
+            "sol.pl.clear.2", "scSolPlClear_2Said", "PL", "Clear. I can walk. Lead the way.",
+            "sol.pl.clear.3", "scSolPlClear_3Said", "PL", "That's all of them. Let's move before more show up.",
+            "sol.pl.follow.1", "scSolPlFollow_1Said", "PL", "Right behind you.",
+            "sol.pl.follow.2", "scSolPlFollow_2Said", "PL", "Okay. Let's go.",
+            "sol.pl.wait.1", "scSolPlWait_1Said", "PL", "Fine. Don't be long.",
+            "sol.pl.wait.2", "scSolPlWait_2Said", "PL", "I'll stay put. Don't forget about me.",
+            "sol.pl.talkfight.1", "scSolPlTalkFight_1Said", "PL", "The bird's done. I'm not. Keep them off me.",
+            "sol.pl.talkfight.2", "scSolPlTalkFight_2Said", "PL", "Engine quit on me at four hundred feet. I walked away. Mostly.",
+            "sol.pl.talkfight.3", "scSolPlTalkFight_3Said", "PL", "Radio's dead, my leg's bad, and they heard me come down. How's your day going?",
+            "sol.pl.talkway.1", "scSolPlTalkWay_1Said", "PL", "Keep going. I'll keep up.",
+            "sol.pl.talkway.2", "scSolPlTalkWay_2Said", "PL", "How far is it? No, don't tell me. Let's just go.",
+            "sol.pl.talkway.3", "scSolPlTalkWay_3Said", "PL", "First round's on me when this is over.",
+            "sol.pl.home.1", "scSolPlHome_1Said", "PL", "Walls. Actual walls. I owe you one.",
+            "sol.pl.home.2", "scSolPlHome_2Said", "PL", "I've never been this happy to see a fence.",
+            "sol.pl.home.3", "scSolPlHome_3Said", "PL", "You got me out. GRANITE won't forget it.",
+            "sol.pl.talkhome.1", "scSolPlTalkHome_1Said", "PL", "My people pick me up in the morning. Thanks for the roof.",
+            "sol.pl.talkhome.2", "scSolPlTalkHome_2Said", "PL", "It's quiet here. You have no idea how good that sounds.",
+            "sol.pl.leave.1", "scSolPlLeave_1Said", "PL", "That's my ride. Take care of this place.",
+            "sol.pl.leave.2", "scSolPlLeave_2Said", "PL", "Time to go. I'll put in a good word for you.",
+            "sol.pl.dropped.1", "scSolPlDropped_1Said", "PL", "So that's it? Fine. I'll find my own way.",
         };
 
         public static readonly string[] Lines =

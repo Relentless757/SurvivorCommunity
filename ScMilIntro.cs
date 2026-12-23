@@ -1029,6 +1029,7 @@ namespace SurvivorCommunity
                 npc = ScSpawn.Create(cls, at + Nudge, new Vector3(0f, rnd.RandomFloat * 360f, 0f), look, loadout, null, "soldier");
                 if (npc == null) { why = "no body could be made (class " + clsName + ")"; return null; }
                 ScStreamerNames.Keep(npc);                      // never a name from the list: he is never named
+                ScNpc.SetName(npc, NameKey, "");                // before the spawn (round MIL6b): joined players near are told of the body then, name and all
                 w.SpawnEntityInWorld(npc);
             }
             catch (Exception e)
@@ -1037,7 +1038,6 @@ namespace SurvivorCommunity
                 why = "the spawn threw";
                 return null;
             }
-            ScNpc.SetName(npc, NameKey, "");
             npc.Buffs.SetCustomVar("Persist", 1f);
             ScCommunity.SetSynced(npc, SoldierCvar, cid + 1);
             ScCommunity.SetSynced(npc, StageCvar, 1f);
@@ -1130,7 +1130,7 @@ namespace SurvivorCommunity
         /// He follows the player: SC's hire shape (leader and owner, force-sent; Persist; Voice Control's default stance), never a
         /// member, never billed (Patches_VoiceControl.NeverBilled).
         /// </summary>
-        private static void Hire(EntityAlive npc, EntityPlayer player)
+        internal static void Hire(EntityAlive npc, EntityPlayer player)
         {
             ScCommunity.DropPath(npc);
             ScNpc.SetLeaderAndOwner(npc.entityId, player.entityId);
@@ -1141,7 +1141,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>He stops following (his leader's side too, when the leader is loaded).</summary>
-        private static void Unhire(EntityAlive npc)
+        internal static void Unhire(EntityAlive npc)
         {
             int lead = ScCommunity.HiredBy(npc);
             World w = ScCommunity.World;
@@ -1186,7 +1186,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>A talk with him is open: this machine's own (the dialog's respondent) or a remote player's (his talk lock).</summary>
-        private static bool InTalk(EntityAlive npc)
+        internal static bool InTalk(EntityAlive npc)
         {
             try
             {
@@ -1209,13 +1209,13 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ players ----
 
-        private static bool PlayerNear(CommunityState cs, Vector3 at, float range)
+        internal static bool PlayerNear(CommunityState cs, Vector3 at, float range)
         {
             return NearestPlayer(cs, at, range) != null;
         }
 
         /// <summary>The living community player nearest a point (flat) within range, or null.</summary>
-        private static EntityPlayer NearestPlayer(CommunityState cs, Vector3 at, float range)
+        internal static EntityPlayer NearestPlayer(CommunityState cs, Vector3 at, float range)
         {
             EntityPlayer best = null;
             float bd = range;
@@ -1228,7 +1228,7 @@ namespace SurvivorCommunity
             return best;
         }
 
-        private static float NearestPlayerDistance(World w, Vector3 at)
+        internal static float NearestPlayerDistance(World w, Vector3 at)
         {
             float best = float.MaxValue;
             List<EntityPlayer> list = w.Players != null ? w.Players.list : null;

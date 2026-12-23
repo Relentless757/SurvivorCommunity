@@ -100,12 +100,12 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round MIL6: a GRANITE patrol walking with this player follows by the game's own hire, so 0-XNPCCore counts it in the
-        /// party; it is no follower of theirs and takes nobody's place: is there room without it?
+        /// party; it is no follower of theirs and takes nobody's place: is there room without it? Round MIL6b: nor does a rescued pilot.
         /// </summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool RoomPastPatrol(EntityPlayer player)
         {
-            int walkers = ScBands.WalkersWith(player);
+            int walkers = ScBands.WalkersWith(player) + ScMilPilot.With(player);
             return walkers > 0 && SdcsParty.Members(player) - walkers + 1 <= SdcsParty.Cap;
         }
 

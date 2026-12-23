@@ -202,10 +202,10 @@ SPOKEN = {
 }
 
 # Statements that hold only a line picked at runtime ({reqask}, {reqwait}, {reqreply}, {reqnone}; E7's {giftreply}; round
-# MIL6: a GRANITE patrol's {ptgreet}, {ptback}, {ptreply}, {ptwork}, the soldiers' own lines: SOLDIER's PT): no clip of
-# their own.
+# MIL6: a GRANITE patrol's {ptgreet}, {ptback}, {ptreply}, {ptwork}, the soldiers' own lines: SOLDIER's PT; round MIL6b: a
+# downed pilot's {pltalk}: SOLDIER's PL): no clip of their own.
 RUNTIME_STATEMENTS = {"scEncReqNothing", "scEncReqOffer", "scEncReqWaiting", "scEncReqReply", "scEncGiftReply",
-                      "scPatrolSt", "scPatrolAgainSt", "scPatrolReplySt", "scPatrolWorkSt"}
+                      "scPatrolSt", "scPatrolAgainSt", "scPatrolReplySt", "scPatrolWorkSt", "scMilPilotSt"}
 
 # Round vo10 (2026-11-28): statements that say another statement's words, so they play that one's clip (ScVoice.ClipFor
 # tries the alias after the statement's own keys; gencs writes this as ScVoiceLines.Aliases). An alias is no line of its
@@ -1280,7 +1280,7 @@ TALK = (
 # lines (round "MORTAR": the mortar was MIL5 until the user shelved it on 2026-12-21, waiting for the mortar mod it builds on
 # to be updated) are data only - listed, captioned and recorded - until a later round hooks them. No names, numbers or places
 # are spoken: those stay in the text message beside the line.
-MILITARY_ROUNDS = ("MIL1", "MIL2", "MILi", "MIL3", "MIL4", "MIL5", "MORTAR")
+MILITARY_ROUNDS = ("MIL1", "MIL2", "MILi", "MIL3", "MIL4", "MIL5", "MIL6b", "MORTAR")
 # The moments round MILv plays (ScMilVoice): MIL1's families, each with a hook in the game.
 MILITARY_MIL1 = ("firstcontact", "dropplane", "dropaimed", "dropsupplies", "landed", "calledoff", "refusewait", "refuseband",
                  "refuseclosed", "refuseinfluence", "repgain", "bandup.recognized", "bandup.trusted", "bandup.honored",
@@ -1297,6 +1297,9 @@ MILITARY_MIL4 = ("recon", "reconresult", "overwatchsent", "overwatchend", "soldi
 # The moments round MIL5 plays (ScMilVoice: ScMilDrone - the strike accepted, danger close, the weapon away, the impact, a
 # refused target).
 MILITARY_MIL5 = ("drone.inbound", "drone.danger", "drone.away", "drone.impact", "drone.refuse")
+# The moments round MIL6b plays (ScMilVoice: ScMilContracts and ScMilPilot - a downed pilot offered, the crash site marked, the
+# pilot home, the pilot dead).
+MILITARY_MIL6B = ("offer.pilot", "pilotsite", "pilothome", "pilotlost")
 
 
 def mil_rows(moment, row, rnd, words):
@@ -1462,6 +1465,24 @@ MILITARY = (
         "Negative. We won't put a drone on that position.",
         "Can't clear that strike, station.",
     ])
+    # MIL6b - played from round MIL6b (a downed pilot to bring home; the words approved by the user 2026-12-23)
+    + mil_rows("offer.pilot", "OfferPilot", "MIL6b", [
+        "One of our birds went down. The pilot's alive. Bring them in, and we'll remember it.",
+        "We've got a pilot on the ground and nobody close enough to reach them. You are.",
+        "Scout helicopter down. We still have a beacon and a voice. Go get our pilot, station.",
+    ])
+    + mil_rows("pilotsite", "PilotSite", "MIL6b", [
+        "Crash site's on your map. Look for the smoke.",
+        "Marking the beacon for you now. Move fast. The dead heard that crash too.",
+    ])
+    + mil_rows("pilothome", "PilotHome", "MIL6b", [
+        "Our pilot just checked in from your place. Good work, station. We owe you.",
+        "Copy, pilot's safe. We'll collect them in the morning.",
+    ])
+    + mil_rows("pilotlost", "PilotLost", "MIL6b", [
+        "We lost the pilot's signal. They're gone, station.",
+        "The pilot didn't make it. That one hurts.",
+    ])
     # the mortar (shelved; was MIL5) - data only until a later round
     + mil_rows("mortar.danger", "MortarDanger", "MORTAR", [
         "Danger close. Confirm again to fire.",
@@ -1544,8 +1565,8 @@ SCOUT_STATEMENTS = {
 # scSol<Moment>_<n>Said / scOpenerSoldier_<n>Said rows; check says when a row and the table differ). Who: OW the Overwatch
 # soldier, IS the stranded soldier, IS4 the stranded soldier's line kept off while the intro runs (the user's question 4: his
 # mili.* lines say those moments), PT the patrols of round MIL6 (sol.patrolgreet, sol.patrolbye and the sol.pt.<moment> family
-# are theirs alone: ScMilPatrol, ScGreetings, ScGoodbyes). The delivery is the recording's direction (an audio tag), not part of the words.
-SOLDIER_WHO = ("OW", "IS", "IS4", "PT")
+# are theirs alone: ScMilPatrol, ScGreetings, ScGoodbyes), PL a downed pilot of round MIL6b (sol.pl.<moment>: ScMilPilot). The delivery is the recording's direction (an audio tag), not part of the words.
+SOLDIER_WHO = ("OW", "IS", "IS4", "PT", "PL")
 # The keys of the residents' families that no resident voice has: the soldiers' more variants (ScBarks gives them only to a
 # soldier's chain).
 SOLDIER_EXTRA = ("ack.stealthkill.2", "xn.ammo.dry.2", "xn.medic.firstaid.2", "xn.downed.down.4", "greet.follower.5",
@@ -2099,6 +2120,52 @@ SOLDIER = (
     + sol_rows("sol.pt.walkend", "PT", [
         ("This is where we split off. Good luck.", "calm"),
     ], row="scSolPtWalkEnd")
+    # round MIL6b (the words and the recording approved by the user 2026-12-23): a downed pilot (ScMilPilot) - calling the rescuers over, the fight won, "Come
+    # with me." and "Wait here." answered, talked to at the wreck, on the way and at home, home at last, leaving, left behind
+    + sol_rows("sol.pl.hail", "PL", [
+        ("Over here! By the wreck!", "shouting"),
+        ("Hey! I'm hit, but I'm breathing. Over here!", "strained, loud"),
+        ("Friendly! I'm with GRANITE! Don't shoot!", "shouting"),
+    ], row="scSolPlHail")
+    + sol_rows("sol.pl.clear", "PL", [
+        ("That's the last of them. Get me out of here.", "out of breath, relieved"),
+        ("Clear. I can walk. Lead the way.", "out of breath"),
+        ("That's all of them. Let's move before more show up.", "tense"),
+    ], row="scSolPlClear")
+    + sol_rows("sol.pl.follow", "PL", [
+        ("Right behind you.", "tired, calm"),
+        ("Okay. Let's go.", "relieved"),
+    ], row="scSolPlFollow")
+    + sol_rows("sol.pl.wait", "PL", [
+        ("Fine. Don't be long.", "tense"),
+        ("I'll stay put. Don't forget about me.", "tired, wry"),
+    ], row="scSolPlWait")
+    + sol_rows("sol.pl.talkfight", "PL", [
+        ("The bird's done. I'm not. Keep them off me.", "strained"),
+        ("Engine quit on me at four hundred feet. I walked away. Mostly.", "strained, dry"),
+        ("Radio's dead, my leg's bad, and they heard me come down. How's your day going?", "dry"),
+    ], row="scSolPlTalkFight")
+    + sol_rows("sol.pl.talkway", "PL", [
+        ("Keep going. I'll keep up.", "tired"),
+        ("How far is it? No, don't tell me. Let's just go.", "tired, wry"),
+        ("First round's on me when this is over.", "tired, warm"),
+    ], row="scSolPlTalkWay")
+    + sol_rows("sol.pl.home", "PL", [
+        ("Walls. Actual walls. I owe you one.", "relieved"),
+        ("I've never been this happy to see a fence.", "relieved"),
+        ("You got me out. GRANITE won't forget it.", "sincere"),
+    ], row="scSolPlHome")
+    + sol_rows("sol.pl.talkhome", "PL", [
+        ("My people pick me up in the morning. Thanks for the roof.", "calm, warm"),
+        ("It's quiet here. You have no idea how good that sounds.", "calm, tired"),
+    ], row="scSolPlTalkHome")
+    + sol_rows("sol.pl.leave", "PL", [
+        ("That's my ride. Take care of this place.", "warm"),
+        ("Time to go. I'll put in a good word for you.", "warm"),
+    ], row="scSolPlLeave")
+    + sol_rows("sol.pl.dropped", "PL", [
+        ("So that's it? Fine. I'll find my own way.", "disappointed"),
+    ], row="scSolPlDropped")
 )
 
 NEW = [("greet", GREET), ("chatter", CHATTER), ("taunt", TAUNT), ("xn", XN), ("ack", ACK), ("vc", VC)]
@@ -2367,8 +2434,8 @@ def talk_lines(problems):
 def military_lines(problems):
     """Round MILv: key -> the words said, for every GRANITE line (MILITARY). A key outside mil.<moment>.<n>, a key used twice, a
     token, a round outside MILITARY_ROUNDS, a Localization row missing or with other words than the table's goes to problems;
-    so do MIL1's, MIL2's, MIL3's, MIL4's and MIL5's moments when they are not exactly MILITARY_MIL1, MILITARY_MIL2,
-    MILITARY_MIL3, MILITARY_MIL4 and MILITARY_MIL5 (each has a hook in ScMilVoice)."""
+    so do MIL1's, MIL2's, MIL3's, MIL4's, MIL5's and MIL6b's moments when they are not exactly MILITARY_MIL1, MILITARY_MIL2,
+    MILITARY_MIL3, MILITARY_MIL4, MILITARY_MIL5 and MILITARY_MIL6B (each has a hook in ScMilVoice)."""
     words = english()
     pat = re.compile(r"^mil\.([a-z]+(?:\.[a-z]+)?)\.(\d+)$")
     out = {}
@@ -2378,6 +2445,7 @@ def military_lines(problems):
     mil3 = []
     mil4 = []
     mil5 = []
+    mil6b = []
     for k, row, rnd, said in MILITARY:
         m = pat.match(k)
         if not m:
@@ -2400,6 +2468,8 @@ def military_lines(problems):
                 mil4.append(m.group(1))
             if rnd == "MIL5" and m.group(1) not in mil5:
                 mil5.append(m.group(1))
+            if rnd == "MIL6b" and m.group(1) not in mil6b:
+                mil6b.append(m.group(1))
         if rnd not in MILITARY_ROUNDS:
             problems.append("%s's round %s is none of %s" % (k, rnd, "/".join(MILITARY_ROUNDS)))
         loc = words.get(row)
@@ -2419,6 +2489,8 @@ def military_lines(problems):
         problems.append("MIL4's GRANITE moments are %s, not the ones ScMilVoice hooks (%s)" % (", ".join(mil4), ", ".join(MILITARY_MIL4)))
     if tuple(mil5) != MILITARY_MIL5:
         problems.append("MIL5's GRANITE moments are %s, not the ones ScMilVoice hooks (%s)" % (", ".join(mil5), ", ".join(MILITARY_MIL5)))
+    if tuple(mil6b) != MILITARY_MIL6B:
+        problems.append("MIL6b's GRANITE moments are %s, not the ones ScMilVoice hooks (%s)" % (", ".join(mil6b), ", ".join(MILITARY_MIL6B)))
     return out
 
 
@@ -2461,7 +2533,7 @@ def soldier_lines(problems, every):
     caption row, and a Localization row missing or with other words than the table's go to problems. SOLDIER_STATEMENTS are
     the soldiers' alone too (lines() leaves them out of the residents' set)."""
     words = english()
-    alone_pat = re.compile(r"^(sol\.(?:pt\.)?[a-z]+|opener\.soldier)\.\d+$")
+    alone_pat = re.compile(r"^(sol\.(?:pt\.|pl\.)?[a-z]+|opener\.soldier)\.\d+$")
     out = {}
     for k, row, who, tag, said in SOLDIER:
         if k in out:
@@ -2824,7 +2896,8 @@ def cs_table():
     o.append("        /// Round MILv: GRANITE's lines (ScMilVoice), as key, Localization row, round, English, ... - the families")
     o.append("        /// mil.&lt;moment&gt;, recorded in GRANITE's voice alone (Resources/MilitaryVoices/male_White_Granite). The round is")
     o.append("        /// the one that plays them: MIL1's moments play from round MILv, MIL2's from round MIL2, MIL3's from round MIL3,")
-    o.append("        /// MIL4's from round MIL4, MIL5's (the drone strike) from round MIL5; the mortar's (round MORTAR) are data until a later")
+    o.append("        /// MIL4's from round MIL4, MIL5's (the drone strike) from round MIL5, MIL6b's (a downed pilot) from round MIL6b; the")
+    o.append("        /// mortar's (round MORTAR) are data until a later")
     o.append("        /// round hooks them. ScMilVoice captions them from the row (each machine")
     o.append("        /// in its own language), the English when the row is missing.")
     o.append("        /// </summary>")
@@ -2856,7 +2929,8 @@ def cs_table():
     o.append("        /// voice is a military one. The families sol.&lt;moment&gt; and opener.soldier and a few more variants are the soldiers'")
     o.append("        /// alone; their row (sc&lt;Moment&gt;_&lt;n&gt;Said) captions them in each machine's language, the English when the row is")
     o.append("        /// missing or empty. Who: OW the Overwatch soldier, IS the stranded soldier, IS4 his line kept off while the intro")
-    o.append("        /// runs, PT GRANITE's patrols (round MIL6; sol.patrolgreet, sol.patrolbye and sol.pt.* are theirs alone).")
+    o.append("        /// runs, PT GRANITE's patrols (round MIL6; sol.patrolgreet, sol.patrolbye and sol.pt.* are theirs alone), PL a downed")
+    o.append("        /// pilot (round MIL6b; sol.pl.*).")
     o.append("        /// </summary>")
     o.append("        public static readonly string[] Soldier =")
     o.append("        {")
@@ -3014,11 +3088,12 @@ def cmd_check(every, problems, args, sold):
     mil3 = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MIL3")
     mil4 = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MIL4")
     mil5 = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MIL5")
+    mil6b = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MIL6b")
     print("military voices (Resources/MilitaryVoices): GRANITE's %s, %d folder(s) on disk; it says %s (%d lines: %d played from round"
-          " MILv, %d from round MIL2, %d from round MILi, %d from round MIL3, %d from round MIL4, %d from round MIL5, %d data only until"
+          " MILv, %d from round MIL2, %d from round MILi, %d from round MIL3, %d from round MIL4, %d from round MIL5, %d from round MIL6b, %d data only until"
           " the mortar's round), no other voice any of it"
           % ("/".join(MILITARY_TABLE), len(voices_on_disk(MILITARY_VOICES)), "/".join(mil_fams), mil_total, mil1, mil2, mili, mil3, mil4,
-             mil5, mil_total - mil1 - mil2 - mili - mil3 - mil4 - mil5))
+             mil5, mil6b, mil_total - mil1 - mil2 - mili - mil3 - mil4 - mil5 - mil6b))
     scout_fams = [f for f in FAMILIES if f in SCOUT_FAMILIES]
     print("  the stranded soldier's %s (round MILi) says %s (%d lines, %d dialog statements playing them), no other voice any of it"
           % ("/".join(SCOUT_TABLE), "/".join(scout_fams), sum(len(by_fam.get(f, [])) for f in scout_fams), len(SCOUT_STATEMENTS)))
@@ -3027,10 +3102,11 @@ def cmd_check(every, problems, args, sold):
     # round MILVO: GRANITE's soldiers' voices - the soldier family; a line not recorded yet is no failure (Voice Control's own
     # voice says an order's reply until then, and SC's own moments wait for the clip)
     patrol = sum(1 for who, _ in sold.values() if who.split() == ["PT"])
+    pilot = sum(1 for who, _ in sold.values() if who.split() == ["PL"])
     alone = sum(1 for k in sold if k not in every)
     print("  GRANITE's soldiers' voices (round MILVO): %d in the table, one man and one woman per race; they say the soldier family"
-          " (%d lines: %d the residents' keys in the soldiers' words, %d the soldiers' alone; %d data only until the patrols' round),"
-          " no other voice any of it" % (len(SOLDIER_TABLE), len(sold), len(sold) - alone, alone, patrol))
+          " (%d lines: %d the residents' keys in the soldiers' words, %d the soldiers' alone; %d the patrols', %d a downed"
+          " pilot's), no other voice any of it" % (len(SOLDIER_TABLE), len(sold), len(sold) - alone, alone, patrol, pilot))
     for r in RACES:
         for sex in ("male", "female"):
             n = sum(1 for v in SOLDIER_TABLE if v.lower().startswith(sex + "_" + r.lower() + "_"))
@@ -3095,6 +3171,7 @@ def check_voice(d, listed, every, sold, keys):
                 if part:
                     what = {"MIL1": "plays from round MILv", "MIL2": "plays from round MIL2", "MILi": "plays from round MILi",
                             "MIL3": "plays from round MIL3", "MIL4": "plays from round MIL4", "MIL5": "plays from round MIL5",
+                            "MIL6b": "plays from round MIL6b",
                             "MORTAR": "data until the mortar's round"}.get(rnd, "data until " + rnd)
                     for line in wrap("  not recorded yet, %s %s (%s): " % (fam, rnd, what), part):
                         print(line)
@@ -3104,7 +3181,9 @@ def check_voice(d, listed, every, sold, keys):
             groups = {}
             for k in ks:
                 if sold.get(k, ("", ""))[0].split() == ["PT"]:
-                    g = "patrols (data until MIL6)"
+                    g = "patrols"
+                elif sold.get(k, ("", ""))[0].split() == ["PL"]:
+                    g = "a downed pilot"
                 elif "." in k:
                     g = k.split(".")[0]
                 else:

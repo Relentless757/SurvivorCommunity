@@ -58,6 +58,7 @@ namespace SurvivorCommunity
             voiceKey = null;
             if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0) return text;
             if (ScMilitary.IsPatrolBody(npc)) return ScMilPatrol.Fill(text, npc, out voiceKey);          // round MIL6: any machine
+            if (ScMilPilot.IsPilotBody(npc)) return ScMilPilot.Fill(text, npc, out voiceKey);           // round MIL6b: any machine
             if (!ScCommunity.IsHost)
             {
                 // round MP5 (part E): a client's enclave line, from the talk's facts (ScEncTalk.Fill); else a band's (round MP2). One of

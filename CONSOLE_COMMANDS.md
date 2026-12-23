@@ -106,7 +106,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc mil vehicles` | The vehicles on offer now and the day they change, then every vehicle item and what GRANITE makes of it: flown (its tier, where the tier came from, its price and level) or not, and why. [HOST] [READ] |
 | `sc mil lineup [next\|reset]` | The vehicles on offer now, by tier, and the day they change; `next` moves them on a period (until the world is left), `reset` puts them back. [HOST] [READ; next, reset: CHEAT] |
 | `sc mil voice` / `sc mil voice say <moment> [force]` | GRANITE's voice: the switches, its clips, first contact; hear a moment's line now. [HOST] [READ; say: CHEAT] |
-| `sc mil contract [list\|roll\|done <slot>\|fail <slot>\|spawn <slot> [here]]` | GRANITE's contract board: list it, post a new one now, finish or fail a taken contract, make a hunt's zombie now. [HOST] [READ; the rest: CHEAT] |
+| `sc mil contract [list\|roll [pilot]\|done <slot>\|fail <slot>\|spawn <slot> [here]\|pilot [meters]]` | GRANITE's contract board: list it, post a new one now (with a downed pilot on it), finish or fail a taken contract, make a hunt's zombie now, put a pilot's rescue on it now. [HOST] [READ; the rest: CHEAT] |
 | `sc mil recon [start\|stop\|status]` | GRANITE's recon flyover for your community: whether one is up, its time left and marks; start a free one round you now; end it now. [HOST] [READ; start, stop: CHEAT] |
 | `sc mil overwatch [send\|end\|lose\|status]` | GRANITE's Overwatch soldier for your community: the loan and the rifles the soldier can carry; send one to you now (free); end the soldier's time now; have GRANITE count the soldier lost now. [HOST] [READ; the rest: CHEAT] |
 | `sc mil drone [status\|check [x z]\|strike [x z] [force]\|show [scale] [x z]]` | GRANITE's drone strike for your community: the one in the air and the blast's numbers; whether the spot you look at (or that column) can be struck now; a free strike on it; only the look and sound of one there, with no damage. [HOST] [READ; strike: CHEAT] |
@@ -971,10 +971,19 @@ zombies`, `clear infestation #4 at <place> <position>`, `hunt a charger (zombieC
 (name and platform id), a kill contract's count (`12/27`), and whether a hunt's zombie is in the world (its entity id) or
 not made yet; and the counts of contracts done, failed and abandoned. A personal record gets no board.
 
-### `sc mil contract roll` [CHEAT] [HOST]
+### `sc mil contract roll [pilot]` [CHEAT] [HOST]
 Posts a new board now, for today: every open contract of the old one is withdrawn at no cost (a taken one's quest closes
 and a hunt's zombie is removed), then the board is rolled as at midnight (the community's level, the highest game stage
-online, the biomes this map has) and listed.
+online, the biomes this map has) and listed. `pilot`: with a downed pilot on it, whatever `MilitaryPilotChance` says
+(none when the map has no place for one: the list's note says why).
+
+### `sc mil contract pilot [meters]` [CHEAT] [HOST] (round MIL6b)
+Slot 1 of the board becomes a downed pilot's rescue, offered as at midnight. With a number, its crash site is that many
+meters in front of you (for a test: accept it on the Military tab, then walk there); without one, a place as the board
+picks it, `MilitaryPilotMin` to `MilitaryPilotMax` meters from home. A pilot's contract somebody has taken has to end first.
+`sc mil` then shows the pilot: how far the rescue is, their body, health and place, who they follow, the zombies killed, and
+where the wreck lies and until which day.
+Example: `sc mil contract pilot 150`
 
 ### `sc mil contract done <slot>` / `sc mil contract fail <slot>` [CHEAT] [HOST]
 Finishes or fails the taken contract in slot 1-4 now, as in play: done pays the reputation (High Priority's too) and the

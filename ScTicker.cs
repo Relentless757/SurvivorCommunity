@@ -105,6 +105,7 @@ namespace SurvivorCommunity
                 // round FV6: this machine's player - the partner's marker in the building (own try)
                 ScFavorPartner.LocalTick();
                 ScFightMarkers.LocalTick();           // round PT2: this machine's player - the community's fight zombies on the compass and map (own try)
+                ScPilotSmoke.LocalTick();             // round MIL6b: this machine's player - the smoke over a downed pilot's crash site, seen from afar (own try)
                 ScMilRecon.LocalTick();               // round MIL4: this machine's player - the recon flyover's marks on the compass, map and screen (own try)
                 // round TG1: who has met whom - the server for every player, a client for its own (every 3 s; its own try)
                 try { ScMet.Tick(); } catch (Exception e) { ScLog.Once("met-tick", e); }
@@ -158,6 +159,9 @@ namespace SurvivorCommunity
                 // to tick (a dedicated server's world time stands still with no players). Round MP6 (core): each community with a
                 // player online ticks, inside its own scope, with its own anchor; the world steps run in the first one's pass
                 OnlineCommunities(online);
+                // round MIL6b (review): the zombies of a rescue whose community has nobody online are taken away (its own try)
+                try { ScMilPilot.ReleasePaused(w, online); }
+                catch (Exception e) { ScLog.Once("mil6b-paused-tick", e); }
                 if (online.Count == 0) { tickedLast.Clear(); return; }    // round MP6 (core fix): everyone resumes from here
                 ScConfig.EnsureParsed();
                 int day = GameUtils.WorldTimeToDays(w.worldTime);
@@ -348,6 +352,8 @@ namespace SurvivorCommunity
                 ScEncCalls.Tick(w, player);           // allies' radio calls: a fighter's arrival and return after a load, a supply drop (E9)
                 ScMilDrops.Tick(w, player);           // round MIL1: GRANITE's aimed drops - due ones fall by their callers, the rest fail and are refunded
                 ScMilContracts.Tick(w, player);       // round MIL2: GRANITE's contract board - the day's pass, the hunts' zombies, the host's journal
+                ScMilPilot.Tick(w);                   // round MIL6b: the downed pilots - the wreck, the fight, the way home, their leaving
+                if (world) ScMilPilot.TickWorld(w);              // round MIL6b: pilots no record names, wrecks no community holds
                 ScMilIntro.Tick(w, player);           // round MILi: the military intro - the distress call, the stranded soldier, his fight, GRANITE's call
                 ScMilRecon.Tick(w, player);           // round MIL4: GRANITE's recon flyover - its scans, its line, its end
                 ScMilOverwatch.Tick(w, player);       // round MIL4: GRANITE's Overwatch soldier - on his way, with the caller, heading back
@@ -471,7 +477,9 @@ namespace SurvivorCommunity
                 {
                     EntityAlive gone = ScNpc.As(ScNpc.Loaded(w, id));     // the same
                     if (gone == null) continue;
-                    if (ScCommunity.CarriesOurMarks(gone)) ScRuns.RemoveEntity(gone);
+                    // round MIL6b (review): GRANITE's bodies carry marks of their own - a pilot, the stranded soldier (the Overwatch soldier's: his Sweep)
+                    if (ScMilPilot.IsStray(gone)) ScMilPilot.RemoveEntity(gone);
+                    else if (ScCommunity.CarriesOurMarks(gone) || ScMilIntro.IsSoldierBody(gone)) ScRuns.RemoveEntity(gone);
                     scratch.Add(int.MinValue / 4 + id);   // marker: remove from the doomed set below
                 }
             }

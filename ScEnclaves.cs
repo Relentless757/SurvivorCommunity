@@ -425,6 +425,12 @@ namespace SurvivorCommunity
             return string.Format(Localization.Get("scEnclaveWhere"), metres, Localization.Get(DirKeys[sector]));
         }
 
+        /// <summary>Round MIL6b: the direction's row ("scDirNE") from one place to another, for a tell each machine puts in its own language.</summary>
+        internal static string DirKey(Vector3 from, Vector3 to)
+        {
+            return DirKeys[Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(to.x - from.x, to.z - from.z) * Mathf.Rad2Deg, 360f) / 45f) % 8];
+        }
+
         public static string StandingKey(Enclave e)
         {
             return e.IsHostile ? "hostile" : e.Standing >= 70 ? "allied" : e.Standing >= 30 ? "friendly" : "neutral";

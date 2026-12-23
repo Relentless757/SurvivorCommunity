@@ -2,6 +2,23 @@
 
 Changes since pre-release 6.
 
+## Rescue a downed pilot (round MIL6b; sections 10 and 20)
+
+- **A new kind of GRANITE contract.** Some boards have one: a scout helicopter came down, and the pilot is alive. The offer says
+  how far it is and which way, anywhere from 300 m to 6 km from your home.
+- **Find the crash site** by its marker and its smoke, which you can see from far off. The wreck is a model of its own: search it, take
+  it apart with a wrench.
+- **Hold off the dead** that heard the crash, or grab the pilot and run. Then bring them home, on foot or in your vehicle. They cost
+  nothing, and they go down before they die, so you can revive them.
+- **+20 reputation** (High Priority +30) and 20 Influence once they are inside your land claim. They leave the next morning.
+- The contract can run past midnight: for 24 game hours after you took it, and as long as the pilot is with you.
+- A board no longer has two hunts for the same special zombie while there is another kind to hunt.
+- New settings (section 20): `MilitaryPilot`, `MilitaryPilotChance`, `MilitaryPilotMin`, `MilitaryPilotMax`, `MilitaryPilotRep`,
+  `MilitaryPilotZombies`, `MilitaryPilotZombiesAlive`, `MilitaryPilotFightRange`, `MilitaryPilotHealth`, `MilitaryPilotGun`,
+  `MilitaryPilotHoldHours`, `MilitaryPilotLeaveHour` and `MilitaryPilotWreckDays`.
+- **Multiplayer:** the protocol is 47 now, so the server and every player need this version.
+  Joined players now see the right name on a survivor who comes back near them (a runner, a stand-in at an outpost).
+
 ## The land claim is your radio, and a community starts with power (round LC3; sections 2, 10 and 11)
 
 - **The radio stands on your land claim now.** Run a wire to the claim with a wire tool, like to a light (5 watts). With power its radio

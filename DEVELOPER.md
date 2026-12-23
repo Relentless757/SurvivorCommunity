@@ -13524,6 +13524,66 @@ marksman in Ghillie in half the patrols, and 50 rounds or 2 bandages as supplies
   `rel=` holds every community's row, community 0's too: known, day, trust, asked, supplied, billed. `milclock=ptw:` the walk's
   clock. Nothing of a patrol goes to a client but the talk's facts and the markers.
 
+## GRANITE's downed pilot (round MIL6b)
+
+A fourth kind of GRANITE contract (`research/mil/MIL6b_PLAN.md` in the dev workspace; the user's decisions of 2026-12-22 and 23: a crash
+site with a wreck, walk or drive the pilot home, up to 6 km away, no contracts against raiders). **Protocol 47.** A new save key,
+`milpilot=` (the server's only), and three new fields in `milboard=` (`pst`, `tat`, and the pilot's `spot`).
+
+**Files.** New: `ScMilPilot.cs` (all that happens out there, the talk, `milpilot=`), `ScPilotSmoke.cs` (the smoke),
+`Resources/SCPilotWreck.unity3d` (the helicopter; "SC's own block models", below). Changed: `ScMilContracts.cs` (the kind `pilot`),
+`ScConfigMilitary.cs`, `ScMilitary.cs`, `ScRegistry.cs`, `ScTicker.cs`, `ModApi.cs`, `ScMilVoice.cs`, `Objectives.cs`, `ScQuestNet.cs`,
+`Patches_BlockModels.cs`, the places that must know a pilot's body (below), and `Config/blocks.xml` (`scPilotWreck`, the settings),
+`Config/loot.xml`, `Config/dialogs.xml`, `Config/Localization.csv`.
+
+**1. The offer** (`ScMilContracts`). `Roll` gives one free slot to a pilot on `MilitaryPilotChance` of the boards, none while a rescue runs.
+Its crash site is chosen THEN (`ScMilPilot.FindSpot`), so the offer can say how far and which way (`WhatText`: `scMilAskPilotAt`): a random
+direction and a random distance from `MilitaryPilotMin` to `MilitaryPilotMax` (no farther than the map's far corner), in a biome open to the
+community as for the hunts (`OpenBiomes`), on ground `OpenGround` accepts and that is level (nine heights over 8 x 8 m, within 0.6 m of a
+plane that rises less than 16 cm a meter; `GetHeightAt` works for ground that is not loaded). `Accept` looks at the spot again (somebody may
+have built there), stamps `TakenAt` and starts the `MilPilot` record (`Begin`).
+
+**2. It may run past midnight.** `Holds` (the day's pass and `Roll` ask it): within `MilitaryPilotHoldHours` of being taken, and while the
+pilot fights beside a player of the community or follows one who is online. A held contract keeps its slot on the new board; the free slots
+are rolled as ever. `EndsAtMidnight` is the client's version, for the alert strip and the "due" note.
+
+**3. The record** (`MilPilot`, in `ScMilState.Pilots`) lives longer than the contract: until the pilot is gone AND the wreck is. Stages: 0 site,
+1 waiting, 2 fight, 3 follow, 4 home, 5 leaving, 6 gone. `ScMilPilot.Tick` (once a second, each community in its scope) walks them:
+- **Site:** with a community player within 260 m and the chunks round it settled for 2 s. `FindSite` tries rings of 4 m out to 28 m, each with
+  eight ways to lie (rotations 0-3 and 24-27), and takes the first place with nothing in the way, else the one with the fewest plants to
+  clear. The cells come from the game (`OversizedBlockUtils.EnumerateOverlappingCells` with the block's `OversizedBounds`); a step of more than
+  1 m in the ground, water or anything built refuses a place. Nothing fits four times: another spot anywhere (the marker moves, the community is
+  told), and after three of those the contract is withdrawn at no cost.
+- **The body:** as the patrols' soldiers (`ScMilSoldier`: class, stars, armor without the Ghillie set, rounds kept up), with
+  `MilitaryPilotGun` and `MilitaryPilotHealth` percent health, saved with the world. The synced cvars `sc_pilot` (community + 1) and
+  `sc_pilot_st` (the stage) tell every machine who it is: `IsPilotBody` is the test the rest of the code uses.
+- **Fight:** as the stranded soldier's (`ScMilIntro`): game-stage zombies from a ring 28-48 m out, never in view, never within 15 m of a
+  player, marked (`ScFightMarkers`). All dead, or the pilot led more than 70 m from the wreck: on the way home.
+- **Follow:** hired the way SC hires (`ScMilIntro.Hire`: no member, no bill). 0-XNPCCore seats a follower in the leader's vehicle by itself.
+  Where they are is saved every 20 s at most, so a body that does not load again is made there.
+- **Home:** 2 s inside the community's land claim, out of the vehicle, not down. `CompletePilot` pays; the pilot stands guard until
+  `MilitaryPilotLeaveHour`, then walks off as the patrols' soldiers do.
+- **The wreck** goes `MilitaryPilotWreckDays` days after the contract ended, with its chunk loaded and nobody within 90 m.
+
+**4. Who has to know a pilot's body:** `Patches_Downed` (down before dead with or without a leader, and bleeding out), `Patches_Npc` (`SetDead`:
+`OnBodyDied` fails the contract), `ScDoors` (opens the community's doors), `ScGreetings`, `ScGoodbyes`, `ScMet` (their own lines only), `ScJobs` (no
+role), `ScMilDrone` (one of ours: the danger warning), `DialogOpsEnclaves` (the talk's token). Everything the soldier class already covers
+(hiring, gear window, needs, friendly fire, voices) needed nothing.
+
+**5. The journal.** `QuestData`'s twelfth int is the stage. The server sends kind 8 again when it changes; `Reshape` moves the marker of a quest
+the journal has (the crash site, then home). The objective reads its status from the board (`StatusFor`), on a client from its copy.
+
+**6. The block** `scPilotWreck` is one oversized `CompositeTileEntity`, as the game's truck wrecks: `TerrainAlignment` lays it onto the ground by
+ray casts when it is displayed, `TEFeatureStorage` makes it searchable, the drops are a truck's, larger. Its rotor reaches over `OversizedBounds`
+and stops nobody.
+
+**7. The smoke** (`ScPilotSmoke`) is the game's own `capChimneyLargeSmoke`, darker. One copy sits on the wreck's prefab. A block is drawn only as
+far as its chunk (100 to 190 m), and the crash site may be kilometers away, so every machine also draws a tall column, no block, at the
+spot of a taken contract up to 1.6 km away, moved along with the game's origin; near the wreck its puffs begin 13 m up, above the wreck's own
+smoke. Three things to know about the donor: a prefab from a bundle takes no new children at runtime (hence `ScWreckSmoke`, a component that
+makes the smoke on each model that stands), its velocities are in world space (the smoke rises straight however the wreck leans), and its
+material fades with the distance to nothing at 780 m (`_CameraFadeParams`; the copy here does not).
+
 ## Friendly NPCs warn before they turn (round FF1)
 
 The user, 2026-12-22: "in combat, for all friendly NPCs, there needs to be at least 5 warnings. As an additional safety
@@ -14270,12 +14330,13 @@ power. `founded=` in the save is the world time of the start: `ScMilIntro` count
 
 Protocol 46: an older client would send its old station's position, and could not wire a claim.
 
-## SC's own block models: the land claim and the packing station (round MD1)
+## SC's own block models: the land claim, the packing station (round MD1) and the crashed helicopter (round MIL6b)
 
 | Block | Bundle, prefab | Model | Cells |
 |---|---|---|---|
 | `keystoneBlock` (and `scOutpostFlag`, which extends it) | `Resources/SCLandClaim.unity3d`, `SC_LandClaim` | a command desk: plank wall with a map board, steel locker, desk with a radio and a lamp, on one platform | 3 x 2 x 1 |
 | `scPackingStation` | `Resources/SCPackingStation.unity3d`, `SC_PackingStation` | a packing bench: pallet wood and angle iron, paper roll, tape, twine, scale, parcels | 1 x 1 x 1 (the roll stands 0.18 m above it) |
+| `scPilotWreck` | `Resources/SCPilotWreck.unity3d`, `SC_ScoutWreck` | a scout helicopter after a hard landing: 8.5 m, broken tail, torn door, cracked panes, seats, a medical bag | one, oversized: `(0,1,-1.5),(3,3,8)` |
 
 Both are SC's own work, so the bundles and the icons are in this repo. (Until round MD1 the claim was four of the game's own models
 baked into one, which could not be.) Each is made in Blender by a script in which every board, bolt and sheet of paper is a line, with
@@ -14309,6 +14370,10 @@ Worth keeping:
 - **Three levels of detail**: all of it, without the smallest parts (nails, knobs, pins), and the large parts only.
 - **The maps don't stream.** Together they take about 64 MB of video memory in every world, with or without the blocks (every block's prefab loads with
   the world). `streamingMipmaps` in `BuildScProps.SetTexture` would save most of it; look at the sharpness up close if you try it.
+- **The helicopter's do** (`Stream` in `BuildScProps.cs`): the game has mipmap streaming on, so with no wreck near its 35 MB are under 1 MB. It is
+  also the one with a second, see-through material (`<Source>_glass.png`, Standard in Transparent mode: `Patches_BlockModels` leaves it alone) and a
+  mesh of its own per level for it (`GLASS0`-`GLASS2`), and its middle and far levels are thinned besides leaving parts out. `--only SC_ScoutWreck`
+  builds it without touching the other two bundles.
 - **The bench's paper roll stands 0.18 m into the cell above.** A crate or another station right on top of one gets the roll inside it; nothing breaks.
 
 ## The video game console's model (`Resources/SCGameConsole.unity3d`, round LG1)

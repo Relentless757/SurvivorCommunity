@@ -485,6 +485,7 @@ namespace SurvivorCommunity
             if (m == null && e.Buffs.HasCustomVar(ScRadio.StandInCvar)) m = ScRegistry.GetMember((int)e.Buffs.GetCustomVar(ScRadio.StandInCvar));
             if (m != null) return m.CommunityId == cid;
             if (ScMilOverwatch.IsSoldierBody(e)) return Mathf.RoundToInt(e.Buffs.GetCustomVar(ScMilOverwatch.Cvar)) - 1 == cid;
+            if (ScMilPilot.IsPilotBody(e)) return ScMilPilot.CommunityOf(e) == cid;           // round MIL6b
             if (ScMilitary.IsPatrolBody(e)) using (ScRegistry.Use(cid)) { BandPerson bp = ScBands.PersonOf(e); Band b = bp != null ? ScBands.ById(bp.BandId) : null; return b != null && b.Trust >= 0; }     // round MIL6: GRANITE's own patrol, at peace with the caller's community
             int lead = ScCommunity.HiredBy(e);
             EntityPlayer p = lead > 0 ? w.GetEntity(lead) as EntityPlayer : null;

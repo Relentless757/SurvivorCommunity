@@ -336,7 +336,8 @@ namespace SurvivorCommunity
             }
             if (kind == NetPackageScQuestOp.KindMilStart)                   // round MIL2: a GRANITE contract the player took
             {
-                if (ScMilContracts.FindQuest(lp, At(ints, 0), id) != null) return true;     // the review's LOW-2: its community too
+                Quest had = ScMilContracts.FindQuest(lp, At(ints, 0), id);                  // the review's LOW-2: its community too
+                if (had != null) { ScMilContracts.Reshape(had, ScMilContracts.QuestData.From(id, ints, strs)); return true; }     // round MIL6b: its place may have moved
                 Quest mq = ScMilContracts.StartQuestData(lp, ScMilContracts.QuestData.From(id, ints, strs), out error);
                 if (mq != null)
                 {

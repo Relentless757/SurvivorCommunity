@@ -192,6 +192,8 @@ namespace SurvivorCommunity
         public int EncRequestDay;
         /// <summary>E5 (ScEncSearch): a missing survivor's remains still in the world after their request closed (encremains=).</summary>
         public readonly List<Vector3i> EncRemains = new List<Vector3i>();
+        /// <summary>Round MIL6b (ScMilPilot): the wrecks of crashed helicopters no community's record holds any more, each with the day it goes (milwreck=).</summary>
+        public readonly List<MilWreck> MilWrecks = new List<MilWreck>();
         /// <summary>E6 (ScEncAllies): the refills owed for lost groups, each due on a request-clock day (encrefill=).</summary>
         public readonly List<EncRefill> EncRefills = new List<EncRefill>();
         /// <summary>

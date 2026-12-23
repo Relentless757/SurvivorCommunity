@@ -13,6 +13,19 @@
 		</lootcontainer>
 	</append>
 
+	<!-- Round MIL6b (2026-12-23): the downed pilot's helicopter (scPilotWreck) - what a scout crew carries: twice from the game's own
+	     military footlocker's pick, some medical supplies, food or drink. The game's groups, so another mod's changes to them count. -->
+	<append xpath="/lootcontainers">
+		<lootgroup name="scGroupPilotWreck" count="all">
+			<item group="groupMilitaryFootlocker01" count="2"/>
+			<item group="groupMedicalSmall01" count="1"/>
+			<item group="groupArmyTruck01" count="1"/>
+		</lootgroup>
+		<lootcontainer name="scPilotWreck" count="1" size="7,4" sound_open="UseActions/open_vehicle" sound_close="UseActions/close_vehicle" open_time="4" loot_quality_template="qualBaseTemplate">
+			<item group="scGroupPilotWreck"/>
+		</lootcontainer>
+	</append>
+
 	<!-- Round lb1 (2026-11-16, the user: "A bundle should be guaranteed" in the store crates): the guaranteed bundle's
 	     pick lists. A count="1" group picks ONE entry weighted by prob (LootContainer.SpawnLootItemsFromList): Small 80,
 	     Medium 17, Large 3 (about 1.2 units a crate at 1 / 2 / 3, about 3.5 at round DF1's default 3 / 5 / 7; the user's

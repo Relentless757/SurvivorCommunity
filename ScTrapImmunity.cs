@@ -165,7 +165,7 @@ namespace SurvivorCommunity
             if ((object)e == null || !ScNpc.IsFramework(e) || e.Buffs == null) return false;
             bool registered = ScRegistry.Loaded && ScRegistry.GetMember(e.entityId) != null;
             return MemberCore(e is EntityPlayer, true, e.IsDead(), registered, e.Buffs.GetCustomVar("sc_member"),
-                              e.Buffs.HasCustomVar(ScRadio.StandInCvar));
+                              e.Buffs.HasCustomVar(ScRadio.StandInCvar) || ScMilPilot.IsPilotBody(e));      // round MIL6b: a rescued pilot, the community's guest
         }
 
         /// <summary>Why a body counts as a member for TI1, or null (sc traps &lt;id|name&gt;).</summary>
@@ -178,6 +178,7 @@ namespace SurvivorCommunity
             if (e.Buffs.GetCustomVar("sc_member") > 0f) return "the sc_member cvar (a member)";
             if (e.Buffs.HasCustomVar(ScRadio.StandInCvar))
                 return "a stand-in for member " + (int)e.Buffs.GetCustomVar(ScRadio.StandInCvar);
+            if (ScMilPilot.IsPilotBody(e)) return "a downed pilot (sc_pilot)";
             return null;
         }
 
