@@ -967,7 +967,7 @@ namespace SurvivorCommunity
             // ScMothUI.cs (round ui2) - MothUI's dialog statement shows SC's filled line (only when MothUI is loaded)
             MethodBase mothStatement = ScMothUI.StatementTarget();
             if (mothStatement != null) Add(t, "MothUI.XUiC_DialogStatement::GetBindingValueInternal", mothStatement);
-            // The land claim model's shader swap (Patches_LandClaimModel). Listed so it joins the
+            // SC's own block models' shader swap (Patches_BlockModels). Listed so it joins the
             // MISSING PATCH net and does not report itself as an unlisted patch every startup.
             Add(t, "BlockShapeModelEntity::PoolLoadCallback", AccessTools.DeclaredMethod(typeof(BlockShapeModelEntity), "PoolLoadCallback", new Type[0]));
             Add(t, "BlockCollector::GetBlockActivationCommands", AccessTools.DeclaredMethod(typeof(BlockCollector), "GetBlockActivationCommands", new[] { typeof(WorldBase), typeof(BlockValue), typeof(Vector3i), typeof(EntityAlive) }));

@@ -120,8 +120,8 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
 
 ## Milestone 2 - packing station, stockpile, daily needs
 
-- **Packing Station** (`scPackingStation`, workbench recipe: 30 wood, 5 forged iron, 2 duct tape). It is
-  a lockable crate with an 8x4 box. Open it and a strip appears under the grid: **Pack** food / water /
+- **Packing Station** (`scPackingStation`, backpack recipe: 30 wood, 5 forged iron, 2 duct tape). It is
+  a packing bench (its own model since round MD1) with a lockable 8x4 box. Open it and a strip appears under the grid: **Pack** food / water /
   medical / ammo / materials / fuel / luxuries turns what is in the box into **units** (points = the
   items' price per piece, see *Packing values* below, `PointsPerBundle<Resource>` per unit; the most valuable stacks go first and anything
   short of a whole unit stays in the box), handed out biggest first (round BS1: see "Bundle sizes per resource"),
@@ -14222,48 +14222,46 @@ reflection beyond those, no save change.
   signatures once per game); there is no reference to its DLL. Missing or throwing, it is switched off for the game
   with one log line, and SC's NPCs use loose rounds.
 
-## The land claim block's model (`Resources/SCLandClaim.unity3d`)
+## SC's own block models: the land claim and the packing station (round MD1)
 
-SC replaces vanilla `keystoneBlock`'s `Model` with its own: a desk carrying a lit lamp and the claim ledger, standing
-beside a tall steel locker. The geometry is four of the game's own block models — `cntLockersTallMixClosed`,
-`officeDesk`, `deskLampLight02Black` and `cntBookPile08` — extracted from the 3.4 bundles and baked into one mesh.
+| Block | Bundle, prefab | Model | Cells |
+|---|---|---|---|
+| `keystoneBlock` (and `scOutpostFlag`, which extends it) | `Resources/SCLandClaim.unity3d`, `SC_LandClaim` | a command desk: plank wall with a map board, steel locker, desk with a radio and a lamp, on one platform | 3 x 2 x 1 |
+| `scPackingStation` | `Resources/SCPackingStation.unity3d`, `SC_PackingStation` | a packing bench: pallet wood and angle iron, paper roll, tape, twine, scale, parcels | 1 x 1 x 1 (the roll stands 0.18 m above it) |
 
-**Nothing of that art is in this repo.** It is The Fun Pimps' geometry and this repo is public, so `.gitignore` keeps
-out `Resources/SCLandClaim.unity3d`, `UIAtlases/ItemIconAtlas/scLandClaim.png` and `art/landclaim/preview_*.png`. A
-fresh clone therefore has a claim block with no model until the bundle is built. What IS here is everything needed to
-rebuild it: `art/landclaim/BuildScLandClaim.cs` (the Unity editor script) and `Tools/build_landclaim_bundle.py` (the
-driver — copies the inputs into the shared Unity project, checks the tag list, runs Unity in batch mode, verifies the
-result with UnityPy, renders the icon, and copies the bundle into `Resources/`).
+Both are SC's own work, so the bundles and the icons are in this repo. (Until round MD1 the claim was four of the game's own models
+baked into one, which could not be.) Each is made in Blender by a script in which every board, bolt and sheet of paper is a line, with
+surfaces from an image model run locally, baked into one set of maps. The scripts' folder is outside the repo; its README says how to
+change a model and get it into the game.
 
-Its inputs — the FBX and the textures — live outside the repo, in a working folder named with `--inputs` (or the
-`SC_LANDCLAIM_INPUTS` environment variable). The folder above it holds the extraction and the working files, with a
-README giving the derivation of the placement; `make_maps.py` there rebuilds `unity_in` from them. The shared Unity
-project comes from `--project` (or `SC_UNITY_PROJECT`), and the editor from `--unity` (or `SC_UNITY_EXE`; by default
-Unity 2022.3.62f2 in Unity Hub's usual place under Program Files).
+    python -I Tools/build_props_bundle.py --props <that folder>             # build, check, copy into Resources/ and the icon atlas
+    python -I Tools/build_props_bundle.py --props <that folder> --no-copy   # build and check only
 
-    python -I Tools/build_landclaim_bundle.py           # build, check, copy into Resources/
-    python -I Tools/build_landclaim_bundle.py --no-copy  # build and check only
+The folder can come from `SC_PROPS`, the Unity project from `SC_PROPS_UNITY` (default: `<props>/Unity`, a small project of its own: Linear
+color space as the game, the game's tag list), the editor from `SC_UNITY_EXE`. `art/props/BuildScProps.cs` is the editor script, its head
+says what a block's prefab must have; the driver's docstring lists the files it takes. Its checks caught, the first time, a scale of 100,
+a model facing backward and UVs packed into 16 bits.
 
-Block-side facts worth keeping:
+Worth keeping:
 
-- **3 x 2 x 1 cells.** The mesh stands on the cell floor and is centred on its parent cell, which is the middle of the
-  bottom row, so the block needs `ModelOffset 0,0,0` — the game's default is `0,0.5,0` and its own models are sunk half
-  a block to match it. Placement works out as `world = P + (0.5, 0, 0.5)`; `BlockShapeModelEntity.GetRotatedOffset` and
-  its `Chunk.cs` caller are the authority.
-- **No collider on the prefab root.** The game takes a box or capsule there as the block's own bounds, and on a block of
-  many cells every cell gets that one box. The colliders sit on a tagged `Collision` child carrying
-  `RootTransformRefParent`, as vanilla's own 2-wide `deskOfficePrefab` does.
-- **DMG0 and DMG1 must both exist.** `keystoneBlock` carries `MeshDamage "DMG0,7000,DMG1,1,"` and
-  `BlockShapeModelEntity.UpdateDamageState` calls `transform.Find(name).gameObject` with no null check, so a prefab
-  missing either throws the moment the block is damaged. `Transform.Find` only looks at direct children. There is no
-  broken version of this model, so both groups hold the same meshes.
-- **Winding, not just normals.** Every step that negates an axis mirrors the mesh and reverses what triangle winding
-  means. Unity culls by winding, so a mirror without a winding reversal renders the whole model inside-out — you see
-  through the locker doors and into the lamp shade. Blender does not cull backfaces, so it looks perfect there right up
-  until it reaches the game. The driver measures it (`winding_agrees`) and refuses to copy a bundle below 90%.
-- The vanilla `_rmom` maps are repacked by `make_maps.py` into one Standard-shader mask each (R metallic, G occlusion,
-  A smoothness). The `_rmom` channel meaning is **inferred** from materials whose physics are known, not read off the
-  game's shader; if it is wrong, metallic reads ~0 and the model just looks a little flat.
+- **The cells may not change**, or blocks standing in saves break. The models stand on the cell floor, centered on their (parent) cell, so
+  their blocks need `ModelOffset 0,0,0` (the game's default is `0,0.5,0`). Placement works out as `world = P + (0.5, 0, 0.5)`;
+  `BlockShapeModelEntity.GetRotatedOffset` and its `Chunk.cs` caller are the authority. The front is +Z, with `Place TowardsPlacerInverted`.
+- **No collider on the prefab root.** The game takes a box or capsule there as the block's own bounds, and on a block of many cells every
+  cell gets that one box. The boxes one bumps into are one mesh collider on a tagged `Collision` child with `RootTransformRefParent`.
+- **DMG0 and DMG1 must both exist** in the claim. `keystoneBlock` carries `MeshDamage "DMG0,7000,DMG1,1,"` and `UpdateDamageState` calls
+  `Find()` on both without a null check. They hold the same meshes: a damaged claim looks the same.
+- **The game's own shader** (`Patches_BlockModels.cs`): a mod bundle only has Unity's Standard, which has no `_MacroAO`, the number the game
+  lights its blocks by. At load the bundle's material takes the shader and every value of the game's office desk, then its own maps. Taking
+  all the values matters: the shader's `_Tint` defaults to 1, which draws a model plain white.
+- **`_rmom` is the game's packing**: red roughness, green metal, blue ambient occlusion, alpha 1. It travels in Standard's
+  `_MetallicGlossMap`, which only carries it.
+- **The maps ignore the Texture Quality setting** (`ignoreMipmapLimit`): on "Half" the game drops the largest size of every texture, and one
+  map here covers a whole desk of small things.
+- **Three levels of detail**: all of it, without the smallest parts (nails, knobs, pins), and the large parts only.
+- **The maps don't stream.** Together they take about 64 MB of video memory in every world, with or without the blocks (every block's prefab loads with
+  the world). `streamingMipmaps` in `BuildScProps.SetTexture` would save most of it; look at the sharpness up close if you try it.
+- **The bench's paper roll stands 0.18 m into the cell above.** A crate or another station right on top of one gets the roll inside it; nothing breaks.
 
 ## The video game console's model (`Resources/SCGameConsole.unity3d`, round LG1)
 
@@ -14393,7 +14391,7 @@ pack, a purchased asset, and this repo is public. Never commit the pack's FBX fi
 them: `.gitignore` keeps `Resources/SCDailyLife*` out, and `*.fbx`, `*.anim`, `*.anim.meta`, `*.fbx.meta`, `*.manifest`
 and everything in `art/dailylife/` but its build script. **The built bundle ships in the release download** (decision
 2026-12-03, as 0-XNPCCore ships its own clip bundles): a deploy copies it along as an untracked file and the release script
-adds it to the zip, md5-checked, exactly as `Resources/SCLandClaim.unity3d`. Only the raw FBX files and clips never leave
+adds it to the zip, md5-checked. Only the raw FBX files and clips never leave
 the Unity project. A fresh clone has no bundle (nor has a mod folder it was moved out of): the job then works without the
 clips (she stands at her spot), and the log warns once per world, with no red errors (`ScOwnClips.BundlePresent`). What IS
 here is what rebuilds it:

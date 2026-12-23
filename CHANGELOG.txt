@@ -4,6 +4,17 @@ Unreleased
 Changes since pre-release 6.
 
 
+The land claim and the packing station have models of their own (round MD1; sections 2 and 5)
+---------------------------------------------------------------------------------------------
+
+- The land claim block is a command desk now: a steel locker full of papers, a desk with a field radio and a lamp, and a
+  map board behind it, all on one wooden platform. The radio's dial and the lamp glow. It takes the same space as
+  before, so claims that already stand simply take on the new look. The Outpost Claim Block looks the same.
+- The packing station is a packing bench now: a roll of brown paper, tape, twine and a scale on a table of pallet wood,
+  with wrapped parcels on the shelf under it. It looked like the game's writable crate before.
+- Both have new icons.
+
+
 A clearer packing station, and Deposit bundles in the community window (round PK1; sections 5, 10 and 17)
 ---------------------------------------------------------------------------------------------------------
 

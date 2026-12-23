@@ -26,7 +26,7 @@ front faces the source's +X:
     x - one axis swap, the right-handed glTF made left-handed, not a mirror. glTF's UV origin is the top left, OBJ's the
     bottom left, so v becomes 1 - v.
  2. Copies art/compostbin/BuildScCompostBin.cs from this repo into the project's Assets/Editor.
- 3. Makes sure the project's tag list starts as the game's does (T_Block is 20004; see build_landclaim_bundle.py).
+ 3. Makes sure the project's tag list starts as the game's does (T_Block is 20004).
  4. Runs Unity in batch mode (BuildScCompostBin.Build) and reads its log.
  5. Checks the built bundle with UnityPy (check_bundle): the prefab is in it; the root is T_Block on layer 16 with a
     LODGroup and no collider; the Collision child is T_Block on layer 16 with one BoxCollider round the model and
@@ -243,8 +243,8 @@ def copy_script(project):
         if "RootTransformRefParent.cs" in files:
             have.append(where)
     if not have:
-        sys.exit("no RootTransformRefParent stand-in in the project: run Tools/build_landclaim_bundle.py once, which "
-                 "writes it, or add the two stub classes it describes")
+        sys.exit("no RootTransformRefParent stand-in in the project: copy "
+                 "art/props/RootTransformRefParent.cs into its Assets")
 
 
 # ---- 4. Unity ---------------------------------------------------------------------------------------------------

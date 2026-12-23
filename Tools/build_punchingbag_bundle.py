@@ -47,7 +47,7 @@ PB2; it was two) whose hanging part sways (round PB1 part 2), in three materials
     normals turned round, in whichever model they belong to; the bag's body and the other closed parts are left
     single-sided.
  2. Copies art/punchingbag/BuildScPunchingBag.cs from this repo into the project's Assets/Editor.
- 3. Makes sure the project's tag list starts as the game's does (T_Block is 20004; see build_landclaim_bundle.py).
+ 3. Makes sure the project's tag list starts as the game's does (T_Block is 20004).
  4. Runs Unity in batch mode (BuildScPunchingBag.Build) and reads its log.
  5. Checks the built bundle with UnityPy (check_bundle): the prefab is in it; the root is T_Block on layer 16 with a
     LODGroup holding both renderers and no collider; the Collision child is T_Block on layer 16 with one BoxCollider round
@@ -632,8 +632,8 @@ def copy_script(project):
         if "RootTransformRefParent.cs" in files:
             have.append(where)
     if not have:
-        sys.exit("no RootTransformRefParent stand-in in the project: run Tools/build_landclaim_bundle.py once, which "
-                 "writes it, or add the two stub classes it describes")
+        sys.exit("no RootTransformRefParent stand-in in the project: copy "
+                 "art/props/RootTransformRefParent.cs into its Assets")
 
 
 # ---- 4. Unity ---------------------------------------------------------------------------------------------------

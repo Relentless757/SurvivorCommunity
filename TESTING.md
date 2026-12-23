@@ -198,6 +198,31 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MD1 (2026-12-22): SC's own models for the land claim and the packing station
+
+The land claim block (and the Outpost Claim Block) is a command desk, the packing station a packing bench: concept A of three each,
+the user's picks. Modeled for this mod; `Tools/build_props_bundle.py` builds both bundles and icons, `Patches_BlockModels.cs` puts them on
+the game's block shader. Sizes as before. No protocol change (45). Not deployed yet. The texts (README sections 2 and 5, the block
+table, the CHANGELOG, the in-game guide's page about the land claim): approved by the user 2026-12-22. The radio was redone the same
+evening at the user's request (more detail, a microphone that rests on it).
+
+1. **Claims that stand.** Load your save: the home's claim block is the command desk, in the same place and facing the same way, and
+   hold E on it opens the same radial. The same at an outpost.
+2. **The packing station that stands** is the bench, facing you as you use it; its box and what is in it are as they were.
+3. **Placing.** Put down a land claim block and a packing station: the ghost shows the new model, it turns to face you, the desk's open
+   side and the bench's front are on your side.
+4. **Light.** Indoors with the lights off and at night both are as dark as the furniture beside them; the radio's display and meter
+   and the lamp's bulb still glow.
+5. **Up close and from afar.** The map, the photos and the letters are sharp from a step away, and so are the radio's lettering, display and
+   meter; its microphone lies on the case and the coiled cord ends in the MIC socket. Walking backward nothing pops or vanishes.
+6. **Bumping.** You can't walk through the locker, the desk or the bench; you can step onto the platform.
+7. **Damage and repair.** Hit the claim block with a tool, then repair it: no red error, the model stays.
+8. **Icons** of the Land Claim, the Outpost Claim Block (orange) and the Packing Station show the new models.
+9. **A second world.** Leave to the menu and load a world again without closing the game: both blocks look the same as the first time.
+10. **Up and down again.** Pick a claim up, wait a minute, place it again: the model is there and whole. The same with a packing station.
+11. **A joined player** with this version sees both models (one with an older version doesn't: everybody needs this one).
+12. **Something on top of the station.** The paper roll stands 0.18 m above the station's own cube: a crate stacked right on top gets it inside. Nothing breaks.
+
 ## Round PK1 (2026-12-22): the packing station's panel, Deposit bundles in the community window, the hunts
 
 The packing station's strip is a panel now (`Tools/generate_strips_ui.py`, `XUiC_ScPackingStrip`): Add supplies in three steps with
@@ -21931,12 +21956,12 @@ shows every mining runner's job, tool, spot and haul, the hauls waiting to be pu
      units carried, save and quit, load: `sc runners` shows the same few units, not the haul's item count; back home, the
      food stockpile goes up by those units only.
 
-**LC. The land claim block's new model (3.4)**
+**LC. The land claim block's space (3.4)**
 
-Built 2026-11-13. The claim block is now a desk with a lit lamp and the claim ledger standing beside a tall steel locker:
-four of the game's own block models baked into one mesh, shipped in `Resources/SCLandClaim.unity3d` (built by
-`Tools/build_landclaim_bundle.py`; not in the repo). The block goes from **1 cell to 3 x 2 x 1**, which is the part worth
-testing hardest — the footprint is the thing that can bite. `scOutpostFlag` extends `keystoneBlock` and gets all of it.
+Built 2026-11-13: the block went from **1 cell to 3 x 2 x 1**, which is the part worth testing hardest - the footprint is the thing that
+can bite. `scOutpostFlag` extends `keystoneBlock` and gets all of it. The model of that day (four of the game's own block models baked
+into one) is gone: since round MD1 (2026-12-22) the block has its own, in the same space. The steps that looked at the old model (883,
+889, 891, 893-895) went with it; Round MD1's own steps are near the top of this file.
 
 **About existing saves.** The child cells of a multi-block are worked out from the block's static size, not stored in
 the save, so a claim placed **before** this change has none recorded. That is cosmetic, not destructive:
@@ -21945,11 +21970,8 @@ old claim up cannot take a wall, chest or frame with it (another `keystoneBlock`
 spacing makes unlikely; `scOutpostFlag` is a different type and is safe). What an old claim will do is clip its new
 3-wide model through whatever stands beside and above it until it is picked up and placed again. Step 888 confirms that.
 
-883. **It looks right.** Place a claim on flat ground: the desk, lamp and ledger stand beside the locker, nothing is
-     inside-out (you cannot see through the locker doors or into the lamp shade), the lamp's shade glows faintly, and the
-     model stands **on** the ground rather than sunk or floating.
 884. **It faces you, and only turns.** Place it standing north, then south, east and west: the desk front and locker
-     doors face you each time. Cycle every rotation with `r` (and on the radial): you get **four** of them, all upright.
+     door face you each time. Cycle every rotation with `r` (and on the radial): you get **four** of them, all upright.
      The desk and locker never lie on their side or upside down — that is `AllowedRotations` narrowed from vanilla's
      `No45` to `Basic90`, and it is the whole point of the change, so cycle right through rather than stopping at two.
 885. **The footprint.** It takes three cells across, two high, one deep, with the claim block itself in the **middle** of
@@ -21965,35 +21987,12 @@ spacing makes unlikely; `scOutpostFlag` is a different type and is safe). What a
      with the new model, clipping through whatever stands beside or above it. Build a wall or put a chest in one of the
      five cells it now wants, then pick the old claim up: the wall or chest is **still there** (only another claim block
      in those cells would go). Place the claim again and it takes its proper six cells.
-889. **The icon.** The claim and the Outpost Claim Block show the new icon in the crafting list, in your inventory and on the
-     toolbelt (the Outpost Claim Block's is the same picture with its orange tint).
 890. **The Outpost Claim Block.** Place one: same model, same footprint, and it still establishes an outpost in an eligible POI.
 
-**LC2. The block lights with the world (needs the DLL from this round)**
+**LC2. The block lights with the world**
 
-The model ships on Unity's `Standard` shader, the only one a mod Unity project has, and the game lights its blocks by
-pushing `_MacroAO` into its own `Game/Entity Tint Mask` shader through an `UpdateLightOnAllMaterials` component.
-Standard has neither, which is why the block sat at one brightness. Each part now **borrows the material off the
-vanilla block its mesh came from** (same meshes, same UVs, same maps), and SC adds the component. Setting those
-material values by hand failed twice: the four vanilla materials do not agree with each other, so there is no one
-set of values that is right for all of them.
-
-891. **The log says it happened.** At **world load** (it runs while block config is read, before any claim exists), once:
-     `land claim model: 8 renderer(s) now use the vanilla block materials, UpdateLightOnAllMaterials added - it lights
-     with the world now.` Eight because DMG0 and DMG1 each hold the four parts. **Not** `could not load the vanilla
-     prefab for ...` — that is the fallback and means a part kept the bundle's own material. `scOutpostFlag` extends
-     `keystoneBlock`, so the hook runs a second time; that pass is a silent no-op with no line.
 892. **It responds to light.** Stand a claim outdoors and watch it from dusk into night: it darkens with the ground and
      the props around it, and brightens again at dawn. Carry a torch up to it at night: it lights up as you approach.
-893. **It matches the real thing.** Put a vanilla `officeDesk` and a tall locker beside the claim (creative menu) in the
-     same light: the wood tone, the sheen and how dark they go in shade read the same on both. Indoors, out of the sun,
-     the claim should be as dark as its neighbours rather than glowing.
-894. **Each part looks like the block it came from.** The parts now use the vanilla materials outright, so this should
-     be exact rather than close. In particular the **lamp body is meant to be dark** (its vanilla material tints it to
-     about 19% grey) and the **locker is very slightly warm-tinted**, not pure white — if the lamp looks pale grey or
-     the locker looks bleached, something is overriding the tint. The lamp's shade still glows.
-895. **The damaged state too.** Hit the claim down to low health: the DMG1 group borrows the same vanilla materials,
-     so it does not suddenly flip to a flat or shiny look when the damaged mesh appears (both groups are walked).
 
 ## Quest giver card for AshfallUI's Quests page (2026-10-26)
 

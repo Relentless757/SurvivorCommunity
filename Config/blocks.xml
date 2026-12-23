@@ -7,17 +7,13 @@
 		<property class="TEFeatureSCCommunity" />
 	</append>
 
-	<!-- The claim's look: a desk with a lamp and the claim ledger standing beside a tall steel locker.
-	     It is four of the game's own block models (cntLockersTallMixClosed, officeDesk,
-	     deskLampLight02Black, cntBookPile08) baked into one mesh - see art/landclaim and
-	     Tools/build_landclaim_bundle.py. THE BUNDLE AND THE ICON ARE NOT IN THIS REPO: they are The Fun
-	     Pimps' geometry and this repo is public, so .gitignore keeps them out and a fresh clone has to
-	     run that script before the block has a model. DEVELOPER.md says where the inputs live.
+	<!-- The claim's look (round MD1): SC's own model, a command desk - a plank wall with a map board, a steel locker, a desk with
+	     a radio and a lamp, on one platform. Built by Tools/build_props_bundle.py; Patches_BlockModels.cs puts it on the game's
+	     block shader. (Before round MD1 it was four of the game's own models baked into one, of the same size.)
 
-	     3 x 2 x 1 cells. The mesh stands on the cell floor and is centred on its parent cell, so this
-	     needs ModelOffset 0,0,0 rather than the default 0,0.5,0 (the game's own models are sunk half a
-	     block to match that default; this one is not). Placement works out as world = P + (0.5, 0, 0.5);
-	     the derivation is in the SC_LandClaim working folder's README.
+	     3 x 2 x 1 cells: keep it, or claims standing in saves break. The mesh stands on the cell floor and is centered on its
+	     parent cell, so this needs ModelOffset 0,0,0 rather than the default 0,0.5,0 (the game's own models are sunk half a
+	     block to match that default; this one is not). Placement works out as world = P + (0.5, 0, 0.5).
 
 	     Place is what vanilla's own 3 x 2 x 1 player-placed stations use (chemistryStation, cntApiary):
 	     without a Place helper the default is BlockPlacement.None, which would leave a three-wide
@@ -3961,7 +3957,8 @@
 	<append xpath="/blocks">
 		<!-- The packing station: a lockable crate (vanilla loot window) whose contents the packing strip
 		     in that window can turn into resource bundles. TEFeatureSCPacking is a marker the strip
-		     recognises; the storage feature holds the items. Model: the vanilla writable wood crate. -->
+		     recognizes; the storage feature holds the items. Model (round MD1): SC's own, a packing bench (Tools/build_props_bundle.py);
+		     it stands on the cell floor, so ModelOffset 0,0,0. It was vanilla's writable wood crate, one cell as this one. -->
 		<block name="scPackingStation">
 			<property name="CreativeMode" value="Player" />
 			<property name="Class" value="CompositeTileEntity" />
@@ -3973,11 +3970,11 @@
 				<property class="TEFeatureSCPacking" />
 			</property>
 			<property name="DescriptionKey" value="scPackingStationDesc" />
-			<property name="CustomIcon" value="cntWoodWritableCrate" />
-			<property name="CustomIconTint" value="200,230,200" />
+			<property name="CustomIcon" value="scPackingStation" />
 			<property name="Material" value="MwoodReinforced" />
 			<property name="Shape" value="ModelEntity" />
-			<property name="Model" value="@:Entities/LootContainers/woodWritableCratePrefab.prefab" />
+			<property name="Model" value="#@modfolder:Resources/SCPackingStation.unity3d?SC_PackingStation" />
+			<property name="ModelOffset" value="0,0,0" />
 			<property name="WaterFlow" value="permitted" />
 			<property name="Path" value="solid" />
 			<property name="Place" value="TowardsPlacerInverted" />

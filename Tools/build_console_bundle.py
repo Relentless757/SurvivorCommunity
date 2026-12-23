@@ -21,7 +21,7 @@ The shared Unity project has no glTF importer, so this converts the model itself
     ((x, z) to (-x, -z), a rotation), and the front comes out on +Z. glTF's UV origin is the top left, OBJ's the bottom
     left, so v becomes 1 - v.
  2. Copies art/gameconsole/BuildScGameConsole.cs from this repo into the project's Assets/Editor.
- 3. Makes sure the project's tag list starts as the game's does (T_Block is 20004; see build_landclaim_bundle.py).
+ 3. Makes sure the project's tag list starts as the game's does (T_Block is 20004).
  4. Runs Unity in batch mode (BuildScGameConsole.Build) and reads its log.
  5. Checks the built bundle with UnityPy: the prefab is in it; the root is T_Block on layer 16 with a LODGroup and no
     collider; the Collision child is T_Block on layer 16 with one BoxCollider and "Assembly-CSharp,
@@ -213,8 +213,8 @@ def copy_script(project):
         if "RootTransformRefParent.cs" in files:
             have.append(where)
     if not have:
-        sys.exit("no RootTransformRefParent stand-in in the project: run Tools/build_landclaim_bundle.py once, which "
-                 "writes it, or add the two stub classes it describes")
+        sys.exit("no RootTransformRefParent stand-in in the project: copy "
+                 "art/props/RootTransformRefParent.cs into its Assets")
 
 
 def ensure_tags(project):
@@ -229,8 +229,8 @@ def ensure_tags(project):
     if have[:len(GAME_TAGS)] == GAME_TAGS:
         say("  the project's tag list starts as the game's does")
         return
-    sys.exit("the Unity project's tag list does not start as the game's (%s ...): run Tools/build_landclaim_bundle.py, "
-             "which writes it, or put the game's tags first in the game's order" % ", ".join(have[:6]))
+    sys.exit("the Unity project's tag list does not start as the game's (%s ...): put "
+             "the game's tags first in the game's order" % ", ".join(have[:6]))
 
 
 # ---- 4. Unity ---------------------------------------------------------------------------------------------------
@@ -387,7 +387,7 @@ def triangle_count(mesh_obj):
 
 
 def winding_agrees(mesh_obj):
-    """What fraction of a mesh's triangles wind the same way their stored normals point (see build_landclaim_bundle.py)."""
+    """What fraction of a mesh's triangles wind the same way their stored normals point."""
     import numpy as np
     from UnityPy.helpers.MeshHelper import MeshHandler
     h = MeshHandler(mesh_obj.read())
@@ -443,7 +443,7 @@ def pictures(project, folder):
 
 def icon(img, size=160, margin=6):
     """The picture on flat magenta as an item icon: the magenta taken out (and out of the soft edges), cropped to the
-    model, fitted into a square with a little room around it (build_landclaim_bundle.py's)."""
+    model, fitted into a square with a little room around it."""
     import numpy as np
     from PIL import Image
     a = np.asarray(img, dtype=np.float32) / 255.0

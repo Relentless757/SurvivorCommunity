@@ -8,17 +8,10 @@ __pycache__/
 *.tmp
 ModInfo.xml.off
 
-# The land claim block's model: four of the game's own block models baked into one mesh, so the
-# bundle, the icon and the renders are TFP geometry and this repo is public. Built by
-# Tools/build_landclaim_bundle.py from inputs that live outside the repo (see DEVELOPER.md).
-Resources/SCLandClaim.unity3d
-UIAtlases/ItemIconAtlas/scLandClaim.png
-art/landclaim/preview_*.png
-
 # Round LT1: the latrine cleaner's clips, baked from a purchased animation pack (the Cocomotion Daily Life pack); its license
 # does not allow them in a public repo. Built by Tools/build_dailylife_bundle.py from the pack's FBX files, which never enter
 # the repo either (see DEVELOPER.md); the deploy script copies the bundle as an untracked file, and the release script adds
-# it to the release download (md5-checked), as Resources/SCLandClaim.unity3d.
+# it to the release download (md5-checked).
 Resources/SCDailyLife*
 *.fbx
 *.FBX

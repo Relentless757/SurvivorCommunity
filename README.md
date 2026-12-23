@@ -116,11 +116,11 @@ The community window's **GUIDE** (section 17) explains all of this in the game, 
   watch posts and the Guard Tower wait for a home too.
 - If you pick up the home's land claim block, the community keeps its home there but nobody new joins until you pick
   **Set as community home** on another claim of yours (or put a claim back on the same spot).
-- **The land claim block has a new look:** a desk with a lit lamp and the claim ledger, beside a tall steel locker, made
-  from the game's own furniture and lit like the blocks around it. It takes a space 3 blocks wide, 2 high and 1 deep,
+- **The land claim block has a look of its own:** a command desk. A steel locker full of papers, a desk with a field radio
+  and a lamp, and a map board behind it, all on one wooden platform. It takes a space 3 blocks wide, 2 high and 1 deep,
   turns to face you as you place it (as the game's chemistry station does), and can be turned but not tipped over. The
-  **Outpost Claim Block** (section 11) looks the same. A land claim block placed before this version takes on the new
-  look where it stands, so it may overlap something built right beside it.
+  **Outpost Claim Block** (section 11) looks the same. A land claim block from a game without this mod takes on the look
+  where it stands, so it may overlap something built right beside it.
 
 **A good first hour:**
 
@@ -1526,8 +1526,8 @@ luxuries**. You fill it with **bundles**.
 
 ### The packing station
 
-Craft a **Packing Station** from your backpack (30 wood, 5 forged iron, 2 duct tape). It is a lockable crate with an
-8x4 box. Open it and a panel appears under the grid, in two halves, with the last action's message at the bottom.
+Craft a **Packing Station** from your backpack (30 wood, 5 forged iron, 2 duct tape). It is a packing bench with
+a lockable 8x4 box. Open it and a panel appears under the grid, in two halves, with the last action's message at the bottom.
 
 **Add supplies** is three steps, and the button to press next is lit:
 
@@ -3740,7 +3740,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 
 | Name | What it is | How to get it |
 |---|---|---|
-| **Packing Station** | Lockable crate that packs goods into bundles and deposits them | Backpack: 30 wood, 5 forged iron, 2 duct tape |
+| **Packing Station** | Packing bench with a lockable box: packs goods into bundles and deposits them | Backpack: 30 wood, 5 forged iron, 2 duct tape |
 | **Radio Station** | Powered radio: air drops, survivor calls, scouting, barter, outposts, enclaves; dark and silent without power | Workbench: 15 forged iron, 6 electrical parts, 4 mechanical parts, 10 polymer scrap; or backpack: 1 ham radio, 2 electrical parts, 2 duct tape |
 | **Ham Radio** (the game's own) | Now picked up from buildings (not in a trader's compound or another player's land claim); crafts into a Radio Station | Found in buildings |
 | **Handheld Radio** | Opens the radio window from anywhere (with home power); lets runners talk to you | Workbench: 3 electrical parts, 2 mechanical parts, 5 polymer scrap, 2 duct tape; rare electrical loot; traders now and then; rare raider drop |
@@ -3759,7 +3759,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Compost Bin** | A crafting station, a green rolling bin made into a composter (its own model, two blocks tall); it makes Bags of Fertilizer; take it back when empty, in your land claim | Workbench: 20 polymer scrap, 2 forged iron |
 | **Bag of Fertilizer** | What Boost Yields takes (section 4, Boost Yields and the Compost Bin); 10 to a stack | Compost Bin: 2 rotting flesh, 4 plant fibers (5 minutes); farm trucks, produce baskets, pig troughs, now and then the trash |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
-| **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |
+| **Land Claim Block** (the game's own, new look) | Your land claim, now a command desk with a locker, a radio and a map board (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |
 | **Outpost Claim Block** | A land claim that becomes an outpost when placed in a cleared building away from home; it looks like the land claim block | Backpack: 5 small stones, 5 cloth, 5 scrap iron |
 | **Small / Medium / Large bundles** (food, water, medical, ammo, materials, fuel, luxury) | 3 / 5 / 7 stockpile units by default, luxuries 2 / 3 / 4 (`BundleUnits*`, section 20); open one for an assortment of goods | Packing station, loot, air drops, trader quest rewards, allied supply drops |
 | **Allied Supply Crate** | Supply drop from an allied enclave | Radio: an ally's Supply drop |
