@@ -323,6 +323,22 @@
 			</action>
 		</ai_package>
 
+		<!-- Round EV1: a random event's people turned loose on a player (ScBands.EventLoose adds it then): they run at the player they
+		     cannot see yet. Over the pack's hold (3.5) and listening (4), under its approach, seek (5) and shots. -->
+		<ai_package name="SCEvent">
+			<action name="ScEventCharge" weight="4.6" entity_filter="IsSelf">
+				<task class="EventChargeSC, SurvivorCommunity" />
+				<consideration class="ScEventCharge, SurvivorCommunity" />
+				<consideration class="SelfNotHasBuff, SCore" buffs="SdcsIsHealing,buffHitStun" />
+			</action>
+			<!-- somebody whose part is over walks away; the Guard order alone would have them run -->
+			<action name="ScEventWalkOff" weight="4.6" entity_filter="IsSelf">
+				<task class="EventWalkOffSC, SurvivorCommunity" />
+				<consideration class="ScEventWalkOff, SurvivorCommunity" />
+				<consideration class="SelfNotHasBuff, SCore" buffs="SdcsIsHealing,buffHitStun" />
+			</action>
+		</ai_package>
+
 		<!-- Enclave people (E2, Enclaves_Plan.md 2.3): added at spawn to every body of an enclave, survivor or raider
 		     (ScEnclavePeople; a body is never saved, so it is never reloaded without it). SCResident action for action, aimed
 		     at the enclave's POI instead of the home zone: the shared considerations and tasks resolve per body which ground it

@@ -56,7 +56,7 @@ namespace SurvivorCommunity
         public static bool PatrolsOn { get { return ScConfig.MilitaryPatrols && ScConfig.Military; } }
 
         /// <summary>This band's kind is switched on.</summary>
-        private static bool Enabled(Band b) { return b.IsPatrol ? PatrolsOn : Configured; }
+        private static bool Enabled(Band b) { return b.IsEvent || (b.IsPatrol ? PatrolsOn : Configured); }
 
         /// <summary>A band whose kind is switched off while the other's is on: its bodies go now, its marker too. True: something changed.</summary>
         private static bool SwitchedOff(Band b, ulong now)
@@ -609,7 +609,7 @@ namespace SurvivorCommunity
             }
             foreach (Band x in ScRegistry.Bands)
             {
-                if (!x.IsRaiders || x.Holed || x.Arrived || x.Known || !Enabled(x)) continue;
+                if (!x.IsRaiders || x.Holed || x.IsEvent || x.Arrived || x.Known || !Enabled(x)) continue;
                 Vector3 c = Where(x);
                 float d = ScRunners.XZ(from, c);
                 if (d < best) { best = d; raiders = x; inf = null; at = c; }
@@ -624,15 +624,21 @@ namespace SurvivorCommunity
             if (raiders != null)
             {
                 name = DestText(raiders);
-                raiders.Known = true;
-                raiders.KnownDay = ScCommunity.Today;
-                AddMarker(raiders, ScMarkers.HostOwner());
+                MarkSeen(raiders);
                 return ScMilPatrol.KindRaiders;
             }
             if (inf == null) return 0;
             name = inf.PoiName;
             ScInfestations.SetKnown(inf, true, asker);
             return ScMilPatrol.KindInfest;
+        }
+
+        /// <summary>A band somebody told the community in scope of: known from now, with its marker.</summary>
+        internal static void MarkSeen(Band b)
+        {
+            b.Known = true;
+            b.KnownDay = ScCommunity.Today;
+            AddMarker(b, ScMarkers.HostOwner());
         }
 
         // ------------------------------------------------------------------ the console ----

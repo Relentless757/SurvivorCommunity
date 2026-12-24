@@ -230,6 +230,7 @@ namespace SurvivorCommunity
                 // their favour quest ends with the join: one still open is waiting on "return to <name>" (completed),
                 // or the favour was skipped (`sc recruit`, removed)
                 Prospect pr = ScRegistry.GetProspect(m.Id);
+                if (pr != null && pr.StoryTold) m.Story = pr.Story;      // round EV1: their story comes along
                 if (pr != null)
                 {
                     // round MP2: the journal is the acting player's own machine's - the host's here, a client's through the reply

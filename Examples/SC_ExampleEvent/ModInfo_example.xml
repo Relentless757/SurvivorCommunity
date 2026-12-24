@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- To try the example: copy the folder SC_ExampleEvent into Mods and rename this file to ModInfo.xml. -->
+<xml>
+	<Name value="SC_ExampleEvent" />
+	<DisplayName value="SurvivorCommunity: example events" />
+	<Version value="1.0.0" />
+	<Description value="Two small random events for SurvivorCommunity, as an example for modders" />
+	<Author value="" />
+</xml>

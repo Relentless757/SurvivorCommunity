@@ -97,6 +97,7 @@ namespace SurvivorCommunity
                 // flight; host only, each in its call's community's scope, its own try; nothing while no plane flies)
                 ScMilDrops.FlightStep();
                 ScMilDrone.Step();                    // round MIL5: GRANITE's drone strikes in the air - the weapon away, the blast to the frame, the last line (host; nothing while none is)
+                ScEvents.EveryFrame();                // round EV1: what an event put off by a second or two (nothing while none is)
                 if (now < nextTick) return;
                 nextTick = now + Interval;
 
@@ -357,6 +358,7 @@ namespace SurvivorCommunity
                 ScMilIntro.Tick(w, player);           // round MILi: the military intro - the distress call, the stranded soldier, his fight, GRANITE's call
                 ScMilRecon.Tick(w, player);           // round MIL4: GRANITE's recon flyover - its scans, its line, its end
                 ScMilOverwatch.Tick(w, player);       // round MIL4: GRANITE's Overwatch soldier - on his way, with the caller, heading back
+                ScEvents.Tick(w, player);             // round EV1: random events - the one under way, the next one's moment
                 ScMilDrone.Tick(w, player);           // round MIL5: a paid drone strike the last session closed on - its Influence and clock back
                 if (world) ScInfestations.Tick(w, player);       // infestations found within reach, their markers restored after a load (I1)
                 // round MP6 (part G): each queued flag keeps its placer's community and is established in that community's pass

@@ -28,7 +28,7 @@ Contents
 10. The radio and the handheld radio
 11. Outposts
 12. Enclaves
-13. Bands on the road and wild raiders
+13. Bands on the road, random events and wild raiders
 14. Infestations
 15. NPC weapons, gear and looks
 16. Voices and subtitles
@@ -3163,8 +3163,8 @@ their words in their own voice: the same voice you hear when you talk to them.
 - "EnclaveVoiceLines" (section 20) turns these voices off; "VoiceLines" off silences them too.
 
 
-13. Bands on the road and wild raiders
---------------------------------------
+13. Bands on the road, random events and wild raiders
+-----------------------------------------------------
 
 Bands on the road
 ~~~~~~~~~~~~~~~~~
@@ -3187,6 +3187,26 @@ Now and then a few people walk past your part of the map: drifters looking for s
   They never go for your outposts or your home.
 - Deaths are real: a dead band member stays dead, with their loot.
 - GRANITE's patrols (section 10) walk the same way, with a count and a chance of their own.
+
+Random events
+~~~~~~~~~~~~~
+
+Sometimes the road has a surprise for you. From day 3, while you travel away from home, about four days in seven bring
+one event, never more than one a day.
+
+- A stranger in trouble calls out to you from the side of the road. They need a bandage, something to eat or a few
+  rounds. Help them, ask them what happened, or tell them no.
+- Most of them mean it. Helping one earns you 15 Influence, and they may have something for you: a gift, a tip, or a
+  question of their own.
+- Some of them don't. Beat an ambush and you earn 20 Influence. What you handed over drops where the stranger falls.
+- A companion with sharp eyes helps. Somebody walking with you who has 4 Wits stars or more may notice that something is
+  wrong, and tell you.
+- No map marker shows an event. Listen for a voice.
+- None come during a blood moon, while you fight, or near a home, an outpost, an enclave or a trader.
+- Some survivors have a story. Ask one to join you, and they may want to tell you something first.
+
+You can make events rarer or more frequent, change how many strangers are bait, or switch events off (section 20). Other
+mods can add their own events: "EVENTS.txt" in the mod folder explains how.
 
 Wild raiders
 ~~~~~~~~~~~~
@@ -4989,6 +5009,10 @@ Raiders, outposts and the world
 - EnclaveGifts / EnclaveBarter / EnclaveCalls = true / true / true: Gifts, ally barter, ally radio calls
 - Bands / BandDailyChance / BandRaiderShare = true / 0.5 / 0.35: Bands on the road, how often, how many are raiders
 - Infestations / InfestDailyChance / InfestPerKm2 = true / 0.4 / 0.2: Infestations, how often, how many
+- Events / EventDailyChance / EventMinDay = true / 0.57 / 3: Random events on the road, the chance of one each day, and
+  the first day they can come (section 13)
+- EventFakeChance = 0.3: How many of the strangers who ask for help are bait (0 to 1)
+- EventsOff = (none): Events and stories that never come, by name, split by commas ("sc event list" shows the names)
 - SleeperCapFix = true: Sleeper rooms skipped by the zombie cap spawn again later
 
 For console commands (testing and fixing), see CONSOLE_COMMANDS.txt.
@@ -5008,8 +5032,7 @@ Setting it up
   they join, and SC's windows stay empty for them until they update.
 - The server's settings count: the game sends the server's "Config/blocks.xml" to every player, so the limits and prices
   are the server's (section 20), and so are the bundle sizes: every player counts a bundle's units as the server does. A
-  player on a build from before the bundle sizes is told the versions differ (SC's network protocol is 31 in this
-  build).
+  player on a build from before the bundle sizes is told the versions differ.
 
 How players get communities
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -5063,6 +5086,14 @@ In a community
 - Every player of the community gives orders, changes members' gear and uses the packing station, the radio and linked
   storage as in single player. A member's bag shows only on the host's screen: the game does not send it to other
   players.
+
+Random events
+~~~~~~~~~~~~~
+
+- Each community has events of its own, and everybody near one can take part. What somebody gives you for your help is
+  yours, whoever they called out to first. The server decides what happens.
+- Events that other mods add only need to be installed on the server, unless they bring recorded voices or items of
+  their own.
 
 In single player
 ~~~~~~~~~~~~~~~~

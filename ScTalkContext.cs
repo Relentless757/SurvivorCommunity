@@ -123,6 +123,21 @@ namespace SurvivorCommunity
         /// </summary>
         public bool ClearedTogether;
 
+#if SC_V34
+        // ---- round EV1: a random event's talk, a survivor's story (ScEventTalk.Fill on the server; NetPackageScTalkContext version 8) ----
+
+        /// <summary>The event's (or the story's) id, 0 none; the count of its changes; ScEventTalk.State...; the statement the ordinary talk goes on at.</summary>
+        public int EventId, EventSeq, EventState;
+        public string EventGoto = "";
+        /// <summary>The line's Localization key (its clip's name too), what is added behind it, the voice that says it ("": theirs), a closing answer of its own.</summary>
+        public string EventLine = "", EventVoice = "";
+        public List<ScEncToken> EventTokens = new List<ScEncToken>();
+        public bool EventLeave;
+        public List<ScEventRow> EventRows = new List<ScEventRow>();
+        /// <summary>A told story's words for SC's own statements: statement id, text key. Null: none.</summary>
+        public Dictionary<string, string> EventLines;
+#endif
+
         public bool Enc(int bit) { return (EncFlags & bit) != 0; }       // round MP5 (part E)
 
         public ScTalkFacts Copy() { return (ScTalkFacts)MemberwiseClone(); }
@@ -479,6 +494,9 @@ namespace SurvivorCommunity
                 if (ScCommunity.IsHost)
                 {
                     ScTour.OnTalkWith(npc.entityId);                  // round TG1: a talk stops her tour of the home
+#if SC_V34
+                    ScEvents.OnTalkOpened(lp, npc);                   // round EV1: one of an event's people
+#endif
                     return;                                           // the server's requirements read the registry
                 }
                 openNpc = npc.entityId;
@@ -527,6 +545,9 @@ namespace SurvivorCommunity
                                   + (f.EncFlags != 0 ? ", enclave " + f.EncId + " (flags " + f.EncFlags + ", " + f.EncStanding + (f.EncReqState.Length > 0 ? ", request " + f.EncReqState : "")
                                      + (f.EncSearch > 0 ? ", missing survivor " + f.EncSearch : "") + ")" : ""));      // round MP5 (part E)
                 NoteLink(f);            // round mt1 (part H): before the rows are evaluated (it drops this machine's leader cache for her)
+#if SC_V34
+                ScEventTalk.OnFacts(f);       // round EV1: an event's talk goes on as an ordinary one
+#endif
                 Refresh(f.Npc);
                 // round MP5 (part E): an enclave line filled before these facts came (a talk reopened at a statement) is filled again
                 if (f.EncFlags != 0 && ScEncTalk.TakeUnfilled(f.Npc)) RefillLine(f.Npc, "{");
@@ -536,6 +557,9 @@ namespace SurvivorCommunity
                 ScLog.Once("talk-facts", e);
             }
         }
+
+        /// <summary>Round EV1: the open talk's rows with this NPC judged again (any machine).</summary>
+        internal static void RefreshRows(int npcId) { Refresh(npcId); }
 
         /// <summary>The open talk with this NPC, re-evaluated (the phase pick only while it still shows its first statement).</summary>
         private static void Refresh(int npcId)
@@ -1017,6 +1041,9 @@ namespace SurvivorCommunity
                 Member m = ScRegistry.GetMember(npc.entityId);
                 if (m != null) linked = ScWork.HoldForRemote(m, npc, p);
 #endif
+#if SC_V34
+                ScEvents.OnTalkOpened(p, npc);              // round EV1: one of an event's people - before the facts
+#endif
                 ScTalkFacts f = Build(p, npc, (flags & 1) != 0);
                 f.Linked = linked;
                 sender.SendPackage(NetPackageManager.GetPackage<NetPackageScTalkContext>().SetupFacts(f));
@@ -1185,6 +1212,10 @@ namespace SurvivorCommunity
         {
             var f = new ScTalkFacts { Npc = npc.entityId };
             ScProfile.Ensure(npc);                                        // the talk card's profile (%-cvars: they reach the client)
+#if SC_V34
+            // round EV1: an event's person - their talk is the event's alone, and nothing here makes a recruit of them
+            if (ScEvents.IsEventBody(npc)) { ScEventTalk.Fill(f, p, npc); return f; }
+#endif
             bool hadHome = ScRegistry.Community.HasHome;
             string why;
             f.Recruit = ScCommunity.CanRecruit(npc, p, out why);
@@ -1251,6 +1282,9 @@ namespace SurvivorCommunity
             }
             ScVisit.FillFacts(f, p, npc, pr, visitOk);      // round FV2: the home visit's rows
             ScBands.TalkFacts(npc, p, f);
+#if SC_V34
+            ScEventTalk.Fill(f, p, npc);                    // round EV1: a story of theirs, where an event's talk goes on
+#endif
             if (changed) ScRegistry.SaveAtomic();
             return f;
         }

@@ -359,7 +359,7 @@ namespace SurvivorCommunity
             float bd = float.MaxValue;
             foreach (Band b in ScRegistry.Bands)
             {
-                if (b.IsRaiders || b.IsPatrol || ScBands.Living(b).Count == 0) continue;       // round MIL6
+                if (b.IsRaiders || b.IsPatrol || b.IsEvent || ScBands.Living(b).Count == 0) continue;       // round MIL6; round EV1
                 float d = ScRunners.XZ(ScBands.Where(b), pl.position);
                 if (d < bd) { bd = d; best = b; }
             }

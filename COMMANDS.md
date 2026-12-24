@@ -428,6 +428,15 @@ barter <id> [<give> [get]] | call <id> [fighter|drop [force] [now] | cancel] | r
 move <id> [sim|now] | join <id> [sim|now [force]] | arrivals [now] | reveal|hide <id|all> | sim [late] |
 names [n] [hostile] | reseed confirm`
 
+## Random events (round EV1)
+
+- `sc event` · `sc event list` · `sc event check` · `sc event reload`
+- `sc event start <name> [here] [roll=value ...]` · `sc event story <name>` · `sc event stop`
+- `sc event due` · `sc event reset [name]`
+
+`sc event start stranger_in_trouble here truth=fake story=hungry` puts one of the bait strangers a few steps from you. The rolls of
+that event: `story` hurt, hungry, empty_gun; `truth` real, fake; `thanks` gift, tip, join.
+
 ## Bands and infestations
 
 - `sc band list | info <id> | spawn [drifters|raiders] [trouble] | here <id> | advance <id> [hours] | kill <id> [<person id>|all] | clear <id|all> | trust <id> | roll`

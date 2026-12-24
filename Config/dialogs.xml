@@ -399,6 +399,8 @@
 			<requirement type="ScVisitStage, SurvivorCommunity" requirementtype="Hide" value="met" />
 			<action type="ScVisitBrief, SurvivorCommunity" />
 			<action type="ScMetOffer, SurvivorCommunity" />
+			<!-- round EV1: a survivor with a story tells it first -->
+			<action type="ScEventStory, SurvivorCommunity" />
 		</response>
 		<statement id="scVisitAsk" text="scVisitAsk_text">
 			<response_entry id="scVisitComeLook" />
@@ -1580,6 +1582,53 @@
 			</append>
 		</if>
 	</conditional>
+
+	<!-- Round EV1 (random events, Config/sc_events.xml; ScEventTalk): one phase, one statement and five answers for every event's
+	     people, and for a survivor with a story to tell. What they say and which answers there are comes from the server with the
+	     talk's facts ({event}); an answer asks the server (ScEventPick) and comes back to the same statement with the next words, or
+	     closes the talk. An answer that hands something over is grayed while the player has none ("open": the first requirement
+	     gives its words). Above every other phase: an event's person is a band's body too. -->
+	<append xpath="/dialogs/dialog[@id='SdcsNPC']">
+		<phase id="scEvent" startstatementid="scEventSt">
+			<requirement type="ScEvent, SurvivorCommunity" value="talk" />
+		</phase>
+		<statement id="scEventSt" text="scEventSt_text">
+			<response_entry id="scEventRow0" />
+			<response_entry id="scEventRow1" />
+			<response_entry id="scEventRow2" />
+			<response_entry id="scEventRow3" />
+			<response_entry id="scEventRow4" />
+			<response_entry id="scEventLeave" />
+		</statement>
+		<response id="scEventRow0" text="scEventRow_text" nextstatementid="scEventSt">
+			<requirement type="ScEvent, SurvivorCommunity" requirementtype="Hide" value="show 0" />
+			<requirement type="ScEvent, SurvivorCommunity" value="open 0" />
+			<action type="ScEventPick, SurvivorCommunity" value="0" />
+		</response>
+		<response id="scEventRow1" text="scEventRow_text" nextstatementid="scEventSt">
+			<requirement type="ScEvent, SurvivorCommunity" requirementtype="Hide" value="show 1" />
+			<requirement type="ScEvent, SurvivorCommunity" value="open 1" />
+			<action type="ScEventPick, SurvivorCommunity" value="1" />
+		</response>
+		<response id="scEventRow2" text="scEventRow_text" nextstatementid="scEventSt">
+			<requirement type="ScEvent, SurvivorCommunity" requirementtype="Hide" value="show 2" />
+			<requirement type="ScEvent, SurvivorCommunity" value="open 2" />
+			<action type="ScEventPick, SurvivorCommunity" value="2" />
+		</response>
+		<response id="scEventRow3" text="scEventRow_text" nextstatementid="scEventSt">
+			<requirement type="ScEvent, SurvivorCommunity" requirementtype="Hide" value="show 3" />
+			<requirement type="ScEvent, SurvivorCommunity" value="open 3" />
+			<action type="ScEventPick, SurvivorCommunity" value="3" />
+		</response>
+		<response id="scEventRow4" text="scEventRow_text" nextstatementid="scEventSt">
+			<requirement type="ScEvent, SurvivorCommunity" requirementtype="Hide" value="show 4" />
+			<requirement type="ScEvent, SurvivorCommunity" value="open 4" />
+			<action type="ScEventPick, SurvivorCommunity" value="4" />
+		</response>
+		<response id="scEventLeave" text="scBandBye">
+			<requirement type="ScEvent, SurvivorCommunity" requirementtype="Hide" value="leave" />
+		</response>
+	</append>
 
 	<!-- Enclave people (E2, Enclaves_Plan.md 2.6; ScEnclavePeople, DialogOpsEnclaves.cs). Every player-body survivor talks
 	     through 0-XNPCCore's SdcsNPC dialog; these phases pick its first statement for an enclave's people - the first phase

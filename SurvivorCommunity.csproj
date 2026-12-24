@@ -361,6 +361,11 @@
       <HintPath>$(GameDir)\7DaysToDie_Data\Managed\System.Xml.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- round EV1: Config/sc_events.xml is read through the game's XmlFile (an XDocument) -->
+    <Reference Include="System.Xml.Linq">
+      <HintPath>$(GameDir)\7DaysToDie_Data\Managed\System.Xml.Linq.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="netstandard">
       <HintPath>$(GameDir)\7DaysToDie_Data\Managed\netstandard.dll</HintPath>
       <Private>false</Private>
@@ -857,6 +862,23 @@
     <Compile Include="ScMilPatrol.cs" />
     <Compile Include="ScMilPilot.cs" />        <!-- round MIL6b: the downed pilot - the crash site, the fight, the way home -->
     <Compile Include="ScPilotSmoke.cs" />      <!-- round MIL6b: the crashed helicopter's smoke, and the column that shows it from afar -->
+  </ItemGroup>
+
+  <!-- round EV1 (2026-12-24): random events - their people and the truce (ScEvents), their bodies (ScBandsEvent, a part of ScBands),
+       the spots they come at (ScEventSpots), the run at a player not in sight (UaiEvents) -->
+  <ItemGroup>
+    <Compile Include="ScEvents.cs" />
+    <Compile Include="ScEventsRun.cs" />
+    <Compile Include="ScEventsPlan.cs" />       <!-- when and where one comes -->
+    <Compile Include="ScEventDefs.cs" />        <!-- Config/sc_events.xml, patched by other mods -->
+    <Compile Include="ScEventParts.cs" />       <!-- the actions and requirements, and what a mod's own ones extend -->
+    <Compile Include="ScEventTalk.cs" />
+    <Compile Include="ScEventStories.cs" />
+    <Compile Include="ScEventsConsole.cs" />    <!-- sc event -->
+    <Compile Include="ScConfigEvents.cs" />
+    <Compile Include="ScBandsEvent.cs" />
+    <Compile Include="ScEventSpots.cs" />
+    <Compile Include="UaiEvents.cs" />
   </ItemGroup>
 
   <!-- round MIL5 (2026-12-21): GRANITE's drone strike (ScMilDrone), aimed by sight (ScDroneAim: the look, the clicks; ScDroneRing:

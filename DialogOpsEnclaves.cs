@@ -57,6 +57,7 @@ namespace SurvivorCommunity
         {
             voiceKey = null;
             if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0) return text;
+            if (text.IndexOf(ScEventTalk.Token, StringComparison.Ordinal) >= 0) return ScEventTalk.FillLine(npc, player, out voiceKey);       // round EV1: any machine
             if (ScMilitary.IsPatrolBody(npc)) return ScMilPatrol.Fill(text, npc, out voiceKey);          // round MIL6: any machine
             if (ScMilPilot.IsPilotBody(npc)) return ScMilPilot.Fill(text, npc, out voiceKey);           // round MIL6b: any machine
             if (!ScCommunity.IsHost)

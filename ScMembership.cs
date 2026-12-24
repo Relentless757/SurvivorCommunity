@@ -946,6 +946,9 @@ namespace SurvivorCommunity
         internal static string Merge(CommunityState from, CommunityState into, string pid, EntityPlayer mover, string who)
         {
             int favors = 0, favorsKept = 0, requests = 0, requestsKept = 0, encs = 0, infs = 0, bands = 0, forgiven = 0, failed = 0, infl = 0;
+#if SC_V34
+            ScEvents.Moved(from, into);                     // round EV1: when which event came, and one under way
+#endif
             // favors (before the relation rows: a withdrawal below writes the record's row, which the rows step then drops).
             // Round MP7 (core review): m10 - each record's step on its own: one that throws is logged and skipped, never splits the merge
             var fromFavors = new List<Prospect>(from.Prospects.Values);
@@ -2033,6 +2036,9 @@ namespace SurvivorCommunity
                     recs[pid] = rec;
                     res.Records++;
                     CopyRelations(snap, rec, -1);                 // round en1 (review): no base - the community is gone
+#if SC_V34
+                    rec.Events.Take(cs.Events);                   // round EV1
+#endif
                 }
                 catch (Exception ex)
                 {

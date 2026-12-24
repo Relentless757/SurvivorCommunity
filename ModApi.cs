@@ -114,6 +114,8 @@ namespace SurvivorCommunity
                 ScWorldSound.Reset();                  // round MIL5: SC's sounds in the world - the sources, the counters
                 ScDroneBlast.Reset();                  // round MIL5a: no blast's look into a new world
                 ScFriendlyFire.Reset();                // round FF1: no warning given in another world counts, nor a fight there
+                ScEvents.Reset();                      // round EV1: no random event carries into a new world, and its file is read again
+                ScEventStories.Reset();
                 ScArmorSets.Reset();                   // round MIL4: the ArmorGroup index (the next world's items)
                 ScEncRaids.Reset();
                 ScEncMoves.Reset();
@@ -411,6 +413,8 @@ namespace SurvivorCommunity
             if (ScCommunity.IsHost) ScEnclaves.OnGameStart();
             // infestations (I1): each one's POI found again - after the enclaves, so none is left on an enclave's POI
             if (ScCommunity.IsHost) ScInfestations.OnGameStart();
+            // random events (round EV1): the file and other mods' patches read under the loading screen, mistakes told of there
+            if (ScCommunity.IsHost) ScEventDefs.Load();
             // streamer names (round 30): the list read (made with its header when the switch is on and it is missing)
             if (ScCommunity.IsHost) ScStreamerNames.OnGameStart();
             // round MP7 (part AP): PerPlayer - the land-claim allies reconciled with the communities at load (the ally store is the

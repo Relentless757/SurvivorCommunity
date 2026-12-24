@@ -1797,6 +1797,11 @@ namespace SurvivorCommunity
             DialogResponse resp = entry.CurrentResponse;
             string id = resp != null ? resp.ID : null;
             if (id == FoundRowId) { value = ScCommunity.IsHost ? FoundRow() : ScEncTalk.FoundRow(); return; }
+            if (id != null && id.Length == ScEventTalk.RowPrefix.Length + 1 && id.StartsWith(ScEventTalk.RowPrefix, StringComparison.Ordinal))      // round EV1: an event's answer
+            {
+                value = ScEventTalk.RowText(ScCommunity.LocalPlayer, id[id.Length - 1] - '0');
+                return;
+            }
             if (id == ScFavorDebt.PayRowId) { value = ScFavorDebt.PayRow(); return; }      // round FV4: "I'm here to settle <name>'s debt."
             if (ScEncGifts.FillRow(id, ref value)) return;      // E7: a gift row (scEncGift0..3)
             if (id == null || id.Length != GunRowPrefix.Length + 1 || !id.StartsWith(GunRowPrefix, StringComparison.Ordinal)) return;

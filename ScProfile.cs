@@ -126,6 +126,12 @@ namespace SurvivorCommunity
             return npc != null && npc.Buffs != null && npc.Buffs.GetCustomVar(KnownVar) > 0f;
         }
 
+        /// <summary>Round EV1, host: the mood of a profile that is there already (an event's person feels as their story says).</summary>
+        internal static void Feel(EntityAlive npc, int mood)
+        {
+            if (ScCommunity.IsHost && Has(npc)) npc.Buffs.SetCustomVar(MoodVar, Math.Max(0, Math.Min(100, mood)) + 1);
+        }
+
         private static void Write(EntityBuffs b, Member m)
         {
             // every slot written, an unused one as 0 (read back as no trait): a shorter trait list replaces a longer one.

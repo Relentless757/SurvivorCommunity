@@ -1,0 +1,59 @@
+<configs>
+	<!-- EVENTS.md (EVENTS.txt in the mod folder) explains everything used here. In the game: sc event start preacher here -->
+	<append xpath="/sc_events">
+
+		<!-- the smallest event that is one: somebody by the road, two statements, a gift -->
+		<sc_event name="preacher">
+			<property name="place" value="road" />
+			<property name="min_day" value="5" />
+			<property name="cooldown_days" value="10" />
+
+			<person name="preacher" tier="1" />
+
+			<statement id="start" text="preacherHello">
+				<response text="preacherListen" nextstatementid="sermon" />
+				<response text="preacherLeave" />
+			</statement>
+			<statement id="sermon" text="preacherSermon">
+				<action class="GiveItem" item="drinkJarBoiledWater" count="1" />
+				<response text="preacherAmen" />
+			</statement>
+		</sc_event>
+
+		<!-- a trade that is honest or not: a roll, something handed over, a mark on the map, zombies -->
+		<sc_event name="dealer">
+			<property name="place" value="open" />
+			<property name="weight" value="5" />
+			<property name="min_day" value="7" />
+			<!-- somebody who sells a tip needs one: only while there is something to put on the map -->
+			<requirement class="CanReveal" what="infestation,raiders" range="1800" />
+
+			<roll name="deal" values="honest:3,crooked:1" />
+			<person name="dealer" tier="1" sex="male" />
+			<group name="dead" kind="zombies" count="3,5" />
+
+			<on event="near" range="25">
+				<action class="Say" person="dealer" text="dealerHail" gesture="handwave1" />
+			</on>
+
+			<statement id="start" text="dealerOffer">
+				<response text="dealerPay" nextstatementid="paid">
+					<give item="casinoCoin" count="50" />
+				</response>
+				<response text="dealerNo" />
+			</statement>
+			<!-- two statements with the same id: the first one whose conditions are true is said -->
+			<statement id="paid" text="dealerCrooked" if="deal=crooked">
+				<action class="Flag" set="cheated" />
+				<action class="Spawn" group="dead" range="15,25" delay="6" />
+			</statement>
+			<statement id="paid" text="dealerHonest" gesture="nod_yes">
+				<action class="Reveal" what="infestation,raiders" range="2000" />
+			</statement>
+
+			<on event="closed">
+				<action class="Leave" who="dealer" delay="1" />
+			</on>
+		</sc_event>
+	</append>
+</configs>

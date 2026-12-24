@@ -14330,6 +14330,82 @@ power. `founded=` in the save is the world time of the start: `ScMilIntro` count
 
 Protocol 46: an older client would send its old station's position, and could not wire a claim.
 
+## Random events (round EV1)
+
+Encounters on the road, described in `Config/sc_events.xml` and open to other mods: a mod's own `Config/sc_events.xml` is applied to
+SC's as a patch. `EVENTS.md` (`EVENTS.txt` in the mod folder) is the guide for modders and the description of the format; this is how
+it works inside. Everything runs on the server; a client only shows what the talk's facts tell it.
+
+| File | What it does |
+|---|---|
+| `ScEventDefs.cs` | Reads the file: the game's own patcher (`XmlPatcher.PatchXml`), then the events and stories. Every element is stamped with its mod and line (`_from`) before the patches run, so a mistake names both. A mistake leaves out its one event; `<conditional>` blocks are decided one event at a time for that reason (`Decide`): the game's evaluator throws |
+| `ScEventParts.cs` | What `<action>` and `<requirement>` can be, and the public classes a mod's own ones extend (`ScEventAction`, `ScEventRequirement`, `ScEventContext`) |
+| `ScEventsPlan.cs` | Each community's clock (`EvState`, saved as `[community] events=`; what comes once in a world as `[world] eventsonce=`), the moment, the choice, the place |
+| `ScEventsRun.cs` | One event from its place to its end (`EvRun`, session only): hooks, groups, the actions' work |
+| `ScEventSpots.cs` | Places: beside the road ahead (`GetPOIBlockIdOverride`, the game's road map, no chunk needed) and out of every player's sight |
+| `ScEvents.cs`, `ScBandsEvent.cs`, `UaiEvents.cs` | The people: a band's bodies, their truce, the ambush, the charge |
+| `ScEventTalk.cs` | The talk: one phase, one statement and five answers in `dialogs.xml` for every event |
+| `ScEventStories.cs` | Stories that ordinary survivors carry (`Prospect.Story`, `Member.Story`) |
+| `ScEventsConsole.cs`, `ScConfigEvents.cs` | `sc event`; the settings |
+
+**The people are a band's bodies** (`Band.EventId`), so nothing had to be taught that they are strangers: never written with a chunk,
+no hire, no trust, no recruiting. They are on no map, nobody is told of them, and nothing of them is saved. `sc_event` on each body is
+synced: the event's id for somebody with something to say, below 0 for somebody without (no talk with them on any machine).
+
+**The truce** (`ScEvents.Truce`, asked by `Patches_Trust`'s faction postfix before anything else; one read while no event is on). SCore
+calls a target an enemy below a relation of 200 and refuses to hurt one from 400 up.
+
+- Two people of one event: 800. A survivor who is bait and the raiders are no enemies.
+- Somebody waiting in ambush (`Band.Holding`) and the player's side: 300. Nobody fights, and a shot at them still lands.
+- Somebody waiting and a zombie that is after somebody else: 300 as well. Without this they ran 40 m after zombies, shooting, while
+  the player still talked.
+- SCore makes whoever hit a body last its enemy, whatever the relation says, so a stray bullet between two of one event is forgotten
+  once a second (`TickEvent`).
+- SC's turrets and motion sensors leave people in hiding alone (`IsHolding`).
+
+**The ambush.** `ScEventGather` makes one raider a second while something keeps the player busy: 25 to 38 m away (the game's path grid
+ends 38 m from a player), all on one side, out of everybody's sight (outside the view cone or behind something solid: the game's own
+test only asks for the cone), and with a way to the player that the path finder can finish. None found: no ambush. `Attack` ends the
+truce and turns them loose. Raiders who have not seen a player do not come by themselves, so the AI package `SCEvent` (weight 4.6)
+runs them at the player until they do. Whoever is still on the way when the attack begins comes for 6 s more and charges at once.
+Measured in the private copy, 4 places: 4 of 4 raiders in 4 s, the first of them at the player or shooting after 3 to 8 s; the
+stranger strikes 2 to 3 s after the talk. The longest frame while the stranger comes: 45 ms.
+
+**Leaving.** SCore's Guard order runs, so `SCEvent` has a second action that walks them away (`WalkOffTo`). They are gone once no
+player can see them. Somebody waiting turns toward the nearest player within 30 m (`WatchPlayer`), a little every frame (`TurnStep`):
+the Guard task turns them only as it starts, and cuts the game's own turn (`SeekYaw`) off after a few frames.
+
+**Whose community.** What an event does is done in the community of the player it is about (`ScEvents.Scope`): who talks, comes near, or
+hits somebody. The thanks, the tip and the survivor go to whoever helped, though the event came to another community. Only the clock is
+the event's own community's. Events under way tick from `EveryFrame`, not from `ScTicker`'s round through the communities with somebody
+online, so one goes on when its community has nobody left or is disbanded.
+
+**Nothing twice.** A talk picked up again goes on where it stopped. `EvRun.Said` and `Answered` hold the statements and answers whose
+actions have run, `Picked` the closing answers that did something and are not offered again; what was handed over once is not asked for
+again (`Pays`). The conditions of `near` and `away` are asked every second, but a chance is rolled once for each coming and going, and
+on an answer once for each time the words are said (`ScEventContext.Asking`). One attack is one hit, however many pellets land and
+however many of a group a blast reaches (`HitAt`).
+
+**Two traps.** `ScRegistry.Clean` turns `;` into `,` in every value, so a list in a registry line is separated by commas. And a synced
+cvar that is taken off is still there on a client, as 0: ask for its value, not whether it exists (`IsBandNpc`, `IsEnclaveNpc`).
+
+**The talk.** `NetPackageScTalkContext` version 8 carries the line, the answers and what they hand over. `EventSeq` counts every
+change; a pick (the op `event.pick`) names the change it was made on, and one made on older words is refused, with the items given
+back. A pick counts wherever the person has got to: a zombie may draw them away in the middle of a talk (`TalksTo`). When something
+happens during a talk that can change an answer (`EvRun.Changed`), everybody at the window gets the facts again (`Renew`); not for words
+or a gesture, since a refreshed window puts a gamepad back on the first answer.
+
+An action may hand the talk to one of SC's own statements (`goto`, `Recruit`): the client moves there when its facts say so. A player who
+joins needs nothing of an event but its texts, which the server sends.
+
+**A story** is a detour in the ordinary talk: the action `ScEventStory` on the join row leads to the event statement while a story is
+untold, and its last statement goes on at `scVisitAsk`. Afterwards the talk's facts carry the survivor's own words for SC's statements
+(`EventLines`), the tour adds a stop (`ScEventStories.TourStop`), and small talk is a remark now and then.
+
+**Recordings.** A clip is named after the text's key. Another mod's are in its `Resources/SCVoices/<voice>/`: a folder named as one of
+SC's voices adds to that voice, any other is a voice of its own that nobody is dealt (`GuestVoices`), only an event's person with
+`voice=`.
+
 ## SC's own block models: the land claim, the packing station (round MD1) and the crashed helicopter (round MIL6b)
 
 | Block | Bundle, prefab | Model | Cells |

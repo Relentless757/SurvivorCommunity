@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	Random events: encounters on the road (sc_event), and stories that survivors you meet carry with them (sc_story).
+	Another mod adds its own, or changes these, with a file of the same name in its Config folder - patches as for any of the
+	game's files, starting with xpath="/sc_events". The server reads this file; "sc event reload" reads it again in a running game,
+	"sc event check" tells what is wrong with it, "sc event start <name>" starts one near you. Everything is explained in EVENTS.md.
+-->
+<sc_events>
+
+	<!-- A stranger by the road asks for help. One of three stories; most tell the truth, some are bait (the setting
+	     EventFakeChance). The words and the choices are the same, so nobody can tell before they have answered - but a companion
+	     with sharp wits may. -->
+	<sc_event name="stranger_in_trouble">
+		<property name="place" value="road" />
+		<property name="weight" value="10" />
+		<!-- the only event of the road so far, so it may come any day; more to follow -->
+		<property name="cooldown_days" value="1" />
+
+		<roll name="story" values="hurt,hungry,empty_gun" />
+		<roll name="truth" values="real:7,fake:3" setting="EventFakeChance" />
+		<roll name="thanks" values="gift:4,tip:3,join:3" />
+
+		<!-- tier 0: nobody begs for a bandage in plate armor -->
+		<person name="stranger" tier="0" mood="30" />
+		<group name="raiders" kind="raiders" count="2,4" />
+
+		<on event="near" range="40">
+			<action class="Say" person="stranger" text="scEvHail1,scEvHail2" gesture="handwave2,handwave1" />
+		</on>
+		<on event="near" range="16" if="truth=fake">
+			<requirement class="Follower" skill="Wits" stars="4" />
+			<requirement class="Random" chance="0.8" />
+			<action class="Flag" set="sensed" />
+			<action class="Say" person="follower" text="scEvHint1,scEvHint2" delay="1.5" />
+		</on>
+
+		<!-- bait: while they talk, raiders gather out of sight -->
+		<on event="talk" if="truth=fake">
+			<action class="Ambush" group="raiders" />
+		</on>
+
+		<response id="why_hurt" text="scEvAskHurt" nextstatementid="why" />
+		<response id="why_hungry" text="scEvAskHungry" nextstatementid="why" />
+		<response id="why_gun" text="scEvAskGun" nextstatementid="why" />
+		<response id="bandage" text="scEvGiveBandage" nextstatementid="helped">
+			<give item="medicalBandage,medicalFirstAidBandage" />
+		</response>
+		<response id="food" text="scEvGiveFood" nextstatementid="helped">
+			<give resource="Food" except="foodRottingFlesh" />
+		</response>
+		<response id="rounds" text="scEvGiveRounds" nextstatementid="helped">
+			<!-- no arrows, nails, rockets or grenades: they have the tag ammo as well -->
+			<give tags="ammo" except="perkArchery,perkMiner69r,perkDemolitionsExpert,ammoJunkTurretRegular,ammoJunkTurretShell,ammoJunkTurretAP" count="10" />
+		</response>
+		<response id="refuse" text="scEvRefuse" nextstatementid="refused" />
+		<response id="drop_act" text="scEvDropAct" nextstatementid="called" if="sensed" />
+
+		<statement id="start" text="scEvHurt" if="story=hurt">
+			<response_entry id="bandage" />
+			<response_entry id="why_hurt" />
+			<response_entry id="refuse" />
+			<response_entry id="drop_act" />
+		</statement>
+		<statement id="start" text="scEvHungry" if="story=hungry">
+			<response_entry id="food" />
+			<response_entry id="why_hungry" />
+			<response_entry id="refuse" />
+			<response_entry id="drop_act" />
+		</statement>
+		<statement id="start" text="scEvGun" if="story=empty_gun">
+			<response_entry id="rounds" />
+			<response_entry id="why_gun" />
+			<response_entry id="refuse" />
+			<response_entry id="drop_act" />
+		</statement>
+
+		<statement id="why" text="scEvHurtWhy" if="story=hurt">
+			<response_entry id="bandage" />
+			<response_entry id="refuse" />
+			<response_entry id="drop_act" />
+		</statement>
+		<statement id="why" text="scEvHungryWhy" if="story=hungry">
+			<response_entry id="food" />
+			<response_entry id="refuse" />
+			<response_entry id="drop_act" />
+		</statement>
+		<statement id="why" text="scEvGunWhy" if="story=empty_gun">
+			<response_entry id="rounds" />
+			<response_entry id="refuse" />
+			<response_entry id="drop_act" />
+		</statement>
+
+		<!-- helped: the first of these that fits -->
+		<statement id="helped" text="scEvFakeHelped" if="truth=fake">
+			<action class="Flag" set="answered" />
+		</statement>
+		<statement id="helped" text="scEvThanksJoin" if="thanks=join">
+			<requirement class="CanRecruit" />
+			<action class="Flag" set="answered" />
+			<action class="Influence" amount="15" text="scEvInfHelped" />
+			<response text="scVisitCome">
+				<action class="Recruit" person="stranger" goto="scVisitGo" />
+			</response>
+			<response text="scVisitNotNow" />
+		</statement>
+		<statement id="helped" text="scEvThanksTip" if="thanks=tip">
+			<requirement class="CanReveal" range="1500" />
+			<action class="Flag" set="answered" />
+			<action class="Influence" amount="15" text="scEvInfHelped" />
+			<action class="Reveal" range="1500" />
+		</statement>
+		<statement id="helped" text="scEvThanksGift">
+			<action class="Flag" set="answered" />
+			<action class="Influence" amount="15" text="scEvInfHelped" />
+			<action class="GiveItem" item="casinoCoin:80,medicalFirstAidKit:1,resourceRepairKit:2,drugPainkillers:3,drugVitamins:2" pick="1" />
+		</statement>
+
+		<!-- refused: they only talk of taking what they need with somebody there to take it -->
+		<statement id="refused" text="scEvFakeRefused" if="truth=fake">
+			<requirement class="Group" group="raiders" min="1" />
+			<action class="Flag" set="answered" />
+		</statement>
+		<statement id="refused" text="scEvRefused">
+			<action class="Flag" set="answered" />
+		</statement>
+
+		<!-- seen through: fewer raiders are in position -->
+		<statement id="called" text="scEvCalled">
+			<action class="Flag" set="answered" />
+			<action class="Thin" group="raiders" share="0.5" />
+		</statement>
+
+		<!-- the talk is over: the truth walks away, the trap springs - or not, when nobody found a place to hide -->
+		<on event="closed" if="truth=real,answered">
+			<action class="Leave" who="stranger" delay="2" />
+		</on>
+		<on event="closed" if="truth=fake,answered">
+			<requirement class="Group" group="raiders" min="1" />
+			<action class="Say" person="stranger" text="scEvNow1,scEvNow2" />
+			<action class="Attack" delay="0.8" />
+		</on>
+		<on event="closed" if="truth=fake,answered">
+			<requirement class="Group" group="raiders" max="0" />
+			<!-- a short talk: nobody is in position yet. Three seconds more, then they give it up -->
+			<action class="Say" person="stranger" text="scEvNow1,scEvNow2" delay="2.4">
+				<requirement class="Group" group="raiders" min="1" />
+			</action>
+			<action class="Attack" delay="3">
+				<requirement class="Group" group="raiders" min="1" />
+			</action>
+			<action class="Leave" delay="3.5">
+				<requirement class="Group" group="raiders" max="0" />
+			</action>
+		</on>
+		<!-- walked off without an answer -->
+		<on event="away" range="12" if="truth=fake,!answered">
+			<requirement class="Group" group="raiders" min="1" />
+			<action class="Say" person="stranger" text="scEvLeaving" />
+			<action class="Attack" delay="0.8" />
+		</on>
+		<!-- one of them is shot at, the stranger or a raider in hiding: whoever is out there comes at once -->
+		<on event="hit" if="truth=fake">
+			<action class="Spawn" group="raiders" range="25,38" />
+			<action class="Attack" />
+		</on>
+
+		<on event="died" who="stranger" if="truth=fake">
+			<action class="DropGiven" who="stranger" />
+		</on>
+		<on event="won" if="truth=fake">
+			<action class="Influence" amount="20" who="near" text="scEvInfAmbush" />
+		</on>
+	</sc_event>
+
+	<!-- A desperate survivor who fled a camp run by a tyrant. Once in a world: asked to join, they tell why they want to see your
+	     place first - and look at your spike traps with some worry. -->
+	<sc_story name="valcron">
+		<property name="attitude" value="desperate" />
+		<property name="chance" value="0.34" />
+		<property name="once" value="world" />
+
+		<statement id="start" text="scValcron1">
+			<response text="scValcronAsk1" nextstatementid="spikes" />
+		</statement>
+		<statement id="spikes" text="scValcron2">
+			<response text="scValcronAsk2" nextstatementid="shout" />
+		</statement>
+		<statement id="shout" text="scValcron3">
+			<response text="scValcronAsk3" nextstatementid="show_me" />
+		</statement>
+		<!-- the talk goes on where SC's own "Show me your place first." would be said, in these words -->
+		<statement id="show_me" text="scValcron4" goto="scVisitAsk" />
+
+		<!-- on the tour of your home: at a spike trap, else as it starts -->
+		<tour stop="trapSpikes" text="scValcronSpikes" else="scValcronNoSpikes" />
+		<!-- their yes, whichever it is -->
+		<line statement="scVerdictYes" text="scValcronYes" />
+		<line statement="scVerdictYesSkilled" text="scValcronYes" />
+		<line statement="scVerdictYesDesperate" text="scValcronYes" />
+		<!-- now and then, once they are one of you and there are spikes about -->
+		<remark text="scValcronRemark1,scValcronRemark2" home_has="trapSpikes" />
+	</sc_story>
+</sc_events>

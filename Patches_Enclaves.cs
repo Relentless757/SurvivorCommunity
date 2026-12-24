@@ -141,10 +141,13 @@ namespace SurvivorCommunity
             public static MethodBase TargetMethod() { return Target(); }
 
             [HarmonyPostfix]
-            public static void Postfix(EntityTrader __instance, ushort _channel)
+            public static void Postfix(EntityTrader __instance, int _unlockingPlayerId, ushort _channel)
             {
                 try { ScEnclaveDeals.OnTradeClosed(__instance, _channel); }
                 catch (Exception e) { ScLog.Once("enclave-tradeclosed", e); }
+                // round EV1: channel 0, a talk window - of every player, the host's own too: an event's talk, a story broken off
+                try { if (_channel == 0 && __instance != null && ScCommunity.IsHost) { ScEvents.OnTalkClosed(_unlockingPlayerId, __instance.entityId); ScEventStories.Closed(_unlockingPlayerId, __instance.entityId); } }
+                catch (Exception e) { ScLog.Once("event-talkclosed", e); }
             }
         }
 

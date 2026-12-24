@@ -405,7 +405,7 @@ namespace SurvivorCommunity
                         if (PlayerNear(e.position, false)) Fire(e, Lost, s, false, false);   // round MP4: a living player near (was: you alive)
                         continue;
                     }
-                    if (!s.Engaged && t == null && e.GetRevengeTarget() == null) near.Add(e);
+                    if (!s.Engaged && t == null && e.GetRevengeTarget() == null && !ScEvents.IsHolding(e)) near.Add(e);      // round EV1: an ambush gives itself away with no word
                 }
                 if (nextIdle < 0f) nextIdle = now + IdleGap();
                 else if (now >= nextIdle)

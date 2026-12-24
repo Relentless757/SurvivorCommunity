@@ -49,6 +49,9 @@ beside it holding the words it says (for whoever records it):
    goodbyes when a talk window closes (bye.<who>) - keyed as their families, their words in this table and in
    Localization.csv's sc<Family>_<n>Said rows (scOpenerBack_1Said, scTourKitchenGood_1Said, scByeMemberUp_1Said; check
    says when the two differ). They ship as words only (a caption, no recording) until they are recorded.
+   EV1 (2026-12-24, every line approved by the user): the random events' lines (family "event"), what the people of SC's own
+   events and stories say. Their one source is Config/sc_events.xml with their words in Localization.csv; keyed by the text's
+   key. They ship as words only until they are recorded.
    MILv (2026-12-16, every line approved by the user): GRANITE's lines (family "military", MILITARY), what the military
    unit's radio operator says on the radio (ScMilVoice) - keyed mil.<moment>.<n> as recorded, their words in this table and
    in Localization.csv's scMil<Moment>_<n>Said rows (scMilDropAimed_1Said; check says when the two differ). They are
@@ -132,6 +135,7 @@ Overwatch soldier's from the soldier voice ScVoice.SoldierChain deals him by rac
         write ScVoiceLines.cs from NEW, OWN, MORALE, HELLO, GREET_TAGS, ALIASES (and SCOUT_STATEMENTS), ACTIVITY, TALK,
         MILITARY, SCOUT and SOLDIER
 """
+import xml.etree.ElementTree as ET
 import csv
 import io
 import os
@@ -205,7 +209,8 @@ SPOKEN = {
 # MIL6: a GRANITE patrol's {ptgreet}, {ptback}, {ptreply}, {ptwork}, the soldiers' own lines: SOLDIER's PT; round MIL6b: a
 # downed pilot's {pltalk}: SOLDIER's PL): no clip of their own.
 RUNTIME_STATEMENTS = {"scEncReqNothing", "scEncReqOffer", "scEncReqWaiting", "scEncReqReply", "scEncGiftReply",
-                      "scPatrolSt", "scPatrolAgainSt", "scPatrolReplySt", "scPatrolWorkSt", "scMilPilotSt"}
+                      "scPatrolSt", "scPatrolAgainSt", "scPatrolReplySt", "scPatrolWorkSt", "scMilPilotSt",
+                      "scEventSt"}      # round EV1: {event}, the words of a random event (the family event)
 
 # Round vo10 (2026-11-28): statements that say another statement's words, so they play that one's clip (ScVoice.ClipFor
 # tries the alias after the statement's own keys; gencs writes this as ScVoiceLines.Aliases). An alias is no line of its
@@ -2171,8 +2176,8 @@ SOLDIER = (
 NEW = [("greet", GREET), ("chatter", CHATTER), ("taunt", TAUNT), ("xn", XN), ("ack", ACK), ("vc", VC)]
 # round vo10: morale; vo11: hello; vo13: activity; round TG1: talk; round MILv: military; round MILi: scout; round MILVO: soldier
 # (its keys are mostly the residents' own, so its lines are apart from every_line's: soldier_lines, voice_rows)
-FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk", "military", "scout", "soldier"] + [f for f, _ in NEW]
-NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk", "military", "scout", "soldier")   # left out of --new and cost's "new (V2)"
+FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk", "event", "military", "scout", "soldier"] + [f for f, _ in NEW]
+NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity", "talk", "event", "military", "scout", "soldier")   # left out of --new and cost's "new (V2)"
 
 
 # ------------------------------------------------------------------------------------------------------- the lines ----
@@ -2431,6 +2436,33 @@ def talk_lines(problems):
     return out
 
 
+EVENTS_FILE = os.path.join(MOD, "Config", "sc_events.xml")
+
+
+def event_lines(problems):
+    """Round EV1 (2026-12-24): key -> the words said, for every line of SC's random events and stories. Their one source is
+    Config/sc_events.xml: the texts of its statements, of its Say actions, and of a story's line, tour (else= too) and remark, in
+    the file's order. A clip is keyed by its Localization key. A text without a row, or with a token, goes to problems."""
+    words, out = english(), {}
+    for el in ET.parse(EVENTS_FILE).getroot().iter():
+        if el.tag in ("statement", "line", "tour", "remark"):
+            said = [el.get("text"), el.get("else")]
+        elif el.tag == "action" and el.get("class") == "Say":
+            said = [el.get("text")]
+        else:
+            continue
+        for k in [w.strip() for t in said if t for w in t.split(",")]:
+            if k in out:
+                continue
+            if k not in words:
+                problems.append("no Localization row %s for a line of the events" % k)
+            elif "{" in words[k]:
+                problems.append("%s has a token: %s" % (k, words[k]))
+            else:
+                out[k] = words[k]
+    return out
+
+
 def military_lines(problems):
     """Round MILv: key -> the words said, for every GRANITE line (MILITARY). A key outside mil.<moment>.<n>, a key used twice, a
     token, a round outside MILITARY_ROUNDS, a Localization row missing or with other words than the table's goes to problems;
@@ -2584,7 +2616,7 @@ def new_lines(problems):
 def every_line(problems):
     """key -> (family, words): the dialog lines, the radio lines (R2), the horde warnings (vo4), the small talk (U3), SC's
     own lines (m1w), the low-morale lines (vo10), the greetings and openers (vo11), the activity lines (vo13), the talk lines
-    (TG1), GRANITE's lines (MILv), the stranded soldier's (MILi), then the V2 lines."""
+    (TG1), the random events' (EV1), GRANITE's lines (MILv), the stranded soldier's (MILi), then the V2 lines."""
     out = {k: ("dialog", v) for k, v in lines(problems).items()}
     for k, v in radio_lines(problems).items():
         if k in out:
@@ -2626,6 +2658,11 @@ def every_line(problems):
             problems.append("%s is both a talk line and another line" % k)
         else:
             out[k] = ("talk", v)
+    for k, v in event_lines(problems).items():      # round EV1
+        if k in out:
+            problems.append("%s is both an event's line and another line" % k)
+        else:
+            out[k] = ("event", v)
     for k, v in military_lines(problems).items():   # round MILv
         if k in out:
             problems.append("%s is both a GRANITE line and another line" % k)

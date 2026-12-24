@@ -1280,6 +1280,16 @@
 			<property name="FriendlyWarnReset" value="120" />
 			<property name="FriendlyWarnGap" value="2" />
 			<property name="FriendlyWarnDamageCut" value="0.99" />
+			<!-- Round EV1: random events (Config/sc_events.xml; other mods add their own, see EVENTS.md): encounters on the
+			     road while you travel away from home. Events: on or off. EventDailyChance (0-1): the chance that a day has one;
+			     never more than one a day. EventMinDay (1-1000): none before this day. EventFakeChance (0-1): how many of the
+			     people who ask for help on the road are bait. EventsOff: the names of events and stories that never come, with
+			     commas (sc event list shows them). -->
+			<property name="Events" value="true" />
+			<property name="EventDailyChance" value="0.57" />
+			<property name="EventMinDay" value="3" />
+			<property name="EventFakeChance" value="0.3" />
+			<property name="EventsOff" value="" />
 			<!-- Round lk1: whether a falling tree (one you or anyone fells) can hurt friendly survivors. False: it never does
 			     - your members, outpost and rescue stand-ins, prospects, the people of an enclave that is not hostile and any
 			     0-XNPCCore survivor a player hired are spared. True: as in the vanilla game, a falling trunk crushes them as

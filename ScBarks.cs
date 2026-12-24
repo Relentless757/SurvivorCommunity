@@ -139,7 +139,8 @@ namespace SurvivorCommunity
         {
             Build();
             string row;
-            return key != null && talkRows != null && talkRows.TryGetValue(key, out row) ? row : null;
+            if (key != null && talkRows != null && talkRows.TryGetValue(key, out row)) return row;
+            return key != null && !textOf.ContainsKey(key) && Localization.Exists(key) ? key : null;      // round EV1
         }
 
         /// <summary>Round TG1 (ScGoodbyes): she said something, or Voice Control was asked to (now).</summary>
@@ -762,7 +763,8 @@ namespace SurvivorCommunity
             string s;
             if (key == null) return null;
             if (textOf.TryGetValue(key, out s)) return s;
-            return soldierWords != null && soldierWords.TryGetValue(key, out s) ? s : null;
+            if (soldierWords != null && soldierWords.TryGetValue(key, out s)) return s;
+            return Localization.Exists(key) ? Localization.Get(key) : null;      // round EV1: a line of an event's, SC's or another mod's: its key is its row
         }
 
         /// <summary>

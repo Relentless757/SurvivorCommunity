@@ -1631,6 +1631,7 @@ namespace SurvivorCommunity
                 case "keepsakebox": ScFavorKeepsake.ParseWorld(ws, val); break;       // the FV4 review's A1
                 case "met": ScMet.ParseWorld(ws, val); break;                          // round TG1: who has met whom
                 case "milwreck": ScMilPilot.ParseWorld(ws, val); break;                // round MIL6b: wrecks no community holds
+                case "eventsonce": foreach (string ev in val.Split(',')) if (ev.Trim().Length > 0) ws.EventsOnce.Add(ev.Trim()); break;      // round EV1
                 case "contactid": ws.NextContactId = I(val); break;
                 case "outpostid": ws.NextOutpostId = I(val); break;
                 // enclaves (E1): the id counter, the seeding stamp ver:day:mode:seed:count
@@ -1763,6 +1764,7 @@ namespace SurvivorCommunity
             switch (key)
             {
                 case "name": c.Name = val; break;                                 // round MP6 (core): the community's name
+                case "events": { CommunityState ecs = ScCommunities.ById(c.Id); if (ecs != null) ScEvents.ReadState(ecs.Events, val); break; }   // round EV1 (an older build skips it)
                 case "personal": { CommunityState pcs = ScCommunities.ById(c.Id); if (pcs != null) pcs.Personal = val == "1"; break; }   // round MP7 (core): a personal record
                 case "home": { Vector3i v; if (TryVec(val, out v)) { c.Home = v; c.HasHome = true; } break; }
                 case "owner": c.Owner = val; break;
@@ -1982,6 +1984,7 @@ namespace SurvivorCommunity
                 case "cid": m.CommunityId = I(val); break;              // round MP6 (core): her community (none: 0)
                 case "id": m.Id = I(val); break;
                 case "class": m.Class = val; break;
+                case "story": m.Story = val; break;                   // round EV1
                 case "name": m.Name = val; break;
                 case "leader": m.LeaderId = val; break;                          // round MP0
                 case "born": { ulong b; if (ulong.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out b)) m.Born = b; break; }
@@ -2247,6 +2250,8 @@ namespace SurvivorCommunity
                 case "refuseduntil": { ulong u; if (ulong.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out u)) p.RefusedUntil = u; break; }
                 case "metpos": { Vector3i v; if (TryVec(val, out v)) p.MetPos = v; break; }
                 case "talkfree": p.TalkFree = val == "1"; break;             // round NB1 (an older build skips it)
+                case "story": p.Story = val; break;                           // round EV1 (an older build skips both)
+                case "storytold": p.StoryTold = val == "1"; break;
                 // round FV3: the favors after the yes (ScFavorRoll)
                 case "favorround": p.FavorRound = Math.Max(0, I(val)); break;
                 case "poitier": p.PoiTier = Math.Max(0, I(val)); break;
@@ -2424,7 +2429,7 @@ namespace SurvivorCommunity
                 }
                 foreach (var rq in cs.EncRequests) WriteRequest(sb, rq, true, -1);
                 foreach (var inf in Infestations) WriteInfestation(sb, inf, true);     // round MP6 (merge): part R's forClients - the scope's row
-                foreach (var bd in Bands) WriteBand(sb, bd, true);
+                foreach (var bd in Bands) if (!bd.IsEvent) WriteBand(sb, bd, true);      // round EV1: an event's people are never written
                 foreach (var p in cs.Prospects.Values) WriteProspect(sb, p, -1, true);
                 return sb.ToString();
             }
@@ -2484,6 +2489,7 @@ namespace SurvivorCommunity
             ScFavorKeepsake.WriteWorld(sb, ws);                         // the FV4 review's A1 (server only)
             ScMet.WriteWorld(sb, ws);                                   // round TG1: who has met whom (server only)
             ScMilPilot.WriteWorld(sb, ws);                              // round MIL6b: milwreck= (only while there is one; server only)
+            if (ws.EventsOnce.Count > 0) sb.AppendLine("eventsonce=" + Clean(string.Join(",", ws.EventsOnce)));       // round EV1 (server only)
             sb.AppendLine("contactid=" + ws.NextContactId);
             sb.AppendLine("outpostid=" + ws.NextOutpostId);
             WriteEnclaveIds(sb, ws);
@@ -2524,6 +2530,8 @@ namespace SurvivorCommunity
         private static void WriteCommunityKeys(StringBuilder sb, Community c, bool forClients, bool legacy)
         {
             if (c.HasHome) sb.AppendLine("home=" + Vec(c.Home));
+            CommunityState ecs = forClients ? null : ScCommunities.ById(c.Id);
+            if (ecs != null && ScEvents.HasState(ecs.Events)) sb.AppendLine("events=" + Clean(ScEvents.WriteState(ecs.Events)));       // round EV1
             sb.AppendLine("owner=" + Clean(c.Owner));
             if (!forClients && !string.IsNullOrEmpty(c.OwnerId)) sb.AppendLine("ownerid=" + Clean(c.OwnerId));   // round MP0; MP1: never to a client
             sb.AppendLine("morale=" + c.Morale);
@@ -2723,12 +2731,14 @@ namespace SurvivorCommunity
                 foreach (var rq in cs.EncRequests) WriteRequest(sb, rq, forClients, withCid ? cs.Id : -1);
             foreach (var inf in Infestations) WriteInfestation(sb, inf, forClients);       // round MP6 (part relations): forClients
             // E13a: bands on the road and their people (forward-only sections)
-            foreach (var bd in Bands) if (!bd.IsPatrol) WriteBand(sb, bd, forClients);                       // round MP6 (part relations): forClients
+            foreach (var bd in Bands) if (!bd.IsPatrol && !bd.IsEvent) WriteBand(sb, bd, forClients);                       // round MP6 (part relations): forClients
             if (!forClients)
             {
                 var patrols = new HashSet<int>();
                 foreach (var bd in Bands) if (bd.IsPatrol) patrols.Add(bd.Id);
-                foreach (var bp in BandPeople) if (!patrols.Contains(bp.BandId)) WriteBandPerson(sb, bp, forClients);     // round MP1: as the enclave people
+                var events = new HashSet<int>();                  // round EV1: an event's people are never written
+                foreach (var bd in Bands) if (bd.IsEvent) events.Add(bd.Id);
+                foreach (var bp in BandPeople) if (!patrols.Contains(bp.BandId) && !events.Contains(bp.BandId)) WriteBandPerson(sb, bp, forClients);     // round MP1: as the enclave people
                 // round MIL6: GRANITE's patrols in sections of their own - a build from before the round skips them (as [band] it would
                 // refuse the kind); never to a client (what one shows comes with the talk's facts and the markers)
                 foreach (var bd in Bands) if (bd.IsPatrol) WritePatrol(sb, bd);
@@ -3124,6 +3134,8 @@ namespace SurvivorCommunity
             if (p.RefusedUntil > 0UL) sb.AppendLine("refusedUntil=" + p.RefusedUntil.ToString(CultureInfo.InvariantCulture));
             if (p.MetPos != Vector3i.zero) sb.AppendLine("metpos=" + Vec(p.MetPos));
             if (p.TalkFree) sb.AppendLine("talkfree=1");           // round NB1
+            if (!forClients && p.Story.Length > 0) sb.AppendLine("story=" + Clean(p.Story));       // round EV1
+            if (!forClients && p.StoryTold) sb.AppendLine("storytold=1");
             // round FV3: the favors after the yes (ScFavorRoll)
             if (p.FavorRound > 0) sb.AppendLine("favorRound=" + p.FavorRound.ToString(CultureInfo.InvariantCulture));
             if (p.PoiTier > 0 && (p.Favour == FavourKind.Poi || p.Favour == FavourKind.Keepsake || p.Favour == FavourKind.Raiders || p.Favour == FavourKind.Partner)) sb.AppendLine("poiTier=" + p.PoiTier.ToString(CultureInfo.InvariantCulture));
@@ -3223,6 +3235,7 @@ namespace SurvivorCommunity
             if (train != null) sb.AppendLine("train=" + Clean(train));                                     // round AS1 (clients too)
             // round SA1 (clients too)
             if (m.SafeOrder) sb.AppendLine("safe=1");
+            if (!forClients && m.Story.Length > 0) sb.AppendLine("story=" + Clean(m.Story));       // round EV1
 #else
             if (m.Traits.Count > 0) sb.AppendLine("traits=" + string.Join(",", m.Traits.ToArray()));
 #endif

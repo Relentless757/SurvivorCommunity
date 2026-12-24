@@ -77,7 +77,7 @@ namespace SurvivorCommunity
         private static int RoadCount()
         {
             int n = 0;
-            foreach (Band b in ScRegistry.Bands) if (!b.Holed && !b.IsPatrol) n++;       // round MIL6: the patrols have their own count
+            foreach (Band b in ScRegistry.Bands) if (!b.Holed && !b.IsPatrol && !b.IsEvent) n++;       // round MIL6: the patrols have their own count
             return n;
         }
 

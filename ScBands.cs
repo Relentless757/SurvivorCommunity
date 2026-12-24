@@ -343,7 +343,7 @@ namespace SurvivorCommunity
         /// <summary>One of a band's bodies, by its cvar (any machine).</summary>
         public static bool IsBandNpc(EntityAlive e)
         {
-            return e != null && e.Buffs != null && e.Buffs.HasCustomVar(BandCvar);
+            return e != null && e.Buffs != null && e.Buffs.GetCustomVar(BandCvar) > 0f;       // round EV1 (review): the value - taken off, a client keeps a 0
         }
 
         /// <summary>
@@ -905,7 +905,7 @@ namespace SurvivorCommunity
                 if (w == null || player == null || !ScRegistry.Loaded) return;
                 Hook(w);
                 SweepOrphans(w);
-                if (!Configured && !PatrolsOn)           // round MIL6: the patrols have their own switch (Enabled: each band by its kind, below)
+                if (!Configured && !PatrolsOn && EventBandCount() == 0)           // round MIL6: the patrols have their own switch (Enabled: each band by its kind, below); round EV1: an event's people come and go with it
                 {
                     if (bodies.Count > 0) DespawnAll(w, "Bands is off");
                     if (!markersRestored) { markersRestored = true; ClearMarkers(); }
@@ -991,6 +991,7 @@ namespace SurvivorCommunity
                 if (npc.IsDead()) continue;                 // the SetDead postfix took it
                 live.Add(new KeyValuePair<BandPerson, EntityAlive>(p, npc));
             }
+            if (b.IsEvent) { TickEvent(w, b, live, t); return false; }           // round EV1: nothing of the road, nothing to save
             // round MP5 (review W-m2): a hostile drifter band's grudge reaches a player who came online after its bodies were
             // made (a set to the same value sends nothing); a single player's was stamped at the spawn, as before
             // round MP6 (part relations): each community they are against - its own players (GrudgeAll)
@@ -1286,6 +1287,9 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Vanilla's pop-in rule with BandNoPopRange: within it and inside some player's view cone.</summary>
+        internal static bool PopsIn(World w, Vector3 at) { return PopsInView(w, at); }           // round EV1 (ScEvents)
+        internal static bool FightBy(World w, EntityPlayer player) { return FightNear(w, player); }
+
         private static bool PopsInView(World w, Vector3 at)
         {
             float r = ScConfig.BandNoPopRange;
@@ -2020,6 +2024,7 @@ namespace SurvivorCommunity
             BandPerson p = PersonOf(npc);
             Band b = p != null ? ById(p.BandId) : null;
             if (b == null || player == null) return true;
+            if (b.IsEvent) { ScEvents.OnHit(b, npc, player); return true; }      // round EV1: the event's to answer
             if (b.IsPatrol) NoteFell(p, npc, player);        // round MIL6 (review L3): before the turning ends a walk
             using (ScRegistry.Use(player))       // round MP6 (part relations): the hitter's community's trust turns (decision 1's rule for bands)
             {
@@ -2271,6 +2276,7 @@ namespace SurvivorCommunity
             p.Health = 0f;
             p.Role = BandPerson.MemberRole;
             EntityPlayer by = KillerPlayer(killer);
+            if (b.IsEvent) { EventDied(b, p, by); return; }      // round EV1
             bool fell = killer == null && how == null && p.FellCid >= 0;      // round MIL6 (review L3): nobody named, but a player's hit took them down
             ScLog.Out("band " + b.Id + " (" + b.Kind + ", " + DisplayName(b) + "): " + (wasLeader ? "the leader " : "") + p.Name + " (bp" + p.Id + ") died"
                       + (killer != null ? " - killed by " + ScCommunity.DisplayName(killer) + (by != null && !ReferenceEquals(by, killer) ? " (" + by.EntityName + "'s)" : "")
@@ -2518,6 +2524,7 @@ namespace SurvivorCommunity
             if (!Configured) return "bands are off (Bands=false)";
             if (b == null) return "no such band";
             if (b.IsPatrol) return "they are GRANITE's";             // round MIL6
+            if (b.IsEvent) return "they are a random event's";       // round EV1
             if (b.IsRaiders) return "they are raiders";
             if (b.Trust < 0) return "they are against you";
             if (b.Trouble == 2) return "they are fighting";
@@ -2763,8 +2770,8 @@ namespace SurvivorCommunity
                     // Round MIL6 (review): GRANITE's patrols are neither; they are in the list below
                     int road = RoadCount();
                     into.Add(road + " band(s) on the road (BandMax " + ScConfig.BandMax + "; " + (Configured ? Pct(ScConfig.BandDailyChance) + " a day, raiders "
-                             + Pct(ScConfig.BandRaiderShare) : "Bands=false") + "), " + (ScRegistry.Bands.Count - road - PatrolCount()) + " raider crew(s) holed up for a favor");
-                    foreach (Band b in ScRegistry.Bands) into.Add("  " + Line(b, pl, now));
+                             + Pct(ScConfig.BandRaiderShare) : "Bands=false") + "), " + (ScRegistry.Bands.Count - road - PatrolCount() - EventBandCount()) + " raider crew(s) holed up for a favor");
+                    foreach (Band b in ScRegistry.Bands) if (!b.IsEvent) into.Add("  " + Line(b, pl, now));       // round EV1: a random event's people: sc event
                     return;
                 }
                 case "info":
@@ -2825,8 +2832,8 @@ namespace SurvivorCommunity
                 {
                     if (p.Count > 2 && p[2].Equals("all", StringComparison.OrdinalIgnoreCase))
                     {
-                        int n = ScRegistry.Bands.Count;
-                        foreach (Band b in ScRegistry.Bands.ToArray()) End(b, "cleared (the console)");
+                        int n = 0;
+                        foreach (Band b in ScRegistry.Bands.ToArray()) if (!b.IsEvent) { End(b, "cleared (the console)"); n++; }
                         into.Add(n + " band(s) cleared");
                         return;
                     }
@@ -2853,6 +2860,7 @@ namespace SurvivorCommunity
             int id;
             if (p.Count < 3 || !int.TryParse(p[2], out id)) { into.Add("give a band id (sc band list)"); return null; }
             Band b = ById(id);
+            if (b != null && b.IsEvent) { into.Add("band " + id + " are the people of a random event: sc event"); return null; }       // round EV1
             if (b == null) into.Add("no band " + id);
             return b;
         }

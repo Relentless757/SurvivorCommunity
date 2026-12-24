@@ -95,7 +95,7 @@ namespace SurvivorCommunity
         public const byte KindMet = 5;
         /// <summary>Round TG1: kind 4's flags - the talk hold ends; her goodbye may be said; the talk window with her closed (the TG1 review's S3).</summary>
         public const byte ClosedHold = 1, ClosedGoodbye = 2, ClosedTalk = 4;
-        private const byte Version = 7;     // round MIL6: 7 (the patrol block, after the favor block); round mt1 (part H): 2 (kinds 3, 4 and the facts' Linked bit); round MP5 (part E): 3 (the facts' enclave block); round FV2: 4 (the visit block); round FV3: 5 (the favor block); round TG1: 6 (kind 4's flags, kind 5)
+        private const byte Version = 8;     // round EV1: 8 (the event block, after the patrol block); round MIL6: 7 (the patrol block, after the favor block); round mt1 (part H): 2 (kinds 3, 4 and the facts' Linked bit); round MP5 (part E): 3 (the facts' enclave block); round FV2: 4 (the visit block); round FV3: 5 (the favor block); round TG1: 6 (kind 4's flags, kind 5)
         /// <summary>A string is cut to this many characters (names and the band's facts are far shorter).</summary>
         private const int MaxString = 512;
         /// <summary>Round MP5 (part E): at most this many enclave line tokens (the server sends about 15).</summary>
@@ -220,6 +220,7 @@ namespace SurvivorCommunity
                 f.PatrolWalk = (may & 2) != 0;
                 f.PatrolWork = (may & 4) != 0;
             }
+            if (version >= 8) ReadEvent(r, f);        // round EV1
             facts = f;
         }
 
@@ -433,6 +434,80 @@ namespace SurvivorCommunity
             WriteFavor(w, f);                 // round FV3
             w.Write((byte)Math.Max(0, Math.Min(255, f.Patrol)));                       // round MIL6
             w.Write((byte)((f.PatrolSupplies ? 1 : 0) | (f.PatrolWalk ? 2 : 0) | (f.PatrolWork ? 4 : 0)));
+            WriteEvent(w, f);                 // round EV1
+        }
+
+        // ---- round EV1: the event block ----
+        //     byte   state      ScEventTalk.State...; 0: no event's person and no story to tell
+        //     byte   n          a told story's words for SC's own statements: n times statement id, text key
+        //     string goto       where the ordinary talk goes on (state 4), else ""
+        //     and only with an event or a story (byte 1):
+        //     int32  id, seq    the event and the count of its changes (a pick names both)
+        //     string line, voice; byte leave
+        //     byte   n          added behind the line: n times token, key, text
+        //     byte   n          the answers: n times id, flags (1 open, 2 closes the talk), key, give, int32 count, why
+        private const int MaxEventLines = 32, MaxEventRows = 9, MaxGive = 8000;
+
+        private static void WriteEvent(BinaryWriter w, ScTalkFacts f)
+        {
+            w.Write((byte)Math.Max(0, Math.Min(255, f.EventState)));
+            int n = f.EventLines != null ? Math.Min(MaxEventLines, f.EventLines.Count) : 0;
+            w.Write((byte)n);
+            if (n > 0) foreach (System.Collections.Generic.KeyValuePair<string, string> kv in f.EventLines) { if (n-- <= 0) break; w.Write(Cut(kv.Key)); w.Write(Cut(kv.Value)); }
+            w.Write(Cut(f.EventGoto));
+            w.Write((byte)(f.EventId > 0 ? 1 : 0));
+            if (f.EventId <= 0) return;
+            w.Write(f.EventId);
+            w.Write(f.EventSeq);
+            w.Write(Cut(f.EventLine));
+            w.Write(Cut(f.EventVoice));
+            w.Write((byte)(f.EventLeave ? 1 : 0));
+            n = Math.Min(MaxEventRows, f.EventTokens.Count);
+            w.Write((byte)n);
+            for (int i = 0; i < n; i++) { ScEncToken t = f.EventTokens[i]; w.Write(Cut(t.Token)); w.Write(Cut(t.Key)); w.Write(Cut(t.Text)); }
+            n = Math.Min(MaxEventRows, f.EventRows.Count);
+            w.Write((byte)n);
+            for (int i = 0; i < n; i++)
+            {
+                ScEventRow q = f.EventRows[i];
+                w.Write(q.Id);
+                w.Write((byte)((q.Open ? 1 : 0) | (q.Ends ? 2 : 0)));
+                w.Write(Cut(q.Key));
+                w.Write(q.Give != null && q.Give.Length > MaxGive ? q.Give.Substring(0, MaxGive) : q.Give ?? "");        // a list of items: longer than any text
+                w.Write(q.Count);
+                w.Write(Cut(q.Why));
+            }
+        }
+
+        private static void ReadEvent(BinaryReader r, ScTalkFacts f)
+        {
+            f.EventState = r.ReadByte();
+            int n = r.ReadByte();
+            if (n > 0) f.EventLines = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+            for (int i = 0; i < n; i++) { string k = Cut(r.ReadString()); f.EventLines[k] = Cut(r.ReadString()); }
+            f.EventGoto = Cut(r.ReadString());
+            if (r.ReadByte() == 0) return;
+            f.EventId = r.ReadInt32();
+            f.EventSeq = r.ReadInt32();
+            f.EventLine = Cut(r.ReadString());
+            f.EventVoice = Cut(r.ReadString());
+            f.EventLeave = r.ReadByte() != 0;
+            n = r.ReadByte();
+            for (int i = 0; i < n; i++) f.EventTokens.Add(new ScEncToken { Token = Cut(r.ReadString()), Key = Cut(r.ReadString()), Text = Cut(r.ReadString()) });
+            n = r.ReadByte();
+            for (int i = 0; i < n; i++)
+            {
+                var q = new ScEventRow { Id = r.ReadByte() };
+                byte flags = r.ReadByte();
+                q.Open = (flags & 1) != 0;
+                q.Ends = (flags & 2) != 0;
+                q.Key = Cut(r.ReadString());
+                q.Give = r.ReadString();
+                if (q.Give.Length > MaxGive) q.Give = q.Give.Substring(0, MaxGive);
+                q.Count = r.ReadInt32();
+                q.Why = Cut(r.ReadString());
+                f.EventRows.Add(q);
+            }
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)

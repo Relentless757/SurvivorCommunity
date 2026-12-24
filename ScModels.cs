@@ -162,6 +162,8 @@ namespace SurvivorCommunity
     {
         public const int SkillCount = 4;
         public const int MaxStars = 7;
+        /// <summary>Round EV1: the story they came with (a sc_story's name, "" none): their remarks (ScEventStories).</summary>
+        public string Story = "";
 
         public int Id;
         /// <summary>
@@ -645,6 +647,9 @@ namespace SurvivorCommunity
         /// without it is from an older one, which told them to wait where they stood: ScVisit.FreeMet lets them go on, once. talkfree=1.
         /// </summary>
         public bool TalkFree;
+        /// <summary>Round EV1: the story they carry (a sc_story's name, "" none) and whether they have told it (ScEventStories).</summary>
+        public string Story = "";
+        public bool StoryTold;
 
         // ---- round FV3: the favors after the yes (ScFavorRoll) ----
 

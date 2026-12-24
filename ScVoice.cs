@@ -386,6 +386,7 @@ namespace SurvivorCommunity
             Voices();
             RaiderVoices();
             MilitaryVoices();
+            GuestVoices();                  // round EV1
             BindVc();
             GameVoiceGroup();
         }
@@ -442,6 +443,7 @@ namespace SurvivorCommunity
                 }
                 extra.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
                 list.AddRange(extra);
+                AddFromMods(list);                          // round EV1
             }
             catch (Exception e)
             {
@@ -451,6 +453,79 @@ namespace SurvivorCommunity
             chains.Clear();
             ScLog.Out("voice: " + Describe());
             return voices;
+        }
+
+        // ------------------------------------------------------------------ round EV1: recordings from other mods ----
+
+        /// <summary>Round EV1: where another mod keeps recordings for SC: Resources/SCVoices/&lt;voice&gt;/&lt;text key&gt;.ogg.</summary>
+        internal const string GuestFolder = "SCVoices";
+        private static List<Voice> guestVoices;
+
+        /// <summary>Every folder Resources/SCVoices/&lt;voice&gt; of the loaded mods but SC, in load order: the voice's name and the folder.</summary>
+        private static IEnumerable<KeyValuePair<string, string>> GuestFolders()
+        {
+            Mod own = ModManager.GetMod("SurvivorCommunity");
+            foreach (Mod m in ModManager.GetLoadedMods())
+            {
+                if (m == null || ReferenceEquals(m, own)) continue;
+                string root = Path.Combine(m.Path, "Resources", GuestFolder);
+                if (!Directory.Exists(root)) continue;
+                foreach (string dir in Directory.GetDirectories(root)) yield return new KeyValuePair<string, string>(Path.GetFileName(dir), dir);
+            }
+        }
+
+        /// <summary>A folder named as one of these voices: its recordings are that voice's too. A line SC has recorded itself stays SC's.</summary>
+        private static void AddFromMods(List<Voice> known)
+        {
+            foreach (KeyValuePair<string, string> f in GuestFolders())
+            {
+                Voice v = known.Find(q => string.Equals(q.Name, f.Key, StringComparison.OrdinalIgnoreCase));
+                if (v == null) continue;
+                foreach (string clip in Directory.GetFiles(f.Value, "*.ogg"))
+                {
+                    string key = Path.GetFileNameWithoutExtension(clip);
+                    if (v.Lines.ContainsKey(key)) ScLog.Once("voice-guest-" + key, "voice: " + clip + " is not used - " + v.Name + " has a recording of '" + key + "' already");
+                    else v.Lines[key] = clip;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Voices only another mod has. A set of its own, as the raiders': nobody is dealt one (that would change who speaks with which
+        /// voice) - an event's person has it when the event says so (voice= in sc_events.xml), before their ordinary ones.
+        /// </summary>
+        private static List<Voice> GuestVoices()
+        {
+            if (guestVoices != null) return guestVoices;
+            var list = new List<Voice>();
+            try
+            {
+                var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (List<Voice> set in new[] { Voices(), RaiderVoices(), MilitaryVoices() }) foreach (Voice v in set) known.Add(v.Name);
+                foreach (KeyValuePair<string, string> f in GuestFolders())
+                {
+                    if (known.Contains(f.Key)) continue;
+                    Voice v = list.Find(q => string.Equals(q.Name, f.Key, StringComparison.OrdinalIgnoreCase));
+                    if (v == null) list.Add(v = new Voice { Name = f.Key, OnDisk = true });
+                    foreach (string clip in Directory.GetFiles(f.Value, "*.ogg")) v.Lines[Path.GetFileNameWithoutExtension(clip)] = clip;
+                }
+            }
+            catch (Exception e) { ScLog.Once("voice-guest-scan", e); }
+            guestVoices = list;
+            if (list.Count > 0) ScLog.Out("voice: from other mods: " + string.Join(", ", list.ConvertAll(v => v.Name + " (" + v.Lines.Count + ")").ToArray()));
+            return guestVoices;
+        }
+
+        /// <summary>The voice an event gives this person (any machine), or null.</summary>
+        private static Voice EventVoice(EntityAlive npc)
+        {
+            if (!ScEvents.IsEventBody(npc)) return null;
+            string name = ScEventTalk.VoiceNameOf(npc);
+            if (string.IsNullOrEmpty(name)) return null;
+            foreach (List<Voice> set in new[] { GuestVoices(), Voices(), RaiderVoices() })
+                foreach (Voice v in set) if (string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase)) return v;
+            ScLog.Once("voice-event-" + name, "voice: an event asks for the voice '" + name + "', which no mod has (Resources/" + GuestFolder + "/" + name + ")");
+            return null;
         }
 
         /// <summary>
@@ -873,6 +948,14 @@ namespace SurvivorCommunity
             if (npc == null) return null;
             if (ScMilIntro.IsSoldierBody(npc)) return ScoutChain();      // round MILi: the stranded soldier speaks in his voice alone
             if (ScMilitary.SpeaksAsSoldier(npc)) return SoldierChain(npc);   // round MILVO: the Overwatch soldier, a soldier's voice of their race and sex; round MIL6: the patrols too
+            Voice given = residentVoices ? null : EventVoice(npc);           // round EV1: an event's own voice first, then the ones dealt to them
+            if (given != null)
+            {
+                var with = new List<Voice> { given };
+                List<Voice> dealt = Chain(npc, true);
+                if (dealt != null) foreach (Voice v in dealt) if (!ReferenceEquals(v, given)) with.Add(v);
+                return with;
+            }
             bool raider = ScXnpc.IsRaider(npc);
             if (!raider && !ScXnpc.IsSurvivorBody(npc)) return null;
             bool raiderSet = raider && !residentVoices;
@@ -1175,6 +1258,13 @@ namespace SurvivorCommunity
             return (object)npc != null && npc.entityId == playingEntity && ClipMsLeft() > 0;
         }
 
+        /// <summary>Round EV1: is there a recording of this line in one of the voices a talk with them is said in?</summary>
+        internal static bool Records(EntityAlive npc, string key)
+        {
+            List<Voice> chain = TalkChain(npc);
+            return chain != null && !string.IsNullOrEmpty(key) && chain.Exists(v => v.Lines.ContainsKey(key));
+        }
+
         /// <summary>The voices a talk's line is said in: one of the community's survivors only (a raider is never talked to).</summary>
         private static List<Voice> TalkChain(EntityAlive npc)
         {
@@ -1418,6 +1508,7 @@ namespace SurvivorCommunity
             voices = null;
             raiderVoices = null;             // round RV1
             militaryVoices = null;           // round MILv
+            guestVoices = null;              // round EV1
             scoutChain = null;               // round MILi
             soldierVoices = null;            // round MILVO
             chains.Clear();
@@ -2999,6 +3090,8 @@ namespace SurvivorCommunity
                 if (string.Equals(v.Name, voice, StringComparison.OrdinalIgnoreCase) && v.Lines.TryGetValue(key, out path)) return path;
             foreach (Voice v in MilitaryVoices())        // round MILv
                 if (string.Equals(v.Name, voice, StringComparison.OrdinalIgnoreCase) && v.Lines.TryGetValue(key, out path)) return path;
+            foreach (Voice v in GuestVoices())           // round EV1
+                if (string.Equals(v.Name, voice, StringComparison.OrdinalIgnoreCase) && v.Lines.TryGetValue(key, out path)) return path;
             return null;
         }
 
@@ -3185,6 +3278,7 @@ namespace SurvivorCommunity
             voices = null;
             raiderVoices = null;             // round RV1
             militaryVoices = null;           // round MILv
+            guestVoices = null;              // round EV1
             scoutChain = null;               // round MILi
             soldierVoices = null;            // round MILVO
             chains.Clear();

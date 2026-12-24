@@ -95,6 +95,10 @@ namespace SurvivorCommunity
         public readonly ScRecordList<Outpost> Outposts;
         /// <summary>The enclaves' open requests to this community (ScEncRequests), in the order they were offered.</summary>
         public readonly ScRecordList<EnclaveRequest> EncRequests;
+#if SC_V34
+        /// <summary>Round EV1: its random events - when the next one is due, which came when (ScEvents). Saved as [community] events=; never sent to a client.</summary>
+        public readonly EvState Events = new EvState();
+#endif
 
         internal CommunityState(int id)
         {
@@ -233,6 +237,10 @@ namespace SurvivorCommunity
         /// it). Saved as [world] noautohome=1 only while set.
         /// </summary>
         public bool ZeroNoAutoHome;
+#if SC_V34
+        /// <summary>Round EV1: the random events and stories that come once in a world and have come (ScEvents.Spent). Saved as [world] eventsonce=.</summary>
+        public readonly SortedSet<string> EventsOnce = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+#endif
 
         // ---- round MP7 (part AP) ----
         /// <summary>
@@ -469,8 +477,14 @@ namespace SurvivorCommunity
         internal static void ResetZero(bool personal)
         {
             int at = list.IndexOf(zero);
+#if SC_V34
+            EvState events = zero.Events;
+#endif
             zero = new CommunityState(0);
             zero.Personal = personal;
+#if SC_V34
+            if (!personal) zero.Events.Take(events);        // round EV1: the same players, the same world
+#endif
             if (at >= 0) list[at] = zero;
             else list.Insert(0, zero);
             snapshot = list.ToArray();

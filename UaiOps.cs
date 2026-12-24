@@ -1747,7 +1747,7 @@ namespace UAI
             if (p == null) return 1f;
             Band b = ScBands.ById(p.BandId);
             if (b != null && b.Walking) return 1f;            // round MIL6: a patrol walking with a player follows and fights as any follower
-            return b != null && !b.EngagedAny ? 0f : 1f;      // round MP6 (part relations): engaged with any community
+            return b != null && !b.EngagedAny && !b.Loose ? 0f : 1f;      // round MP6 (part relations): engaged with any community; round EV1: an event's, turned loose
         }
     }
 

@@ -393,7 +393,7 @@ namespace SurvivorCommunity
         /// <summary>One of the enclaves' bodies, by its cvar (any machine: the side doors, X9).</summary>
         public static bool IsEnclaveNpc(EntityAlive e)
         {
-            return e != null && e.Buffs != null && e.Buffs.HasCustomVar(EncCvar);
+            return e != null && e.Buffs != null && e.Buffs.GetCustomVar(EncCvar) > 0f;        // round EV1 (review): the value - for one who joined, a client keeps a 0
         }
 
         /// <summary>
@@ -2184,7 +2184,7 @@ namespace SurvivorCommunity
         internal static ScStand StandTo(EntityAlive npc, EntityPlayer player, out int enclaveId)
         {
             enclaveId = 0;
-            if (npc == null || npc.Buffs == null || !npc.Buffs.HasCustomVar(EncCvar)) return ScStand.NotTheirs;
+            if (!IsEnclaveNpc(npc)) return ScStand.NotTheirs;       // round EV1 (review): by the value - this runs on a client too
             if (!ScRegistry.Loaded)
             {
                 enclaveId = (int)npc.Buffs.GetCustomVar(EncCvar);

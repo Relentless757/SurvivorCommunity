@@ -69,6 +69,8 @@ namespace SurvivorCommunity
             public static void Postfix(EntityAlive self, EntityAlive target, ref float __result)
             {
                 // hot: per target, per action, per AI decision, for every NPC - type tests and one dictionary hit
+                // round EV1: the people of a random event - no enemies among themselves; an ambush holds its fire (one volatile read while no event is on)
+                if (ScEvents.AnyFellow && ScEvents.Truce(self, target, ref __result)) return;
                 if (__result <= 0f) return;
                 // E2: a body of an enclave turned hostile against a player, one of the community or a player's companion, in
                 // either order (one volatile read while no enclave is hostile; then two cvar reads and a set hit)

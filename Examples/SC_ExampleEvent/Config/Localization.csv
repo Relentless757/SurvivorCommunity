@@ -1,0 +1,12 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,KeepLoaded,english
+preacherHello,Dialog,Statement,,,,"Do you have a minute, friend? It's about the end of the world."
+preacherListen,Dialog,Response,,,,I'm listening.
+preacherLeave,Dialog,Response,,,,Not today.
+preacherSermon,Dialog,Statement,,,,"It came and went, and we're still here. That's all I've got. Have some water."
+preacherAmen,Dialog,Response,,,,Amen to that.
+dealerHail,Dialog,Statement,,,,Hey! You look like somebody with a few dukes to spare.
+dealerOffer,Dialog,Statement,,,,"Fifty dukes, and I'll tell you about a place you want to stay away from. Or loot. Up to you."
+dealerPay,Dialog,Response,,,,Here's fifty.
+dealerNo,Dialog,Response,,,,No deal.
+dealerHonest,Dialog,Statement,,,,"Pleasure doing business. It's over there, and I didn't tell you."
+dealerCrooked,Dialog,Statement,,,,"The place you want to stay away from? It's this one. They followed me here."

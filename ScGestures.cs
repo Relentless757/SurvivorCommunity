@@ -53,11 +53,11 @@ namespace SurvivorCommunity
         /// FreeWhy's rules and the counters.</summary>
         public const int PoolHomecoming = 0, PoolWaver = 1, PoolGreet = 2, PoolWatch = 3, PoolFriendly = 4, PoolNeutral = 5,
                          PoolOpener = 6, PoolAgree = 7, PoolRefuse = 8, PoolReport = 9, PoolIdle = 10, PoolAllClear = 11,
-                         PoolChatter = 12, PoolTour = 13, PoolGoodbye = 14, PoolCount = 15;
+                         PoolChatter = 12, PoolTour = 13, PoolGoodbye = 14, PoolEvent = 15, PoolCount = 16;      // round EV1: an event's
 
         internal static readonly string[] PoolNames =
             { "homecoming", "waver", "greet", "watch", "friendly", "neutral", "opener", "agree", "refuse", "report", "idle", "allclear",
-              "chatter", "tour", "goodbye" };
+              "chatter", "tour", "goodbye", "event" };
 
         /// <summary>The talk window's kinds - the op's second number (ScActionArgs.Int(1)).</summary>
         public const int TalkOpener = 1, TalkAgree = 2, TalkRefuse = 3, TalkReport = 4;
@@ -757,7 +757,7 @@ namespace SurvivorCommunity
             if (npc == null || npc.IsDead()) return "gone";
             // round TG1: the base tour and a goodbye as the talk pools - what the tour or the talk makes her (following her leader,
             // a talk's hold) never makes her busy; her own line is the voice playing
-            bool talk = TalkPool(pool) || pool == PoolTour || pool == PoolGoodbye;
+            bool talk = TalkPool(pool) || pool == PoolTour || pool == PoolGoodbye || pool == PoolEvent;
             string why;
             if (talk)
             {

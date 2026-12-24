@@ -72,6 +72,7 @@ namespace SurvivorCommunity
             ScTalkContext.OnTalkWindowClosed();     // the TG1 review's S3: a client tells the server its talk is over (the base tour waits on it)
             ScVoice.OnTalkClosed();
             ScMilPatrol.Closed();           // round MIL6
+            ScEventTalk.Closed();           // round EV1
             ScOpeners.TalkClosed();         // round vo10: the next talk rolls its opener again (round vo11: ScOpeners keeps the talk's state)
             Clear();
         }
@@ -104,13 +105,16 @@ namespace SurvivorCommunity
                 // infestation made known) wait for a line that is shown or heard (the vo2 review's L2)
                 string text = st != null && npc != null && (ScConfig.DialogLine || ScConfig.VoiceLines) && !ScNpc.IsSdx(npc) ? (st.Text ?? "") : "";
                 // round MIL6: a GRANITE patrol's answer or next offer under the same statement counts as a new one
-                bool again = ScMilPatrol.TakeFresh(npc, text);
+                bool again = ScMilPatrol.TakeFresh(npc, text) || ScEventTalk.TakeFresh(npc, text);      // round EV1: an event's answer too
                 bool newStatement = !ReferenceEquals(st, shown) || again;
                 if (!newStatement && text == raw) return;
                 shown = st;
                 raw = text;
                 string voiceKey = null;
                 line = text.IndexOf('{') >= 0 ? ScEncDialog.Fill(text, npc, ScCommunity.LocalPlayer, out voiceKey) : text;
+                // round EV1: a survivor whose story was told says some of SC's own lines in their words
+                string story = voiceKey == null && st != null && text.Length > 0 ? ScEventTalk.LineFor(npc, st.ID) : null;
+                if (story != null) { line = Localization.Get(story); voiceKey = story; }
                 // round vo10: one of your members whose mood is low may open the talk with a low-morale line instead of
                 // 0-XNPCCore's "Hello friend, how can I help you?" - one pick per talk; its key goes to the voice first, as a
                 // request line's does, and its words to the panel and MothUI's card (the menu is unchanged)
@@ -137,7 +141,8 @@ namespace SurvivorCommunity
                 if (ScMothUI.Active) WakeMothStatement();
                 if (newStatement && st != null && npc != null)
                 {
-                    ScVoice.OnLine(npc, dialog, st, voiceKey, openSilent);   // round vo11: openSilent
+                    // round EV1 (review): a story's words without a recording are shown, never spoken over by the statement's own clip
+                    ScVoice.OnLine(npc, dialog, st, voiceKey, openSilent || (story != null && !ScVoice.Records(npc, story)));   // round vo11: openSilent
 #if SC_V34
                     // round GS1: her gesture with the line - the opener by her mood, her progress report a talk gesture
                     ScGestures.OnTalkStatement(npc, st, !openerSeen, openSilent);

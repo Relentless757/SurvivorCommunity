@@ -535,6 +535,7 @@ namespace SurvivorCommunity
                     case "outpost": case "outposts": OutpostCmd(_params); break;
                     case "enclave": case "enclaves": EnclaveCmd(_params); break;
                     case "band": case "bands": BandCmd(_params); break;
+                    case "event": case "events": EventCmd(_params); break;       // round EV1
                     case "infest": case "infestation": case "infestations": InfestCmd(_params); break;
                     case "sleepers": case "sleeper": SleepersCmd(_params); break;
 #if SC_V34
@@ -3096,6 +3097,18 @@ namespace SurvivorCommunity
                     Output("[SC] sc enclave [list | info <id> | people <id> | spawn <id> | despawn <id> | standing <id> <points> | hostile <id> | kill <id> [<person id>|all] | trade <id> | release <id> | requests | request <id> [offer <resource|generator|gun|missing|infestation> [res] [size] [force] | accept | complete [points] | fail | lapse | clear | fate <alive|dead>] | siege <id> [now [force] | win | lose | clear] | refill [now] | gift <id> [give <res> [size] [force]] | barter <id> [<give> [get]] | call <id> [fighter|drop [force] [now] | cancel] | raid <id> [<outpost id> [demand|now]] | move <id> [sim|now] | join <id> [sim|now [force]] | arrivals [now] | reveal <id|all> | hide <id|all> | sim [late] | names [n] [hostile] | reseed confirm]");
                     return;
             }
+            foreach (string l in lines) Output("[SC] " + l);
+        }
+
+        // ---------------------------------------------------------------- random events (round EV1)
+
+        /// <summary>sc event [list | start &lt;name&gt; [here] [roll=value ...] | story &lt;name&gt; | stop | due | reset [name] | reload | check] (ScEvents.Command).</summary>
+        private static void EventCmd(List<string> p)
+        {
+            ScConfig.EnsureParsed();
+            if (!ScCommunity.IsHost) { Output("[SC] host only"); return; }
+            var lines = new List<string>();
+            ScEvents.Command(p, lines, Me);
             foreach (string l in lines) Output("[SC] " + l);
         }
 

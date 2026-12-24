@@ -3,6 +3,29 @@
 Steps not yet tested in game. Tick a step, or remove it, once it has been confirmed. Everything below was added on
 2026-09-28 and ships in the build `sc_stage7`, which is **not deployed yet**.
 
+## 2026-12-24: random events (round EV1)
+
+Tested in the private copy: the ambush in four places, the stranger with every ending, Valcron's story, the example mod, an event on
+the road ahead, and with a joined player. `sc event start stranger_in_trouble here truth=fake` brings a bait stranger, `truth=real` an
+honest one.
+
+- [ ] From day 3, travel along a road, away from home: now and then somebody calls out to you. No map marker shows them.
+- [ ] An honest stranger: give them what they ask for. +15 Influence, and a gift, a tip (a new marker on the map) or somebody who
+  wants to join. They walk away afterwards.
+- [ ] A bait stranger: help or refuse, close the talk. Raiders come from out of sight, the stranger turns on you too. No raider was
+  in sight before.
+- [ ] The same with "What happened to you?" first, by walking off in the middle of the talk, and by shooting the stranger first.
+- [ ] Beat the ambush: +20 Influence, and what you gave away lies in a bag where the stranger died.
+- [ ] Talk to a bait stranger, close the window with Esc, then shoot a raider in hiding: everybody comes, the stranger too.
+- [ ] An honest stranger who asks for a place: "Not right now.", then press E again. They ask once more, and no second +15 comes.
+- [ ] `sc event` before saving and after loading: the next one is due at the same time, and the last one is the same.
+- [ ] With a companion of 4 Wits stars or more: they usually warn you before you talk to a bait stranger, and "Drop the act." is
+  among your answers. Fewer raiders come then.
+- [ ] `sc event story valcron`, then ask them to join: the story in four parts, then "Come with me. I'll show you."
+- [ ] Their tour of the home: at a spike trap, or as the tour starts when there is none, they have something to say about it.
+- [ ] As a joined player, take an honest stranger along ("Come with me. I'll show you."): the hold-E ring has "Orders" for them.
+- [ ] `EventDailyChance` 0 in `blocks.xml`: no events. `EventsOff` with an event's name: that one never comes.
+
 ## 2026-12-24: magazines with Locked & Loaded 1.10 (round LL1)
 
 Tested in the private copy with IZY Classic and its "uses all the ammo" option: 171 guns, 3832 gun, magazine and round

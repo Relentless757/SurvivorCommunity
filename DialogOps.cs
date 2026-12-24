@@ -78,6 +78,9 @@ namespace SurvivorCommunity
             // player's own hired companion (decision D9: they may join), who keeps whatever order the player gave them
             p.NpcPos = npc.GetBlockPosition();
             p.TalkFree = true;
+#if SC_V34
+            ScEventStories.Meet(p, npc, player);                 // round EV1: now and then somebody with a story
+#endif
             if (waits && ScCommunity.HiredBy(npc) <= 0
                 && EntityUtilities.GetCurrentOrder(npc.entityId) != EntityUtilities.Orders.Guard && !npc.Buffs.HasBuff("buffOrderGuard")) npc.Buffs.AddBuff("buffOrderGuard");
             ScRegistry.SaveAtomic();

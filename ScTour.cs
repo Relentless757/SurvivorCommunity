@@ -72,16 +72,21 @@ namespace SurvivorCommunity
             public ClipStep(string id, float forSeconds) { Id = id; For = forSeconds; }
         }
 
+        /// <summary>Round EV1: the kind of the stop their story adds.</summary>
+        private const string StoryStop = "story";
+
         private sealed class Stop
         {
             public string Kind;          // null: a plain spot
+            /// <summary>Round EV1: the words of their story said here instead of the stop's own (keys, with commas).</summary>
+            public string Line;
             public Vector3 At, Stand;
         }
 
         private sealed class Tour
         {
             public int Id, LeaderId;
-            public string Name = "";
+            public string Name = "", StartLine;       // StartLine, round EV1: their story's words for the start
             public bool Bad;
             public readonly List<Stop> Stops = new List<Stop>();
             public int Index, Phase, Seen, Skipped;
@@ -217,12 +222,25 @@ namespace SurvivorCommunity
             if (need > 0)
             {
                 Gather(w, npc, seen, need, t.Stops);
+#if SC_V34
+                // round EV1: something of the home their story looks at (a spike trap): a stop of its own there, else words for the start
+                Vector3 spot, by;
+                string there;
+                if (!seen.Contains(StoryStop) && ScEventStories.TourStop(npc, out spot, out there, out t.StartLine) && FindStand(w, spot, npc.position, out by))
+                {
+                    if (t.Stops.Count >= need && need > 1) t.Stops.RemoveAt(t.Stops.Count - 1);
+                    t.Stops.Add(new Stop { Kind = StoryStop, At = spot, Stand = by, Line = there });
+                }
+#endif
                 real = t.Stops.Count;
                 if (real == 0 && seen.Count == 0)
                 {
                     noStops++;
                     tries[npc.entityId] = MaxTries;          // nothing to show: the old look clock
                     ScLog.Out(t.Name + " has nothing to tour in " + ScRegistry.Current.Label + "'s home (no facility, crops, beds, storage or guard on watch) - she has her look the old way (round TG1)");
+                    string said;
+                    float took;
+                    if (t.StartLine != null && ScBarks.SayTalk(npc, ScEventDefs.Words(t.StartLine), "nothing to tour, their story's words", leader, out said, out took) != null) lines++;      // round EV1
                     return "";
                 }
                 while (t.Stops.Count < need)
@@ -243,7 +261,7 @@ namespace SurvivorCommunity
             if (need == 0) BeginBack(t, Time.time);      // every stop seen on an earlier try: straight back to him, no start line
             else
             {
-                if (ScBarks.SayTalk(npc, ScBarks.KeysOf("tour.start"), "the tour starts", leader, out key, out secs) != null) lines++;
+                if (ScBarks.SayTalk(npc, t.StartLine != null ? (IList<string>)ScEventDefs.Words(t.StartLine) : ScBarks.KeysOf("tour.start"), "the tour starts", leader, out key, out secs) != null) lines++;
                 t.Phase = PhaseStart;
                 t.Until = Time.time + Math.Max(StartSeconds, secs + 0.5f);
             }
@@ -586,7 +604,7 @@ namespace SurvivorCommunity
                 SeenOf(t.Id).Add(s.Kind);
                 string key;
                 string fam = "tour." + s.Kind + "." + (t.Bad ? "bad" : "good");
-                if (ScBarks.SayTalk(npc, ScBarks.KeysOf(fam), "a tour stop", null, out key, out secs) != null) lines++;
+                if (ScBarks.SayTalk(npc, s.Line != null ? (IList<string>)ScEventDefs.Words(s.Line) : ScBarks.KeysOf(fam), "a tour stop", null, out key, out secs) != null) lines++;
             }
             npc.SetLookPosition(s.At + Vector3.up * 1.2f);
             t.Clips.Clear();

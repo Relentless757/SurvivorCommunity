@@ -2,8 +2,13 @@
 
 Changes since pre-release 7.
 
+- **Random events.** From day 3 the road can have a surprise for you: a stranger who needs help, for example. Most of them mean
+  it. You decide how often events come, and whether they come at all (sections 13 and 20).
+- **For modders:** add your own events with one XML file, no programming needed. `EVENTS.txt` explains how, and the folder
+  `Examples` has a small mod to start from.
 - **Locked & Loaded 1.10:** a member whose ammo type you chose draws their gun with the loaded magazine they put it away
   with. With pre-release 7 and that version they reload first. Nothing changes with older versions of Locked & Loaded.
+- **Multiplayer: the server and every player need this same build.** SC's network protocol is now 48 (47 in pre-release 7).
 
 # Survivor Community 0.1.0 pre-release 7
 

@@ -344,6 +344,7 @@ namespace SurvivorCommunity
             if (ScTrust.IsHostileTo(npc, player) || ScEnclavePeople.IsHostileBodyTo(npc, player)) return null;
             if (npc.Buffs != null && npc.Buffs.HasCustomVar(ScRadio.StandInCvar)) return null;
             if (ScMilIntro.IsSoldierBody(npc)) return null;          // round MILi: the stranded soldier says his own lines only
+            if (ScEvents.IsEventBody(npc)) return null;              // round EV1: an event's people say the event's lines only
             if (ScMilPilot.IsPilotBody(npc)) return null;            // round MIL6b: a downed pilot too (ScMilPilot)
             if (ScMilOverwatch.IsSoldierBody(npc)) return ScCommunity.HiredBy(npc) == player.entityId ? "follower" : null;   // round MIL4: his leader's
             if (ScMilitary.IsPatrolBody(npc)) return ScCommunity.HiredBy(npc) == player.entityId ? "follower" : PatrolRel;   // round MIL6: a patrol's soldier, their own greetings (any machine)
@@ -1288,6 +1289,15 @@ namespace SurvivorCommunity
             List<string> keys;
             string why;
             bool morale = ScMoraleVoice.ChatterPick(npc, out family, out keys, out why);
+#if SC_V34
+            if (!morale && ScEventStories.Remark(npc))       // round EV1: now and then a remark of their story's
+            {
+                family = "chatter";
+                lastSpoke = lastChatter = Time.unscaledTime;
+                chatters++;
+                return true;
+            }
+#endif
             if (!morale) family = "chatter";
             bool said = morale
                 ? ScBarks.SayFrom(npc, family, keys, why, true, false, null)          // round vo10: heard by everyone in earshot

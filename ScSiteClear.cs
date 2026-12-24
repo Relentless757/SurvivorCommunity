@@ -289,7 +289,7 @@ namespace SurvivorCommunity
             Vector3i key = pi.boundingBoxPosition;
             foreach (Band b in ScRegistry.Bands)
             {
-                if (b == null) continue;
+                if (b == null || b.IsEvent) continue;       // round EV1: an event's people have no building
                 if (b.To == key || b.From == key) return "a band's POI (" + (b.Name.Length > 0 ? b.Name : "band " + b.Id) + ")";
                 if (b.Camped && ScRunners.InsideXZ(pi, b.CampAt, 8)) return "a band camps there";
             }
