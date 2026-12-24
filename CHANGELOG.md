@@ -1,549 +1,236 @@
-# Unreleased
+# Survivor Community 0.1.0 pre-release 7
 
-Changes since pre-release 6.
+Everything that changed since pre-release 6, for 7 Days to Die 3.5. Section numbers refer to the included `README.txt`. Most
+of it was tested in short sessions, alone and with a joined player, but not yet over a long game, so please report what you
+find.
 
-## Rescue a downed pilot (round MIL6b; sections 10 and 20)
+## Highlights
 
-- **A new kind of GRANITE contract.** Some boards have one: a scout helicopter came down, and the pilot is alive. The offer says
-  how far it is and which way, anywhere from 300 m to 6 km from your home.
-- **Find the crash site** by its marker and its smoke, which you can see from far off. The wreck is a model of its own: search it, take
-  it apart with a wrench.
-- **Hold off the dead** that heard the crash, or grab the pilot and run. Then bring them home, on foot or in your vehicle. They cost
-  nothing, and they go down before they die, so you can revive them.
-- **+20 reputation** (High Priority +30) and 20 Influence once they are inside your land claim. They leave the next morning.
-- The contract can run past midnight: for 24 game hours after you took it, and as long as the pilot is with you.
-- A board no longer has two hunts for the same special zombie while there is another kind to hunt.
-- New settings (section 20): `MilitaryPilot`, `MilitaryPilotChance`, `MilitaryPilotMin`, `MilitaryPilotMax`, `MilitaryPilotRep`,
-  `MilitaryPilotZombies`, `MilitaryPilotZombiesAlive`, `MilitaryPilotFightRange`, `MilitaryPilotHealth`, `MilitaryPilotGun`,
-  `MilitaryPilotHoldHours`, `MilitaryPilotLeaveHour` and `MilitaryPilotWreckDays`.
-- **Multiplayer:** the protocol is 47 now, so the server and every player need this version.
-  Joined players now see the right name on a survivor who comes back near them (a runner, a stand-in at an outpost).
+- **GRANITE, the military.** What is left of an army airlift unit now has the radio's **Military** tab. Rescue its
+  stranded soldier to make contact, then earn reputation through four levels, from Unknown to Honored (section 10).
+- **Contracts.** Each day GRANITE posts four for your community: kill zombies, clear an infestation, hunt a special
+  zombie (with Elisk's Zombie Pack), or rescue a downed helicopter pilot and bring them home (section 10).
+- **Drops by plane.** GRANITE flies in supplies, weapons and the vehicles of your vehicle mods, and drops them by
+  parachute near you, for Influence (section 10).
+- **Support from the air and on foot.** A recon flyover marks every hostile around you, an Overwatch sniper follows you
+  for a day, and at the top level a drone strike flattens what you point at (section 10).
+- **Patrols.** GRANITE's soldiers walk the roads by day and night, fight what they meet and talk to you, each in a
+  soldier's voice of their own (sections 10 and 16).
+- **Your land claim is the radio now.** The claim block is a command desk with a radio and a lamp. Run a wire to it: a new
+  community starts with power, and the radio needs it. The Radio Station is retired (sections 2, 10 and 11).
+- **A new radio window** with five tabs, and a strip on top that shows what needs you now (section 10).
+- **Friendly people warn you before they turn on you:** five warnings in a fight, one otherwise, and your hits barely hurt
+  them until then (sections 3, 12 and 13).
+- **People appear without a hitch.** The short stop of the game when a survivor or a raider came near is gone (section 20).
+- **A clearer packing station** with a model and a panel of its own, and **Deposit bundles** in the community window
+  (sections 5 and 17).
+- **A tour of your home.** A survivor you bring to see your place looks at what you have built and says what they think
+  (section 3).
 
-## The land claim is your radio, and a community starts with power (round LC3; sections 2, 10 and 11)
+## Requirements and updating
 
-- **The radio stands on your land claim now.** Run a wire to the claim with a wire tool, like to a light (5 watts). With power its radio
-  and its lamp light up, the lamp gives light, and **Radio** on the claim's radial opens the radio window: air drops, calls for
-  survivors, scouting, barter, enclaves, allies and GRANITE. Everyone in the community can use it. An outpost's claim with power
-  works the same way, and that outpost reports in by itself.
-- **Starting a community needs power.** Run a wire from a running generator, battery bank or solar bank to the land claim first.
-  Communities you already have go on as they are; only the radio is silent until your home's claim has power. The setting
-  `StartNeedsPower` turns the rule off.
-- **The Radio Station is retired.** It can't be made any more. One that stands is a decoration: pick it up, or take it apart with a
-  wrench to get back what it was made of. Ham radios are decorations too.
-- **GRANITE's first distress call** comes 3 days after your community started, so you can settle in first
-  (`MilitaryIntroDelayDays`).
-- Your home's land claim needs a wire after this update: until then the radio, and everything that goes over it, is silent.
-- There is no radio before you have a community: until now a station with power could call an air drop without one.
-- **Multiplayer:** the protocol is 46 now, so the server and every player need this version.
+- **0-SCore 3.5.11.1859** or newer and **0-XNPCCore 3.5.02** with its Voice Control (the Voice Control DLL is included in
+  the 0-XNPCCore folder). Pre-release 6 was made for 3.5.8 and 3.5.00: update both first. Easy Anti-Cheat must be off.
+- **Multiplayer: the server and every player need this same build.** SC's network protocol is now 47 (31 in pre-release
+  6). A player on another SC build is told the versions differ when they join, and SC's windows stay empty for them until
+  they update.
+- **LandClaimUpgrade** in the zip is still 1.6.2.
+- **A save from pre-release 6 goes on,** but SC is a test build, so a new game is the safer choice. In an old save:
+  - **Run a wire to your home's land claim** (a wire tool, 5 watts). Until then the radio, and everything that goes over
+    it, is silent. The community itself needs no power.
+  - An old **Radio Station** is a decoration now. Pick it up, or take it apart with a wrench for its parts.
+  - GRANITE calls for the first time 1 to 3 game hours after your claim gets power.
+- **Your edited settings.** `EnclaveWarnWindow` and `EnclaveHitDebounce` are gone (see Friendly people, below). If you
+  changed settings, make the same changes in this build's `Config/blocks.xml`.
+- **Updating.** Delete the old `Mods\SurvivorCommunity` and `Mods\LandClaimUpgrade` folders before you extract the zip,
+  so no old files are left behind.
 
-## The land claim and the packing station have models of their own (round MD1; sections 2 and 5)
+## GRANITE: first contact and reputation (section 10)
+
+- **Nobody answers at first.** Until first contact the Military tab says "No contact." The game's own air drop works as
+  before (100 Influence, the sandbox's air drop frequency as its wait).
+- **A distress call.** About 3 days after your community started, a soldier calls for help over the radio. He is trapped
+  in a building 300 to 1200 m from home, and the map and compass mark it. Never during a blood moon, and he calls again
+  each morning until someone comes.
+- **Hold the building.** When one of you reaches him, he follows that player, and 15 zombies of your game stage come. He
+  can't die: when he goes down, revive him with a first aid bandage or kit, as often as it takes. When the last zombie is
+  dead, talk to him.
+- **GRANITE calls the next morning,** and the Military tab opens at reputation 0. This happens once per community.
+- **Four levels, per community:** **Level 1 Unknown** (0-99), **Level 2 Recognized** (100-299), **Level 3 Trusted**
+  (300-499) and **Level 4 Honored** (500). The tab shows the level, the reputation against the next one and what it opens.
+  A loss can drop a level.
+- **Reputation comes from contracts** (below), and a little by itself: **+3** for an infestation cleared, a raider band
+  wiped out or an enclave's siege beaten with one of you near, **+2** for a base attack held, at most **+6 a day**.
+- `MilitaryIntro` false makes GRANITE answer from the start, and `Military` false turns all of it off.
+
+## GRANITE: contracts (sections 5 and 10)
+
+- **Four a day.** Each midnight GRANITE posts 4 contracts for each community on the Military tab. One is **High Priority**
+  (a gold star) and pays 1.5 times the reputation. **Accept** takes one, and it becomes a quest in your journal.
+- **Done** pays the community **+15** reputation (+23 High Priority) and the player who took it **20 Influence**. At
+  midnight a contract not finished **fails** (-2 reputation). **Abandon** costs 1. The alert strip reminds you.
+- **Kill zombies:** 20-30 at level 1, more at each level. Every zombie a player of your community kills counts, by turret,
+  powered trap or vehicle too.
+- **Clear an infestation** near your home.
+- **Hunt a special zombie** of **Elisk's Zombie Pack** (only with it installed): "Hunt a Charger in the Desert". New biomes
+  open with your community's game stage, and the zombie's variant follows the game stage of the player who takes it.
+- **Rescue a downed pilot.** A scout helicopter came down 300 m to 6 km from your home (+20 reputation, High Priority
+  +30). Find the crash site by its marker and its smoke. Hold off the dead that heard the crash, or grab the pilot and
+  run, and bring them home on foot or in your vehicle. They go down before they die, so you can revive them. This
+  contract can run past midnight. Search the wreck, or take it apart with a wrench.
+
+## GRANITE: drops (sections 5 and 10)
+
+- **By plane.** The game's own supply plane flies over and the crate falls by parachute, 20 to 50 m from the player who
+  called it, 20 to 40 game minutes after the call. A crate that can't come is refunded, and saving while one is on its
+  way is safe.
+- **The air drop, from level 2:** aimed at you, and the next one a day sooner (two days at level 4).
+- **Supplies, from level 2:** two Large bundles of a resource you pick, for **250 Influence** (Medical and Ammo **300**),
+  once a day.
+- **Weapons:** tier 1 from level 2 (**200 Influence**), tier 2 from level 3 (**300**), tier 3 from level 4 (**450**), once
+  every 2 days. One gun the game gives as a quest reward of that tier, other mods' guns included, with ammo.
+- **Vehicles, from level 3:** the vehicles of your vehicle mods, ready to place, with gas and two repair kits, for **300**
+  to **800 Influence** by tier (tiers 3 and 4 from level 4), once every 7 days. **Select Vehicle** shows the ones on offer
+  in a live 3D view: 2 per tier, changing every 7 days. With no vehicle mod the list is empty.
+- **For vehicle mods:** tags on a vehicle's item steer it: `scMilDrop` (always on the list), `scMilNoDrop` (never) and
+  `scMilTier0` to `scMilTier4` (its tier).
+- **Fixed: an air drop with the sandbox's loot turned off** took 100 Influence and sent no crate. The radio refuses it now.
+
+## GRANITE: support (sections 10 and 21)
+
+- **Recon flyover, from level 3:** **75 Influence**, once a day. For 10 minutes every hostile within 150 m of you is
+  marked on the compass, the map and the screen, for your whole community.
+- **Overwatch, from level 3:** **150 Influence**, once every 3 days. A sniper with a name of their own follows you for 24
+  game hours, takes your orders and never runs out of rounds. They take one of your follower places. They go down but
+  don't bleed out: revive them within 3 minutes, or GRANITE counts them lost (-5 reputation). **Head back** in the talk
+  sends them home early.
+- **Drone strike, at level 4:** **800 Influence**, once every 3 days. The radio closes and two rings on the ground show
+  where it would hit. The attack button calls it in, and about 7 seconds later one missile does **10,000 damage** to
+  everything within 15 m, falling to nothing at 20 m. The kills are yours.
+- **Where GRANITE won't strike:** more than 200 m from you, near a community's home, an outpost, a trader, an enclave or
+  another player's land claim, or with any player within 25 m. A refused strike costs nothing, and with your own people
+  in the blast GRANITE asks first.
+
+## GRANITE: patrols and soldiers (sections 10, 13 and 16)
+
+- **Patrols.** Once GRANITE has made contact, two or three soldiers at a time walk the roads from building to building.
+  Each day there is a 50% chance of a new patrol, at most 2 on the map. Meet one and it shows on your map.
+- **They fight** zombies, hostile animals and raiders, and help you, your people and enclaves within 50 m.
+- **Talk to them.** They give you a contract without a radio, mark something they've seen on your map, spare you 50 rounds
+  or 2 first aid bandages (from level 3), and walk with you for 4 game hours (from level 4, once every 3 days).
+- **Killing one** costs 50 reputation, closes GRANITE's channel for 3 days and turns that patrol on your community. They
+  warn you first.
+- **Tough and well armed:** 6 or 7 stars in every skill, military armor and tier 3 guns. A dead soldier drops some ammo
+  and first aid, never their gun or armor.
+- **Their own voices.** GRANITE speaks on the radio in a voice of its own. Its soldiers have eight, a man's and a woman's
+  for each race, for orders, talks and callouts in a fight. The stranded soldier has his own.
+
+## The land claim, its radio and the radio window (sections 2, 10 and 11)
 
 - **The land claim block is a command desk now:** a steel locker full of papers, a desk with a field radio and a lamp, and
-  a map board behind it, all on one wooden platform. The radio's dial and the lamp glow. It takes the same space as
-  before, so claims that already stand simply take on the new look. The Outpost Claim Block looks the same.
-- **The packing station is a packing bench now:** a roll of brown paper, tape, twine and a scale on a table of pallet
-  wood, with wrapped parcels on the shelf under it. It looked like the game's writable crate before.
-- Both have new icons.
+  a map board behind it. It takes the same space as before, so claims that already stand simply take on the new look.
+- **It is the radio.** Run a wire to the claim with a wire tool, like to a light: click the power source first, then the
+  claim. With power the radio and the lamp light up, and **Radio** on the claim's radial opens the radio window, for
+  everyone in the community. An outpost's claim with power works the same way.
+- **Starting a community needs power.** `StartNeedsPower` turns the rule off. Communities you already have go on.
+- **The Radio Station is retired.** It can't be made any more, and ham radios are decorations too. There is no radio before
+  you have a community.
+- **Five tabs:** **Station** (the call for survivors, the survivors heard, what was on the air), **Our people** (supply
+  runs, outposts, scout and barter), **Enclaves**, **Allies** and **Military**. Each shows a short note under its name, in
+  red while something there is urgent.
+- **An alert strip on every tab** shows up to two things that need you now, with their buttons: a siege call, a raider
+  demand, a siege in progress, a runner calling for help, a contract about to run out.
+- **On the air** lists the last 8 radio messages you heard this session.
 
-## A clearer packing station, and Deposit bundles in the community window (round PK1; sections 5, 10 and 17)
+## The packing station and bundles (sections 5 and 17)
 
-- **The packing station has a new panel.** It says what to do in three steps: put supplies in the box, **Pack all**,
-  **Deposit bundles**. The button to press next is lit. To pack only one kind, press its icon.
-- **Taking supplies back** is a list now: what the stockpile has of each resource, and a **Take** button with its price in
-  Influence on it. It used to be two rows of the same small buttons, with the prices hidden in their tooltips.
-- **With MothUI** the panel is a low one, so all of it fits under MothUI's loot window.
-- **Deposit bundles in the community window.** One press adds every bundle you carry, and every bundle in the vehicles on
-  the same land claim, to the stockpile. It works on your home's land claim and at your outposts. Bundles in locked slots
-  stay.
-- **GRANITE's special hunts:** the Riot Cop and the Hush are no longer hunted, and the **Apex Bloodshot** can be. A hunt
-  you already took runs on.
-- **Killing the zombie pack's newer specials pays more Influence:** a Bloodshot 5, an Apex Bloodshot 30, a Reaper
-  Harvester 50 (they paid 2, 2 and nothing).
-- **Multiplayer:** the protocol is 45 now, so the host and every player need this version.
+- **The packing station is a packing bench now,** with a roll of brown paper, tape, twine and a scale.
+- **A new panel** says what to do in three steps: put supplies in the box, **Pack all**, **Deposit bundles**. The button to
+  press next is lit. Taking supplies back is a list with the price in Influence on each button.
+- **Deposit bundles in the community window** adds every bundle you carry, and every bundle in the vehicles on the same
+  land claim, to the stockpile. It works at home and at your outposts. Bundles in locked slots stay.
+- **Influence for special kills:** with Elisk's Zombie Pack a Bloodshot pays 5, an Apex Bloodshot 30 and a Reaper Harvester
+  50 (they paid 2, 2 and nothing).
 
-## Survivors appear without a hitch (round NB1; sections 3 and 20)
+## Friendly people warn you first (sections 3, 12 and 13)
 
-- **No more hitch when someone appears.** The game used to stop for about a tenth of a second, sometimes a quarter, each
-  time a survivor or a raider came near, and for more than half a second when a home with a dozen people loaded. Their
-  faces, clothes and weapons were loaded on the spot. Those load in the background now, and people come in one at a time.
-- **A talk no longer leaves anyone on guard.** A survivor you had only said hello to stood guard on that spot for good.
-  They go on with their day now, and so do those an older version left standing. They still wait for you once you take
-  their favor on, and a radio contact still waits at the marker.
-- **No more errors while a survivor draws a weapon.** Attacking in the moment before the next weapon was in hand caused a
-  red error each time. They wait for the weapon now.
-- **Everyone has their own face with EFTX and Vanity Vault.** With both installed, EFTX's newest version gave every
-  survivor, and your own character, the same face. Hats fit Vanity Vault's skin tones now, too.
-- New settings (section 20): `XnpcDressLater`, `XnpcDressMaxWait` and `XnpcFilesKeep`.
-
-## GRANITE's patrols (round MIL6; sections 10, 13, 16 and 20)
-
-- **Patrols.** Once GRANITE has made contact with your community, two or three of its soldiers at a time walk the roads
-  from building to building, day and night. Each day there is a 50% chance of a new patrol, at most 2 on the map. Meet one
-  and it shows on your map.
-- **They fight** zombies, hostile animals and raiders, and help you, your people and enclaves within 50 m of them.
-- **Talk to them.** They give you a contract from GRANITE's board without a radio, mark something they've seen on your
-  map, spare you 50 rounds or 2 first aid bandages (from level 3), and walk with you for 4 game hours (from level 4, once
-  every 3 days). They answer in their own voices.
-- **Every GRANITE soldier is better now:** 6 or 7 stars in every skill, the Overwatch soldier and the stranded soldier
-  too. Patrols carry tier 3 military guns and never run out of rounds. A soldier already with you when you update stays
-  as they are until they leave.
-- **Killing one** costs 50 reputation and closes GRANITE's channel for 3 days, once a patrol, and that patrol fights your
-  community from then on. They warn you first. A dead soldier drops some ammo and first aid, never their gun or armor.
-- New settings (section 20): those that start with `MilitarySoldier` and `MilitaryPatrol`, `MilitaryLevelPatrolSupplies`,
-  `MilitaryLevelPatrolWalk`, `MilitaryClockPatrolWalk` and `XnpcSoldierClasses`.
-- New console command: `sc mil patrol`.
-- **Multiplayer:** the protocol is 44 now, so the host and every player need this version.
-
-## Friendly people warn you before they turn on you (round FF1; sections 3, 10, 12, 13 and 20)
-
-- **Warnings.** Survivors you meet, an enclave's people, a band of drifters and another community's people now warn you
-  before they turn on you: **5 warnings in a fight, 1 otherwise**. Each says how many are left, and the last one says
-  so. The next hit turns them. Until now an enclave gave one warning in all, and everyone else turned on your first hit.
-- **Your hits do 99% less damage to them until the warnings are used up**, explosions and GRANITE's drone strike
-  included. They never kill them, knock them down or leave them bleeding or burning, and they don't fight back. Before,
-  the one you clipped went for you at once, even when it was only a warning.
-- **Your turrets and traps do 99% less damage to friendly people too**, whether your warnings are used up or not, and
-  never kill them, knock them down or turn them on you. They give no warnings. Mines, spikes and barbed wire hurt them
-  as before.
+- **Warnings.** Survivors you meet, an enclave's people, drifters, GRANITE's soldiers and another community's people warn
+  you before they turn on you: **5 warnings in a fight, 1 otherwise**. Each says how many are left, and the next hit after
+  the last one turns them. After 2 minutes without a hit they start over.
+- **Your hits do 99% less damage to them until then,** explosions included. They never kill them or knock them down.
+- **Your turrets and powered traps** do 99% less damage to friendly people too, and never turn them on you. Mines, spikes
+  and barbed wire hurt them as before.
+- **One attack is one warning:** a swing through several people, a shotgun blast or a held trigger. A warning in a fight
+  costs no standing with an enclave.
 - With **Close Quarters** installed, its shoves pass friendly people by.
-- **One attack is one warning:** a swing through several people, a shotgun blast, an explosion or a held trigger.
-- A warning in a fight costs no standing with an enclave; out of a fight it still costs 10.
-- After 2 minutes without a hit on them the warnings start over.
-- New settings (section 20): `FriendlyWarnings`, `FriendlyWarningsCombat`, `FriendlyWarnReset`, `FriendlyWarnGap` and
-  `FriendlyWarnDamageCut`. They replace `EnclaveWarnWindow` and `EnclaveHitDebounce`.
-- `sc trust warnings` shows the counts near you; `sc trust warnings clear` empties yours.
-- **Multiplayer:** each player has their own warnings, and the server counts them. The protocol is 43 now, so the host
-  and every player need this version.
 
-## GRANITE's drone strike (rounds MIL5 and MIL5a; sections 10, 20 and 21)
+## Recruiting and talks (sections 3 and 16)
 
-- **Drone strike.** From level 4 (Honored), the Military tab's **Support** section calls a drone strike for **800
-  Influence**, one per community every **3 days**. Press **Drone strike**, look at the spot and call it in: about 7
-  seconds later one missile hits it with one heavy blast, **10,000 damage** or more to everything within **15 m**,
-  falling from there to nothing at 20 m; blocks within 5 m take 500 at most. The kills are yours, with their experience
-  and Influence.
-- **It looks as big as it hits:** a fireball about 15 m in radius, bursts rolling out along the ground, a tall column of
-  smoke that hangs there for several seconds, and a shaking view for anyone near.
-- **Aimed by sight.** The radio closes, and two rings on the ground show where the strike would hit, the bright one its
-  full damage and the faint one its reach: red where GRANITE won't strike. The attack button calls it in, the aim button
-  cancels, and your weapon doesn't fire meanwhile. Under a roof the rings lie on the roof, and a line says so.
-- **Where GRANITE won't strike:** more than 200 m from you or on ground your game hasn't loaded; where the blast would
-  reach a community's home, an outpost, a trader or another player's land claim; within 30 m of an enclave's grounds; or
-  with any player within 25 m of the spot. A refused strike costs nothing.
-- **Danger close.** With your own people in the blast GRANITE asks first: calling it in again on the same spot within 5
-  seconds sends it.
-- GRANITE speaks at each step (the drone inbound, the weapon away, the hit, a refusal), and everyone near the spot
-  hears the missile come in.
-- A strike that can't go off (you leave the game or the community, the ground there unloads, the game is closed first)
-  is called off, and its Influence and wait go back.
-- It takes the place of the mortar on the Military tab: the mortar comes in a later update.
-- New settings (section 20): `MilitaryCostDrone`, `MilitaryLevelDrone`, `MilitaryClockDrone`, `MilitaryDroneRange`,
-  `MilitaryDronePlayerGap`, `MilitaryDroneEntityDamage`, `MilitaryDroneRadiusFull`, `MilitaryDroneRadiusEntities`,
-  `MilitaryDroneBlockDamagePercent`, `MilitaryDroneRadiusBlocks`, `MilitaryDroneFlightSeconds`,
-  `MilitaryDroneParticle` and `MilitaryDroneBlastScale`. `SharedOwnerOnly` covers the drone strike too.
-- New console command: `sc mil drone`; its `show [scale]` plays the blast where you look, with no damage and nothing
-  charged, to try out `MilitaryDroneBlastScale`.
-- **Multiplayer:** the protocol is 43 now, so the host and every player need this version.
+- **A tour of your home.** A survivor you bring home walks to four places your base has, says what they think of each and
+  comes back to you with their answer, about two minutes in all. A survivor you ask inside your claim does the same.
+- **Goodbyes.** Close a talk and the survivor says goodbye with a nod or a wave, in a line that fits who they are to you.
+- **Greetings that fit.** Someone you just talked to no longer greets you as an old friend or as a stranger, and a new
+  member greets nobody for their first 10 minutes.
+- **A talk no longer leaves anyone on guard.** A survivor you had only said hello to stood on that spot for good. They go
+  on with their day now, and so do those an older version left standing.
+- 933 recorded lines in each of the 16 survivor voices (884 in pre-release 6).
 
-## GRANITE's soldiers speak in their own voices (round MILVO; sections 10, 16 and 20)
+## Your members and other people (sections 4, 7, 9 and 15)
 
-- **Soldiers' voices.** GRANITE's soldiers speak in soldiers' voices of their own, a man's and a woman's for each race,
-  never a resident's, a raider's or GRANITE's radio voice. The Overwatch soldier gets the voice of their sex and race:
-  order replies, greetings, goodbyes and Voice Control's own lines in soldiers' words ("Copy. On your six.").
-- **A woman or a man.** Each Overwatch soldier is a woman or a man, at even odds (the new setting
-  `MilitaryOverwatchFemaleChance`, 0.5), with a name to match. The gear is the same either way.
-- **The loan's moments.** The Overwatch soldier reports in when they arrive, thanks you for a revive, says when their
-  time is up, answers Head back, and opens a talk with a soldier's line.
-- **What isn't theirs to do.** A spoken dismiss is refused (they stay until the loan ends or you pick Head back), and so
-  is a spoken job order (loot, mine, repair and the like); a look at their gear gets a spoken no as well.
-- **Callouts.** GRANITE's soldiers call out the fight: contact, a target down, reloading, taking cover, flanking, a hit,
-  being knocked down, being badly wounded and you badly hurt (each once a fight), another of your followers going down
-  near them or you dying, and the fight over; the Overwatch soldier also says a quiet word now and then while following
-  you with nothing to fight. One soldier at most every 12 seconds, any two callouts 3 seconds apart. New settings
-  (section 20): `SoldierCallouts`, `SoldierCalloutCooldown`, `SoldierCalloutGlobalCooldown`, `SoldierCalloutHitChance`,
-  `SoldierCalloutFlankChance`, `SoldierCalloutCoverChance`, `SoldierCalloutReloadChance`, `SoldierCalloutKillChance`,
-  `SoldierCalloutWoundedHealth`, `SoldierCalloutLeaderHurtHealth`, `SoldierIdleMinMinutes` and `SoldierIdleMaxMinutes`.
-- **The stranded soldier** answers orders and calls out the fight in his own voice too. While his rescue runs, his own
-  lines say when he goes down, is revived and the fight is over, so he never says two lines for one moment.
-- Only recorded lines play: a line not recorded yet is Voice Control's to say, as before.
-- The Overwatch soldier's messages no longer say "he" or "him" ("Overwatch: a sniper is on the way to ...", "... is
-  GRANITE's, and so is the gear.").
-- New console command: `sc voice callout <event> [id|name]`.
-- **Multiplayer:** no change to the protocol (40).
+- **Stamina.** With 0-XNPCCore 3.5.02 melee swings cost stamina, and one who is out of breath stops swinging. Cardio gives
+  10 more stamina per star above the first, and Fighting makes each swing 5% cheaper per star (at most 30%). Raiders roll
+  both skills by tier.
+- **"Standard" stance** is the new name of 0-XNPCCore's Hunting stance. New followers start on it. A member you had set to
+  Defensive is on Standard after the next follow: set Defensive once more and it stays.
+- **SC's survivors are not for hire.** 0-XNPCCore's paid **Hire** row no longer shows on them; they join through SC's own
+  talk. `HideXnpcHireOnStrangers` false brings it back.
+- **Members take the door,** not the broken store window beside it, and doors along the way open more reliably.
+- **A member who got stuck on the way to an enemy** teaches the others to avoid that spot.
+- **No heavy armor on Tier 1 survivors,** and the odds of each outfit follow the settings now.
+- **Clothes from other armor packs.** Survivors and raiders also wear the sets of armor packs SC doesn't list by name, when
+  0-XNPCCore would dress its people in them. New people only.
+- **Everyone has their own face with EFTX and Vanity Vault.** With both installed, EFTX's newest version gave everyone the
+  same face.
+- **Raiders taunt when they hear gunfire** and go to look.
+- **Fixed:** the feast's and rationing's stamina now count for your members too, stationing a member ends a snipe order, and
+  a member who draws a weapon no longer causes red errors.
 
-## The Overwatch soldier never runs dry (round MIL4a; sections 10 and 20)
+## Smoother play (section 20)
 
-- **The sniper never runs dry.** While GRANITE's Overwatch soldier is out, their rounds are kept up: with Locked and
-  Loaded installed, their magazines are refilled as they run low; without it, they always have 100 loose rounds. Nothing
-  of it can be taken from them. The new setting `MilitaryOverwatchInfiniteAmmo` (on by default) turns it off.
+- **No more hitch when someone appears.** The game used to stop for about a tenth of a second each time a survivor or a
+  raider came near, and for more than half a second when a home with a dozen people loaded. Their faces, clothes and
+  weapons load in the background now, and people come in one at a time.
+- **Fewer hitches at the edge of your view distance.** The ground around a survivor stays loaded until they are a little
+  outside the area your game keeps loaded, so walking back and forth there no longer rebuilds them.
 
-## GRANITE's recon flyover and Overwatch soldier (round MIL4; sections 10 and 20)
+## Messages and markers (section 20)
 
-- **Recon flyover.** From level 3 (Trusted), the Military tab's **Support** section calls a recon flyover for **75
-  Influence**, one per community every **day**. For **10 minutes** (real time) every hostile within **150 m** of you is
-  marked on your compass, your map and the screen above its head: zombies and hostile animals, raiders, and any survivor
-  or group hostile to your community. The circle moves with you, and anything hostile that comes into it is marked too.
-  Your community's players see the marks; a mark goes when the flyover ends or its target dies. The radio shows the time
-  left.
-- **Overwatch.** Also from level 3, for **150 Influence** (one every **3 days**), GRANITE lends you a sniper for **24
-  game hours**. The sniper comes on foot from out of sight and follows you as a follower (taking one of your follower
-  places; the call is refused when you have none free), obeys follow, stay and guard, and fights. Nobody can trade with
-  the sniper, take their gear, pick them up or recruit them. The sniper carries a sniper rifle (with EFTX, one of its
-  bolt-action rifles of tier 3 and up; else the game's Sniper Rifle) with 100 rounds and a melee weapon, and wears
-  Ghillie armor when an armor mod adds it, else Nomad. Each time it is a different person with a different name. The
-  sniper can't die: revive them when they go down, as often as it takes. Left down 3 minutes, GRANITE counts the sniper
-  lost (**-5 reputation**) and the loan ends. If the sniper is killed outright all the same (torn apart by an explosion,
-  say), that costs the same -5, whoever did it. When the time is up the sniper finishes the fight and walks off. A call
-  that can't reach you within 5 minutes (time you're offline counts too), or whose caller leaves the community before
-  the sniper comes, is called off and refunded. If the community is disbanded while the sniper is out, they are gone at
-  once.
-- **Head back.** Talk to the soldier and pick **Head back** to send them back early (only the player who called them has
-  it, not while they are down, and it asks first). GRANITE recalls them, they walk off at once and your follower place
-  is free again. No Influence comes back, and the wait for the next one is unchanged.
-- GRANITE speaks at each step: the flyover called and what it found, the soldier sent, recalled or lost.
-- **Armor sets.** GRANITE's soldiers' armor settings take armor mods' sets by their `ArmorGroup` and tiers separated by
-  `|`: the first tier with a set installed is used (`Ghillie|Nomad`: Ghillie when installed, else Nomad). The stranded
-  soldier's `MilitaryIntroArmor` is now `ArmyCombat|Commando,Nomad` (was `Commando,Nomad,Military`): Army Combat when an
-  armor mod adds it, else Commando or Nomad. A soldier's helmet, gloves and boots match the outfit's weight.
-- The level 3 lines and level-up message now name recon and Overwatch.
-- New settings (section 20): `MilitaryCostRecon`, `MilitaryLevelRecon`, `MilitaryClockRecon`, `MilitaryReconMinutes`,
-  `MilitaryReconRadius`, `MilitaryCostOverwatch`, `MilitaryLevelOverwatch`, `MilitaryClockOverwatch`,
-  `MilitaryOverwatchHours`, `MilitaryOverwatchArmor`, `MilitaryOverwatchGunTag`, `MilitaryOverwatchGunTier`,
-  `MilitaryOverwatchGun`, `MilitaryOverwatchMeleeTier`, `MilitaryOverwatchAmmo`, `MilitaryOverwatchDownMinutes`,
-  `MilitaryOverwatchLostRep`, and `MilitarySoldierArmor` (for GRANITE's patrols in a later update).
-- New console commands: `sc mil recon [start | stop]`, `sc mil overwatch [send | end | lose]`, `sc mil armor`.
-- **Multiplayer:** host and players need this version together (protocol 40).
+- **SC's messages go to the chat window,** as pale yellow lines with a sound each, instead of the tooltip above the
+  toolbelt. `MessagesInChat` false brings the tooltip back.
+- **Fight zombies and raiders on your compass and map:** those of a siege on your base, the stranded soldier's or the
+  pilot's fight, an attack on an outpost, an enclave's siege and a runner's call for help.
 
-## Select Vehicle: GRANITE's vehicles on offer (round VS1; sections 10 and 20)
+## For mod authors (section 4)
 
-- **A few vehicles at a time.** GRANITE no longer offers every vehicle at once: each tier offers **2** of its vehicles,
-  the same for the whole world, and they change every **7 days** (on days 8, 15, 22 and so on), working through each
-  tier's vehicles in turn.
-- **Select Vehicle.** On the Military tab, **Vehicle** has a **Select Vehicle** button where you used to go through the
-  vehicles one by one. It opens a window over the radio with a page per tier, each vehicle turning in a live 3D view
-  (drag one to turn it). The mouse wheel turns the pages (down for the next tier, up for the one before), and so do the
-  arrows. Tiers your community's level hasn't opened show their vehicles locked. Click a vehicle to select it: the
-  window closes and the radio shows it with its tier and cost. Then press Request. Close or Esc changes nothing.
-- If the vehicles change after you select one, GRANITE says so and you select again.
-- New settings (section 20): `MilitaryVehicleLineup` and `MilitaryVehicleRotationDays`.
-- New console command: `sc mil lineup [next | reset]` (the vehicles on offer; `next` moves them on, for testing). `sc mil
-  vehicles` now starts with the vehicles on offer and the day they change.
-- **Multiplayer:** host and players need this version together (protocol 39). The host's vehicles on offer are
-  everyone's: one your game doesn't have shows "Not installed here" in place of its view, and you can still select it.
+- **Other mods can add morale.** A mod that sets the cvar `sc_morale_extra`, or one named `sc_morale_extra_<its name>`, on
+  a player adds that much morale to the player's community, at most `MoraleExtraMax` (25) in all.
+- **`sc_in_home`** is on every online player: 1 inside their own community's home, else 0.
 
-## GRANITE's weapon and vehicle drops (round MIL3; sections 10 and 20)
+## Settings and console (section 20 and CONSOLE_COMMANDS.txt)
 
-- **Weapon drops.** The Military tab's **Weapons** has three tiers: tier 1 from level 2 (**200 Influence**), tier 2 from
-  level 3 (**300**), tier 3 from level 4 (**450**). Each button shows its cost, the level it opens at, or how long until
-  the next one. The crate holds one gun the game gives as a quest reward of that tier, better the higher your
-  community's level, with three magazines' worth of its ammo (at least 30 rounds) and a smaller second batch; with
-  Locked and Loaded, an empty magazine too. One weapon drop per community every **2 days**. If GRANITE finds no gun, the
-  drop is called off and the Influence goes back.
-- Every gun among a tier's quest rewards is as likely to come, other mods' guns included. A launcher's ammo is its three
-  magazines' worth only (the game's rocket launcher: 3 rockets and 1 more), whatever the stack size setting.
-- **Vehicle drops.** From level 3, **Vehicle** picks among your vehicle mods' vehicles: tiers 0 to 2 from level 3, tiers 3
-  and 4 from level 4, for **300**, **300**, **450**, **600** and **800 Influence**. The crate holds the vehicle, ready to
-  place, gas for a full tank and two repair kits. One vehicle drop per community every **7 days**. The game's own
-  vehicles are never flown, so with no vehicle mod the list is empty.
-- **Any vehicle mod works.** GRANITE finds the vehicles itself: an item that places a vehicle that isn't one of the
-  game's own and has an engine. Tags on a vehicle's item steer it: `scMilDrop` (always on the list), `scMilNoDrop`
-  (never), `scMilTier0` to `scMilTier4` (its tier; else the item's own tier, else tier 2). New console command `sc mil
-  vehicles` lists every vehicle and why it is in or out.
-- With Bdub's Vehicles installed, SC sets its vehicles' tiers (helicopters and armored vehicles at the top) and leaves its
-  remakes of the game's own vehicles off the list.
-- Both drops come like a supply drop: aimed, by GRANITE's plane, refunded if they can't come, with GRANITE's voice.
-- The level lines and level-up messages now say what each level opens.
-- New settings (section 20): `MilitaryCostWeapons`, `MilitaryLevelWeapons`, `MilitaryClockWeapons`,
-  `MilitaryWeaponMagazines`, `MilitaryWeaponRoundsMin`, `MilitaryCostVehicles`, `MilitaryLevelVehicles`,
-  `MilitaryClockVehicles`, `MilitaryVehicleExclude`, `MilitaryVehicleExcludeMods` and `MilitaryVehicleDefaultTier`.
-- New console commands: `sc mil drop weapon <1-3>`, `sc mil drop vehicle <item>`, `sc mil vehicles`.
-- **Multiplayer:** host and players need this version together (protocol 38). A weapon or vehicle drop on its way is lost
-  (its Influence too) if the game is loaded by an older version.
-
-## Play-test fixes, part 2 (sections 3, 4, 8, 9, 10, 11, 12, 16 and 20)
-
-- **SC's messages go to the chat window.** Your community's news, replies, refusals and the radio's captions now show
-  as pale yellow lines in the chat window, each with its sound, instead of the tooltip above the toolbelt, where long ones
-  ran off the screen. While a menu covers the chat (the backpack, a trader), the tooltip shows them too. `MessagesInChat`
-  false brings the tooltip back. In multiplayer the host's setting is
-  everyone's.
-- **Fight zombies and raiders on your compass and map.** The zombies of a siege on your base, of the stranded soldier's
-  fight, of an attack on an outpost, of an enclave's siege and around a runner calling for rescue show as red zombie
-  heads, the game's own zombie marker, and the raiders of an attack on an outpost (an enclave's raid included) as red
-  enemy dots, to your community's players only, until they die or the fight ends. GRANITE's contract targets aren't
-  marked.
-- **The stranded soldier no longer gets stuck at a door.** When the dead found him before you did, he tried to walk out
-  of the building and got stuck at its front door. Now he holds his ground and fights where he stands until you
-  come, waits in a spot with room to stand and never right beside a door, and opens unlocked doors (double doors too)
-  on his way. A favor's partner does the same, and new home spots for enclave people skip spots beside a door or too
-  tight for a body.
-- **Members' routes keep their walls more often.** Since the last play-test fixes, a route that couldn't reach its end
-  dropped the window-frame and door walls for two minutes even when they weren't in the way. Now it drops them only when
-  one of those walls lies nearer where the member is going than the spot the route reaches, or when the route stops
-  short of the same spot three times in a row.
-- New setting (section 20): `MessagesInChat`.
-- **Multiplayer:** host and players need this version together (protocol 37).
-
-## GRANITE's first contact: the stranded soldier (round MILi; sections 10 and 20)
-
-- **GRANITE doesn't answer a community it doesn't know.** Until first contact the Military tab says "No contact. Nobody
-  answers on the military channel yet.": no level, no reputation, no contracts, every GRANITE request refused. The air
-  drop by plane works as before.
-- **A distress call.** 1 to 3 game hours after your community's radio station first has power, a soldier calls for help
-  over the radio: he is trapped in a building 300 to 1200 m from home with the dead closing in. The message names the
-  building and the distance, and the map and compass mark it as "Distress call". Never during a blood moon, and he calls
-  again each morning until someone comes.
-- **Hold the building.** When one of your community reaches him, he follows that player and 15 zombies of your game
-  stage come at the building. He can't die: when he goes down, revive him with a first aid bandage or kit, as often as it
-  takes. He never joins your community.
-- **His thanks.** When the last zombie is dead, talk to him: he thanks you, says goodbye and heads home.
-- **GRANITE calls the next morning:** one of its scouts put in a good word for your community. That is first contact,
-  and the Military tab opens at reputation 0. Once per community.
-- **A game saved before** whose community already has anything of GRANITE's (reputation, a contract, a drop, first
-  contact) counts as contacted. Saving and quitting is safe at every step.
-- **His voice:** a voice only he uses, on the radio for his calls and in person for the rest, with captions.
-- New settings (section 20, "The military"): `MilitaryIntro` (true; false: GRANITE answers from the start, as before),
-  `MilitaryIntroZombies`, `MilitaryIntroZombiesAlive`, `MilitaryIntroMin`, `MilitaryIntroMax`, `MilitaryIntroDelayHours`,
-  `MilitaryIntroMorningHour`, `MilitaryIntroGun`, `MilitaryIntroArmor`, `MilitaryIntroAmmo`, `MilitaryIntroLeaveHours`
-  and `MilitaryIntroFollowRange`. With EFTX installed he carries its M4A1.
-- New console command: `sc mil intro` (`start [here]`, `skip`, `reset`, `granite`).
-- **Multiplayer:** the host runs it for each community. Host and players need this version together (protocol 36).
-
-## Play-test fixes (sections 3, 4, 15, 16 and 20)
-
-- **Members take the door, not the broken store window beside it.** A storefront's window frame (a store window, broken
-  or not) looked passable to the game's route planner, and a door, even an open one, looked costly, so members inside
-  the base kept pushing at the window gap next to an open glass door. Inside the home zone their routes now treat window
-  frames a body can't pass, and shut doors they may not open, as walls. If a route can't reach its end that way, they
-  try without those walls for two minutes (logged once) (`NavWalls`). New console command: `sc stuck walls [meters]`.
-- **Doors along the way open more reliably.** A member who is blocked now also checks the doors right beside her route
-  (within about 1.5 m), not only the ones on it.
-- **Spots where members got stuck on the way to an enemy are learned.** A walk to investigate an intruder or to defend
-  the base now teaches the stuck rescue where it got stuck, as other walks did, and so does a move back that waited
-  while you looked (melee chases still don't count). The walk to investigate an intruder plans again only when the
-  enemy has moved 2 m or the route has run out, aims at a spot the member can stand on, and gives up at once when its
-  route can't reach the enemy.
-- **"Come with me. I'll show you." inside your claim starts the tour.** A survivor you asked inside the land claim
-  used to stay where she stood and only look around. Now she comes with you, as from outside, so the tour starts
-  right away. With your party full she still looks around where she stands.
-- **No "hello" right after joining.** A survivor who just joined your community greeted you as if you had just met.
-  The join now counts as today's meeting with every player, and for 10 minutes the new member greets nobody, Voice
-  Control's greeting included (`GreetJoinQuietSeconds`).
-- **No heavy armor on Tier 1 survivors.** Each armor class now has a lowest tier (`OutfitClassMinTier`, default
-  `light:1,medium:1,heavy:2`), for the vanilla sets, a piece swapped in from another set, the listed armor packs and
-  the other packs alike. `OutfitTierWeights` are real odds now too: an outfit picked for a new survivor is kept with
-  its weight over the heaviest weight in that tier's row, else she wears vanilla armor, so a Tier 1 survivor wears a
-  medium outfit about half as often. New survivors and raiders only: people who already exist keep their clothes.
-- New settings (section 20): `NavWalls`, `GreetJoinQuietSeconds` and `OutfitClassMinTier`.
-
-## GRANITE's contracts and reputation levels (sections 5, 10 and 20)
-
-- **Reputation has levels now,** in place of the four bands below: **Level 1 Unknown** (0-99), **Level 2 Recognized**
-  (100-299), **Level 3 Trusted** (300-499) and **Level 4 Honored** (500, the top). They open what the bands opened. The
-  tab's header shows "Level 2 - Recognized", the reputation against the next level ("140 / 300") and a bar. A loss can
-  drop a level, never below 0. A game saved before keeps its reputation as it was, so it may be a lower level now (100
-  is level 2). The setting `MilitaryBands` is replaced by `MilitaryLevels` ("100,300,500"; another number adds a level).
-- **GRANITE's daily contracts.** Each midnight GRANITE posts **4 contracts** for each community on the Military tab's
-  new **Contracts** section. One is **High Priority** (a gold star) and pays 1.5 times the reputation: **+23** instead
-  of **+15**. Every contract can be taken, each by one player, with **Accept**; it becomes a quest in their journal.
-  - **Kill zombies:** 20-30 at level 1, more at each level. Every zombie a player of your community kills counts.
-    Kills by spikes, barbed wire and other damaging blocks don't count; kills by turrets and powered traps (a blade
-    trap, a dart trap) count for their owner; a vehicle kill counts for its driver.
-  - **Clear an infestation** near your home: one already there, or a building the dead take over when you accept
-    (if a trader's quest, a supply run or a favor has taken that building since, the offer is withdrawn at no cost).
-  - **Hunt a special zombie** of **Elisk's Zombie Pack** (only with it installed): "Hunt a Charger in the Desert". New
-    biomes open with your community's game stage, and the zombie's variant (feral, radiated, charged, infernal) follows
-    the game stage of the player who takes it. GRANITE marks a spot in the part of that biome nearest your home, and the
-    zombie appears there when you come near.
-  - **Done:** **+15** reputation (+23 High Priority) for the community and **+20 Influence** for the player who took
-    it. **At midnight** the offers nobody took go away and a taken contract not yet finished **fails** (-2 reputation).
-    **Abandon** (on the tab, or removing the quest in your journal) costs 1. A taken contract due before midnight shows
-    in the alert strip under 6 game hours before.
-- **GRANITE's voice** speaks the contracts too: the day's board, a contract taken, a hunt's target sighted, and a
-  contract done, failed or abandoned.
-- Turning `MilitaryContracts` (or `Military`) off ends the contracts already taken at no cost.
-- New settings (section 20, "The military"): `MilitaryLevels`, `MilitaryContracts`, `MilitaryContractsPerDay`,
-  `MilitaryContractRep`, `MilitaryHighPriorityMult`, `MilitaryContractInfluence`, `MilitaryContractFailRep`,
-  `MilitaryContractAbandonRep`, `MilitaryKillTargets`, `MilitarySpecialBiomeGS` and `MilitarySpecialTierGS`.
-- New console command: `sc mil contract` (`list`, `roll`, `done <slot>`, `fail <slot>`, `spawn <slot> [here]`); `sc mil`
-  shows the level and the board.
-- **Multiplayer:** the host keeps the boards, and a contract's quest goes to the player who took it. Host and players
-  need this version together (protocol 35).
-
-## GRANITE's plane (sections 10 and 20)
-
-- **GRANITE's drops come by plane.** An aimed air drop or a supply drop no longer appears out of an empty sky: when it
-  is due, the game's own supply plane flies over the spot from a random direction, at the height the game's air drops
-  fly, and the crate falls by parachute from under it as it passes. GRANITE tells you it is down when it touches the
-  ground.
-- **Saving or quitting while the plane is in the air is safe:** when you load, the drop comes again with a new plane.
-  No crate is lost or doubled.
-- An ally enclave's supply drop is unchanged: it has no plane.
-- New setting (section 20, "The military"): `MilitaryDropPlane` (true). false: the crate appears in the sky above the
-  spot with no plane, as before.
-- **Multiplayer:** every player near the drop sees the plane, as with the game's own air drop. No network data of its
-  own.
-
-## GRANITE's voice (sections 10, 16 and 20)
-
-- **GRANITE speaks on the radio,** in a voice of its own: designed for GRANITE and used by nobody else, so no survivor
-  or raider ever speaks in it. It speaks when you call a drop (the air drop by plane, an aimed air drop or a supply
-  drop), when your crate comes down or is called off, when it refuses your request (the wait, your band, a closed
-  channel, not enough Influence), and when your community gains reputation, reaches or loses a band, or its channel is
-  closed or opened again. Most of these have two or three lines, and GRANITE says each of them once before it repeats
-  one.
-- **First contact.** The first time GRANITE speaks to your community, it introduces itself before the rest. Once per
-  community, kept in the save.
-- **Heard like every radio voice:** with a handheld radio, or within 30 m of one of your radio stations with power,
-  through the radio's filter and volume (`RunnerRadioEffect`, `RunnerRadioVolume`). The words show as a caption
-  ("GRANITE on the radio: ..."). The text messages stay as they were, and the Station tab's **On the air** keeps the
-  message without listing the spoken line too. A refusal is spoken at most once every 10 seconds, however often you
-  press Request.
-- **Who hears what:** the drops and the refusals go to the player who called; the reputation, band and channel lines go
-  to every player of the community who is online, the same players who get those messages.
-- New setting (section 20, "The military"): `MilitaryVoice` (true). false keeps GRANITE to the text messages;
-  `VoiceLines` false silences it too.
-- New console command: `sc mil voice` (status, `say <moment> [force]`, `contact reset`).
-- **Multiplayer:** the host picks each line and sends it to the players it is for, and each player's own radio decides
-  whether they hear it. No network data of its own.
-
-## GRANITE, the military: reputation and drops (sections 5, 10 and 20)
-
-- **Meet GRANITE.** The radio's **Military** tab now belongs to GRANITE, what is left of an army airlift unit flying
-  from somewhere off the map: the people who flew the supply crates all along. They never turn hostile and never trade.
-  The tab has three parts: **Reputation**, **Drops** and **Support**.
-- **Reputation, per community.** 0 to 100 in four bands: **Unknown** (0-19), **Recognized** (20-49), **Trusted**
-  (50-79) and **Honored** (80-100). Every community starts at 0, a game saved before this version too. The tab shows
-  the band, the number, a bar and what the next band opens. For now it grows by itself: **+3** for an infestation
-  cleared with one of your players near it, **+3** for a raider band wiped out by or near one of you, **+3** for an
-  enclave's siege beaten and **+2** for a base attack held, at most **+6 a day**. Contracts come in a later update.
-  Each gain is a message ("GRANITE: +3 reputation for an infestation cleared. Now 23.") and a line in the community
-  ledger, and reaching a new band says what it opens.
-- **The air drop moved into Drops** as the **Standard** category. While your community is Unknown to GRANITE it works
-  as before: 100 Influence, the sandbox's air drop frequency as its wait, vanilla's plane. **From Recognized it is
-  aimed:** GRANITE's crate, with the air drop's own loot, lands 20 to 50 m from the player who called it, 20 to 40 game
-  minutes after the call ("GRANITE: copy - the air drop lands by you in about 27 minutes (100 Influence)."), and the
-  next one can be called a day sooner (two days at Honored).
-- **Supply drops, from Recognized.** A crate with **two Large bundles** of Food, Water, Medical, Ammo, Materials, Fuel or
-  Luxury for your stockpile: **250 Influence**, Medical and Ammo **300**. One a day per community, whichever resource.
-  The bundles are put in the crate when it spawns, so the sandbox's loot abundance does not shrink them. **Weapons**
-  and **Vehicle** show as "not on GRANITE's list yet", and the **Support** section shows a recon flyover, Overwatch and
-  a mortar locked: they come in later updates.
-- **A crate that can't come is refunded.** If the caller dies or leaves, or no open ground is near them within 5
-  minutes after it is due, GRANITE calls the drop off: the Influence goes back to the caller and the wait is undone.
-  A drop on its way is kept in the save.
-- **Fixed: an air drop with the sandbox's loot turned off.** With loot abundance 0 the radio took 100 Influence and
-  started the wait, but no crate came. It now refuses: "No air drops: loot is turned off in this game's settings." So do
-  GRANITE's drops and an ally enclave's supply drop (it used to charge and send an empty crate).
-- **The Military tab's note** shows your band from Recognized up, "ready" before that while the air drop can be called,
-  and "closed" in red while GRANITE's channel is closed to your community (for now only an admin's `sc mil freeze`).
-- New settings (section 20, "The military"): `Military`, `MilitaryRepStart`, `MilitaryBands`, `MilitaryPassiveCap`,
-  `MilitaryGainInfestation`, `MilitaryGainRaiders`, `MilitaryGainSiege`, `MilitaryGainBaseHeld`, `MilitaryFreezeDays`,
-  `MilitarySoonerDays`, `MilitaryCostSupplies`, `MilitaryCostSuppliesValuable`, `MilitaryCostSuppliesLuxury`,
-  `MilitaryClockSupplies`, `MilitaryDropMinutes`, `MilitaryDropsFollowSandboxOff`.
-- New console command: `sc mil` (status, `rep`, `freeze`, `clocks reset`, `drop`, `fail`).
-- GRANITE also speaks its messages on the radio: see "GRANITE's voice" above.
-- **Multiplayer:** the protocol is now 34; the server and every client need this version. The host keeps reputation,
-  clocks and drops on their way; a client sees them on the tab, and an aimed crate lands by the player who called it.
-  The save gains new keys only; an older version of SC ignores them.
-
-## 0-XNPCCore 3.5.02: stamina, Standard, no paid hire (sections 3, 4, 7, 13 and 16)
-
-- **Stamina from Cardio and Fighting.** 0-XNPCCore 3.5.02 makes a survivor's melee swings cost stamina, and one who is out
-  of breath stops swinging until she gets it back. Cardio now gives **10 more max stamina per star** above the first (100
-  at 1 star, 160 at 7); it does not change how fast stamina comes back. Fighting makes each swing **5% cheaper per star**
-  above the first, at most 30%: a melee weapon perk she already has counts toward that, never on top of it. It works for
-  your members and outpost stand-ins, an enclave's and a band's people, strangers (the stars on their card) and raiders,
-  who now roll Fighting and Cardio stars by tier as they roll Shooting (`RaiderFightingStars`, `RaiderCardioStars`). New
-  settings: `StaminaMaxPerStar`, `MeleeStaminaCutPerStar`, `MeleeStaminaCutMax` (section 4).
-- **The talk card shows real stamina.** In single player and on the host it shows the survivor's stamina now and her full
-  bar; a multiplayer client still sees the full bar her Cardio gives.
-- **Fixed: the feast's and rationing's max stamina now count for your members**, not just for you.
-- **A cornered member who is out of breath is no longer taken for one blocked by a fence.** She waits for her breath and
-  swings again, instead of switching back to her gun.
-- **Raiders taunt when they hear gunfire.** A raider that goes to look where it heard shots calls out as it sets off, and
-  again when it gives up looking. A raider band on the road may still leave its walk to check out a fight nearby.
-- **"Standard" stance.** 0-XNPCCore 3.5.02 calls its Hunting stance **Standard** now, and so does SC: a member picking it
-  says "Standard.", "Back to standard." or "Fighting as usual." (before: "Hunting mode.", "On the hunt.", "Stalking
-  them."). A member, or an enclave person you enlist, who follows you for the first time with no stance starts on
-  Standard, the stance 0-XNPCCore gives a new hire; anyone with a stance keeps it (section 7). A member you set to
-  Defensive before this version is on Standard after her next follow: set her to Defensive once more and it stays.
-- **SC's survivors are not for hire.** 0-XNPCCore's paid **Hire** row no longer shows on SC's strangers, and a spoken
-  "hire" gets "I don't work for pay. Earn my trust, and maybe I'll join you." They join only through SC's own talk
-  (section 3). Trade still works. `HideXnpcHireOnStrangers` = false brings the paid hire back.
-- **Fixed: stationing a member ends 0-XNPCCore's new snipe order,** so she no longer keeps shooting at an old mark from
-  her post.
-- New console command: `sc stamina [id|name]`.
-- **Multiplayer:** no save change. The protocol goes up to 33: the server and every client need this version (a player
-  on an older one sees the version mismatch message).
-
-## The radio window: five tabs and an alert strip (section 10)
-
-- **The radio window has tabs.** It is one column now, about half as wide as before, with five tabs: **Station** (the
-  call for survivors, the survivors heard, and what was on the air), **Our people** (supply runs, outposts, scout and
-  barter), **Enclaves** (the enclaves you know, their requests and siege calls), **Allies** (ally barter, Send a fighter
-  and Supply drop) and **Military** (the air drop, for now). Each tab shows a short note under its name ("2 heard", "3
-  out", "5 known", "1 allied", "ready"), in red ("SOS", "Siege") while it has an alert. With enclaves off, the Enclaves
-  and Allies tabs are hidden. The window opens on the tab you used last in this game session.
-- **An alert strip on every tab.** Up to two things that need you now, the most urgent first: a siege call (**On our
-  way**, **We can't come**), a raider demand on an outpost (**Pay**, **Refuse**), a siege in progress, a runner calling
-  for help ("+N more" past two). The buttons moved here from the siege and demand sections. **We can't come** still takes
-  two presses, and the second press now only counts for the same siege: if the call ended in between, it says so instead.
-- **On the air.** The Station tab lists the last 8 radio messages you heard this session, newest first, with the game
-  time each came in (and the day, for an earlier day's).
-- **More rows.** The Enclaves tab lists 11 enclaves (8 before) and 4 requests (3 before), and Our people lists 8
-  outposts (6 before).
-- **Your reply at the bottom.** The answer to your last button shows at the bottom of the window, on every tab.
-- New lines in the window: the tab names, the notes under them, "Nothing urgent on the air.", "+N more", "Told them"
-  (On our way, once answered), "Answer their call in the alert strip at the top.", "On the air", "Nothing heard on the
-  radio yet." and "Day N, HH:MM".
-- **Multiplayer:** no server or save change; the protocol stays 32.
-
-## Recruiting and voices (sections 3 and 16)
-
-- **A tour of your home.** A survivor you bring home to see your place now takes a short tour before their verdict:
-  they walk to four places your base has (a facility, the crops, the beds, the storage, a guard on watch), say what
-  they think of each, doubtful while your morale is below what they need, and come back to you, about two minutes in
-  all (`VisitTour`; section 3).
-- **Fixed: a survivor you just talked to no longer greets you as an old friend.** A wild survivor, a prospect or a
-  drifter band that trusts you greets you as someone who knows you only after 3 in-game hours apart
-  (`ScMetAwayHours`). Back sooner, they don't greet you again as you walk up, and a talk opens with a short
-  "Something else?". Someone you have never talked to greets you as a stranger, and "Still thinking about that offer?"
-  comes only after you have made one (section 16).
-- **Goodbyes.** Close a talk and the survivor says goodbye with a nod or a wave, in a line that fits who they are to
-  you (`TalkGoodbyes`; section 16).
-- **Multiplayer:** the server and every client need this version (the protocol is now 32).
-
-## Smoother play near survivors (section 20)
-
-- **Fewer hitches from survivors at the edge of your view distance.** A
-  survivor standing near the edge of the area your game keeps loaded was unloaded and built again each time you crossed
-  that edge, a short hitch every time. The ground around them now stays loaded until they are more than a couple of
-  chunks (about 32 m) outside the area your game keeps loaded (`NpcKeepLoaded`, `NpcKeepLoadedMargin`, `NpcKeepLoadedMax`). In
-  multiplayer a survivor also stays in a player's
-  game a little past the usual 80 m, so walking back and forth at that distance no longer rebuilds them either.
-
-## Clothes from other armor packs (sections 15 and 20)
-
-- **Survivors and raiders wear your other armor packs.** With
-  SurvivorCommunity on, survivors and raiders used to dress only in vanilla sets and the packs SC lists by name, so a
-  Visible Clothing style pack that 0-XNPCCore's NPCs wear never showed up on them. Now every set 0-XNPCCore would dress
-  its NPCs in that comes from a mod SC does not list joins SC's outfits: rolled like the listed ones, for both sides and
-  every tier, for the sex its meshes fit, by its armor class (light, medium or heavy). Each pack weighs the same however
-  many sets it has (before the tier and sex factors), so one big pack does not crowd out the rest (`AutoOutfits`,
-  `AutoOutfitPackWeight`, `AutoOutfitPackWeights`, `AutoOutfitExclude`). New survivors and raiders only: people who
-  already exist keep their clothes. `sc gear auto` lists the packs, their sets and the odds. As with SC's listed
-  outfits, worn armor is never dropped when they die.
-
-## Morale from other mods (sections 4 and 20)
-
-- **Other mods can add morale.** A mod that sets the cvar `sc_morale_extra`, or one named `sc_morale_extra_<its name>`,
-  on a player adds that much morale to the player's community, on top of the round of drinks: for each name the highest
-  value among the community's online players, the names added up, at most `MoraleExtraMax` (25). Morale still never
-  goes above 100. The community window lists it as its own line, and `sc morale extra` shows who gives what. For mod
-  authors: section 4, For mod authors: adding morale from your mod, with an example buff.
-- **`sc_in_home`.** Every online player now carries this cvar, also in their own game: 1 inside their own community's
-  home, else 0. Other mods may read it, for example to give their bonus only at home.
+- **New settings,** all in `Config/blocks.xml` and explained in section 20:
+  - GRANITE: `Military` and everything that starts with it, `SoldierCallouts`, everything that starts with `SoldierCallout`
+    or `SoldierIdle`, and `XnpcSoldierClasses`;
+  - warnings: `FriendlyWarnings`, `FriendlyWarningsCombat`, `FriendlyWarnReset`, `FriendlyWarnGap` and
+    `FriendlyWarnDamageCut`;
+  - people: `StartNeedsPower`, `VisitTour`, `TalkGoodbyes`, `ScMetAwayHours`, `GreetJoinQuietSeconds`,
+    `HideXnpcHireOnStrangers`, `StaminaMaxPerStar`, `MeleeStaminaCutPerStar`, `MeleeStaminaCutMax`, `RaiderFightingStars`,
+    `RaiderCardioStars`, `NavWalls`, `MessagesInChat` and `MoraleExtraMax`;
+  - clothes: `OutfitClassMinTier`, `AutoOutfits`, `AutoOutfitPackWeight`, `AutoOutfitPackWeights` and `AutoOutfitExclude`;
+  - loading: `XnpcDressLater`, `XnpcDressMaxWait`, `XnpcFilesKeep`, `NpcKeepLoaded`, `NpcKeepLoadedMargin` and
+    `NpcKeepLoadedMax`.
+- **New console commands:** `sc mil` with its subcommands (reputation, drops, contracts, patrols, the drone strike and
+  more), `sc trust warnings`, `sc stamina`, `sc stuck walls`, `sc gear auto`, `sc morale extra` and `sc voice callout`.
 
 # Survivor Community 0.1.0 pre-release 6
 

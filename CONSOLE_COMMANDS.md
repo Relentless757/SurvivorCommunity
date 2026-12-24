@@ -1,6 +1,6 @@
 # Survivor Community: console commands for testing
 
-The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the bundled LandClaimUpgrade (LCBU). Many of them change your save (they give resources, force events or kill people), so test on a save you don't mind breaking. For what the mod does, see [README.md](README.md) (`README.txt` in the mod folder).
+The console commands of Survivor Community (SC) for 7 Days to Die 3.5 and of the bundled LandClaimUpgrade (LCBU). Many of them change your save (they give resources, force events or kill people), so test on a save you don't mind breaking. For what the mod does, see [README.md](README.md) (`README.txt` in the mod folder).
 
 ## How to use the console
 

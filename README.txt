@@ -1,7 +1,7 @@
 Survivor Community
 ==================
 
-Version 0.1.0-pre.6, for 7 Days to Die 3.5. Download it from the Releases page
+Version 0.1.0-pre.7, for 7 Days to Die 3.5. Download it from the Releases page
 (https://github.com/Relentless757/SurvivorCommunity/releases). Console commands for testing are in CONSOLE_COMMANDS.txt.
 
 Survivor Community (SC) is a community-building mod in the spirit of State of Decay. The survivors you recruit live in
@@ -48,8 +48,8 @@ Requirements
 ~~~~~~~~~~~~
 
 - 7 Days to Die 3.5 (this build is for 3.5 only).
-- 0-SCore 3.5.8.1508 or newer.
-- 0-XNPCCore 3.5.00 with its Voice Control 3.5.00 (the Voice Control DLL is included in the 0-XNPCCore folder).
+- 0-SCore 3.5.11.1859 or newer.
+- 0-XNPCCore 3.5.02 with its Voice Control (the Voice Control DLL is included in the 0-XNPCCore folder).
 - Easy Anti-Cheat off (SC is a Harmony mod).
 - Multiplayer: the server and every player need this same build and its bundled LandClaimUpgrade 1.6.2 (sections 19 and
   21).
@@ -77,6 +77,8 @@ Works with (optional)
 - EFTX (the EFT Extraction Pack, its Standard or Slow Progress edition, with Stallionsden's NPC Core + KF Fixes):
   survivors and raiders also spawn with its guns, each at EFTX's own tier, and most of their guns then come from it; the
   vanilla guns stay in the mix. A raider can drop one when killed (section 15).
+- Elisk's Zombie Pack: GRANITE's contracts also send you after its special zombies (section 10).
+- Vehicle mods: GRANITE can fly in their vehicles (section 10).
 - UI mods (one at a time; none of them runs alongside another UI overhaul):
   - Ashfall UI: SC's windows, tabs and Home Status panel take its look.
   - CATUI: the Home Status panel sits below CATUI's compass clock and alert bar.
@@ -2549,9 +2551,7 @@ is the third one.
   two days sooner; tier 3 weapons; tier 3 and 4 vehicles; the drone strike |
 
   The tab's header shows the level ("Level 2 - Recognized"), the reputation against the next level ("140 / 300"), a bar,
-  and under it what the next level opens. Reputation stops at 500. A loss can drop a level, but never below 0. A game
-  saved with round MIL1's bands keeps its reputation as it was, so its old band may now be a lower level (MIL1 counted
-  0-100: 100 is level 2 now).
+  and under it what the next level opens. Reputation stops at 500. A loss can drop a level, but never below 0.
 - How it grows: mostly by contracts (below). Besides them: +3 when an infestation is cleared with one of your
   community's players near it, +3 when a raider band is wiped out by or near one of you, +3 for an enclave's siege
   beaten, +2 for a base attack held. At most +6 a day for each community from these four. Reputation drops only for a
@@ -4433,7 +4433,7 @@ The military (GRANITE)
   "MilitaryLevels")
 - MilitaryLevels = 100,300,500: Where each level after the first begins (rising numbers): levels 2 Recognized, 3 Trusted
   and 4 Honored; under the first is level 1, Unknown. Reputation stops at the last number. Another number adds a level
-  (shown as "Level 5"). Round MIL1's "MilitaryBands" is ignored now, with one warning in the log
+  (shown as "Level 5").
 - MilitaryPassiveCap = 6: The most reputation the four gains below add in one day, per community (0: none)
 - MilitaryGainInfestation / MilitaryGainRaiders / MilitaryGainSiege / MilitaryGainBaseHeld = 3 / 3 / 3 / 2: Reputation
   for an infestation cleared with a community player near it, a raider band wiped out by or near one, an enclave's siege
