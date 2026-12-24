@@ -24,6 +24,8 @@ honest one.
 - [ ] `sc event story valcron`, then ask them to join: the story in four parts, then "Come with me. I'll show you."
 - [ ] Their tour of the home: at a spike trap, or as the tour starts when there is none, they have something to say about it.
 - [ ] As a joined player, take an honest stranger along ("Come with me. I'll show you."): the hold-E ring has "Orders" for them.
+- [ ] Everything they say is spoken: the call from the road (you hear where it comes from), each line of the talk, the shout when a trap
+  springs, a companion's warning, Valcron's survivor on the tour and later.
 - [ ] `EventDailyChance` 0 in `blocks.xml`: no events. `EventsOff` with an event's name: that one never comes.
 
 ## 2026-12-24: magazines with Locked & Loaded 1.10 (round LL1)

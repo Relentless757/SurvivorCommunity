@@ -51,7 +51,7 @@ beside it holding the words it says (for whoever records it):
    says when the two differ). They ship as words only (a caption, no recording) until they are recorded.
    EV1 (2026-12-24, every line approved by the user): the random events' lines (family "event"), what the people of SC's own
    events and stories say. Their one source is Config/sc_events.xml with their words in Localization.csv; keyed by the text's
-   key. They ship as words only until they are recorded.
+   key. Recorded in all 16 voices on 2026-12-24.
    MILv (2026-12-16, every line approved by the user): GRANITE's lines (family "military", MILITARY), what the military
    unit's radio operator says on the radio (ScMilVoice) - keyed mil.<moment>.<n> as recorded, their words in this table and
    in Localization.csv's scMil<Moment>_<n>Said rows (scMilDropAimed_1Said; check says when the two differ). They are
