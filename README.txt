@@ -3199,6 +3199,8 @@ one event, never more than one a day.
 - Most of them mean it. Helping one earns you 15 Influence, and they may have something for you: a gift, a tip, or a
   question of their own.
 - Some of them don't. Beat an ambush and you earn 20 Influence. What you handed over drops where the stranger falls.
+- Not everybody needs help. Some want to be paid for the road, some run to you with the dead behind them, and some
+  aren't who they say they are. Keep an eye on the vehicle you parked, too.
 - A companion with sharp eyes helps. Somebody walking with you who has 4 Wits stars or more may notice that something is
   wrong, and tell you.
 - No map marker shows an event. Listen for a voice.
@@ -3583,7 +3585,7 @@ Recorded voices
   "VoiceDarkTonesFemale" (section 20); with "VoiceRaceByFace" off, the skin tone alone decides ("VoiceRaceBySkin"), as
   in the previous version.
 - Lines with a name or a number in them say only the part without it; the panel shows the whole line.
-- Every line has its recording in all 16 voices (962 each): with the greetings by mood, the talk openers, the strangers'
+- Every line has its recording in all 16 voices (992 each): with the greetings by mood, the talk openers, the strangers'
   and enclaves' greetings, the low-morale lines, an enclave's refusal to let one of its people go below Allied, the talk
   lines about favors for players with no home, the training line after reading a magazine, the refusals about the work
   kit, field jobs, trading and a full party, a mining runner's radio lines, an enclave's request announcements and siege

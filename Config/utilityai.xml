@@ -337,6 +337,12 @@
 				<consideration class="ScEventWalkOff, SurvivorCommunity" />
 				<consideration class="SelfNotHasBuff, SCore" buffs="SdcsIsHealing,buffHitStun" />
 			</action>
+			<!-- Round EV2: somebody chased by the dead runs to a player: over the pack's shots, blows and flight (4 to 7) -->
+			<action name="ScEventRunTo" weight="8.3" entity_filter="IsSelf">
+				<task class="EventRunToSC, SurvivorCommunity" />
+				<consideration class="ScEventRunTo, SurvivorCommunity" />
+				<consideration class="SelfNotHasBuff, SCore" buffs="SdcsIsHealing" />
+			</action>
 		</ai_package>
 
 		<!-- Enclave people (E2, Enclaves_Plan.md 2.3): added at spawn to every body of an enclave, survivor or raider

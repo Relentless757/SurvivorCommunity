@@ -55,6 +55,7 @@ namespace SurvivorCommunity
         private sealed class Way { public readonly Queue<Vector3> Was = new Queue<Vector3>(); public float DiedAt = -1000f; }
 
         private static readonly Dictionary<int, Way> ways = new Dictionary<int, Way>();
+        private static float nextCars;
         private static readonly Dictionary<int, float> lookAgain = new Dictionary<int, float>();
         /// <summary>Why nothing came at the last look, by community (sc event).</summary>
         private static readonly Dictionary<int, string> waitsFor = new Dictionary<int, string>();
@@ -67,6 +68,7 @@ namespace SurvivorCommunity
             seenDay.Clear();
             lookAgain.Clear();
             waitsFor.Clear();
+            ScEventSpots.ResetVehicles();
         }
 
         internal static EvState State { get { return ScRegistry.Current.Events; } }
@@ -79,6 +81,7 @@ namespace SurvivorCommunity
         {
             int cid = ScRegistry.CurrentId;
             foreach (EntityPlayer p in ScPlayers.Community(cid)) Follow(p, t);
+            if (ScConfig.Events && (t >= nextCars || nextCars > t + 60f)) { nextCars = t + LookSeconds; ScEventSpots.WatchVehicles(t); }
             if (!ScConfig.Events || ScRegistry.Current == null) return;
             EvState st = State;
             ulong now = w.worldTime;
@@ -97,10 +100,16 @@ namespace SurvivorCommunity
             lookAgain[cid] = t + LookSeconds;
             if (!ScEventDefs.Loaded) ScEventDefs.Load();
             string why;
-            EntityPlayer to = Traveler(w, cid, out why);
-            if (to == null || (why = NotNow(w, to)) != null) { waitsFor[cid] = why; return; }
+            EntityPlayer to;
             EvDef d;
             bool missed = st.Next.Length > 0 && now > st.NextUntil;                  // its hours went by with nobody on the road
+            if (!missed && ScEventDefs.Events.TryGetValue(st.Next, out d) && d.AtVehicle && Unfit(d, w, anchor, st, day, false) == null)
+            {
+                AtTheirVehicle(d, w, cid, st, day, t);
+                return;
+            }
+            to = Traveler(w, cid, out why);
+            if (to == null || (why = NotNow(w, to)) != null) { waitsFor[cid] = why; return; }
             if (missed || !ScEventDefs.Events.TryGetValue(st.Next, out d) || Unfit(d, w, to, st, day, false) != null)
             {
                 d = Choose(w, to, st, day, missed ? st.Next : "");
@@ -108,6 +117,7 @@ namespace SurvivorCommunity
             }
             st.Next = d != null ? d.Name : "";
             if (d == null) { waitsFor[cid] = "no event fits now"; lookAgain[cid] = t + 60f; return; }
+            if (d.AtVehicle) { st.NextUntil = Math.Min(st.NextUntil, now + VehicleWait); waitsFor[cid] = "'" + d.Name + "' waits for somebody to park"; return; }
             if (!HourWithin(now, d.HourFrom, d.HourTo)) { waitsFor[cid] = "'" + d.Name + "' waits for its hours (" + d.HourFrom + " to " + d.HourTo + ")"; lookAgain[cid] = t + 20f; return; }
             Vector3 at;
             if (!PlaceFor(d, w, to, out at)) { waitsFor[cid] = "no place for '" + d.Name + "' ahead of " + to.EntityName; lookAgain[cid] = t + NoPlaceSeconds; return; }
@@ -115,6 +125,24 @@ namespace SurvivorCommunity
             st.Next = "";
             Begin(d, to, at, to.position, null);
         }
+
+        /// <summary>Round EV2: one at a vehicle, up next: somebody has parked theirs away from home and is busy elsewhere. After VehicleWait another event is up.</summary>
+        private static void AtTheirVehicle(EvDef d, World w, int cid, EvState st, int day, float t)
+        {
+            EntityPlayer to;
+            EntityVehicle car;
+            Vector3 at;
+            string why;
+            if (!ScEventSpots.Parked(w, ScPlayers.Community(cid).ToList(), t, out to, out car, out at, out why) || (why = NotNow(w, to) ?? Unfit(d, w, to, st, day)) != null)
+            {
+                waitsFor[cid] = "'" + d.Name + "' waits: " + why;
+                return;
+            }
+            waitsFor.Remove(cid);
+            st.Next = "";
+            Begin(d, to, at, to.position, null, car);
+        }
+        private const ulong VehicleWait = 8000UL;
 
         /// <summary>When the next one is due: each day by its chance, at an hour of its daytime.</summary>
         internal static ulong NextDue(EvState st, int day, ulong now, GameRandom r)
@@ -231,6 +259,7 @@ namespace SurvivorCommunity
             if (Spent(d)) return "it has come, once";
             if (st.Days.TryGetValue(d.Name, out last) && last <= day && day - last < d.Cooldown) return "again from day " + (last + d.Cooldown);
             if (d.NeedsHome && !ScRegistry.Community.HasHome) return "it needs a home";
+            if (d.AtVehicle && !ScEventSpots.AnyVehicle(ScPlayers.Community(ScRegistry.CurrentId))) return "nobody has a vehicle with them";
             int gs = p != null ? p.gameStage : 0;
             if (gs < d.MinStage || gs > d.MaxStage) return "game stage " + gs;
             return d.When.Holds(new ScEventContext(new EvRun { Def = d, Cid = ScRegistry.CurrentId, Place = p != null ? p.position : Vector3.zero }, p, null)) ? null : "a requirement of its own";

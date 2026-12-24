@@ -14409,6 +14409,27 @@ stranger calls out. It is bit 7 of the voice package's flags; a copy of SC witho
 SC's voices adds to that voice, any other is a voice of its own that nobody is dealt (`GuestVoices`), only an event's person with
 `voice=`.
 
+### Round EV2: the toll, your truck, chased, the impostor
+
+Four more events, and what they needed from the framework (protocol 49):
+
+- **Names in a talk's texts** (`{community}`, `{player}`, `{vehicle}`): the facts carry them as tokens of that name in front of the
+  notes (`ScEventTalk.Names`), and each machine fills them in (`WithNames`). A vehicle's is its class's key, so everybody reads it in
+  their own language. The community is the talker's own if it has a home and a name, else the one the event came to.
+- **At a vehicle** (`place=vehicle`): once such an event is up next it waits for its own moment (`AtTheirVehicle`), not for somebody under
+  way: a vehicle that has stood 150 s with nobody in it (`ScEventSpots.WatchVehicles`), its owner 28 to 200 m away, a spot beside it that
+  nobody sees. A building's grounds are fine, since that is where people park. Lent vehicles are left out. When the vehicle is moved or
+  gone, `<on event="moved">` runs, or everybody leaves.
+- **Running to a player** (`RunTo`): the third action of the AI package `SCEvent`, over the pack's fight and flight (weight 8.3). The path
+  grid ends 38 m from a player, so the way between them is added to it once a second, and a long way is run in pieces of 25 m. They
+  stop 3.5 m from the player and run again when the player is more than 9 m away, until the fight is won. The Guard order is moved with
+  them, or it would walk them back.
+- **The dead stay on their heels** (`Chase`): the game forgets a target after a minute, so whoever has none gets the one they were
+  brought for again.
+- **No warnings** (`friendly="false"`, the toll): `Band.Rough`, carried to every machine by a half on the bodies' `sc_event` mark
+  (`ScEvents.IsRough`), makes `ScBands.StandTo` answer Unprotected, so the first landed hit goes to the event.
+- **A group that stands there from the start** is a `Spawn` in `<on event="placed">` with `near=` and a small range.
+
 ## SC's own block models: the land claim, the packing station (round MD1) and the crashed helicopter (round MIL6b)
 
 | Block | Bundle, prefab | Model | Cells |

@@ -66,14 +66,22 @@ namespace SurvivorCommunity
                         else if (p[i].Equals("here", StringComparison.OrdinalIgnoreCase)) here = true;
                     }
                     Vector3 at;
-                    if (here)
+                    EntityVehicle car = null;
+                    if (d.AtVehicle)
+                    {
+                        car = ScEventSpots.NearestOwn(me, 200f);
+                        if (car == null) { into.Add("no vehicle of yours is near you"); return; }
+                        if (!ScEventSpots.Beside(w, car, me.position, !here, out at)) { into.Add("no spot beside your " + ScDriveTest.CarName(car) + (here ? "" : " that nobody sees: walk away from it, or add 'here'")); return; }
+                    }
+                    else if (here)
                     {
                         Vector3 v = me.GetLookVector();
                         v.y = 0f;
                         if (!Ground(w, me.position + (v.sqrMagnitude > 0.01f ? v.normalized : Vector3.forward) * 8f, out at)) { into.Add("no ground to stand on before you"); return; }
                     }
                     else if (!PlaceFor(d, w, me, out at)) { into.Add("no place for it ahead of you: walk on, or add 'here'"); return; }
-                    EvRun run = Begin(d, me, at, me.position, set);
+                    EvRun run = Begin(d, me, at, me.position, set, car);
+                    run.InSight = here;
                     if (here) Put(w, run);
                     into.AddRange(Describe(run, me));
                     return;

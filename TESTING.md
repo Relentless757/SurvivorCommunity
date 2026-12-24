@@ -3,6 +3,23 @@
 Steps not yet tested in game. Tick a step, or remove it, once it has been confirmed. Everything below was added on
 2026-09-28 and ships in the build `sc_stage7`, which is **not deployed yet**.
 
+## 2026-12-24: four more random events (round EV2)
+
+`sc event start <name> here` brings each of them: `toll`, `your_truck` (needs a vehicle of yours close by), `chased`, `impostor` (needs a
+home and a name for your community). Without `here` it comes on the road ahead of you, as in a real game: best for `chased`.
+
+- [ ] `toll`: two or three armed people. Pay 500 dukes, or give them something to eat: they let you be. "I'm not paying.": they attack
+  when the talk closes. Beat them: +10 Influence.
+- [ ] "Count us again.": with two companions beside you it works, with one sometimes, alone never. Once GRANITE knows you (reputation 100),
+  "GRANITE won't like this." is there instead, and works.
+- [ ] Close their talk without an answer and walk off: they come after you.
+- [ ] `your_truck`: park away from home, go into a building for a few minutes and come back. Somebody may be selling your vehicle. Ask them
+  everything, buy it or send them off: the vehicle is never changed. Drive off instead: they leave.
+- [ ] `chased`: somebody runs to you with four to six of the dead behind them. Kill the dead, then talk to them.
+- [ ] `impostor`: they claim to belong to your community, by its name. Ask, tell them who you are, send them away or take them in.
+- [ ] Everything they say is spoken, the calls from the road loud enough to hear where they come from.
+- [ ] As a joined player: the community's and the vehicle's names are in the talk, and the seller stands at your own vehicle.
+
 ## 2026-12-24: random events (round EV1)
 
 Tested in the private copy: the ambush in four places, the stranger with every ending, Valcron's story, the example mod, an event on

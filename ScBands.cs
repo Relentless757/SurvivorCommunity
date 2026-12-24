@@ -1999,6 +1999,7 @@ namespace SurvivorCommunity
         {
             bandId = 0;
             if (!IsBandNpc(npc)) return ScStand.NotTheirs;
+            if (ScEvents.IsRough(npc)) { bandId = (int)npc.Buffs.GetCustomVar(BandCvar); return ScStand.Unprotected; }       // round EV2: whoever robs a road gives no warning
             if (!ScRegistry.Loaded)
             {
                 bandId = (int)npc.Buffs.GetCustomVar(BandCvar);

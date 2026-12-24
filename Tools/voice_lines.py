@@ -51,7 +51,8 @@ beside it holding the words it says (for whoever records it):
    says when the two differ). They ship as words only (a caption, no recording) until they are recorded.
    EV1 (2026-12-24, every line approved by the user): the random events' lines (family "event"), what the people of SC's own
    events and stories say. Their one source is Config/sc_events.xml with their words in Localization.csv; keyed by the text's
-   key. Recorded in all 16 voices on 2026-12-24.
+   key. Recorded in all 16 voices on 2026-12-24, and round EV2's 30 lines (the toll, your truck, chased, the impostor) as well. A text
+   with a name in it ({community}) is said in the words SPOKEN has for it.
    MILv (2026-12-16, every line approved by the user): GRANITE's lines (family "military", MILITARY), what the military
    unit's radio operator says on the radio (ScMilVoice) - keyed mil.<moment>.<n> as recorded, their words in this table and
    in Localization.csv's scMil<Moment>_<n>Said rows (scMilDropAimed_1Said; check says when the two differ). They are
@@ -192,6 +193,8 @@ EXTRA = {
 # What a voice says of a statement whose words carry tokens (generated names and numbers can't be voiced): the
 # token-free part. The panel shows the whole line.
 SPOKEN = {
+    # EV2, the impostor: the community's name is shown, not said
+    "scEvImpTalk": "Careful how you talk to me. I'm with the big group around here. We run things.",
     "scEncAboutReply": "It's not much, but it keeps the dead out and the rain off. These people are mine to look after.",
     "scEncWhereReply": "You'll want to talk to the one in charge, not me.",
     "scEncEnlisted": "Right behind you. Say the word when you want me to head back.",
@@ -2456,6 +2459,8 @@ def event_lines(problems):
                 continue
             if k not in words:
                 problems.append("no Localization row %s for a line of the events" % k)
+            elif "{" in words[k] and k in SPOKEN:
+                out[k] = SPOKEN[k]
             elif "{" in words[k]:
                 problems.append("%s has a token: %s" % (k, words[k]))
             else:

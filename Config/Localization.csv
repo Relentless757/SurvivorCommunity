@@ -4391,3 +4391,55 @@ scValcronRemark2,UI,Tooltip,,,,I still walk around the spikes. The long way.
 scEvInfHelped,UI,Tooltip,,,,+{0} Influence for helping a stranger.
 scEvInfAmbush,UI,Tooltip,,,,+{0} Influence for beating an ambush.
 scEvSawDen,Dialog,Response,,,,"(A raider enclave: {0}, {1})"
+# round EV2 - four more random events: the toll, your truck, chased, the impostor
+scEvTollTalk,Dialog,Statement,,,,"Nothing personal. We clear the dead off this stretch, and people pay to use it. Five hundred dukes, or something to eat."
+scEvTollWhose,Dialog,Statement,,,,The last three people who asked that.
+scEvTollPaid,Dialog,Statement,,,,"Pleasure. Safe travels. We mean that, you've paid for it."
+scEvTollNo,Dialog,Statement,,,,Wrong answer.
+scEvTollCounted,Dialog,Statement,,,,"Easy. Easy! We can count. Go on, no charge today."
+scEvTollPlanes,Dialog,Statement,,,,You're with the ones in the planes? Forget we said anything.
+scEvTollNobody,Dialog,Statement,,,,Funny. I don't see anybody behind you.
+scEvTruckTalk,Dialog,Statement,,,,One careful owner. Barely any blood in the back. Ten thousand dukes and it's yours.
+scEvTruckWhere,Dialog,Statement,,,,"Family heirloom. Drives itself, practically. Don't touch the horn, it's sensitive."
+scEvTruckMine,Dialog,Statement,,,,"Is it? Huh. Small world. Tell you what, for you, seventy-five hundred."
+scEvTruckKey,Dialog,Statement,,,,The key's extra.
+scEvTruckLeave,Dialog,Statement,,,,"All right, all right! You drive a hard bargain."
+scEvTruckPaid,Dialog,Statement,,,,Wise choice. Don't let anybody tell you it was stolen.
+scEvChasedTalk,Dialog,Statement,,,,I ran six blocks. I counted. I don't have another six in me.
+scEvChasedBitten,Dialog,Statement,,,,No. I checked. Twice. Then I checked again while I was running.
+scEvChasedDoor,Dialog,Statement,,,,"I opened a door I shouldn't have. There's always one more door, isn't there?"
+scEvChasedPatched,Dialog,Statement,,,,Thank you. I'd have walked on this until it fell off.
+scEvChasedThanks,Dialog,Statement,,,,"I owe you my neck. Here, I've been carrying this for nothing."
+scEvImpTalk,Dialog,Statement,,,,Careful how you talk to me. I'm with {community}. We run things around here.
+scEvImpCharge,Dialog,Statement,,,,Big guy. Huge. You wouldn't want to meet him.
+scEvImpGood,Dialog,Statement,,,,Three meals a day and my own bed. I'm basically second in command.
+scEvImpCaught,Dialog,Statement,,,,"Oh. Oh no. Look, it works on everybody else. People are nicer when they think somebody would miss you."
+scEvImpFree,Dialog,Statement,,,,You're all right. I'll say nice things about you. People believe me.
+scEvImpReally,Dialog,Statement,,,,"Wait, really? With the bed and everything?"
+scEvTollPay,Dialog,Response,,,,Here's your five hundred.
+scEvTollFood,Dialog,Response,,,,"Take this, it's food."
+scEvTollAsk,Dialog,Response,,,,Who says it's your road?
+scEvTollRefuse,Dialog,Response,,,,I'm not paying.
+scEvTollCount,Dialog,Response,,,,Count us again.
+scEvTollGranite,Dialog,Response,,,,GRANITE won't like this.
+scEvTruckAskWhere,Dialog,Response,,,,Where did you get it?
+scEvTruckItsMine,Dialog,Response,,,,That's my {vehicle}.
+scEvTruckShowKey,Dialog,Response,,,,Show me the key.
+scEvTruckPay,Dialog,Response,,,,Fine. Ten thousand.
+scEvTruckPayLess,Dialog,Response,,,,Fine. Seventy-five hundred.
+scEvTruckWalk,Dialog,Response,,,,Walk away. Now.
+scEvChasedAskBitten,Dialog,Response,,,,Are you bitten?
+scEvChasedAskWhere,Dialog,Response,,,,Where did they come from?
+scEvChasedGo,Dialog,Response,,,,Get somewhere safe.
+scEvImpAskCharge,Dialog,Response,,,,Oh? Who's in charge there?
+scEvImpAskGood,Dialog,Response,,,,What do they do for you?
+scEvImpIAm,Dialog,Response,,,,I'm from {community}.
+scEvImpGo,Dialog,Response,,,,Get out of here.
+scEvImpJoin,Dialog,Response,,,,How about you join us for real?
+scEvTollHail1,UI,Tooltip,,,,Hold it right there! Road's ours now.
+scEvTollHail2,UI,Tooltip,,,,That's far enough! We need to talk about the toll.
+scEvTruckHail,UI,Tooltip,,,,Hey! You look like somebody who needs a ride!
+scEvChasedHail1,UI,Tooltip,,,,Help! They're right behind me!
+scEvChasedHail2,UI,Tooltip,,,,Shoot! Shoot them! Not me!
+scEvImpHail,UI,Tooltip,,,,"Hey, you! Step aside. Official business."
+scEvInfToll,UI,Tooltip,,,,+{0} Influence for clearing the road.

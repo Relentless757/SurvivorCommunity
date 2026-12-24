@@ -20,7 +20,7 @@ namespace SurvivorCommunity
     /// </summary>
     internal static partial class ScEvents
     {
-        /// <summary>On every body of an event, synced: the event's id - below 0 for somebody who has nothing to say in it (their talk is the event's: ScEventTalk).</summary>
+        /// <summary>On every body of an event, synced: the event's id - below 0 for somebody who has nothing to say in it (their talk is the event's: ScEventTalk); with a half for somebody who gives no warning (IsRough).</summary>
         internal const string EventCvar = "sc_event";
         private const float PactRelation = 800f, HeldRelation = 300f;
 
@@ -42,7 +42,8 @@ namespace SurvivorCommunity
             fellows = new Dictionary<int, Fellow>(fellows) { [npc.entityId] = new Fellow { Event = b.EventId, Holding = b.Holding } };
             AnyFellow = true;
             EvRun run = ById(b.EventId);
-            ScCommunity.SetSynced(npc, EventCvar, run != null && run.Def.Nodes.Count > 0 && !b.IsRaiders ? b.EventId : -b.EventId);
+            float mark = b.EventId + (b.Rough ? 0.5f : 0f);
+            ScCommunity.SetSynced(npc, EventCvar, run != null && run.Def.Nodes.Count > 0 && !b.IsRaiders ? mark : -mark);
         }
 
         /// <summary>No longer of an event (an ordinary stranger from now on).</summary>
@@ -64,6 +65,13 @@ namespace SurvivorCommunity
 
         /// <summary>A body of a running event, on any machine (the synced mark).</summary>
         internal static bool IsEventBody(EntityAlive e) { return e != null && e.Buffs != null && e.Buffs.GetCustomVar(EventCvar) != 0f; }
+
+        /// <summary>Round EV2: one of them who takes a player's first hit as what it is (friendly="false"), on any machine: no warnings, no softened damage.</summary>
+        internal static bool IsRough(EntityAlive e)
+        {
+            float v = e != null && e.Buffs != null ? Mathf.Abs(e.Buffs.GetCustomVar(EventCvar)) : 0f;
+            return v - Mathf.Floor(v) > 0.25f;
+        }
 
         /// <summary>One of them with nothing to say: no talk with them on any machine.</summary>
         internal static bool IsMute(EntityAlive e) { return e != null && e.Buffs != null && e.Buffs.GetCustomVar(EventCvar) < 0f; }

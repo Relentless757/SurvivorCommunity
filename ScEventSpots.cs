@@ -92,24 +92,152 @@ namespace SurvivorCommunity
             return false;
         }
 
-        /// <summary>A spot on a ring round a point: open settled ground, apart from those taken; hidden: out of everybody's sight, else only not right before their eyes.</summary>
-        internal static bool Round(World w, Vector3 center, List<Vector3> taken, float min, float max, bool hidden, out Vector3 spot)
+        /// <summary>A spot on a ring round a point: open settled ground, apart from those taken; hidden: out of everybody's sight, else only not right before their eyes (seen: there too). side: a way to go from the point, within 70 degrees (zero: any).</summary>
+        internal static bool Round(World w, Vector3 center, List<Vector3> taken, float min, float max, bool hidden, out Vector3 spot, bool seen = false, Vector3 side = default(Vector3))
         {
             spot = Vector3.zero;
+            bool any = side.x == 0f && side.z == 0f;
+            float yaw = any ? 0f : Mathf.Atan2(side.x, side.z) * Mathf.Rad2Deg - 70f;
             GameRandom r = w.GetGameRandom();
             for (int i = 0; i < 24; i++)
             {
-                Vector3 at = center + Quaternion.Euler(0f, r.RandomFloat * 360f, 0f) * Vector3.forward * (min + r.RandomFloat * Mathf.Max(0f, max - min));
+                Vector3 at = center + Quaternion.Euler(0f, yaw + r.RandomFloat * (any ? 360f : 140f), 0f) * Vector3.forward * (min + r.RandomFloat * Mathf.Max(0f, max - min));
                 int x = Mathf.FloorToInt(at.x), z = Mathf.FloorToInt(at.z), y;
                 if (!ScRunners.GroundSpotFirm(w, x, z, out y) || Mathf.Abs(y - center.y) > Level * 2f) continue;
                 var s = new Vector3(x + 0.5f, y, z + 0.5f);
                 bool near = false;
                 foreach (Vector3 q in taken) if ((q - s).sqrMagnitude < 4f) { near = true; break; }
-                if (near || !Allowed(w, s, 0f) || !ScRunners.Settled(w, s) || (hidden ? Seen(w, s) : ScBands.PopsIn(w, s))) continue;
+                if (near || !Allowed(w, s, 0f) || !ScRunners.Settled(w, s) || (hidden ? Seen(w, s) : !seen && ScBands.PopsIn(w, s))) continue;
                 spot = s;
                 return true;
             }
             return false;
+        }
+
+        // ------------------------------------------------------------------ round EV2: beside a parked vehicle ----
+
+        /// <summary>A vehicle counts as parked when it has stood this long with nobody in it (seconds), its owner this far away (meters).</summary>
+        private const float ParkedSeconds = 150f, OwnerMin = 18f, OwnerMax = 200f;
+        private static readonly Dictionary<int, KeyValuePair<Vector3, float>> stands = new Dictionary<int, KeyValuePair<Vector3, float>>();
+
+        internal static void ResetVehicles() { stands.Clear(); }
+
+        /// <summary>Every few seconds: which vehicles stand still with nobody in them, and since when.</summary>
+        internal static void WatchVehicles(float t)
+        {
+            VehicleManager vm = VehicleManager.Instance;
+            if (vm == null) return;
+            foreach (EntityVehicle v in vm.vehiclesActive)
+            {
+                if (v == null) continue;
+                KeyValuePair<Vector3, float> was;
+                if (Ridden(v)) stands.Remove(v.entityId);
+                else if (!stands.TryGetValue(v.entityId, out was) || (was.Key - v.position).sqrMagnitude > 1f || was.Value > t) stands[v.entityId] = new KeyValuePair<Vector3, float>(v.position, t);
+            }
+            if (stands.Count > 200) stands.Clear();
+        }
+
+        private static bool Ridden(EntityVehicle v)
+        {
+            if (v.HasDriver) return true;
+            for (int i = 0; i < v.GetAttachMaxCount(); i++) if (v.GetAttached(i) != null) return true;
+            return false;
+        }
+
+        /// <summary>Is this vehicle this player's own?</summary>
+        internal static bool Owns(EntityVehicle v, EntityPlayer p)
+        {
+            PlatformUserIdentifierAbs me = v != null && v.vehicle != null && p != null ? ScVehicleLend.UserOf(p) : null;
+            return me != null && v.vehicle.OwnerId != null && v.vehicle.OwnerId.Equals(me);
+        }
+
+        /// <summary>Has one of these players a vehicle in the world as far as it is loaded?</summary>
+        internal static bool AnyVehicle(IEnumerable<EntityPlayer> players)
+        {
+            VehicleManager vm = VehicleManager.Instance;
+            if (vm == null) return false;
+            foreach (EntityPlayer p in players) foreach (EntityVehicle v in vm.vehiclesActive) if (v != null && !v.IsDead() && Owns(v, p)) return true;
+            return false;
+        }
+
+        /// <summary>The player's own vehicle nearest to them (the console).</summary>
+        internal static EntityVehicle NearestOwn(EntityPlayer p, float range)
+        {
+            EntityVehicle best = null;
+            if (VehicleManager.Instance != null)
+                foreach (EntityVehicle v in VehicleManager.Instance.vehiclesActive)
+                    if (v != null && !v.IsDead() && Owns(v, p) && ScRunners.XZ(v.position, p.position) < range) { best = v; range = ScRunners.XZ(v.position, p.position); }
+            return best;
+        }
+
+        /// <summary>Beside a parked vehicle: no trader's, no home, claim, bed or enclave near it. A building's grounds will do - people park there.</summary>
+        internal static bool AllowedBeside(World w, Vector3 at)
+        {
+            Vector3i b = World.worldToBlockPos(at);
+            var lo = new Vector3i(b.x - 25, b.y, b.z - 25);
+            var hi = new Vector3i(b.x + 25, b.y, b.z + 25);
+            return !w.IsWithinTraderArea(b) && !w.IsWithinTraderArea(lo, hi) && !w.isPositionInRangeOfBedrolls(at) && ScZone.CommunityAt(at) < 0 && !ScEnclaves.NearEnclave(at, EnclaveMargin)
+                   && GameUtils.CheckForAnyPlayerHome(w, lo, hi) == GameUtils.EPlayerHomeType.None && !NearAHome(at, ScEvents.HomeMargin);
+        }
+
+        /// <summary>
+        /// A vehicle one of these players has parked away from home while they are busy elsewhere, and a spot beside it on their side, in the
+        /// open and seen by nobody. False: none now (why).
+        /// </summary>
+        internal static bool Parked(World w, IEnumerable<EntityPlayer> players, float t, out EntityPlayer owner, out EntityVehicle car, out Vector3 at, out string why)
+        {
+            owner = null;
+            car = null;
+            at = Vector3.zero;
+            why = "nobody has parked a vehicle";
+            VehicleManager vm = VehicleManager.Instance;
+            if (vm == null) return false;
+            foreach (EntityPlayer p in players)
+            {
+                if (p == null || p.IsDead()) continue;
+                foreach (EntityVehicle v in vm.vehiclesActive)
+                {
+                    if (v == null || v.IsDead() || !Owns(v, p) || Ridden(v)) continue;
+                    KeyValuePair<Vector3, float> s;
+                    float d = ScRunners.XZ(v.position, p.position);
+                    int lent;
+                    string guid, name = p.EntityName + "'s " + ScDriveTest.CarName(v);
+                    if (ScVehicleLend.TryStamp(v, out lent, out guid)) { why = name + " is lent to the community"; continue; }
+                    if (d < OwnerMin || d > OwnerMax) { why = name + " is " + Mathf.RoundToInt(d) + " m from them"; continue; }
+                    if (!stands.TryGetValue(v.entityId, out s) || t - s.Value < ParkedSeconds) { why = name + " has not stood long enough"; continue; }
+                    if (!AllowedBeside(w, v.position)) { why = name + " is parked near a home or a trader"; continue; }
+                    if (!Beside(w, v, p.position, true, out at)) { why = "there is no spot beside " + name + " that nobody sees"; continue; }
+                    owner = p;
+                    car = v;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>A spot beside a vehicle, 0.6 to 2.2 m from its body, the nearest to a point: level with it, under the open sky, the vehicle in plain view.</summary>
+        internal static bool Beside(World w, EntityVehicle v, Vector3 toward, bool unseen, out Vector3 at)
+        {
+            at = Vector3.zero;
+            float best = float.MaxValue;
+            Vector3 c = v.position;
+            var hull = new List<Bounds>();
+            foreach (Transform part in new[] { v.RootTransform, v.PhysicsTransform })
+                if (part != null) foreach (Collider k in part.GetComponentsInChildren<Collider>()) if (k.enabled && !k.isTrigger) hull.Add(k.bounds);
+            for (int i = 0; i < 24; i++)
+                for (float r = 1.5f; r <= 6f; r += 0.75f)
+                {
+                    Vector3 p = c + Quaternion.Euler(0f, i * 15f, 0f) * Vector3.forward * r;
+                    int x = Mathf.FloorToInt(p.x), z = Mathf.FloorToInt(p.z), y;
+                    if (!ScRunners.GroundSpotFirm(w, x, z, out y) || Mathf.Abs(y - c.y) > 1.6f || w.GetHeight(x, z) > y) continue;
+                    var s = new Vector3(x + 0.5f, y, z + 0.5f);
+                    float cost = ScRunners.XZ(s, toward) + r * 0.5f, off = ScRunners.XZ(s, c) - 1f;
+                    foreach (Bounds h in hull) off = Mathf.Min(off, Mathf.Sqrt(h.SqrDistance(s + Vector3.up * 0.9f - Origin.position)));
+                    if (cost >= best || off < 0.6f || off > 2.2f || !ScRunners.Settled(w, s) || !ScShelter.ClearLine(w, s + Vector3.up * 1.5f, c + Vector3.up * 1.2f, false) || (unseen && Seen(w, s))) continue;
+                    best = cost;
+                    at = s;
+                }
+            return best < float.MaxValue;
         }
 
         // ------------------------------------------------------------------ the road ahead ----

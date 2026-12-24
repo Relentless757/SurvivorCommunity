@@ -139,6 +139,8 @@ namespace SurvivorCommunity
         public int CommunityId { get { return ScRegistry.CurrentId; } }
         /// <summary>Where it takes place.</summary>
         public Vector3 Position { get { return Run.Where; } }
+        /// <summary>The vehicle it takes place at (place=vehicle), or null.</summary>
+        public EntityVehicle Vehicle { get { return Run.Vehicle >= 0 && World != null ? World.GetEntity(Run.Vehicle) as EntityVehicle : null; } }
 
         public bool HasFlag(string name) { return Run.Flags.Contains(name); }
         public void SetFlag(string name, bool on = true) { if (on) Run.Flags.Add(name); else Run.Flags.Remove(name); }
@@ -203,12 +205,12 @@ namespace SurvivorCommunity
         public override bool IsMet(ScEventContext c) { return c.Chance(this) < GetNumber("chance", 1f); }
     }
 
-    /// <summary>At least min= (1) of the player's companions within range= (20) meters of them; with skill=, of stars= (1) or more in it.</summary>
+    /// <summary>At least min= (1) of the player's companions within range= (20) meters of them; with skill=, of stars= (1) or more in it. players="true": other players there count as well.</summary>
     public sealed class ScEventRequirementFollower : ScEventRequirement
     {
         private Skill skill;
         private bool any = true;
-        protected override string[] Attributes { get { return new[] { "min", "range", "skill", "stars" }; } }
+        protected override string[] Attributes { get { return new[] { "min", "range", "skill", "stars", "players" }; } }
         protected override string Init()
         {
             string s = Get("skill");
@@ -220,27 +222,54 @@ namespace SurvivorCommunity
             int n = 0;
             foreach (EntityAlive e in ScEvents.Companions(c.Player, GetNumber("range", 20f)))
                 if (any || ScEvents.StarsOf(e, skill) >= GetNumber("stars", 1f)) n++;
+            if (any && Get("players").Equals("true", StringComparison.OrdinalIgnoreCase)) n += ScEvents.PlayersBeside(c.Player, GetNumber("range", 20f));
             return n >= GetNumber("min", 1f);
         }
     }
 
-    /// <summary>How many of a group (or a person) of the event are here and alive: min=, max=.</summary>
+    /// <summary>How many of a group (or a person) of the event are here and alive: min=, max=; with range=, no farther away than that from whom the player talks to (else from the event).</summary>
     public sealed class ScEventRequirementGroup : ScEventRequirement
     {
-        protected override string[] Attributes { get { return new[] { "group", "min", "max" }; } }
-        protected override string Init() { return Get("group").Length == 0 ? "group= is needed" : NotANumber("min", "max"); }
+        protected override string[] Attributes { get { return new[] { "group", "min", "max", "range" }; } }
+        protected override string Init() { return Get("group").Length == 0 ? "group= is needed" : NotANumber("min", "max", "range"); }
         public override bool IsMet(ScEventContext c)
         {
-            int n = c.People(Get("group")).Count;
+            float far = GetNumber("range", float.MaxValue);
+            Vector3 at = c.Npc != null ? c.Npc.position : c.Position;
+            int n = c.People(Get("group")).Count(e => far == float.MaxValue || ScRunners.XZ(e.position, at) <= far);
             return n >= GetNumber("min", Get("max").Length > 0 ? 0f : 1f) && n <= GetNumber("max", 1000f);
         }
     }
 
-    /// <summary>The player's community has a home.</summary>
+    /// <summary>The player's community has a home; named="true": and a name.</summary>
     public sealed class ScEventRequirementHasHome : ScEventRequirement
     {
+        protected override string[] Attributes { get { return new[] { "named" }; } }
+        public override bool IsMet(ScEventContext c)
+        {
+            Community h = ScRegistry.Community;
+            return h != null && h.HasHome && (!Get("named").Equals("true", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrEmpty(h.Name));
+        }
+    }
+
+    /// <summary>Round EV2, place=vehicle: the vehicle the event takes place at is this player's own.</summary>
+    public sealed class ScEventRequirementVehicleOwner : ScEventRequirement
+    {
         protected override string[] Attributes { get { return new string[0]; } }
-        public override bool IsMet(ScEventContext c) { return ScRegistry.Community != null && ScRegistry.Community.HasHome; }
+        public override bool IsMet(ScEventContext c) { return ScEventSpots.Owns(c.Vehicle, c.Player); }
+    }
+
+    /// <summary>Round EV2: how well person= is: a share of their full health from min= (0) to max= (1).</summary>
+    public sealed class ScEventRequirementHealth : ScEventRequirement
+    {
+        protected override string[] Attributes { get { return new[] { "person", "min", "max" }; } }
+        protected override string Init() { return Get("person").Length == 0 ? "person= is needed" : NotANumber("min", "max"); }
+        public override bool IsMet(ScEventContext c)
+        {
+            EntityAlive e = c.People(Get("person")).FirstOrDefault();
+            float f = e != null ? e.Health / Mathf.Max(1f, e.GetMaxHealth()) : -1f;
+            return e != null && f >= GetNumber("min", 0f) && f <= GetNumber("max", 1f);
+        }
     }
 
     /// <summary>Somebody new could come along to the community's home now: a home, room for one more guest and in the player's party.</summary>
@@ -351,15 +380,15 @@ namespace SurvivorCommunity
         public override void Perform(ScEventContext c) { ScEvents.Gather(c, Get("group"), (int)GetNumber("max", 99f)); }
     }
 
-    /// <summary>A group comes at once, range= ("18,30") meters round the player (or near=, one of the event's people), out of sight where it can.</summary>
+    /// <summary>A group comes at once, range= ("18,30") meters round the player (or near=, one of the event's people; behind="true": behind them, seen from the player), out of sight where it can. rage="20": the dead run for so many seconds.</summary>
     public sealed class ScEventActionSpawn : ScEventAction
     {
-        protected override string[] Attributes { get { return new[] { "group", "range", "near" }; } }
-        protected override string Init() { return Get("group").Length == 0 ? "group= is needed" : GetWords("range").Any(w => { float f; return !ScEventDefs.TryNumber(w, out f); }) ? "range= is from,to" : null; }
+        protected override string[] Attributes { get { return new[] { "group", "range", "near", "behind", "rage" }; } }
+        protected override string Init() { return Get("group").Length == 0 ? "group= is needed" : GetWords("range").Any(w => { float f; return !ScEventDefs.TryNumber(w, out f); }) ? "range= is from,to" : NotANumber("rage"); }
         public override void Perform(ScEventContext c)
         {
             float[] r = GetWords("range").Select(w => { float f; ScEventDefs.TryNumber(w, out f); return f; }).ToArray();
-            ScEvents.Bring(c, Get("group"), Get("near"), r.Length > 0 ? r[0] : 18f, r.Length > 1 ? r[1] : r.Length > 0 ? r[0] : 30f);
+            ScEvents.Bring(c, Get("group"), Get("near"), r.Length > 0 ? r[0] : 18f, r.Length > 1 ? r[1] : r.Length > 0 ? r[0] : 30f, Get("behind").Equals("true", StringComparison.OrdinalIgnoreCase), GetNumber("rage", 0f));
         }
     }
 
@@ -378,11 +407,35 @@ namespace SurvivorCommunity
         public override void Perform(ScEventContext c) { ScEvents.Thin(c, Get("group"), Mathf.Clamp01(GetNumber("share", 0.5f))); }
     }
 
-    /// <summary>who= (all) walk away, and are gone once nobody sees them.</summary>
+    /// <summary>who= (all) walk away (fast="true": run), and are gone once nobody sees them.</summary>
     public sealed class ScEventActionLeave : ScEventAction
     {
-        protected override string[] Attributes { get { return new[] { "who" }; } }
-        public override void Perform(ScEventContext c) { ScEvents.Leave(c, Get("who", "all")); }
+        protected override string[] Attributes { get { return new[] { "who", "fast" }; } }
+        public override void Perform(ScEventContext c) { ScEvents.Leave(c, Get("who", "all"), Get("fast").Equals("true", StringComparison.OrdinalIgnoreCase)); }
+    }
+
+    /// <summary>Round EV2: person= runs to the player and stays with them until the event's fight is over, whatever is behind them.</summary>
+    public sealed class ScEventActionRunTo : ScEventAction
+    {
+        protected override string[] Attributes { get { return new[] { "person" }; } }
+        protected override string Init() { return Get("person").Length == 0 ? "person= is needed" : null; }
+        public override void Perform(ScEventContext c) { ScEvents.RunTo(c, Get("person")); }
+    }
+
+    /// <summary>Round EV2: the talk begins again at statement= (start): the next one, or the one under way.</summary>
+    public sealed class ScEventActionTalk : ScEventAction
+    {
+        protected override string[] Attributes { get { return new[] { "statement" }; } }
+        internal override string CheckNames(EvDef d) { return d.HasNode(Get("statement", "start")) ? null : "the event has no statement '" + Get("statement", "start") + "'"; }
+        public override void Perform(ScEventContext c) { ScEvents.TalkAt(c, Get("statement", "start")); }
+    }
+
+    /// <summary>Round EV2: person= gets back share= (0.5) of their full health.</summary>
+    public sealed class ScEventActionHeal : ScEventAction
+    {
+        protected override string[] Attributes { get { return new[] { "person", "share" }; } }
+        protected override string Init() { return Get("person").Length == 0 ? "person= is needed" : NotANumber("share"); }
+        public override void Perform(ScEventContext c) { foreach (EntityAlive e in c.People(Get("person"))) e.AddHealth(Mathf.CeilToInt(e.GetMaxHealth() * Mathf.Clamp01(GetNumber("share", 0.5f)))); }
     }
 
     /// <summary>

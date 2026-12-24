@@ -49,8 +49,16 @@ namespace SurvivorCommunity
         public bool Changed;
         /// <summary>The player it was planned for (entity id).</summary>
         public int ForPlayer = -1;
+        /// <summary>Round EV2, place=vehicle: the vehicle it takes place at (entity id; -1: none), where that stands, and its class - the key of its name.</summary>
+        public int Vehicle = -1;
+        public Vector3 VehicleAt;
+        public string VehicleClass = "";
+        public bool VehicleGone;
         public readonly Dictionary<string, Band> Bands = new Dictionary<string, Band>(StringComparer.OrdinalIgnoreCase);
         public readonly Dictionary<string, List<int>> Zombies = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Round EV2: whom each group of the dead was brought for (entity id), and when that is looked at again (Chase).</summary>
+        public readonly Dictionary<string, int> Prey = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        public float NextChase;
         public readonly Dictionary<string, Vector3> LastAt = new Dictionary<string, Vector3>(StringComparer.OrdinalIgnoreCase);
         public readonly List<ScEventGather> Gathers = new List<ScEventGather>();
         public readonly List<Later> Put = new List<Later>();
@@ -63,11 +71,15 @@ namespace SurvivorCommunity
         public readonly HashSet<EvChoice> Answered = new HashSet<EvChoice>(), Picked = new HashSet<EvChoice>();
         /// <summary>What a chance came to (ScEventContext.Asking): an answer does not flicker, and nobody has a new chance every second.</summary>
         public readonly Dictionary<ScEventRequirement, KeyValuePair<int, float>> Chances = new Dictionary<ScEventRequirement, KeyValuePair<int, float>>();
+        /// <summary>Where the next talk begins (the action Talk); "": at "start".</summary>
+        public string TalkFrom = "";
         /// <summary>A plan is dropped when every player is farther from its place than this.</summary>
         public float PlanRange;
         public EvTalk Talk;
         /// <summary>Somebody dealt with it (talked, fought, stood by them for a while): it counts as today's event.</summary>
         public bool Touched;
+        /// <summary>Put before the player's eyes by the console (sc event start NAME here): whoever belongs there from the start appears there too.</summary>
+        public bool InSight;
         public float HeardFor;
         public bool Fighting, Won, Ending;
         public readonly List<ItemStack> Given = new List<ItemStack>();
@@ -188,10 +200,11 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ starting one ----
 
         /// <summary>A new event of this community: its rolls drawn (rolls: some set by the console), planned at a place.</summary>
-        internal static EvRun Begin(EvDef d, EntityPlayer p, Vector3 place, Vector3 look, Dictionary<string, string> set)
+        internal static EvRun Begin(EvDef d, EntityPlayer p, Vector3 place, Vector3 look, Dictionary<string, string> set, EntityVehicle car = null)
         {
             GameRandom r = ScCommunity.World.GetGameRandom();
             var run = new EvRun { Id = ++nextRun, Def = d, Cid = ScRegistry.CurrentId, Place = place, Look = look, ForPlayer = p != null ? p.entityId : -1 };
+            if (car != null) { run.Vehicle = car.entityId; run.VehicleAt = car.position; run.VehicleClass = EntityClass.list[car.entityClass].entityClassName; }
             foreach (EvRoll roll in d.Rolls)
             {
                 string v;
@@ -201,7 +214,7 @@ namespace SurvivorCommunity
             runs.Add(run);
             Say(run, "planned for " + (p != null ? p.EntityName : "nobody") + " at " + World.worldToBlockPos(place)
                 + (run.Rolls.Count > 0 ? " (" + string.Join(", ", run.Rolls.Select(q => q.Key + " " + q.Value)) + ")" : "")
-                + (p != null ? ", " + Mathf.RoundToInt(ScRunners.XZ(p.position, place)) + " m ahead" : ""));
+                + (p != null ? ", " + Mathf.RoundToInt(ScRunners.XZ(p.position, place)) + " m " + (car != null ? "away, at their " + ScDriveTest.CarName(car) : "ahead") : ""));
             return run;
         }
 
@@ -312,10 +325,34 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round EV2: the dead stay after whom they were brought for: a target forgotten on the way (the game's own lasts a minute) is
+        /// given again. That one dead: the nearest player. The fight's markers come once they are near a player: nothing gives them away before.
+        /// </summary>
+        private static void Chase(EvRun run)
+        {
+            foreach (KeyValuePair<string, List<int>> kv in run.Zombies)
+            {
+                int id;
+                EntityAlive prey = run.Prey.TryGetValue(kv.Key, out id) ? Body(id) : null;
+                if (prey == null || prey.IsDead()) prey = NearestPlayer(run, ChaseRange);
+                if (prey == null) continue;
+                foreach (int z in kv.Value)
+                {
+                    EntityAlive e = Body(z), after = e != null ? e.GetAttackTarget() : null;
+                    if (e == null || e.IsDead()) continue;
+                    if ((after == null || after.IsDead()) && ScRunners.XZ(e.position, prey.position) <= ChaseRange) e.SetAttackTarget(prey, 1200);
+                    if (ScPlayers.All.Any(q => q != null && !q.IsDead() && ScRunners.XZ(q.position, e.position) <= MarkRange)) ScFightMarkers.Mark(e, ScRegistry.CurrentId);
+                }
+            }
+        }
+        private const float ChaseSeconds = 3f, ChaseRange = 90f, MarkRange = 40f;
+
         private static void TickRun(World w, EvRun run, float t)
         {
             if (!run.Placed) { TickPlanned(w, run, t); return; }
             foreach (ScEventGather g in run.Gathers) g.Tick(w);
+            if (run.Zombies.Count > 0 && t >= run.NextChase) { run.NextChase = t + ChaseSeconds; Chase(run); }
             int bodies, loose, hiding;
             Count(run, out bodies, out loose, out hiding);
             bool talking = run.Talk != null && run.Talk.By >= 0;
@@ -326,12 +363,14 @@ namespace SurvivorCommunity
                 else if (!ScMilIntro.InTalk(with)) { OnTalkClosed(run.Talk.By, run.Talk.Npc); talking = false; }
             }
             run.Waited = talking || NearestPlayer(run, HeardRange) != null ? 0 : run.Waited + 1;
-            if (!run.Fighting || run.Won) Near(run);
+            Near(run);
             if ((!run.Fighting || run.Won) && !talking && run.Talk != null) Away(run);
+            if (run.Vehicle >= 0) AtVehicle(w, run, talking);
             Count(run, out bodies, out loose, out hiding);                                // a hook may have brought somebody just now
             if (run.Fighting && !run.Won && loose == 0 && run.Put.Count == 0 && run.Gathers.TrueForAll(g => g.Done))
             {
                 run.Won = true;
+                foreach (Band b in run.Bands.Values) b.RunTo = -1;
                 Say(run, "won: nobody of theirs is left");
                 Fire(run, "won", NearestPlayer(run, 150f), null, null);
                 Count(run, out bodies, out loose, out hiding);
@@ -363,7 +402,7 @@ namespace SurvivorCommunity
             string why = NotNow(w, p);
             if (why != null) { Finish(run, why); return; }
             Vector3 at;
-            if (!Ground(w, run.Place, out at) || !ScEventSpots.Allowed(w, at, HomeMargin)) { Finish(run, "its place is no good after all"); return; }
+            if (!Ground(w, run.Place, out at) || !(run.Vehicle >= 0 ? ScEventSpots.AllowedBeside(w, at) : ScEventSpots.Allowed(w, at, HomeMargin))) { Finish(run, "its place is no good after all"); return; }
             if (ScBands.PopsIn(w, at)) return;                                           // nobody appears in front of somebody's eyes
             run.Place = at;
             Put(w, run);
@@ -383,6 +422,7 @@ namespace SurvivorCommunity
                 Vector3 at = run.Place;
                 if (k > 0 && !Ground(w, run.Place + side * (1.6f * ((k + 1) / 2) * (k % 2 == 1 ? 1f : -1f)), out at)) at = run.Place;
                 Band b = ScBands.NewEvent(run.Id, who.Name, Band.Drifters, at);
+                b.Rough = !who.Friendly;
                 run.Bands[who.Name] = b;
                 EntityAlive npc = MakePerson(w, b, who, p, at, run.Look);
                 if (npc == null) { Finish(run, "no body could be made for its " + who.Name); return; }
@@ -451,6 +491,9 @@ namespace SurvivorCommunity
             float n = g.Lo + (g.Hi - g.Lo) * Mathf.Clamp01(f + (ScCommunity.World.GetGameRandom().RandomFloat - 0.5f) * 0.5f);
             return Math.Max(1, Math.Min(cap, Mathf.RoundToInt(n)));
         }
+
+        /// <summary>How many other players are with this one.</summary>
+        internal static int PlayersBeside(EntityPlayer p, float range) { return p == null ? 0 : PlayersBy(p, range) - 1; }
 
         private static int PlayersBy(EntityPlayer p, float range)
         {
@@ -579,11 +622,12 @@ namespace SurvivorCommunity
         /// <summary>The hooks near: a player came within range= of who= (the first person). And whether somebody stood by them long enough to have met them.</summary>
         private static void Near(EvRun run)
         {
+            bool fight = run.Fighting && !run.Won;
             EntityPlayer by = NearestPlayer(run, HeardRange);
             if (by != null && !run.Touched && (run.HeardFor += 1f) >= HeardSeconds) run.Touched = true;
             foreach (EvHook h in run.Def.Hooks)
             {
-                if (h.On != "near" || (!h.Repeat && run.Fired.Contains(h))) continue;
+                if (h.On != "near" || (fight && !h.Fight) || (!h.Repeat && run.Fired.Contains(h))) continue;
                 Vector3 at;
                 if (h.Who.Length == 0 || !run.LastAt.TryGetValue(h.Who, out at)) at = run.Where;
                 EntityPlayer p = null;
@@ -692,6 +736,7 @@ namespace SurvivorCommunity
             Band b;
             if (run.Bands.TryGetValue(g.Name, out b)) return;                    // they are gathering already
             b = ScBands.NewEvent(run.Id, g.Name, g.Kind == EvGroup.Raiders ? Band.Raiders : Band.Drifters, c.Player.position);
+            b.Rough = !g.Friendly;
             b.Holding = true;
             run.Bands[g.Name] = b;
             int n = CountOf(g, c.Player, max);
@@ -700,8 +745,8 @@ namespace SurvivorCommunity
             Say(run, n + " of its " + g.Name + " gather out of sight round " + p.EntityName);
         }
 
-        /// <summary>A group comes now: out of sight where it can, else anywhere on that ring; round the player, or round one of the event's people.</summary>
-        internal static void Bring(ScEventContext c, string group, string near, float min, float max)
+        /// <summary>A group comes now: out of sight where it can, else anywhere on that ring; round the player, or round one of the event's people (behind: on their side away from the player). rage: the dead run for so many seconds, as the game has them when they are hurt.</summary>
+        internal static void Bring(ScEventContext c, string group, string near, float min, float max, bool behind = false, float rage = 0f)
         {
             EvRun run = c.Run;
             EvGroup g = run.Def.Group(group);
@@ -719,17 +764,22 @@ namespace SurvivorCommunity
             }
             if (n < 0) n = CountOf(g, c.Player, 99) - People(run, group, c.Player).Count;
             var taken = new List<Vector3>();
+            Vector3 side = behind && round != null ? center - c.Player.position : Vector3.zero;
             GameRandom r = w.GetGameRandom();
             Band b = null;
             if (g.Kind != EvGroup.Zombies && !run.Bands.TryGetValue(g.Name, out b))
+            {
                 run.Bands[g.Name] = b = ScBands.NewEvent(run.Id, g.Name, g.Kind == EvGroup.Raiders ? Band.Raiders : Band.Drifters, center);
+                b.Rough = !g.Friendly;
+            }
             string pool = g.Kind == EvGroup.Zombies && g.Classes.Length == 0 ? ScBaseAttack.GroupFor(c.Player.gameStage, r) : null;
             for (int k = 0; k < n; k++)
             {
                 Vector3 at;
-                if (!ScEventSpots.Round(w, center, taken, min, max, true, out at) && !ScEventSpots.Round(w, center, taken, min, max, false, out at)) break;
+                if (!ScEventSpots.Round(w, center, taken, min, max, true, out at, false, side) && !ScEventSpots.Round(w, center, taken, min, max, false, out at, false, side)
+                    && !(run.InSight && round != null && ScEventSpots.Round(w, center, taken, min, max, false, out at, true, side))) break;
                 taken.Add(at);
-                if (b != null) { if (MakeOne(w, b, g, c.Player, at, center) != null) made++; continue; }
+                if (b != null) { if (MakeOne(w, b, g, c.Player, at, round != null && !b.Loose ? at + (run.Look - run.Place) : center) != null) made++; continue; }
                 if (!AIDirector.CanSpawn() || !EntityFactory.EnemySpawnMode) break;
                 int cls = pool != null ? ScBaseAttack.PickClass(pool, r) : EntityClass.FromString(g.Classes[r.RandomRange(0, g.Classes.Length)]);
                 EntityAlive z = ScBaseAttack.SpawnHordeZombie(w, cls, at);
@@ -737,8 +787,11 @@ namespace SurvivorCommunity
                 List<int> ids;
                 if (!run.Zombies.TryGetValue(g.Name, out ids)) run.Zombies[g.Name] = ids = new List<int>();
                 ids.Add(z.entityId);
+                run.Prey[g.Name] = (round ?? c.Player).entityId;
+                EntityHuman runs = rage > 0f ? z as EntityHuman : null;
+                if (runs != null) runs.StartRage(1f, rage);
                 z.SetAttackTarget(round != null ? round : c.Player, 1200);
-                ScFightMarkers.Mark(z, ScRegistry.CurrentId);
+                if (round == null) ScFightMarkers.Mark(z, ScRegistry.CurrentId);        // after one of the event's people: once they are close (Chase)
                 made++;
             }
             if (n > 0) Say(run, made + " of " + n + " of its " + g.Name + " came");
@@ -787,15 +840,48 @@ namespace SurvivorCommunity
             }
         }
 
-        internal static void Leave(ScEventContext c, string who)
+        internal static void Leave(ScEventContext c, string who, bool fast = false)
         {
             foreach (KeyValuePair<string, Band> kv in BandsOf(c.Run, who))
             {
                 foreach (ScEventGather g in c.Run.Gathers) if (ReferenceEquals(g.Band, kv.Value)) g.Closed = true;
                 kv.Value.Holding = false;
-                ScBands.EventLeave(kv.Value, c.Player != null ? c.Player.position : c.Run.Place);
+                ScBands.EventLeave(kv.Value, c.Player != null ? c.Player.position : c.Run.Place, fast);
             }
         }
+
+        /// <summary>Round EV2: they run to the player and stay with them, until the fight is over or somebody talks to them.</summary>
+        internal static void RunTo(ScEventContext c, string who)
+        {
+            EntityPlayer p = c.Player != null && !c.Player.IsDead() ? c.Player : NearestPlayer(c.Run, AloneRange);
+            if (p == null) return;
+            foreach (KeyValuePair<string, Band> kv in BandsOf(c.Run, who)) if (ScBands.EventRunTo(kv.Value, p)) Say(c.Run, "its " + kv.Key + " runs to " + p.EntityName);
+        }
+
+        /// <summary>Round EV2: the talk begins again at a statement, the next time or, with somebody at it, now.</summary>
+        internal static void TalkAt(ScEventContext c, string statement)
+        {
+            EvRun run = c.Run;
+            if (run.Talk == null) { run.TalkFrom = statement; return; }
+            EntityPlayer by = run.Talk.By >= 0 ? ScPlayers.ByEntity(run.Talk.By) : null;
+            EntityAlive npc = Body(run.Talk.Npc);
+            if (by == null || npc == null) { run.Talk = null; run.TalkFrom = statement; return; }
+            using (Scope(run, by)) Enter(run, new ScEventContext(run, by, npc) { Asking = run.Talk.Seq }, statement);
+            run.Changed = true;
+        }
+
+        /// <summary>Round EV2: the vehicle was driven away, taken or destroyed: the hooks moved, and without one everybody goes their way.</summary>
+        private static void AtVehicle(World w, EvRun run, bool talking)
+        {
+            if (run.VehicleGone || talking || run.Fighting || NearestPlayer(run, 60f) == null) return;
+            Entity car = w.GetEntity(run.Vehicle);
+            if (car != null && !car.IsDead() && ScRunners.XZ(car.position, run.VehicleAt) < VehicleMoved) return;
+            run.VehicleGone = true;
+            EntityPlayer p = NearestPlayer(run, 60f);
+            Say(run, "its vehicle is not there any more");
+            if (Fire(run, "moved", p, null, null) == 0) using (Scope(run, p)) Leave(new ScEventContext(run, p, null), "all");
+        }
+        private const float VehicleMoved = 6f;
 
         /// <summary>
         /// One of the event's people becomes an ordinary survivor, known to the community from this talk on, and goes along to see its

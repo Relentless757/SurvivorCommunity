@@ -20,6 +20,11 @@ namespace SurvivorCommunity
         public int After = -1;
         /// <summary>Walking off for good (EventLeave): since when (real time; below 0: not).</summary>
         public float LeavingSince = -1f;
+        /// <summary>Round EV2: they leave at a run. And running to a player to stay with them (entity id; below 0: not); reached them once.</summary>
+        public bool LeavesFast, Reached;
+        /// <summary>Not friendly (friendly="false"): a player's first hit turns them, no warnings before (ScEvents.IsRough).</summary>
+        public bool Rough;
+        public int RunTo = -1;
     }
 
     /// <summary>
@@ -152,6 +157,7 @@ namespace SurvivorCommunity
                 }
                 return;
             }
+            if (!b.Loose && b.RunTo >= 0) { TickRunTo(w, b, live); return; }
             if (!b.Loose) { foreach (var kv in live) WatchPlayer(kv.Value); return; }
             EntityPlayer p = ScPlayers.ByEntity(b.After);
             if (p == null || p.IsDead() || !WithinOf(live, p, LooseRange))
@@ -229,6 +235,7 @@ namespace SurvivorCommunity
             b.Holding = false;
             b.Loose = true;
             b.LeavingSince = -1f;
+            b.RunTo = -1;
             b.After = p.entityId;
             b.NextAssert = Time.unscaledTime + AssertSeconds;
             if (!b.IsRaiders) b.Trust = -1;
@@ -277,10 +284,12 @@ namespace SurvivorCommunity
         private const float ChargeNear = 4f;
 
         /// <summary>An event's people have had enough: they walk away from a point, and are gone once nobody sees them.</summary>
-        internal static void EventLeave(Band b, Vector3 from)
+        internal static void EventLeave(Band b, Vector3 from, bool fast = false)
         {
             if (b == null || b.Loose || b.LeavingSince >= 0f) return;
             b.LeavingSince = Time.unscaledTime;
+            b.LeavesFast = fast;
+            b.RunTo = -1;
             b.SteeredAt = -1f;
             b.Via = B(from);
             foreach (EntityAlive npc in EventBodies(b)) AddEventPackage(npc);
@@ -291,7 +300,8 @@ namespace SurvivorCommunity
         {
             BandPerson who = PersonOf(npc);
             Band b = who != null ? ById(who.BandId) : null;
-            if (b == null || p == null || b.LeavingSince < 0f) return;
+            if (b == null || p == null || (b.LeavingSince < 0f && b.RunTo < 0)) return;
+            b.RunTo = -1;
             ScEnclavePeople.GuardAt(npc, npc.position, p.position);
             if (npc.getNavigator() != null) npc.getNavigator().clearPath();
             if (npc.moveHelper != null) npc.moveHelper.Stop();
@@ -299,15 +309,82 @@ namespace SurvivorCommunity
         }
 
         /// <summary>UaiEvents: where one of an event's people who leaves walks to next (the Guard order alone would have them run). False: they do not leave, or are there.</summary>
-        internal static bool WalkOffTo(EntityAlive self, out Vector3 to)
+        internal static bool WalkOffTo(EntityAlive self, out Vector3 to) { bool fast; return WalkOffTo(self, out to, out fast); }
+
+        internal static bool WalkOffTo(EntityAlive self, out Vector3 to, out bool fast)
         {
             to = Vector3.zero;
+            fast = false;
             BandPerson p = PersonOf(self);
             Band b = p != null ? ById(p.BandId) : null;
             IEntityOrderReceiverSDX o = b != null && b.LeavingSince >= 0f ? ScNpc.Orders(self) : null;
             if (o == null) return false;
             to = o.GuardPosition;
+            fast = b.LeavesFast;
             return ScRunners.XZ(self.position, to) > 1.2f;
+        }
+
+        // ------------------------------------------------------------------ round EV2: running to a player ----
+
+        /// <summary>Told to run to somebody: near them they stop; when the player has moved on farther than this, they run again.</summary>
+        private const float RunNear = 3.5f, RunAgain = 9f;
+
+        /// <summary>An event's people run to a player and stay with them. False: they fight or leave, or run to them already.</summary>
+        internal static bool EventRunTo(Band b, EntityPlayer p)
+        {
+            if (b == null || p == null || b.Loose || b.LeavingSince >= 0f || b.RunTo == p.entityId) return false;
+            b.Holding = false;
+            b.RunTo = p.entityId;
+            b.Reached = false;
+            foreach (EntityAlive npc in EventBodies(b)) { ScEvents.Enroll(npc, b); AddEventPackage(npc); }
+            TickRunTo(ScCommunity.World, b, Pairs(b));
+            return true;
+        }
+
+        private static List<KeyValuePair<BandPerson, EntityAlive>> Pairs(Band b)
+        {
+            var l = new List<KeyValuePair<BandPerson, EntityAlive>>();
+            foreach (EntityAlive npc in EventBodies(b)) l.Add(new KeyValuePair<BandPerson, EntityAlive>(PersonOf(npc), npc));
+            return l;
+        }
+
+        /// <summary>UaiEvents: the player this body runs to now. Null: nobody, or it is with them.</summary>
+        internal static EntityPlayer RunTarget(EntityAlive self)
+        {
+            BandPerson p = PersonOf(self);
+            Band b = p != null ? ById(p.BandId) : null;
+            if (b == null || b.RunTo < 0 || b.Loose || b.LeavingSince >= 0f) return null;
+            EntityPlayer t = ScPlayers.ByEntity(b.RunTo);
+            if (t == null || t.IsDead()) return null;
+            float d = (t.position - self.position).sqrMagnitude, near = b.Reached ? RunAgain : RunNear;
+            return d > near * near ? t : null;
+        }
+
+        /// <summary>
+        /// Once a second while they run or stay with somebody: the ground between is on the path grid (it ends 38 m from a player), and they
+        /// guard where they are - the order would walk them back to where they came from.
+        /// </summary>
+        private static void TickRunTo(World w, Band b, List<KeyValuePair<BandPerson, EntityAlive>> live)
+        {
+            EntityPlayer p = ScPlayers.ByEntity(b.RunTo);
+            if (p == null || p.IsDead())
+            {
+                b.RunTo = -1;
+                foreach (EntityPlayer q in ScPlayers.All) if (q != null && !q.IsDead() && WithinOf(live, q, LooseRange)) { b.RunTo = q.entityId; p = q; break; }
+                if (b.RunTo < 0) return;
+            }
+            foreach (var kv in live)
+            {
+                EntityAlive npc = kv.Value;
+                float d = (p.position - npc.position).sqrMagnitude;
+                if (d <= RunNear * RunNear) b.Reached = true;
+                else if (d > RunAgain * RunAgain)
+                {
+                    b.Reached = false;
+                    if (AstarManager.Instance != null) AstarManager.Instance.AddLocationLine(npc.position, p.position, 64);
+                }
+                ScEnclavePeople.GuardAt(npc, npc.position, p.position);
+            }
         }
 
         private static void TickLeaving(World w, Band b, List<KeyValuePair<BandPerson, EntityAlive>> live, float t)

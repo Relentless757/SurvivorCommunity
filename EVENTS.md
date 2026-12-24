@@ -82,7 +82,8 @@ rest of that mod's file. The log and `sc event check` say what it is.
    player is traveling away from home, outside, and not in a fight. One of the events that fit is then picked by weight. If its
    hours haven't come yet, it waits for them, and if nobody travels during those hours, another one is picked.
 2. **Its place.** 80 to 200 meters ahead of the player, beside a road. Its persons appear there when the player gets near and
-   nobody is watching.
+   nobody is watching. An event at a vehicle (`place`) waits until a player has parked away from home and is busy elsewhere. If that
+   doesn't happen within 8 hours of the game, another event is picked.
 3. **What happens** is up to your file: people call out, talk, give things, wait in ambush, attack, leave.
 4. **Its end.** An event is over when nobody of it is left, or when every player is far away. Whoever is still there disappears
    once nobody sees them. An event nobody dealt with doesn't count, and another one comes a few hours later.
@@ -99,7 +100,7 @@ The name has letters, digits, `_`, `-` and `.` only. `<property name="..." value
 
 | Property | Meaning | Default |
 |---|---|---|
-| `place` | `road`: beside a road, or open ground if there is no road. `open`: open ground | `road` |
+| `place` | `road`: beside a road, or open ground if there is no road. `open`: open ground. `vehicle`: beside a vehicle a player has parked away from home | `road` |
 | `weight` | How often it is picked compared to others. SurvivorCommunity's own have 10 | 10 |
 | `min_day`, `max_day` | World days it can happen on. Never before the setting `EventMinDay` | 3, no limit |
 | `cooldown_days` | Days until it can happen again | 7 |
@@ -139,6 +140,7 @@ An event needs at least one person or group. Their names must all be different, 
 | `class` | An entity class to use instead (one that uses 0-XNPCCore's SdcsNPC body) |
 | `mood` | Their mood on the talk card, 0 (miserable) to 100 (happy). Without it, somewhere in the middle |
 | `voice` | The voice they speak with, see *Recorded voices* |
+| `friendly` | `false`: the first hit of a player turns them. Without it they warn the player first, like any friendly survivor |
 
 `<group name="..." kind="..." count="..." />` is several people or zombies who come when an action calls them.
 
@@ -146,7 +148,7 @@ An event needs at least one person or group. Their names must all be different, 
 |---|---|
 | `kind` | `raiders`, `drifters` (survivors) or `zombies` |
 | `count` | `3`, or `2,4` (the default): more come for a high game stage and for players with company. 1 to 12 |
-| `tier` | As for a person |
+| `tier`, `friendly` | As for a person |
 | `class` | Entity classes to pick from, with commas. Zombies without it come from the game stage |
 
 Zombies don't wait or listen: they come at once, even with `Ambush`, and attack. `Attack`, `Leave` and `Thin` do nothing to them, and
@@ -193,8 +195,10 @@ from then on they only repeat it. Nobody talks after they have turned on the pla
   different answers. If none fits, the talk ends and the log says so.
 - **Nothing is given twice.** The actions of a statement or a response run only the first time, and a closing response that does
   something can be picked once. `repeat="true"` on the statement or the response lifts that, for somebody who sells things, say.
-- A statement can have five responses at most. Keep a statement under 250 characters, a response under 60 and a `why` under 40, or the
-  letters get smaller.
+- A statement shows five responses at most. You can list more when some have conditions: the first five that are true show. Keep a
+  statement under 250 characters, a response under 60 and a `why` under 40, or the letters get smaller.
+- **Names in a text:** `{community}` is the name of the player's community, `{player}` the player's own, and `{vehicle}` the vehicle
+  of an event at one (`place`). They work in statements and responses, not in what somebody says aloud (`Say`).
 - To use a response in several statements, write it once in the event with an `id`, and name it with
   `<response_entry id="..." />`.
 - A `<requirement>` in a response hides it while it isn't met. With `why="aTextKey"` it stays visible, but gray, with that text behind
@@ -229,7 +233,7 @@ are `ammo` too.
 | `event` | Runs when |
 |---|---|
 | `placed` | its people have appeared |
-| `near` | a player comes within `range` meters (25) of the first person, or of `who`. With groups only, of the event's place while they hide. Not during a fight |
+| `near` | a player comes within `range` meters (25) of the first person, or of `who`. With groups only, of the event's place while they hide. Not during a fight, unless you add `fight="true"` |
 | `talk` | the talk window opens |
 | `closed` | the talk window closes |
 | `away` | after a talk, every player is more than `range` meters (25) away. Not during a fight |
@@ -237,6 +241,7 @@ are `ammo` too.
 | `attack` | somebody of it attacks |
 | `died` | one of its people dies |
 | `won` | everybody who attacked is dead |
+| `moved` | the vehicle of an event at one (`place`) was driven away or is gone. If no `<on event="moved">` runs, everybody leaves |
 | `left` | every player has gone far away and the event ends. There is no player for its actions, and it is too late for a `delay` |
 
 `who="name"` limits `near`, `talk`, `closed`, `hit` and `died` to one person or group. Each `<on>` runs once. `repeat="true"` lets it run
@@ -260,10 +265,13 @@ Every action can have `if`, `<requirement>` children, and `delay="2.5"` to run t
 | `Reputation` | `amount`, `text` | Reputation with GRANITE. The text is the reason shown |
 | `Reveal` | `what`, `range` | Puts the nearest unknown thing within `range` meters (1500) on the map and names it in the talk: `infestation`, `raiders`, `den`, `enclave`. Without `what`, any of the first three. If there may be nothing, ask `CanReveal` first |
 | `Ambush` | `group`, `max` | A group gathers out of sight around the player and holds its fire until `Attack`. `max`: no more than this many |
-| `Spawn` | `group`, `range`, `near` | A group appears now, `range="18,30"` meters around the player, or around the person in `near` |
+| `Spawn` | `group`, `range`, `near`, `behind`, `rage` | A group appears now, `range="18,30"` meters around the player, or around the person in `near`, with `behind="true"` on their far side from the player. In `<on event="placed">` with a small range, drifters stand with that person from the start. Zombies go after that person, and `rage="20"` lets them run for that many seconds |
 | `Attack` | `who` | They turn on the player. Without `who`, everybody does |
 | `Thin` | `group`, `share` | Only this share (0.5) of a hidden group stays |
-| `Leave` | `who` | They walk away and are gone once nobody sees them. Without `who`, everybody does |
+| `Leave` | `who`, `fast` | They walk away and are gone once nobody sees them. Without `who`, everybody does. `fast="true"`: they run |
+| `RunTo` | `person` | They run to the player and stay with them until the event's fight is over |
+| `Talk` | `statement` | The talk begins again at this statement (`start`), for when something has happened since |
+| `Heal` | `person`, `share` | Gives them back this share (0.5) of their full health |
 | `Recruit` | `person`, `goto` | They become an ordinary survivor and come along to see the player's home. The talk goes on at one of SurvivorCommunity's statements: `goto="scVisitGo"` is "Lead the way. I'll keep up." |
 | `Buff` | `buff`, `who`, `remove` | A buff for the player or for somebody of the event |
 | `Gesture` | `person`, `clips` | Plays an animation |
@@ -280,9 +288,11 @@ Every action can have `if`, `<requirement>` children, and `delay="2.5"` to run t
 | `class` | Attributes | True when |
 |---|---|---|
 | `Random` | `chance` | by chance, 0 to 1 |
-| `Follower` | `min`, `range`, `skill`, `stars` | the player has a companion (`min`: 1) within `range` meters (20), if you like with that many `stars` (1) in a `skill`: `Cardio`, `Wits`, `Fighting` or `Shooting` |
-| `Group` | `group`, `min`, `max` | that many of a group (or person) are there and alive. With neither `min` nor `max`: at least one |
-| `HasHome` | | the player's community has a home |
+| `Follower` | `min`, `range`, `skill`, `stars`, `players` | the player has a companion (`min`: 1) within `range` meters (20), if you like with that many `stars` (1) in a `skill`: `Cardio`, `Wits`, `Fighting` or `Shooting`. `players="true"`: other players count as well |
+| `Group` | `group`, `min`, `max`, `range` | that many of a group (or person) are there and alive. With neither `min` nor `max`: at least one. `range`: no more than that many meters away from the person the player talks to |
+| `Health` | `person`, `min`, `max` | a person's health is in that range, as a share of their full health: 0 to 1 |
+| `HasHome` | `named` | the player's community has a home. `named="true"`: and a name |
+| `VehicleOwner` | | the vehicle of an event at one (`place`) is the player's own |
 | `HomeHas` | `block` | the home has a block whose name begins like this. While everybody is too far from home to look, what was found the last time counts |
 | `CanRecruit` | | the player could take somebody home right now |
 | `CanReveal` | `what`, `range` | `Reveal` would find something |
@@ -339,7 +349,8 @@ Mods/MyEvents/Resources/SCVoices/<voice>/<text key>.ogg
 - **For anybody:** use the names of SurvivorCommunity's voices (the folders in its `Resources/Voices`). Survivors speak with the
   voice that fits them, so each line needs a recording in every voice.
 
-Everybody who should hear a recording needs your mod. Others see the words.
+Everybody who should hear a recording needs your mod. Others see the words. A text with a name in it, such as `{community}`, is recorded
+in words that do without the name.
 
 ## Your own actions and requirements in C#
 
@@ -364,7 +375,7 @@ public class ScEventActionDance : ScEventAction
 ```
 
 `MyMod` is the name of your DLL. `Get`, `GetNumber` and `GetWords` read the attributes. `who`, `person` and `group` always mean people of
-the event, and a name that is nobody's is reported. The context knows the player, the person they talk to, the place, rolls and flags,
+the event, and a name that is nobody's is reported. The context knows the player, the person they talk to, the place, the vehicle, rolls and flags,
 and has `Say`, `Tell`, `Give` and `AddNote`. An error in your code is logged once and the event goes on. Code runs on the server only.
 
 ## Multiplayer

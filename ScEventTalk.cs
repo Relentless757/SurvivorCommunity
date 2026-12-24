@@ -95,7 +95,8 @@ namespace SurvivorCommunity
             f.EventId = run.Id;
             f.EventSeq = k.Seq;
             f.EventLine = k.Text;
-            f.EventTokens = k.Notes.ToList();
+            f.EventTokens = Names(run, p);
+            f.EventTokens.AddRange(k.Notes);
             f.EventVoice = VoiceOf(run, npc);
             bool mine = (k.By < 0 || k.By == p.entityId) && !ScEvents.Turned(npc);
             if (f.EventState != StateOn) f.EventState = mine ? StateTalk : StateListen;
@@ -120,6 +121,31 @@ namespace SurvivorCommunity
 
         /// <summary>Does this answer ask for its item now? Once it was handed over (and nothing says repeat) never again: a story broken off is not paid for twice.</summary>
         private static bool Pays(EvRun run, EvChoice q) { return q.Give != null && (q.Repeat || !run.Answered.Contains(q)); }
+
+        /// <summary>
+        /// Round EV2: the names a text may hold ({community}, {player}, {vehicle}) for this player: tokens of that name, filled in on their
+        /// machine. The community is theirs if it has a home and a name, else the one the event came to; a vehicle's name is its class's key.
+        /// </summary>
+        private static List<ScEncToken> Names(EvRun run, EntityPlayer p)
+        {
+            int cid;
+            CommunityState cs = ScPlayers.TryCommunityOf(p, out cid) ? ScCommunities.ById(cid) : null;
+            if (cs == null || !cs.Community.HasHome || string.IsNullOrEmpty(cs.Community.Name)) cs = ScCommunities.ById(run.Cid) ?? cs;
+            var l = new List<ScEncToken>
+            {
+                new ScEncToken { Token = ScEventDefs.NameCommunity, Text = cs != null ? cs.Community.Name ?? "" : "" },
+                new ScEncToken { Token = ScEventDefs.NamePlayer, Text = p.EntityName ?? "" }
+            };
+            if (run.VehicleClass.Length > 0) l.Add(new ScEncToken { Token = ScEventDefs.NameVehicle, Key = run.VehicleClass });
+            return l;
+        }
+
+        private static string WithNames(string s, ScTalkFacts f)
+        {
+            if (f == null || s.IndexOf('{') < 0) return s;
+            foreach (ScEncToken t in f.EventTokens) if (t.Token.Length > 0 && t.Token[0] == '{') s = s.Replace(t.Token, t.Render());
+            return s;
+        }
 
         private static string VoiceOf(EvRun run, EntityAlive npc)
         {
@@ -182,9 +208,10 @@ namespace SurvivorCommunity
         /// <summary>The words of the N-th answer.</summary>
         internal static string RowText(EntityPlayer player, int n)
         {
-            ScEventRow row = Row(Facts(ScFavours.CurrentNpc(player), player), n);
+            ScTalkFacts f = Facts(ScFavours.CurrentNpc(player), player);
+            ScEventRow row = Row(f, n);
             if (row == null) return "";
-            string s = Localization.Get(row.Key);
+            string s = WithNames(Localization.Get(row.Key), f);
             return row.Open || string.IsNullOrEmpty(row.Why) ? s : s + " (" + Localization.Get(row.Why) + ")";
         }
 
@@ -221,9 +248,10 @@ namespace SurvivorCommunity
             if (f == null || f.EventLine.Length == 0 || Waiting(f)) return Localization.Get("scEncReplyWait");
             filled = f.EventSeq;
             voiceKey = f.EventLine.IndexOf(' ') < 0 ? f.EventLine : null;
-            string s = Localization.Get(f.EventLine);
+            string s = WithNames(Localization.Get(f.EventLine), f);
             foreach (ScEncToken t in f.EventTokens)
             {
+                if (t.Token.Length > 0 && t.Token[0] == '{') continue;               // a name, filled in
                 string add = t.Token == SawToken ? SawText(t, player) : t.Render();
                 if (add.Length > 0) s += " " + add;
             }
@@ -472,7 +500,7 @@ namespace SurvivorCommunity
                 ScBands.EventStay(npc, p);
                 var c = new ScEventContext(run, p, npc) { Asking = k.Seq };
                 Fire(run, "talk", p, npc, PartOf(npc));
-                if (first) Enter(run, c, "start");
+                if (first) { Enter(run, c, run.TalkFrom.Length > 0 ? run.TalkFrom : "start"); run.TalkFrom = ""; }
                 else if (!k.Over && run.Def.Node("again", c) != null) Enter(run, c, "again");
                 run.Changed = true;                                         // whoever reads along sees who talks now
             }

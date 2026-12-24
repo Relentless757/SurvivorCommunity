@@ -1793,7 +1793,7 @@ namespace SurvivorCommunity
         /// call through the gate. onComplete: Voice Control calls it when the clip ends (or at once when it cannot play).
         /// Returns the clip now on the player's source (the cache's own copy when Voice Control already had one), or null
         /// when nothing was handed over. Round vo12: the player's AudioSource is SC's 3D voice while the clip plays
-        /// (HoldVcSource; taunt: TauntMaxDistance), Voice Control's own settings given back after.
+        /// (HoldVcSource; reach: how far it carries), Voice Control's own settings given back after.
         /// Round nc4: line - the NPC, the talk line's token or the bark's taken-over callback (onComplete is its Run). On Voice
         /// Control 3.4.07 its onDropped is line.Dropped (OnVcDropped); a drop signaled inside this call means the line never
         /// started on the player: null comes back and the caller plays it from SC's own source.
@@ -1989,7 +1989,7 @@ namespace SurvivorCommunity
         // lines from an AudioSource set to ..."). SC reads and sets Unity properties of that AudioSource and nothing else of
         // Voice Control's. The radio (ScRadioTalk) keeps its own 2D source on purpose.
 
-        /// <summary>Round vo12: one cached custom rolloff curve per range (a voice's, a taunt's).</summary>
+        /// <summary>Round vo12: one cached custom rolloff curve per range (by Reach: talk, a taunt, a shout).</summary>
         private sealed class RolloffCurve
         {
             public float Min = -1f, Max = -1f;
@@ -2128,7 +2128,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round vo12: SC's 3D voice on a source - fully 3D, a point, VoiceGain's rolloff out to VoiceMaxDistance (a taunt:
-        /// TauntMaxDistance), priority 48, the game's voice mixer group (VoiceGameMixer). own: SC's own source - no doppler, and no
+        /// TauntMaxDistance; a shout: twice VoiceMaxDistance), priority 48, the game's voice mixer group (VoiceGameMixer). own: SC's own source - no doppler, and no
         /// mixer group when there is none to use; Voice Control's source keeps its doppler and, without a group to give, its own.
         /// </summary>
         private static void Apply3D(AudioSource src, Reach reach, bool own)
@@ -2762,8 +2762,8 @@ namespace SurvivorCommunity
         /// V2: plays a bark's clip on an NPC: through Voice Control's player on it when lipSync and it has one (a survivor
         /// near the player), else from SC's own source on a child (a raider, or no player). allowDead: a dying raider's
         /// last words. started gets the clip once it plays; onComplete runs when it ends, or at once when it cannot play.
-        /// Round vo12: 3D at the speaker either way; taunt (a raider's taunt) carries to TauntMaxDistance, the rest to
-        /// VoiceMaxDistance.
+        /// Round vo12: 3D at the speaker either way; a raider's taunt carries to TauntMaxDistance, a shout to twice VoiceMaxDistance, the
+        /// rest to VoiceMaxDistance (reach).
         /// Round nc4: onDropped (Voice Control 3.4.07's, from a line SC says in its place) runs instead of onComplete when SC's
         /// clip is cut short - Voice Control reports the cut, another SC clip starts on them before its end, or it never plays;
         /// exactly one of the two runs (OnceCallback). sink: what the counters call it (sc voice gate), null for SC's own callbacks.

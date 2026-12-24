@@ -13,8 +13,7 @@
 	<sc_event name="stranger_in_trouble">
 		<property name="place" value="road" />
 		<property name="weight" value="10" />
-		<!-- the only event of the road so far, so it may come any day; more to follow -->
-		<property name="cooldown_days" value="1" />
+		<property name="cooldown_days" value="3" />
 
 		<roll name="story" values="hurt,hungry,empty_gun" />
 		<roll name="truth" values="real:7,fake:3" setting="EventFakeChance" />
@@ -169,6 +168,310 @@
 		</on>
 		<on event="won" if="truth=fake">
 			<action class="Influence" amount="20" who="near" text="scEvInfAmbush" />
+		</on>
+	</sc_event>
+
+	<!-- Two or three armed people hold a stretch of road. Pay them, feed them, have company with you (yours, or GRANITE's), or fight. -->
+	<sc_event name="toll">
+		<property name="place" value="road" />
+		<property name="weight" value="10" />
+		<property name="min_day" value="5" />
+		<property name="cooldown_days" value="5" />
+
+		<!-- friendly="false": who robs a road does not warn somebody who shoots at them -->
+		<person name="boss" mood="40" friendly="false" />
+		<group name="crew" kind="drifters" count="1,2" friendly="false" />
+
+		<on event="placed">
+			<action class="Spawn" group="crew" near="boss" range="2,4" />
+		</on>
+		<on event="near" range="35">
+			<action class="Say" person="boss" text="scEvTollHail1,scEvTollHail2" shout="true" gesture="threaten" />
+		</on>
+
+		<response id="pay" text="scEvTollPay" nextstatementid="paid">
+			<give item="casinoCoin" count="500" />
+		</response>
+		<response id="food" text="scEvTollFood" nextstatementid="paid">
+			<give resource="Food" except="foodRottingFlesh" />
+		</response>
+		<response id="whose" text="scEvTollAsk" nextstatementid="whose" />
+		<response id="refuse" text="scEvTollRefuse" nextstatementid="refused" />
+		<!-- one of these two: GRANITE's name helps once they know you -->
+		<response id="count" text="scEvTollCount" nextstatementid="counted">
+			<requirement class="Reputation" min="100" not="true" />
+		</response>
+		<response id="granite" text="scEvTollGranite" nextstatementid="planes">
+			<requirement class="Reputation" min="100" />
+		</response>
+
+		<statement id="start" text="scEvTollTalk" gesture="talk_cocky">
+			<response_entry id="pay" />
+			<response_entry id="food" />
+			<response_entry id="whose" />
+			<response_entry id="refuse" />
+			<response_entry id="count" />
+			<response_entry id="granite" />
+		</statement>
+		<statement id="whose" text="scEvTollWhose">
+			<response_entry id="pay" />
+			<response_entry id="food" />
+			<response_entry id="refuse" />
+			<response_entry id="count" />
+			<response_entry id="granite" />
+		</statement>
+		<statement id="paid" text="scEvTollPaid">
+			<action class="Flag" set="answered" />
+		</statement>
+		<statement id="refused" text="scEvTollNo">
+			<action class="Flag" set="answered,refused" />
+		</statement>
+		<!-- "Count us again.": two with you and they do, one and they may -->
+		<statement id="counted" text="scEvTollCounted">
+			<requirement class="Follower" min="2" range="25" players="true" />
+			<action class="Flag" set="answered" />
+		</statement>
+		<statement id="counted" text="scEvTollCounted">
+			<requirement class="Follower" min="1" range="25" players="true" />
+			<requirement class="Random" chance="0.4" />
+			<action class="Flag" set="answered" />
+		</statement>
+		<statement id="counted" text="scEvTollNobody">
+			<action class="Flag" set="answered,refused" />
+		</statement>
+		<statement id="planes" text="scEvTollPlanes">
+			<action class="Flag" set="answered" />
+		</statement>
+
+		<on event="closed" if="refused">
+			<action class="Attack" delay="0.6" />
+		</on>
+		<!-- told the price, and walked off -->
+		<on event="away" range="14" if="!answered">
+			<action class="Say" person="boss" text="scEvTollNo" shout="true" />
+			<action class="Attack" delay="0.8" />
+		</on>
+		<on event="hit">
+			<action class="Attack" />
+		</on>
+		<on event="died" who="boss">
+			<action class="DropGiven" who="boss" />
+		</on>
+		<on event="won" if="refused">
+			<action class="Influence" amount="10" who="near" text="scEvInfToll" />
+		</on>
+	</sc_event>
+
+	<!-- You come back to the vehicle you parked, and somebody is selling it. It is never taken or damaged. -->
+	<sc_event name="your_truck">
+		<property name="place" value="vehicle" />
+		<property name="weight" value="10" />
+		<property name="cooldown_days" value="14" />
+
+		<person name="seller" tier="0,1" mood="70" />
+
+		<on event="near" range="30">
+			<action class="Say" person="seller" text="scEvTruckHail" shout="true" gesture="handwave1,handwave2" />
+		</on>
+
+		<response id="where" text="scEvTruckAskWhere" nextstatementid="where" if="!asked_where" />
+		<response id="mine" text="scEvTruckItsMine" nextstatementid="mine" if="!mine">
+			<requirement class="VehicleOwner" />
+		</response>
+		<response id="key" text="scEvTruckShowKey" nextstatementid="key" if="!asked_key" />
+		<response id="pay" text="scEvTruckPay" nextstatementid="paid" if="!mine">
+			<give item="casinoCoin" count="10000" />
+		</response>
+		<response id="pay_less" text="scEvTruckPayLess" nextstatementid="paid" if="mine">
+			<give item="casinoCoin" count="7500" />
+		</response>
+		<response id="walk" text="scEvTruckWalk" nextstatementid="gone" />
+
+		<statement id="start" text="scEvTruckTalk" gesture="talk_happy">
+			<response_entry id="where" />
+			<response_entry id="mine" />
+			<response_entry id="key" />
+			<response_entry id="pay" />
+			<response_entry id="pay_less" />
+			<response_entry id="walk" />
+		</statement>
+		<statement id="where" text="scEvTruckWhere">
+			<action class="Flag" set="asked_where" />
+			<response_entry id="mine" />
+			<response_entry id="key" />
+			<response_entry id="pay" />
+			<response_entry id="pay_less" />
+			<response_entry id="walk" />
+		</statement>
+		<statement id="mine" text="scEvTruckMine">
+			<action class="Flag" set="mine" />
+			<response_entry id="where" />
+			<response_entry id="key" />
+			<response_entry id="pay_less" />
+			<response_entry id="walk" />
+		</statement>
+		<statement id="key" text="scEvTruckKey" gesture="shake_no">
+			<action class="Flag" set="asked_key" />
+			<response_entry id="where" />
+			<response_entry id="mine" />
+			<response_entry id="pay" />
+			<response_entry id="pay_less" />
+			<response_entry id="walk" />
+		</statement>
+		<statement id="paid" text="scEvTruckPaid">
+			<action class="Flag" set="answered,paid" />
+		</statement>
+		<statement id="gone" text="scEvTruckLeave">
+			<action class="Flag" set="answered" />
+		</statement>
+
+		<on event="closed" if="paid">
+			<action class="Leave" who="seller" fast="true" delay="1" />
+		</on>
+		<on event="closed" if="answered,!paid">
+			<action class="Leave" who="seller" delay="1.5" />
+		</on>
+		<on event="died" who="seller">
+			<action class="DropGiven" who="seller" />
+		</on>
+	</sc_event>
+
+	<!-- Somebody runs to you with the dead behind them. -->
+	<sc_event name="chased">
+		<property name="place" value="road" />
+		<property name="weight" value="10" />
+		<property name="cooldown_days" value="5" />
+
+		<roll name="thanks" values="gift:7,join:3" />
+
+		<person name="runner" tier="0" mood="25" />
+		<group name="dead" kind="zombies" count="4,6" />
+
+		<on event="placed">
+			<action class="Spawn" group="dead" near="runner" range="9,14" behind="true" rage="18" />
+			<action class="RunTo" person="runner" />
+		</on>
+		<on event="near" range="50" fight="true">
+			<action class="Say" person="runner" text="scEvChasedHail1" shout="true" />
+		</on>
+		<on event="near" range="16" fight="true">
+			<requirement class="Group" group="dead" min="1" />
+			<action class="Say" person="runner" text="scEvChasedHail2" shout="true" />
+		</on>
+		<!-- whatever was said in the middle of it: now they can talk -->
+		<on event="won">
+			<action class="Talk" statement="start" />
+		</on>
+
+		<response id="bitten" text="scEvChasedAskBitten" nextstatementid="bitten" if="!asked_bitten" />
+		<response id="door" text="scEvChasedAskWhere" nextstatementid="door" if="!asked_door" />
+		<response id="bandage" text="scEvGiveBandage" nextstatementid="patched">
+			<requirement class="Health" person="runner" max="0.6" />
+			<give item="medicalBandage,medicalFirstAidBandage" />
+		</response>
+		<response id="go" text="scEvChasedGo" nextstatementid="thanks" />
+
+		<statement id="start" text="scEvChasedHail2">
+			<requirement class="Group" group="dead" min="1" range="30" />
+		</statement>
+		<statement id="start" text="scEvChasedTalk">
+			<response_entry id="bitten" />
+			<response_entry id="door" />
+			<response_entry id="bandage" />
+			<response_entry id="go" />
+		</statement>
+		<statement id="bitten" text="scEvChasedBitten">
+			<action class="Flag" set="asked_bitten" />
+			<response_entry id="door" />
+			<response_entry id="bandage" />
+			<response_entry id="go" />
+		</statement>
+		<statement id="door" text="scEvChasedDoor">
+			<action class="Flag" set="asked_door" />
+			<response_entry id="bitten" />
+			<response_entry id="bandage" />
+			<response_entry id="go" />
+		</statement>
+		<statement id="patched" text="scEvChasedPatched">
+			<action class="Heal" person="runner" share="0.6" />
+			<response_entry id="bitten" />
+			<response_entry id="door" />
+			<response_entry id="go" />
+		</statement>
+		<statement id="thanks" text="scEvChasedThanks" if="thanks=join">
+			<requirement class="CanRecruit" />
+			<action class="Flag" set="answered" />
+			<action class="Influence" amount="15" text="scEvInfHelped" />
+			<action class="GiveItem" item="casinoCoin:80,medicalFirstAidKit:1,resourceRepairKit:2,drugPainkillers:3,drugVitamins:2" pick="1" />
+			<response text="scVisitCome">
+				<action class="Recruit" person="runner" goto="scVisitGo" />
+			</response>
+			<response text="scVisitNotNow" />
+		</statement>
+		<statement id="thanks" text="scEvChasedThanks">
+			<action class="Flag" set="answered" />
+			<action class="Influence" amount="15" text="scEvInfHelped" />
+			<action class="GiveItem" item="casinoCoin:80,medicalFirstAidKit:1,resourceRepairKit:2,drugPainkillers:3,drugVitamins:2" pick="1" />
+		</statement>
+
+		<on event="closed" if="answered">
+			<action class="Leave" who="runner" delay="2" />
+		</on>
+	</sc_event>
+
+	<!-- Somebody by the road claims to belong to the biggest community around here: yours. -->
+	<sc_event name="impostor">
+		<property name="place" value="road" />
+		<property name="weight" value="10" />
+		<property name="cooldown_days" value="10" />
+		<property name="needs_home" value="true" />
+		<requirement class="HasHome" named="true" />
+
+		<person name="liar" tier="0,1" mood="60" />
+
+		<on event="near" range="30">
+			<action class="Say" person="liar" text="scEvImpHail" shout="true" gesture="talk_dismiss" />
+		</on>
+
+		<response id="who" text="scEvImpAskCharge" nextstatementid="charge" if="!asked_who" />
+		<response id="good" text="scEvImpAskGood" nextstatementid="good" if="!asked_good" />
+		<response id="i_am" text="scEvImpIAm" nextstatementid="caught">
+			<requirement class="HasHome" named="true" />
+		</response>
+
+		<statement id="start" text="scEvImpTalk" gesture="talk_cocky">
+			<response_entry id="who" />
+			<response_entry id="good" />
+			<response_entry id="i_am" />
+		</statement>
+		<statement id="charge" text="scEvImpCharge">
+			<action class="Flag" set="asked_who" />
+			<response_entry id="good" />
+			<response_entry id="i_am" />
+		</statement>
+		<statement id="good" text="scEvImpGood">
+			<action class="Flag" set="asked_good" />
+			<response_entry id="who" />
+			<response_entry id="i_am" />
+		</statement>
+		<statement id="caught" text="scEvImpCaught">
+			<response text="scEvImpGo" nextstatementid="free" />
+			<response text="scEvImpJoin" nextstatementid="really">
+				<requirement class="CanRecruit" />
+			</response>
+		</statement>
+		<statement id="free" text="scEvImpFree">
+			<action class="Flag" set="answered" />
+		</statement>
+		<statement id="really" text="scEvImpReally">
+			<response text="scVisitCome">
+				<action class="Recruit" person="liar" goto="scVisitGo" />
+			</response>
+			<response text="scVisitNotNow" />
+		</statement>
+
+		<on event="closed" if="answered">
+			<action class="Leave" who="liar" delay="1.5" />
 		</on>
 	</sc_event>
 

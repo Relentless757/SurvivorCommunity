@@ -128,7 +128,8 @@ namespace SurvivorCommunity
     {
         public string On = "", Who = "", Source = "";
         public float Range = 25f;
-        public bool Repeat;
+        /// <summary>Fight: a near that counts during a fight as well (round EV2).</summary>
+        public bool Repeat, Fight;
         public EvWhen When = new EvWhen();
         public readonly List<ScEventAction> Actions = new List<ScEventAction>();
     }
@@ -146,6 +147,8 @@ namespace SurvivorCommunity
         public int TierLo = -1, TierHi = -1;
         /// <summary>0-100; -1: as rolled.</summary>
         public int Mood = -1;
+        /// <summary>Round EV2: warns a player who hits them, as any friendly survivor.</summary>
+        public bool Friendly = true;
     }
 
     internal sealed class EvGroup
@@ -153,6 +156,7 @@ namespace SurvivorCommunity
         public string Name = "", Kind = Raiders;
         public int Lo = 2, Hi = 4, TierLo = -1, TierHi = -1;
         public string[] Classes = new string[0];
+        public bool Friendly = true;
         public const string Raiders = "raiders", Drifters = "drifters", Zombies = "zombies";
     }
 
@@ -165,6 +169,8 @@ namespace SurvivorCommunity
     internal sealed class EvDef
     {
         public string Name = "", Mod = "", Place = "road", Once = "", Source = "";
+        /// <summary>Round EV2, place="vehicle": beside a vehicle one of the players has parked.</summary>
+        public bool AtVehicle { get { return Place == "vehicle"; } }
         public bool Story, Enabled = true, NeedsHome;
         public float Weight = 10f, Chance = 0.25f, WaitMinutes = 10f;
         public int MinDay = -1, MaxDay = int.MaxValue, Cooldown = 7, HourFrom = 6, HourTo = 21, MinStage, MaxStage = int.MaxValue, DistanceFrom = 80, DistanceTo = 200;
@@ -429,9 +435,10 @@ namespace SurvivorCommunity
             {
                 foreach (EvChoice c in n.Choices)
                     if (c.Next.Length > 0 && !d.HasNode(c.Next)) throw new Mistake(e, "a response leads to the statement '" + c.Next + "', which does not exist (" + n.Source + ")");
-                if (n.Choices.Count > ScEventTalk.MaxRows) throw new Mistake(e, "the statement '" + n.Id + "' has " + n.Choices.Count + " responses; " + ScEventTalk.MaxRows + " at most (" + n.Source + ")");
-                foreach (string t in n.Texts) Text(e, t, 250);
-                foreach (EvChoice c in n.Choices) Text(e, c.Text, 60);
+                int always = n.Choices.Count(q => q.When.If.Count == 0 && q.When.Needs.TrueForAll(r => r.Why != null));        // round EV2: more than five are fine when some have conditions
+                if (always > ScEventTalk.MaxRows) throw new Mistake(e, "the statement '" + n.Id + "' has " + always + " responses that always show; " + ScEventTalk.MaxRows + " at most (" + n.Source + ")");
+                foreach (string t in n.Texts) { NamesIn(d, e, t); Text(e, t, 250); }
+                foreach (EvChoice c in n.Choices) { NamesIn(d, e, c.Text); Text(e, c.Text, 60); }
             }
             foreach (EvLine l in d.Lines.Concat(d.Tour).Concat(d.Remarks)) { foreach (string t in Words(l.Text)) Text(e, t, 250); foreach (string t in Words(l.Else)) Text(e, t, 250); }
             foreach (EvHook h in d.Hooks)
@@ -440,7 +447,7 @@ namespace SurvivorCommunity
             {
                 string bad = p.CheckNames(d);
                 if (bad != null) throw new Mistake(e, bad + " (" + p.Source + ")");
-                foreach (string t in p.Texts()) Text(e, t, 250);
+                foreach (string t in p.Texts()) { if (Filled.Any(q => Localization.Get(t).Contains(q))) Problem("warning", e, "the text '" + t + "' has a name to fill in; that works in a talk's texts only (" + p.Source + ")"); Text(e, t, 250); }
                 ScEventAction act = p as ScEventAction;
                 if (d.Story && act != null && act.Delay > 0f) throw new Mistake(e, "a story does nothing later: delay= (" + p.Source + ")");
             }
@@ -488,6 +495,21 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>Round EV2: the names a talk's text may hold, filled in on each player's machine (ScEventTalk.Names).</summary>
+        internal const string NameCommunity = "{community}", NamePlayer = "{player}", NameVehicle = "{vehicle}";
+        private static readonly string[] Filled = { NameCommunity, NamePlayer, NameVehicle };
+
+        /// <summary>A name in a text that nobody fills in: a warning.</summary>
+        private static void NamesIn(EvDef d, XElement at, string key)
+        {
+            if (string.IsNullOrEmpty(key) || !Localization.Exists(key) || !textsTold.Add(d.Name + " " + key)) return;        // an answer may stand in several statements
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Localization.Get(key), "\\{[^}]*\\}"))
+            {
+                if (Array.IndexOf(Filled, m.Value) < 0) Problem("warning", at, "the text '" + key + "' has " + m.Value + "; there are " + string.Join(", ", Filled));
+                else if (m.Value == NameVehicle && !d.AtVehicle) Problem("warning", at, "the text '" + key + "' has " + m.Value + ", but the event is at no vehicle (place)");
+            }
+        }
+
         private static readonly HashSet<string> textsTold = new HashSet<string>();
 
         /// <summary>A text's key without words anywhere, or words too long for their place: a warning, once each.</summary>
@@ -513,7 +535,7 @@ namespace SurvivorCommunity
                 case "enabled": d.Enabled = Bool(x, v); return;
                 case "place":
                     d.Place = v.ToLowerInvariant();
-                    if (d.Place != "road" && d.Place != "open") throw new Mistake(x, "place is road or open, not '" + v + "'");
+                    if (d.Place != "road" && d.Place != "open" && d.Place != "vehicle") throw new Mistake(x, "place is road, open or vehicle, not '" + v + "'");
                     return;
                 case "weight": d.Weight = Number(x, v); return;
                 case "chance": d.Chance = Number(x, v); return;
@@ -561,7 +583,7 @@ namespace SurvivorCommunity
 
         private static EvPerson Person(XElement x)
         {
-            Only(x, "name", "tier", "sex", "class", "display_name", "voice", "armor", "gun", "melee", "mood");
+            Only(x, "name", "tier", "sex", "class", "display_name", "voice", "armor", "gun", "melee", "mood", "friendly");
             var p = new EvPerson
             {
                 Name = Need(x, "name"), Sex = ((string)x.Attribute("sex") ?? "").ToLowerInvariant(), Class = (string)x.Attribute("class") ?? "",
@@ -570,6 +592,7 @@ namespace SurvivorCommunity
             };
             if (p.Sex != "" && p.Sex != "male" && p.Sex != "female" && p.Sex != "any") throw new Mistake(x, "sex is male, female or any");
             if (p.Sex == "any") p.Sex = "";
+            if (x.Attribute("friendly") != null) p.Friendly = Bool(x, (string)x.Attribute("friendly"));
             if (x.Attribute("mood") != null) p.Mood = Mathf.Clamp(Whole(x, (string)x.Attribute("mood")), 0, 100);
             Tier(x, out p.TierLo, out p.TierHi);
             if (p.Class.Length > 0) ClassId(x, p.Class);
@@ -579,10 +602,11 @@ namespace SurvivorCommunity
 
         private static EvGroup Group(XElement x)
         {
-            Only(x, "name", "kind", "count", "tier", "class");
+            Only(x, "name", "kind", "count", "tier", "class", "friendly");
             var g = new EvGroup { Name = Need(x, "name"), Kind = ((string)x.Attribute("kind") ?? EvGroup.Raiders).ToLowerInvariant(), Classes = Words((string)x.Attribute("class")) };
             if (g.Kind != EvGroup.Raiders && g.Kind != EvGroup.Drifters && g.Kind != EvGroup.Zombies) throw new Mistake(x, "kind is raiders, drifters or zombies");
             if (x.Attribute("count") != null) Pair(x, (string)x.Attribute("count"), out g.Lo, out g.Hi);
+            if (x.Attribute("friendly") != null) g.Friendly = Bool(x, (string)x.Attribute("friendly"));
             if (g.Lo < 1 || g.Hi < g.Lo || g.Hi > 12) throw new Mistake(x, "count is one number or from,to, 1 to 12");
             Tier(x, out g.TierLo, out g.TierHi);
             foreach (string c in g.Classes) ClassId(x, c);
@@ -645,15 +669,17 @@ namespace SurvivorCommunity
             return c;
         }
 
-        private static readonly string[] HookNames = { "placed", "near", "talk", "closed", "away", "hit", "attack", "died", "won", "left" };
+        private static readonly string[] HookNames = { "placed", "near", "talk", "closed", "away", "hit", "attack", "died", "won", "moved", "left" };
 
         private static EvHook Hook(XElement x)
         {
-            Only(x, "event", "who", "range", "if", "repeat");
+            Only(x, "event", "who", "range", "if", "repeat", "fight");
             var h = new EvHook { On = Need(x, "event").ToLowerInvariant(), Who = (string)x.Attribute("who") ?? "", Source = From(x) };
             if (Array.IndexOf(HookNames, h.On) < 0) throw new Mistake(x, "on event= is one of " + string.Join(", ", HookNames) + ", not '" + h.On + "'");
             if (x.Attribute("range") != null) h.Range = Number(x, (string)x.Attribute("range"));
             if (x.Attribute("repeat") != null) h.Repeat = Bool(x, (string)x.Attribute("repeat"));
+            if (x.Attribute("fight") != null) h.Fight = Bool(x, (string)x.Attribute("fight"));
+            if (h.Fight && h.On != "near") Problem("warning", x, "fight= only does something in <on event=\"near\">");
             If(x, h.When);
             foreach (XElement y in x.Elements())
             {
