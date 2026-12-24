@@ -350,8 +350,9 @@ namespace SurvivorCommunity
             if (b == null || p == null || b.Loose || b.LeavingSince >= 0f || b.RunTo == p.entityId) return false;
             b.Holding = false;
             b.RunTo = p.entityId;
-            Off(b, null, Time.unscaledTime);
-            foreach (EntityAlive npc in EventBodies(b)) { ScEvents.Enroll(npc, b); AddEventPackage(npc); }
+            List<EntityAlive> who = EventBodies(b);
+            Off(b, who.Count > 0 ? who[0] : null, Time.unscaledTime + RunStuck);            // the first seconds go into getting ready and finding the way
+            foreach (EntityAlive npc in who) { ScEvents.Enroll(npc, b); AddEventPackage(npc); }
             TickRunTo(ScCommunity.World, b, Pairs(b), Time.unscaledTime);
             return true;
         }

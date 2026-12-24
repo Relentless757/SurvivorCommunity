@@ -14421,14 +14421,14 @@ Four more events, and what they needed from the framework (protocol 49):
   (`BandSpawnRange` less 8: bodies are not made farther off, and the plan would run out), a spot beside it that nobody sees (0.6 to
   2.2 m from its colliders, under the open sky). Before anybody appears it is looked at once more: still there, nobody in it, nobody
   within 18 m. A building's grounds are fine, since that is where people park. Lent vehicles are left out. When the vehicle is moved
-  or gone, `<on event="moved">` runs, or everybody leaves. The event's own people do it no damage (`Patch_SoldVehicle`,
-  `ScEvents.Spares`).
+  or gone, `<on event="moved">` runs, or everybody leaves. The event's own people do it no damage while nobody sits in it
+  (`Patch_SoldVehicle`, `ScEvents.Spares`).
 - **Running to a player** (`RunTo`): the third action of the AI package `SCEvent`, over the pack's fight and flight (weight 8.3). The
   path grid ends 38 m from a player, so the way between them is added to it once a second, and a long way is run in pieces of 25 m.
   They stop 3.5 m from the player and run again when the player is more than 9 m away, until the fight is won. Heights don't count:
-  below a player on a roof they are there. Running outranks fighting, so whoever is still on the same spot after 6 s (a closed door)
-  holds out there and defends themselves, and tries again after 8 s if the player has moved, or after 20 s. Once the dead are beaten
-  they still come over. The Guard order is moved with them, or it would walk them back.
+  below a player on a roof they are there. Running outranks fighting, so whoever is still on the same spot after 6 s (a closed door;
+  12 s at the start) holds out there and defends themselves, and tries again after 8 s if the player has moved, or after 20 s. Once
+  the dead are beaten they still come over. The Guard order is moved with them, or it would walk them back.
 - **The dead stay on their heels** (`Chase`, once a second): the game's AI drops a target it can't see for a moment
   (`EAISetNearestEntityAsTarget.Continue`), so whoever has none gets the one they were brought for again, and the ground they are on
   is put on the path grid. `behind="true"` puts them on the far side of the person they are brought for, seen from the player. `rage="30"`
