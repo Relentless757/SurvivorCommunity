@@ -420,6 +420,7 @@ namespace SurvivorCommunity
     {
         protected override string[] Attributes { get { return new[] { "person" }; } }
         protected override string Init() { return Get("person").Length == 0 ? "person= is needed" : null; }
+        internal override string CheckNames(EvDef d) { return d.Person(Get("person")) != null ? null : "RunTo is for a <person> of the event; '" + Get("person") + "' is none"; }
         public override void Perform(ScEventContext c) { ScEvents.RunTo(c, Get("person")); }
     }
 

@@ -17,7 +17,7 @@ home and a name for your community). Without `here` it comes on the road ahead o
   everything, buy it or send them off: the vehicle is never changed. Drive off instead: they leave.
 - [ ] `chased`: somebody runs to you with four to six of the dead behind them. Talk to them while the dead are still coming: "Shoot!
   Shoot them! Not me!" and nothing else. Kill the dead, then talk to them: their thanks, and what comes with it.
-- [ ] `chased` again, from a roof or from inside a closed house: they come as near as they can, then turn round and fight.
+- [ ] `chased` again, from a roof or from inside a closed house: they come as near as they can, then turn around and fight.
 - [ ] Shoot at the toll's people: the first hit turns all of them, no warnings.
 - [ ] `impostor`: they claim to belong to your community, by its name. Ask, tell them who you are, send them away or take them in.
 - [ ] Everything they say is spoken, the calls from the road loud enough to hear where they come from.

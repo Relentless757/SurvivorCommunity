@@ -269,8 +269,8 @@ Every action can have `if`, `<requirement>` children, and `delay="2.5"` to run t
 | `Attack` | `who` | They turn on the player. Without `who`, everybody does |
 | `Thin` | `group`, `share` | Only this share (0.5) of a hidden group stays |
 | `Leave` | `who`, `fast` | They walk away and are gone once nobody sees them. Without `who`, everybody does. `fast="true"`: they run |
-| `RunTo` | `person` | They run to the player and stay with them until the event's fight is over or somebody talks to them. Where they get no nearer, they stop and defend themselves |
-| `Talk` | `statement` | The talk begins again at this statement (`start`), for when something has happened since |
+| `RunTo` | `person` | They run to the player and stay with them until the event's fight is over or somebody talks to them. Where they get no farther, they stop and defend themselves. For a person, not a group |
+| `Talk` | `statement` | The talk begins again at this statement (`start`), for when something has happened since. Not in a story |
 | `Heal` | `person`, `share` | Gives them back this share (0.5) of their full health |
 | `Recruit` | `person`, `goto` | They become an ordinary survivor and come along to see the player's home. The talk goes on at one of SurvivorCommunity's statements: `goto="scVisitGo"` is "Lead the way. I'll keep up." |
 | `Buff` | `buff`, `who`, `remove` | A buff for the player or for somebody of the event |

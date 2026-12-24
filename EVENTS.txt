@@ -277,9 +277,9 @@ Every action can have "if", "<requirement>" children, and "delay="2.5"" to run t
 - Leave - Attributes: "who", "fast"; What it does: They walk away and are gone once nobody sees them. Without "who",
   everybody does. "fast="true"": they run
 - RunTo - Attributes: "person"; What it does: They run to the player and stay with them until the event's fight is over
-  or somebody talks to them. Where they get no nearer, they stop and defend themselves
+  or somebody talks to them. Where they get no farther, they stop and defend themselves. For a person, not a group
 - Talk - Attributes: "statement"; What it does: The talk begins again at this statement ("start"), for when something
-  has happened since
+  has happened since. Not in a story
 - Heal - Attributes: "person", "share"; What it does: Gives them back this share (0.5) of their full health
 - Recruit - Attributes: "person", "goto"; What it does: They become an ordinary survivor and come along to see the
   player's home. The talk goes on at one of SurvivorCommunity's statements: "goto="scVisitGo"" is "Lead the way. I'll

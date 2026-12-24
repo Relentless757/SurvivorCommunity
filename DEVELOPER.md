@@ -14426,9 +14426,9 @@ Four more events, and what they needed from the framework (protocol 49):
 - **Running to a player** (`RunTo`): the third action of the AI package `SCEvent`, over the pack's fight and flight (weight 8.3). The
   path grid ends 38 m from a player, so the way between them is added to it once a second, and a long way is run in pieces of 25 m.
   They stop 3.5 m from the player and run again when the player is more than 9 m away, until the fight is won. Heights don't count:
-  below a player on a roof they are there. Running outranks fighting, so whoever gets no nearer for 6 s (a closed door) stops and
-  defends themselves, and tries again when the player has moved or after 20 s. The Guard order is moved with them, or it would walk
-  them back.
+  below a player on a roof they are there. Running outranks fighting, so whoever is still on the same spot after 6 s (a closed door)
+  holds out there and defends themselves, and tries again after 8 s if the player has moved, or after 20 s. Once the dead are beaten
+  they still come over. The Guard order is moved with them, or it would walk them back.
 - **The dead stay on their heels** (`Chase`, once a second): the game's AI drops a target it can't see for a moment
   (`EAISetNearestEntityAsTarget.Continue`), so whoever has none gets the one they were brought for again, and the ground they are on
   is put on the path grid. `behind="true"` puts them on the far side of the person they are brought for, seen from the player. `rage="30"`

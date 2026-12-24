@@ -331,7 +331,7 @@ namespace SurvivorCommunity
         /// </summary>
         private static void Chase(EvRun run)
         {
-            float marks = run.Bands.Values.Any(b => b.Reached) ? ChaseRange : MarkRange;           // whom they were after is with you: now the last of them can be found
+            float marks = run.Bands.Values.Any(b => b.With) ? ChaseRange : MarkRange;           // whom they were after is with you: now the last of them can be found
             foreach (KeyValuePair<string, List<int>> kv in run.Zombies)
             {
                 int id;
@@ -370,14 +370,14 @@ namespace SurvivorCommunity
             }
             run.Waited = talking || NearestPlayer(run, HeardRange) != null ? 0 : run.Waited + 1;
             Near(run);
-            if (!run.Fighting) foreach (Band b in run.Bands.Values) if (b.RunTo >= 0 && b.Reached && b.RunHold <= 0f) b.RunTo = -1;       // nobody came after them: they are there, that is all
+            if (!run.Fighting || run.Won) foreach (Band b in run.Bands.Values) if (b.RunTo >= 0 && b.With) b.RunTo = -1;       // nobody is after them (any more): they are there, that is all
             if ((!run.Fighting || run.Won) && !talking && run.Talk != null) Away(run);
             if (run.Vehicle >= 0) AtVehicle(w, run, talking);
             Count(run, out bodies, out loose, out hiding);                                // a hook may have brought somebody just now
             if (run.Fighting && !run.Won && loose == 0 && run.Put.Count == 0 && run.Gathers.TrueForAll(g => g.Done))
             {
-                run.Won = true;
-                foreach (Band b in run.Bands.Values) b.RunTo = -1;
+                run.Won = true;                                                          // whoever runs to a player still comes over, and tries again at once where they held out
+                foreach (Band b in run.Bands.Values) if (b.HoldsOut) b.RunSince = float.MinValue;
                 Say(run, "won: nobody of theirs is left");
                 Fire(run, "won", NearestPlayer(run, 150f), null, null);
                 Count(run, out bodies, out loose, out hiding);
@@ -893,7 +893,7 @@ namespace SurvivorCommunity
         internal static bool Spares(EntityVehicle v, DamageSource src)
         {
             if (runs.Count == 0 || v == null || src == null) return false;
-            foreach (EvRun run in runs) if (run.Vehicle == v.entityId) return IsEventBody(Body(src.getEntityId()));
+            foreach (EvRun run in runs) if (run.Vehicle == v.entityId) return IsEventBody(Body(src.getEntityId())) && !ScEventSpots.Ridden(v);      // whoever sits in it takes part of a hit
             return false;
         }
 

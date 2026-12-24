@@ -22,8 +22,13 @@ namespace SurvivorCommunity
         public float LeavingSince = -1f;
         /// <summary>Round EV2: they leave at a run. And running to a player to stay with them (entity id; below 0: not); reached them once.</summary>
         public bool LeavesFast, Reached;
-        /// <summary>RunTo: how far off they gave up getting nearer (0: they are with the player), the nearest they came and when.</summary>
-        public float RunHold, RunBest = float.MaxValue, RunBestAt;
+        /// <summary>RunTo: they got no farther and stopped to defend themselves; since when that is looked at, and from where - theirs while they run, the player's while they hold out.</summary>
+        public bool HoldsOut;
+        public float RunSince;
+        public Vector3 RunAt;
+
+        /// <summary>RunTo: with the player now.</summary>
+        public bool With { get { return Reached && !HoldsOut; } }
         /// <summary>Not friendly (friendly="false"): a player's first hit turns them, no warnings before (ScEvents.IsRough).</summary>
         public bool Rough;
         public int RunTo = -1;
@@ -329,15 +334,14 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ round EV2: running to a player ----
 
         /// <summary>Told to run to somebody: near them they stop; when the player has moved on farther than this, they run again.</summary>
-        private const float RunNear = 3.5f, RunAgain = 9f, RunStuck = 6f, RunMoved = 3f, RunRetry = 20f;
+        private const float RunNear = 3.5f, RunAgain = 9f, RunStuck = 6f, RunMoved = 3f, RunHoldOut = 8f, RunRetry = 20f;
 
-        /// <summary>They run (again): nothing reached, the nearest yet to be seen.</summary>
-        private static void Off(Band b)
+        /// <summary>They run (again), from where they are.</summary>
+        private static void Off(Band b, EntityAlive npc, float t)
         {
-            b.Reached = false;
-            b.RunHold = 0f;
-            b.RunBest = float.MaxValue;
-            b.RunBestAt = Time.unscaledTime;
+            b.Reached = b.HoldsOut = false;
+            b.RunAt = npc != null ? npc.position : Vector3.zero;
+            b.RunSince = t;
         }
 
         /// <summary>An event's people run to a player and stay with them. False: they fight or leave, or run to them already.</summary>
@@ -346,7 +350,7 @@ namespace SurvivorCommunity
             if (b == null || p == null || b.Loose || b.LeavingSince >= 0f || b.RunTo == p.entityId) return false;
             b.Holding = false;
             b.RunTo = p.entityId;
-            Off(b);
+            Off(b, null, Time.unscaledTime);
             foreach (EntityAlive npc in EventBodies(b)) { ScEvents.Enroll(npc, b); AddEventPackage(npc); }
             TickRunTo(ScCommunity.World, b, Pairs(b), Time.unscaledTime);
             return true;
@@ -367,33 +371,35 @@ namespace SurvivorCommunity
             if (b == null || b.RunTo < 0 || b.Loose || b.LeavingSince >= 0f) return null;
             EntityPlayer t = ScPlayers.ByEntity(b.RunTo);
             if (t == null || t.IsDead()) return null;
-            return ScRunners.XZ(t.position, self.position) > (b.Reached ? RunAgain + b.RunHold : RunNear) ? t : null;      // up on a roof counts as there: from below it they fight
+            return !b.HoldsOut && ScRunners.XZ(t.position, self.position) > (b.Reached ? RunAgain : RunNear) ? t : null;      // up on a roof counts as there: from below it they fight
         }
 
         /// <summary>
         /// Once a second while they run or stay with somebody: the ground between is on the path grid (it ends 38 m from a player), and they
-        /// guard where they are - the order would walk them back to where they came from. No nearer for RunStuck seconds (a closed door, a
-        /// ledge): they stop there and defend themselves, and try again once the player has moved, or after RunRetry seconds.
+        /// guard where they are - the order would walk them back to where they came from. On one spot for RunStuck seconds (a closed door, a
+        /// ledge): they hold out there and defend themselves, and try again once the player has moved, or after RunRetry seconds.
         /// </summary>
         private static void TickRunTo(World w, Band b, List<KeyValuePair<BandPerson, EntityAlive>> live, float t)
         {
+            if (GameManager.Instance.IsPaused()) { b.RunSince = t; return; }              // a pause is no standing still
             EntityPlayer p = ScPlayers.ByEntity(b.RunTo);
             if (p == null || p.IsDead())
             {
                 b.RunTo = -1;
                 foreach (EntityPlayer q in ScPlayers.All) if (q != null && !q.IsDead() && WithinOf(live, q, LooseRange)) { b.RunTo = q.entityId; p = q; break; }
                 if (b.RunTo < 0) return;
+                Off(b, null, t);
             }
             foreach (var kv in live)
             {
                 EntityAlive npc = kv.Value;
-                float d = ScRunners.XZ(p.position, npc.position);
-                if (d <= RunNear) { b.Reached = true; b.RunHold = 0f; }
-                else if (b.Reached && (d > RunAgain + b.RunHold || (b.RunHold > 0f && (Mathf.Abs(d - b.RunHold) > RunMoved || t - b.RunBestAt > RunRetry)))) Off(b);
+                float d = ScRunners.XZ(p.position, npc.position), since = t - b.RunSince;
+                if (d <= RunNear) { b.Reached = true; b.HoldsOut = false; }
+                else if (b.HoldsOut ? since > RunRetry || (since > RunHoldOut && ScRunners.XZ(p.position, b.RunAt) > RunMoved) : b.Reached && d > RunAgain) Off(b, npc, t);
                 if (!b.Reached)
                 {
-                    if (d < b.RunBest - 0.7f) { b.RunBest = d; b.RunBestAt = t; }
-                    else if (t - b.RunBestAt > RunStuck) { b.Reached = true; b.RunHold = d; b.RunBestAt = t; }
+                    if (ScRunners.XZ(npc.position, b.RunAt) > RunMoved) { b.RunAt = npc.position; b.RunSince = t; }
+                    else if (t - b.RunSince > RunStuck) { b.Reached = b.HoldsOut = true; b.RunAt = p.position; b.RunSince = t; }
                     if (AstarManager.Instance != null) AstarManager.Instance.AddLocationLine(npc.position, p.position, 64);
                 }
                 ScEnclavePeople.GuardAt(npc, npc.position, p.position);

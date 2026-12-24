@@ -298,10 +298,12 @@ namespace SurvivorCommunity
             public static MethodBase TargetMethod() { return VehicleHitTarget(); }
 
             [HarmonyPrefix]
-            public static void Prefix(EntityVehicle __instance, DamageSource _damageSource, ref int _strength)
+            public static bool Prefix(EntityVehicle __instance, DamageSource _damageSource, ref DamageResponse __result)
             {
-                try { if (ScEvents.Spares(__instance, _damageSource)) _strength = 0; }
-                catch (Exception e) { ScLog.Once("event-vehicle-hit", e); }
+                try { if (!ScEvents.Spares(__instance, _damageSource)) return true; }
+                catch (Exception e) { ScLog.Once("event-vehicle-hit", e); return true; }
+                __result.Source = _damageSource;       // a hit of strength 0, for the other players too; not run at all, as one broken down can blow up at any hit (ApplyDamage)
+                return false;
             }
         }
 
