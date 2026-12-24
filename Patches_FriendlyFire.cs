@@ -51,6 +51,12 @@ namespace SurvivorCommunity
             return AccessTools.DeclaredMethod(typeof(MinEventActionRagdoll), "Execute", new[] { typeof(MinEventParams) });
         }
 
+        /// <summary>Round EV2: EntityVehicle's own damageEntityLocal: a hit on a vehicle, worked out where it was dealt.</summary>
+        internal static MethodBase VehicleHitTarget()
+        {
+            return AccessTools.DeclaredMethod(typeof(EntityVehicle), "damageEntityLocal", new[] { typeof(DamageSource), typeof(int), typeof(bool), typeof(float) });
+        }
+
         /// <summary>EntityVehicle's own OnCollisionForward: every vehicle's.</summary>
         internal static MethodBase BumpTarget()
         {
@@ -279,6 +285,24 @@ namespace SurvivorCommunity
 
             [HarmonyFinalizer]
             public static void Finalizer(EntityVehicle __state) { ScFriendlyFire.Bump(__state); }
+        }
+
+        /// <summary>Round EV2: somebody sells a player's own truck, and shoots at what comes near: the truck takes nothing from it (ScEvents.Spares).</summary>
+        [HarmonyPatch]
+        public static class Patch_SoldVehicle
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return Found(VehicleHitTarget() != null, "EntityVehicle.damageEntityLocal(DamageSource, int, bool, float)", "a stray shot of somebody in a random event can hurt the vehicle they stand at"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return VehicleHitTarget(); }
+
+            [HarmonyPrefix]
+            public static void Prefix(EntityVehicle __instance, DamageSource _damageSource, ref int _strength)
+            {
+                try { if (ScEvents.Spares(__instance, _damageSource)) _strength = 0; }
+                catch (Exception e) { ScLog.Once("event-vehicle-hit", e); }
+            }
         }
 
         [HarmonyPatch]

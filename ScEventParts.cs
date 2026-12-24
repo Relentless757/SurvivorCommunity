@@ -110,6 +110,7 @@ namespace SurvivorCommunity
         internal string Why { get { string w = Get("why", null); return string.IsNullOrEmpty(w) ? null : w; } }
         private bool Not { get { return Get("not").Equals("true", StringComparison.OrdinalIgnoreCase); } }
         internal override bool Shared(string attribute) { return attribute == "why" || attribute == "not"; }
+        internal override IEnumerable<string> Texts() { return Why != null ? new[] { Why } : new string[0]; }
 
         public abstract bool IsMet(ScEventContext context);
 
@@ -426,7 +427,7 @@ namespace SurvivorCommunity
     public sealed class ScEventActionTalk : ScEventAction
     {
         protected override string[] Attributes { get { return new[] { "statement" }; } }
-        internal override string CheckNames(EvDef d) { return d.HasNode(Get("statement", "start")) ? null : "the event has no statement '" + Get("statement", "start") + "'"; }
+        internal override string CheckNames(EvDef d) { return d.Story ? "Talk is for events: in a story an answer leads on by itself (nextstatementid)" : d.HasNode(Get("statement", "start")) ? null : "the event has no statement '" + Get("statement", "start") + "'"; }
         public override void Perform(ScEventContext c) { ScEvents.TalkAt(c, Get("statement", "start")); }
     }
 

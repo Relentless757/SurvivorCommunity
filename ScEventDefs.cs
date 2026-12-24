@@ -440,14 +440,14 @@ namespace SurvivorCommunity
                 foreach (string t in n.Texts) { NamesIn(d, e, t); Text(e, t, 250); }
                 foreach (EvChoice c in n.Choices) { NamesIn(d, e, c.Text); Text(e, c.Text, 60); }
             }
-            foreach (EvLine l in d.Lines.Concat(d.Tour).Concat(d.Remarks)) { foreach (string t in Words(l.Text)) Text(e, t, 250); foreach (string t in Words(l.Else)) Text(e, t, 250); }
+            foreach (EvLine l in d.Lines.Concat(d.Tour).Concat(d.Remarks)) foreach (string t in Words(l.Text).Concat(Words(l.Else))) Plain(e, t, From(e));
             foreach (EvHook h in d.Hooks)
                 if (h.Who.Length > 0 && d.Person(h.Who) == null && d.Group(h.Who) == null) throw new Mistake(e, "<on who=\"" + h.Who + "\"> names nobody of the event (" + h.Source + ")");
             foreach (ScEventPart p in Parts(d))
             {
                 string bad = p.CheckNames(d);
                 if (bad != null) throw new Mistake(e, bad + " (" + p.Source + ")");
-                foreach (string t in p.Texts()) { if (Filled.Any(q => Localization.Get(t).Contains(q))) Problem("warning", e, "the text '" + t + "' has a name to fill in; that works in a talk's texts only (" + p.Source + ")"); Text(e, t, 250); }
+                foreach (string t in p.Texts()) Plain(e, t, p.Source);
                 ScEventAction act = p as ScEventAction;
                 if (d.Story && act != null && act.Delay > 0f) throw new Mistake(e, "a story does nothing later: delay= (" + p.Source + ")");
             }
@@ -508,6 +508,13 @@ namespace SurvivorCommunity
                 if (Array.IndexOf(Filled, m.Value) < 0) Problem("warning", at, "the text '" + key + "' has " + m.Value + "; there are " + string.Join(", ", Filled));
                 else if (m.Value == NameVehicle && !d.AtVehicle) Problem("warning", at, "the text '" + key + "' has " + m.Value + ", but the event is at no vehicle (place)");
             }
+        }
+
+        /// <summary>A text outside a talk: no name is filled in there.</summary>
+        private static void Plain(XElement at, string key, string source)
+        {
+            if (Filled.Any(q => Localization.Get(key).Contains(q))) Problem("warning", at, "the text '" + key + "' has a name to fill in; that works in a talk's texts only (" + source + ")");
+            Text(at, key, 250);
         }
 
         private static readonly HashSet<string> textsTold = new HashSet<string>();

@@ -920,7 +920,8 @@ story with the mod it comes from, the day it last came and why it could not come
 Example: `sc event`, `sc event list`, `sc event check`
 
 ### `sc event <start | story | stop | due | reset | reload>` [CHEAT] [HOST] (round EV1)
-`start <name>` puts an event on the road ahead of you, `start <name> here` a few steps in front of you. Rolls can be set by hand:
+`start <name>` puts an event on the road ahead of you, `start <name> here` a few steps in front of you. One at a vehicle starts beside
+the vehicle of yours that is nearest to you, once you are away from it; with `here`, at once. Rolls can be set by hand:
 `truth=fake`. An event of the community you act for that is still going on ends first. `story <name>` makes a survivor with that story
 next to you; ask them to join. `stop` ends what is under way. `due` lets the next event come as soon as you travel. `reset [name]`
 forgets when one event, or every event, last came. `reload` reads the files again and ends what is under way; new or changed texts need

@@ -22,6 +22,8 @@ namespace SurvivorCommunity
         public float LeavingSince = -1f;
         /// <summary>Round EV2: they leave at a run. And running to a player to stay with them (entity id; below 0: not); reached them once.</summary>
         public bool LeavesFast, Reached;
+        /// <summary>RunTo: how far off they gave up getting nearer (0: they are with the player), the nearest they came and when.</summary>
+        public float RunHold, RunBest = float.MaxValue, RunBestAt;
         /// <summary>Not friendly (friendly="false"): a player's first hit turns them, no warnings before (ScEvents.IsRough).</summary>
         public bool Rough;
         public int RunTo = -1;
@@ -157,7 +159,7 @@ namespace SurvivorCommunity
                 }
                 return;
             }
-            if (!b.Loose && b.RunTo >= 0) { TickRunTo(w, b, live); return; }
+            if (!b.Loose && b.RunTo >= 0) { TickRunTo(w, b, live, t); return; }
             if (!b.Loose) { foreach (var kv in live) WatchPlayer(kv.Value); return; }
             EntityPlayer p = ScPlayers.ByEntity(b.After);
             if (p == null || p.IsDead() || !WithinOf(live, p, LooseRange))
@@ -327,7 +329,16 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ round EV2: running to a player ----
 
         /// <summary>Told to run to somebody: near them they stop; when the player has moved on farther than this, they run again.</summary>
-        private const float RunNear = 3.5f, RunAgain = 9f;
+        private const float RunNear = 3.5f, RunAgain = 9f, RunStuck = 6f, RunMoved = 3f, RunRetry = 20f;
+
+        /// <summary>They run (again): nothing reached, the nearest yet to be seen.</summary>
+        private static void Off(Band b)
+        {
+            b.Reached = false;
+            b.RunHold = 0f;
+            b.RunBest = float.MaxValue;
+            b.RunBestAt = Time.unscaledTime;
+        }
 
         /// <summary>An event's people run to a player and stay with them. False: they fight or leave, or run to them already.</summary>
         internal static bool EventRunTo(Band b, EntityPlayer p)
@@ -335,9 +346,9 @@ namespace SurvivorCommunity
             if (b == null || p == null || b.Loose || b.LeavingSince >= 0f || b.RunTo == p.entityId) return false;
             b.Holding = false;
             b.RunTo = p.entityId;
-            b.Reached = false;
+            Off(b);
             foreach (EntityAlive npc in EventBodies(b)) { ScEvents.Enroll(npc, b); AddEventPackage(npc); }
-            TickRunTo(ScCommunity.World, b, Pairs(b));
+            TickRunTo(ScCommunity.World, b, Pairs(b), Time.unscaledTime);
             return true;
         }
 
@@ -356,15 +367,15 @@ namespace SurvivorCommunity
             if (b == null || b.RunTo < 0 || b.Loose || b.LeavingSince >= 0f) return null;
             EntityPlayer t = ScPlayers.ByEntity(b.RunTo);
             if (t == null || t.IsDead()) return null;
-            float d = (t.position - self.position).sqrMagnitude, near = b.Reached ? RunAgain : RunNear;
-            return d > near * near ? t : null;
+            return ScRunners.XZ(t.position, self.position) > (b.Reached ? RunAgain + b.RunHold : RunNear) ? t : null;      // up on a roof counts as there: from below it they fight
         }
 
         /// <summary>
         /// Once a second while they run or stay with somebody: the ground between is on the path grid (it ends 38 m from a player), and they
-        /// guard where they are - the order would walk them back to where they came from.
+        /// guard where they are - the order would walk them back to where they came from. No nearer for RunStuck seconds (a closed door, a
+        /// ledge): they stop there and defend themselves, and try again once the player has moved, or after RunRetry seconds.
         /// </summary>
-        private static void TickRunTo(World w, Band b, List<KeyValuePair<BandPerson, EntityAlive>> live)
+        private static void TickRunTo(World w, Band b, List<KeyValuePair<BandPerson, EntityAlive>> live, float t)
         {
             EntityPlayer p = ScPlayers.ByEntity(b.RunTo);
             if (p == null || p.IsDead())
@@ -376,11 +387,13 @@ namespace SurvivorCommunity
             foreach (var kv in live)
             {
                 EntityAlive npc = kv.Value;
-                float d = (p.position - npc.position).sqrMagnitude;
-                if (d <= RunNear * RunNear) b.Reached = true;
-                else if (d > RunAgain * RunAgain)
+                float d = ScRunners.XZ(p.position, npc.position);
+                if (d <= RunNear) { b.Reached = true; b.RunHold = 0f; }
+                else if (b.Reached && (d > RunAgain + b.RunHold || (b.RunHold > 0f && (Mathf.Abs(d - b.RunHold) > RunMoved || t - b.RunBestAt > RunRetry)))) Off(b);
+                if (!b.Reached)
                 {
-                    b.Reached = false;
+                    if (d < b.RunBest - 0.7f) { b.RunBest = d; b.RunBestAt = t; }
+                    else if (t - b.RunBestAt > RunStuck) { b.Reached = true; b.RunHold = d; b.RunBestAt = t; }
                     if (AstarManager.Instance != null) AstarManager.Instance.AddLocationLine(npc.position, p.position, 64);
                 }
                 ScEnclavePeople.GuardAt(npc, npc.position, p.position);

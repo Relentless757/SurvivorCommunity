@@ -248,6 +248,7 @@
 		</on>
 		<!-- told the price, and walked off -->
 		<on event="away" range="14" if="!answered">
+			<action class="Flag" set="refused" />
 			<action class="Say" person="boss" text="scEvTollNo" shout="true" />
 			<action class="Attack" delay="0.8" />
 		</on>
@@ -348,10 +349,11 @@
 		<group name="dead" kind="zombies" count="4,6" />
 
 		<on event="placed">
-			<action class="Spawn" group="dead" near="runner" range="9,14" behind="true" rage="18" />
+			<action class="Spawn" group="dead" near="runner" range="9,14" behind="true" rage="30" />
 			<action class="RunTo" person="runner" />
 		</on>
 		<on event="near" range="50" fight="true">
+			<requirement class="Group" group="dead" min="1" />
 			<action class="Say" person="runner" text="scEvChasedHail1" shout="true" />
 		</on>
 		<on event="near" range="16" fight="true">
@@ -359,7 +361,7 @@
 			<action class="Say" person="runner" text="scEvChasedHail2" shout="true" />
 		</on>
 		<!-- whatever was said in the middle of it: now they can talk -->
-		<on event="won">
+		<on event="won" if="!answered">
 			<action class="Talk" statement="start" />
 		</on>
 
@@ -371,8 +373,9 @@
 		</response>
 		<response id="go" text="scEvChasedGo" nextstatementid="thanks" />
 
+		<!-- no thanks while the dead are still coming -->
 		<statement id="start" text="scEvChasedHail2">
-			<requirement class="Group" group="dead" min="1" range="30" />
+			<requirement class="Group" group="dead" min="1" range="90" />
 		</statement>
 		<statement id="start" text="scEvChasedTalk">
 			<response_entry id="bitten" />
@@ -464,6 +467,7 @@
 			<action class="Flag" set="answered" />
 		</statement>
 		<statement id="really" text="scEvImpReally">
+			<action class="Flag" set="answered" />
 			<response text="scVisitCome">
 				<action class="Recruit" person="liar" goto="scVisitGo" />
 			</response>

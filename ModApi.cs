@@ -704,6 +704,7 @@ namespace SurvivorCommunity
             Add(t, "MinEventActionRagdoll::Execute", Patches_FriendlyFire.ItemRagdollTarget());
             Add(t, "MinEventActionModifyCVar::Execute", Patches_FriendlyFire.BleedCountTarget());
             Add(t, "EntityVehicle::OnCollisionForward", Patches_FriendlyFire.BumpTarget());
+            Add(t, "EntityVehicle::damageEntityLocal", Patches_FriendlyFire.VehicleHitTarget());     // round EV2
             if (Patches_FriendlyFire.ShoveType != null) Add(t, "Patch_Shove::ScanTargets", Patches_FriendlyFire.ShoveTarget());     // Close Quarters
             // ScTeam.cs (round k1) - a player's landed hit on an enemy: you count in the team verdict only while you fight
             Add(t, "EntityAlive::ProcessDamageResponseLocal", AccessTools.DeclaredMethod(typeof(EntityAlive), "ProcessDamageResponseLocal", new[] { typeof(DamageResponse) }));

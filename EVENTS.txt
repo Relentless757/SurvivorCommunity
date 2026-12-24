@@ -63,8 +63,9 @@ Testing
 - sc event check: What is wrong with the files, with the mod's name and the line. Also lists every action and
   requirement
 - sc event list: Every event and story, and why each could not come right now
-- sc event start <name>: Starts one on the road ahead of you
-- sc event start <name> here: Starts one a few steps from you
+- sc event start <name>: Starts one on the road ahead of you. One at a vehicle starts beside your own, once you are away
+  from it
+- sc event start <name> here: Starts one a few steps from you, or at your vehicle, at once
 - sc event start <name> here roll=value: The same, with a roll set by hand, such as "truth=fake"
 - sc event story <name>: A survivor with that story appears next to you
 - sc event: What is going on in the event under way
@@ -276,6 +277,7 @@ Every action can have "if", "<requirement>" children, and "delay="2.5"" to run t
 - Leave - Attributes: "who", "fast"; What it does: They walk away and are gone once nobody sees them. Without "who",
   everybody does. "fast="true"": they run
 - RunTo - Attributes: "person"; What it does: They run to the player and stay with them until the event's fight is over
+  or somebody talks to them. Where they get no nearer, they stop and defend themselves
 - Talk - Attributes: "statement"; What it does: The talk begins again at this statement ("start"), for when something
   has happened since
 - Heal - Attributes: "person", "share"; What it does: Gives them back this share (0.5) of their full health
@@ -299,7 +301,7 @@ Requirements
 - Random - Attributes: "chance"; True when: by chance, 0 to 1
 - Follower - Attributes: "min", "range", "skill", "stars", "players"; True when: the player has a companion ("min": 1)
   within "range" meters (20), if you like with that many "stars" (1) in a "skill": "Cardio", "Wits", "Fighting" or
-  "Shooting". "players="true"": other players count as well
+  "Shooting". "players="true"": other players count as well (not with a "skill")
 - Group - Attributes: "group", "min", "max", "range"; True when: that many of a group (or person) are there and alive.
   With neither "min" nor "max": at least one. "range": no more than that many meters away from the person the player
   talks to

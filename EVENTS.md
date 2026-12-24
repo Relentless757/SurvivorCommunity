@@ -65,8 +65,8 @@ folder `Examples/SC_ExampleEvent` into `Mods` and rename its `ModInfo_example.xm
 |---|---|
 | `sc event check` | What is wrong with the files, with the mod's name and the line. Also lists every action and requirement |
 | `sc event list` | Every event and story, and why each could not come right now |
-| `sc event start <name>` | Starts one on the road ahead of you |
-| `sc event start <name> here` | Starts one a few steps from you |
+| `sc event start <name>` | Starts one on the road ahead of you. One at a vehicle starts beside your own, once you are away from it |
+| `sc event start <name> here` | Starts one a few steps from you, or at your vehicle, at once |
 | `sc event start <name> here roll=value` | The same, with a roll set by hand, such as `truth=fake` |
 | `sc event story <name>` | A survivor with that story appears next to you |
 | `sc event` | What is going on in the event under way |
@@ -269,7 +269,7 @@ Every action can have `if`, `<requirement>` children, and `delay="2.5"` to run t
 | `Attack` | `who` | They turn on the player. Without `who`, everybody does |
 | `Thin` | `group`, `share` | Only this share (0.5) of a hidden group stays |
 | `Leave` | `who`, `fast` | They walk away and are gone once nobody sees them. Without `who`, everybody does. `fast="true"`: they run |
-| `RunTo` | `person` | They run to the player and stay with them until the event's fight is over |
+| `RunTo` | `person` | They run to the player and stay with them until the event's fight is over or somebody talks to them. Where they get no nearer, they stop and defend themselves |
 | `Talk` | `statement` | The talk begins again at this statement (`start`), for when something has happened since |
 | `Heal` | `person`, `share` | Gives them back this share (0.5) of their full health |
 | `Recruit` | `person`, `goto` | They become an ordinary survivor and come along to see the player's home. The talk goes on at one of SurvivorCommunity's statements: `goto="scVisitGo"` is "Lead the way. I'll keep up." |
@@ -288,7 +288,7 @@ Every action can have `if`, `<requirement>` children, and `delay="2.5"` to run t
 | `class` | Attributes | True when |
 |---|---|---|
 | `Random` | `chance` | by chance, 0 to 1 |
-| `Follower` | `min`, `range`, `skill`, `stars`, `players` | the player has a companion (`min`: 1) within `range` meters (20), if you like with that many `stars` (1) in a `skill`: `Cardio`, `Wits`, `Fighting` or `Shooting`. `players="true"`: other players count as well |
+| `Follower` | `min`, `range`, `skill`, `stars`, `players` | the player has a companion (`min`: 1) within `range` meters (20), if you like with that many `stars` (1) in a `skill`: `Cardio`, `Wits`, `Fighting` or `Shooting`. `players="true"`: other players count as well (not with a `skill`) |
 | `Group` | `group`, `min`, `max`, `range` | that many of a group (or person) are there and alive. With neither `min` nor `max`: at least one. `range`: no more than that many meters away from the person the player talks to |
 | `Health` | `person`, `min`, `max` | a person's health is in that range, as a share of their full health: 0 to 1 |
 | `HasHome` | `named` | the player's community has a home. `named="true"`: and a name |

@@ -117,7 +117,10 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ round EV2: beside a parked vehicle ----
 
         /// <summary>A vehicle counts as parked when it has stood this long with nobody in it (seconds), its owner this far away (meters).</summary>
-        private const float ParkedSeconds = 150f, OwnerMin = 18f, OwnerMax = 200f;
+        internal const float OwnerMin = 18f;
+        private const float ParkedSeconds = 150f;
+        /// <summary>Not farther than bodies are made, or the plan would wait for the owner and be dropped.</summary>
+        private static float OwnerMax { get { return ScConfig.BandSpawnRange - 8f; } }
         private static readonly Dictionary<int, KeyValuePair<Vector3, float>> stands = new Dictionary<int, KeyValuePair<Vector3, float>>();
 
         internal static void ResetVehicles() { stands.Clear(); }
@@ -137,7 +140,7 @@ namespace SurvivorCommunity
             if (stands.Count > 200) stands.Clear();
         }
 
-        private static bool Ridden(EntityVehicle v)
+        internal static bool Ridden(EntityVehicle v)
         {
             if (v.HasDriver) return true;
             for (int i = 0; i < v.GetAttachMaxCount(); i++) if (v.GetAttached(i) != null) return true;

@@ -14416,16 +14416,25 @@ Four more events, and what they needed from the framework (protocol 49):
 - **Names in a talk's texts** (`{community}`, `{player}`, `{vehicle}`): the facts carry them as tokens of that name in front of the
   notes (`ScEventTalk.Names`), and each machine fills them in (`WithNames`). A vehicle's is its class's key, so everybody reads it in
   their own language. The community is the talker's own if it has a home and a name, else the one the event came to.
-- **At a vehicle** (`place=vehicle`): once such an event is up next it waits for its own moment (`AtTheirVehicle`), not for somebody under
-  way: a vehicle that has stood 150 s with nobody in it (`ScEventSpots.WatchVehicles`), its owner 28 to 200 m away, a spot beside it that
-  nobody sees. A building's grounds are fine, since that is where people park. Lent vehicles are left out. When the vehicle is moved or
-  gone, `<on event="moved">` runs, or everybody leaves.
-- **Running to a player** (`RunTo`): the third action of the AI package `SCEvent`, over the pack's fight and flight (weight 8.3). The path
-  grid ends 38 m from a player, so the way between them is added to it once a second, and a long way is run in pieces of 25 m. They
-  stop 3.5 m from the player and run again when the player is more than 9 m away, until the fight is won. The Guard order is moved with
-  them, or it would walk them back.
-- **The dead stay on their heels** (`Chase`): the game forgets a target after a minute, so whoever has none gets the one they were
-  brought for again.
+- **At a vehicle** (`place=vehicle`): once such an event is up next it waits for its own moment (`AtTheirVehicle`), not for somebody
+  under way: a vehicle that has stood 150 s with nobody in it (`ScEventSpots.WatchVehicles`), its owner 18 to 92 m away
+  (`BandSpawnRange` less 8: bodies are not made farther off, and the plan would run out), a spot beside it that nobody sees (0.6 to
+  2.2 m from its colliders, under the open sky). Before anybody appears it is looked at once more: still there, nobody in it, nobody
+  within 18 m. A building's grounds are fine, since that is where people park. Lent vehicles are left out. When the vehicle is moved
+  or gone, `<on event="moved">` runs, or everybody leaves. The event's own people do it no damage (`Patch_SoldVehicle`,
+  `ScEvents.Spares`).
+- **Running to a player** (`RunTo`): the third action of the AI package `SCEvent`, over the pack's fight and flight (weight 8.3). The
+  path grid ends 38 m from a player, so the way between them is added to it once a second, and a long way is run in pieces of 25 m.
+  They stop 3.5 m from the player and run again when the player is more than 9 m away, until the fight is won. Heights don't count:
+  below a player on a roof they are there. Running outranks fighting, so whoever gets no nearer for 6 s (a closed door) stops and
+  defends themselves, and tries again when the player has moved or after 20 s. The Guard order is moved with them, or it would walk
+  them back.
+- **The dead stay on their heels** (`Chase`, once a second): the game's AI drops a target it can't see for a moment
+  (`EAISetNearestEntityAsTarget.Continue`), so whoever has none gets the one they were brought for again, and the ground they are on
+  is put on the path grid. `behind="true"` puts them on the far side of the person they are brought for, seen from the player. `rage="30"`
+  is the game's own rage (`EntityHuman.StartRage`) for that many seconds: by day the dead walk, and somebody who runs would leave them
+  45 m behind. The fight's compass marks wait until one of them is within 40 m of a player (`MarkRange`), so that nothing gives the
+  chase away before it is seen; once the runner is with the player, all of them within 90 m are marked.
 - **No warnings** (`friendly="false"`, the toll): `Band.Rough`, carried to every machine by a half on the bodies' `sc_event` mark
   (`ScEvents.IsRough`), makes `ScBands.StandTo` answer Unprotected, so the first landed hit goes to the event.
 - **A group that stands there from the start** is a `Spawn` in `<on event="placed">` with `near=` and a small range.
