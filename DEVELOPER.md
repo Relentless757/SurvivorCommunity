@@ -2571,7 +2571,7 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   SC's voices, taunts), so through SC's own source or Voice Control's player; both now get SC's 3D voice: spatial blend 1, a
   point (spread 0), priority 48, and a custom rolloff (`VoiceGain`): 1 within `VoiceMinDistance` (3 m), then min/d, faded
   linearly to 0 over the last quarter of the range, silent from `VoiceMaxDistance` (40 m, at least 40) or, for a taunt
-  (`PlayBark`'s `taunt`: the `taunt.*` families, `KindTaunt` on a client), 1 within `TauntMinDistance` (10 m: a shout, so 25%
+  (`PlayBark`'s `reach`, `Reach.Taunt`: the `taunt.*` families, `KindTaunt` on a client), 1 within `TauntMinDistance` (10 m: a shout, so 25%
   at 40 m and 17% at 60 m instead of 3 m's 7% and 5%) and silent from `TauntMaxDistance` (80 m). Unity's Logarithmic mode
   never goes silent (past maxDistance it holds the level it had there), which is why the old fixed 2 m / 40 m own source carried a
   quiet line forever. SC's own source is set on every play and moved to the mouth (`GetEyeHeight`, a little under, in world
@@ -2605,7 +2605,7 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   beside them with no direction, because 10 m / 80 m kept a taunt at full volume out to 10 m and at half at 20 m (a
   survivor: 15% at 20 m). `Range3D`, `TauntEarshotRange` (the server's relay radius) and `sc voice where` read the
   fallbacks; a value set in the config (min 1-40, max 20-300; between 0 and those floors warns and uses 0) still wins.
-  The taunt path was already 3D and positional on a client (vo12: `PlayBark(taunt)` on SC's own source at the mouth,
+  The taunt path was already 3D and positional on a client (vo12: `PlayBark` with `Reach.Taunt` on SC's own source at the mouth,
   parented to the NPC; a client's `OnNetLine` with `KindTaunt` the same); only the distances changed. The radio stays 2D
   on purpose: it is a handheld radio's speaker, heard the same wherever you turn. Review: a raider taunts only with a
   player within `ScConfig.TauntGateMeters` = min(`RaiderTauntRange`, 0.75 x `TauntMaxMeters`) - 30 m by default
@@ -3551,8 +3551,8 @@ Round MP0 is the groundwork:
   hears SC's lines, in the same voice.
   - **The server decides** that a line is said, which one (the clip's key) and in which voice (the voice folder's name), and
     sends it. No path travels: each client finds the file in its own copy (`ScVoice.PathIn`). Recipients:
-    - barks, chatter, taunts, small talk and spoken refusals go to every matched remote player within 40 m of the speaker
-      (`ScVoice.EarshotRange`, `SendNear`; round vo12: `VoiceMaxDistance`, a taunt `TauntMaxDistance`; round vo13: by
+    - barks, chatter, taunts, small talk and spoken refusals go to every matched remote player within 40 m of the speaker, a shout
+      within 80 (`ScVoice.EarshotRange`, `ShoutEarshotRange`, `SendNear`; round vo12: `VoiceMaxDistance`, a taunt `TauntMaxDistance`; round vo13: by
       default the same 40 m); the activity lines (round vo13) go the same way;
     - a greeting, a talk's parting line and a forced console line go to one player (`SendTo`);
     - a radio line goes to every community player (`SendCommunity`); each client judges whether it hears it.
@@ -14401,6 +14401,9 @@ joins needs nothing of an event but its texts, which the server sends.
 **A story** is a detour in the ordinary talk: the action `ScEventStory` on the join row leads to the event statement while a story is
 untold, and its last statement goes on at `scVisitAsk`. Afterwards the talk's facts carry the survivor's own words for SC's statements
 (`EventLines`), the tour adds a stop (`ScEventStories.TourStop`), and small talk is a remark now and then.
+
+**A shout** (`Say` with `shout="true"`) uses twice the voice's distances (`ScVoice.Reach.Shout`): talk is silent from 40 m on, where the
+stranger calls out. It is bit 7 of the voice package's flags; a copy of SC without it plays the line as talk.
 
 **Recordings.** A clip is named after the text's key. Another mod's are in its `Resources/SCVoices/<voice>/`: a folder named as one of
 SC's voices adds to that voice, any other is a voice of its own that nobody is dealt (`GuestVoices`), only an event's person with

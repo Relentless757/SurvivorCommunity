@@ -3490,9 +3490,10 @@ lines in the chat window** at the top left, each with its sound, so a long one n
   ammo and books) and the role and emote replies, and the **activity lines** (below) for the gym, the range and the latrines.
 - Voices play through Voice Control's player with **lip sync** when Voice Control is set up on that NPC.
 - **Voices come from where the speaker is:** full volume up close, quieter with distance and from their direction, and
-  silent beyond 40 m. A raider's taunt carries the same way as a survivor's voice, so you hear which way a raider is and
-  roughly how far (`VoiceMinDistance`, `VoiceMaxDistance`; `TauntMinDistance` and `TauntMaxDistance` can still make taunts
-  carry farther, section 20). In multiplayer every player hears it from where the speaker stands. The radio is the
+  silent beyond 40 m. A shout, like a stranger's call from the road, carries twice as far. A raider's taunt carries the same
+  way as a survivor's voice, so you hear which way a raider is and roughly how far (`VoiceMinDistance`, `VoiceMaxDistance`;
+  `TauntMinDistance` and `TauntMaxDistance` can still make taunts carry farther, section 20). In multiplayer every player hears
+  it from where the speaker stands. The radio is the
   exception: it sounds the same wherever you turn.
 - **Pausing the game pauses the voices:** in single player (or hosting with nobody connected), the pause menu stops SC's
   voices like the game's own sounds. A line that was playing goes on where it stopped when you resume, and no new line (a
@@ -4430,7 +4431,7 @@ what a survivor rolls. The console's `sc mil armor` shows what each setting pick
 | `SoldierCalloutHitChance` / `SoldierCalloutFlankChance` / `SoldierCalloutCoverChance` / `SoldierCalloutReloadChance` / `SoldierCalloutKillChance` | 0.4 / 0.6 / 0.4 / 0.5 / 0.5 | The share of an enemy's hits, flanks, moves into cover, reloads in a fight and kills that a soldier calls out (0-1) |
 | `SoldierCalloutWoundedHealth` / `SoldierCalloutLeaderHurtHealth` | 0.3 / 0.3 | Once a fight: a soldier left under this share of their health by a hit says so; the player they follow dropping under this share of theirs is called out (0-0.9) |
 | `SoldierIdleMinMinutes` / `SoldierIdleMaxMinutes` | 5 / 8 | The Overwatch soldier's quiet word while following you with nothing to fight comes every this many minutes, between the two (real time, 1-120) |
-| `VoiceMinDistance` / `VoiceMaxDistance` | 3 / 40 | Voice lines come from where the speaker is: full volume within the first (meters), then quieter with distance, silent from the second (in multiplayer, also how far a line is sent) |
+| `VoiceMinDistance` / `VoiceMaxDistance` | 3 / 40 | Voice lines come from where the speaker is: full volume within the first (meters), then quieter with distance, silent from the second (in multiplayer, also how far a line is sent). For a shout, twice both |
 | `TauntMinDistance` / `TauntMaxDistance` | 0 / 0 | 0: a raider's taunt carries as any voice (`VoiceMinDistance` / `VoiceMaxDistance`), so you hear where a raider is; set them (1 to 40 / 20 to 300 meters) to make taunts carry farther |
 | `VoiceGameMixer` | true | Voice lines go through the game's voice mixer, so being underwater, stunned or deafened muffles them as it does the traders' voices |
 | `ScGreetingsOwnAll` | true | SC greets all of its people itself where it has their greeting recorded, and keeps stand-ins, members out of sight on a posting or a run, and anyone hostile to you silent; false: Voice Control greets the ones SC has no greeting for (a runner, a stand-in, someone hostile to you) |

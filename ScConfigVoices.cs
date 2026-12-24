@@ -395,7 +395,7 @@ namespace SurvivorCommunity
         {
             Func<float, string> f = x => x.ToString("0.##", CultureInfo.InvariantCulture);
             float tauntMin, tauntMax;
-            ScVoice.Range3D(true, out tauntMin, out tauntMax);    // round VO13 review: the values the 3D voice uses (clamped)
+            ScVoice.Range3D(ScVoice.Reach.Taunt, out tauntMin, out tauntMax);    // round VO13 review: the values the 3D voice uses (clamped)
             return "voiceByRace=" + VoiceByRace + " voices=" + Voices.Count
                    + " greetings=" + (ScGreetings ? "meet " + f(ScGreetMeetRange) + "m, walk-up " + f(ScGreetWalkUpRange) + "m every " + f(ScGreetWalkUpSeconds)
                                                     + "s, gap " + f(ScGreetGapSeconds) + "s" : "off")

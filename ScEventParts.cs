@@ -150,7 +150,9 @@ namespace SurvivorCommunity
         /// <summary>The players within so many meters of the event.</summary>
         public List<EntityPlayer> PlayersNear(float range = 100f) { return ScEvents.PlayersNear(Run, range); }
         /// <summary>Somebody says a line aloud, to everybody in earshot: a text's key, and its recording where there is one.</summary>
-        public void Say(EntityAlive who, string textKey) { ScEvents.Say(who, textKey, Player); }
+        public void Say(EntityAlive who, string textKey) { ScEvents.Say(who, textKey, Player, false); }
+        /// <summary>The same; shout: it carries twice as far.</summary>
+        public void Say(EntityAlive who, string textKey, bool shout) { ScEvents.Say(who, textKey, Player, shout); }
         /// <summary>A message to the player, in their own language.</summary>
         public void Tell(string textKey, params object[] args) { ScCommunity.TellKey(Player, textKey, "", args); }
         /// <summary>An item for the player: into their bag, else at their feet.</summary>
@@ -321,10 +323,10 @@ namespace SurvivorCommunity
 
     // ------------------------------------------------------------------ SC's own actions ----
 
-    /// <summary>person= (or "follower") says one of text= aloud, to everybody in earshot; gesture= goes with it.</summary>
+    /// <summary>person= (or "follower") says one of text= aloud, to everybody in earshot; shout="true": twice as far. gesture= goes with it.</summary>
     public sealed class ScEventActionSay : ScEventAction
     {
-        protected override string[] Attributes { get { return new[] { "person", "text", "gesture" }; } }
+        protected override string[] Attributes { get { return new[] { "person", "text", "gesture", "shout" }; } }
         protected override string Init() { return Get("person").Length == 0 || Get("text").Length == 0 ? "person= and text= are needed" : null; }
         internal override bool OnlyShown { get { return true; } }
         internal override IEnumerable<string> Texts() { return GetWords("text"); }
@@ -333,7 +335,7 @@ namespace SurvivorCommunity
             EntityAlive who = c.People(Get("person")).FirstOrDefault();
             string[] keys = GetWords("text");
             if (who == null || keys.Length == 0) return;
-            c.Say(who, keys[c.World.GetGameRandom().RandomRange(0, keys.Length)]);
+            c.Say(who, keys[c.World.GetGameRandom().RandomRange(0, keys.Length)], Get("shout").Equals("true", StringComparison.OrdinalIgnoreCase));
             if (Get("gesture").Length > 0) ScEvents.Gesture(who, GetWords("gesture"));
         }
     }

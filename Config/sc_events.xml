@@ -25,7 +25,7 @@
 		<group name="raiders" kind="raiders" count="2,4" />
 
 		<on event="near" range="40">
-			<action class="Say" person="stranger" text="scEvHail1,scEvHail2" gesture="handwave2,handwave1" />
+			<action class="Say" person="stranger" text="scEvHail1,scEvHail2" shout="true" gesture="handwave2,handwave1" />
 		</on>
 		<on event="near" range="16" if="truth=fake">
 			<requirement class="Follower" skill="Wits" stars="4" />
@@ -136,13 +136,13 @@
 		</on>
 		<on event="closed" if="truth=fake,answered">
 			<requirement class="Group" group="raiders" min="1" />
-			<action class="Say" person="stranger" text="scEvNow1,scEvNow2" />
+			<action class="Say" person="stranger" text="scEvNow1,scEvNow2" shout="true" />
 			<action class="Attack" delay="0.8" />
 		</on>
 		<on event="closed" if="truth=fake,answered">
 			<requirement class="Group" group="raiders" max="0" />
 			<!-- a short talk: nobody is in position yet. Three seconds more, then they give it up -->
-			<action class="Say" person="stranger" text="scEvNow1,scEvNow2" delay="2.4">
+			<action class="Say" person="stranger" text="scEvNow1,scEvNow2" shout="true" delay="2.4">
 				<requirement class="Group" group="raiders" min="1" />
 			</action>
 			<action class="Attack" delay="3">
@@ -155,7 +155,7 @@
 		<!-- walked off without an answer -->
 		<on event="away" range="12" if="truth=fake,!answered">
 			<requirement class="Group" group="raiders" min="1" />
-			<action class="Say" person="stranger" text="scEvLeaving" />
+			<action class="Say" person="stranger" text="scEvLeaving" shout="true" />
 			<action class="Attack" delay="0.8" />
 		</on>
 		<!-- one of them is shot at, the stranger or a raider in hiding: whoever is out there comes at once -->

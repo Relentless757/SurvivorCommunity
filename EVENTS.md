@@ -222,7 +222,7 @@ are `ammo` too.
 
 ```xml
 <on event="near" range="30">
-	<action class="Say" person="stranger" text="myHail" />
+	<action class="Say" person="stranger" text="myHail" shout="true" />
 </on>
 ```
 
@@ -251,7 +251,7 @@ Every action can have `if`, `<requirement>` children, and `delay="2.5"` to run t
 
 | `class` | Attributes | What it does |
 |---|---|---|
-| `Say` | `person`, `text`, `gesture` | Somebody says one of the texts aloud. `person="follower"` is the player's nearest companion |
+| `Say` | `person`, `text`, `shout`, `gesture` | Somebody says one of the texts aloud. `shout="true"` carries twice as far, for a call from the road. `person="follower"` is the player's nearest companion |
 | `Message` | `text`, `who`, `sound` | A message for the player, for `who="near"` or for `who="community"` |
 | `Flag` | `set`, `clear` | Sets and clears flags |
 | `GiveItem` | `item`, `count`, `quality`, `pick` | Items for the player: `item="casinoCoin:50,medicalBandage:2"`. `pick="1"` gives one of them at random. `quality` is 2 without it |

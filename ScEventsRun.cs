@@ -841,11 +841,11 @@ namespace SurvivorCommunity
             run.Given.Clear();
         }
 
-        internal static void Say(EntityAlive who, string key, EntityPlayer to)
+        internal static void Say(EntityAlive who, string key, EntityPlayer to, bool shout)
         {
             string said;
             float seconds;
-            ScBarks.SayTalk(who, new[] { key }, "event", to, out said, out seconds);
+            ScBarks.SayTalk(who, new[] { key }, "event", to, out said, out seconds, shout);
         }
 
         internal static void Gesture(EntityAlive who, string[] clips)

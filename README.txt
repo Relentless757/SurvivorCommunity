@@ -3591,10 +3591,11 @@ Recorded voices
   role and emote replies, and the activity lines (below) for the gym, the range and the latrines.
 - Voices play through Voice Control's player with lip sync when Voice Control is set up on that NPC.
 - Voices come from where the speaker is: full volume up close, quieter with distance and from their direction, and
-  silent beyond 40 m. A raider's taunt carries the same way as a survivor's voice, so you hear which way a raider is and
-  roughly how far ("VoiceMinDistance", "VoiceMaxDistance"; "TauntMinDistance" and "TauntMaxDistance" can still make
-  taunts carry farther, section 20). In multiplayer every player hears it from where the speaker stands. The radio is
-  the exception: it sounds the same wherever you turn.
+  silent beyond 40 m. A shout, like a stranger's call from the road, carries twice as far. A raider's taunt carries the
+  same way as a survivor's voice, so you hear which way a raider is and roughly how far ("VoiceMinDistance",
+  "VoiceMaxDistance"; "TauntMinDistance" and "TauntMaxDistance" can still make taunts carry farther, section 20). In
+  multiplayer every player hears it from where the speaker stands. The radio is the exception: it sounds the same
+  wherever you turn.
 - Pausing the game pauses the voices: in single player (or hosting with nobody connected), the pause menu stops SC's
   voices like the game's own sounds. A line that was playing goes on where it stopped when you resume, and no new line
   (a greeting, chatter, small talk, a taunt, the radio, an activity line) starts while the game is paused. An answer to
@@ -4937,7 +4938,8 @@ NPCs and voices
 - SoldierIdleMinMinutes / SoldierIdleMaxMinutes = 5 / 8: The Overwatch soldier's quiet word while following you with
   nothing to fight comes every this many minutes, between the two (real time, 1-120)
 - VoiceMinDistance / VoiceMaxDistance = 3 / 40: Voice lines come from where the speaker is: full volume within the first
-  (meters), then quieter with distance, silent from the second (in multiplayer, also how far a line is sent)
+  (meters), then quieter with distance, silent from the second (in multiplayer, also how far a line is sent). For a
+  shout, twice both
 - TauntMinDistance / TauntMaxDistance = 0 / 0: 0: a raider's taunt carries as any voice ("VoiceMinDistance" /
   "VoiceMaxDistance"), so you hear where a raider is; set them (1 to 40 / 20 to 300 meters) to make taunts carry farther
 - VoiceGameMixer = true: Voice lines go through the game's voice mixer, so being underwater, stunned or deafened muffles

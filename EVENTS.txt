@@ -215,7 +215,7 @@ When things happen
 "<on>":
 
     <on event="near" range="30">
-    	<action class="Say" person="stranger" text="myHail" />
+    	<action class="Say" person="stranger" text="myHail" shout="true" />
     </on>
 
 - placed: its people have appeared
@@ -243,8 +243,8 @@ Actions
 
 Every action can have "if", "<requirement>" children, and "delay="2.5"" to run that many seconds later.
 
-- Say - Attributes: "person", "text", "gesture"; What it does: Somebody says one of the texts aloud. "person="follower""
-  is the player's nearest companion
+- Say - Attributes: "person", "text", "shout", "gesture"; What it does: Somebody says one of the texts aloud.
+  "shout="true"" carries twice as far, for a call from the road. "person="follower"" is the player's nearest companion
 - Message - Attributes: "text", "who", "sound"; What it does: A message for the player, for "who="near"" or for
   "who="community""
 - Flag - Attributes: "set", "clear"; What it does: Sets and clears flags

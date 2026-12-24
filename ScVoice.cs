@@ -1798,7 +1798,7 @@ namespace SurvivorCommunity
         /// Control 3.4.07 its onDropped is line.Dropped (OnVcDropped); a drop signaled inside this call means the line never
         /// started on the player: null comes back and the caller plays it from SC's own source.
         /// </summary>
-        private static AudioClip PlayOnVc(Component player, string path, AudioClip clip, VcLine line, bool taunt = false)
+        private static AudioClip PlayOnVc(Component player, string path, AudioClip clip, VcLine line, Reach reach = Reach.Talk)
         {
             if (player == null || clip == null || line == null || !BindVc()) return null;
             Action onComplete = line.Done != null ? (Action)line.Done.Run : null;
@@ -1860,7 +1860,7 @@ namespace SurvivorCommunity
             {
                 // round vo12: the clip on the source is not known yet (its loader loads the file itself): held by time, made 3D
                 // only once a clip of SC's line's length lands on the source (WatchVcSource)
-                if (src != null) HoldVcSource(src, clip, true, clip.length, taunt, player.transform, seen, 1.5f);
+                if (src != null) HoldVcSource(src, clip, true, clip.length, reach, player.transform, seen, 1.5f);
                 return clip;
             }
             // round vo12 (review fix 3): held only while SC's own clip is on the source. When PlayClipFile did not start it (queued
@@ -1872,7 +1872,7 @@ namespace SurvivorCommunity
             AudioClip on = src != null ? src.clip : null;
             if (on != null && ((object)on == (object)expected || (object)on == (object)clip))
             {
-                HoldVcSource(src, on, false, on.length, taunt, player.transform);
+                HoldVcSource(src, on, false, on.length, reach, player.transform);
                 line.On = on;                 // round nc4: the clip a drop refers to (Voice Control's own cached copy, maybe)
                 return on;
             }
@@ -1880,7 +1880,7 @@ namespace SurvivorCommunity
             {
                 vcNotStarted++;
                 ScLog.OnceOut("voice-vc-not-started", "voice (round vo12): Voice Control's player did not start SC's line at once (queued or refused) - made 3D only if it starts within its length and 15 s, so none of Voice Control's own speech is");
-                HoldVcSource(src, clip, true, clip.length, taunt, player.transform, on, 15f);
+                HoldVcSource(src, clip, true, clip.length, reach, player.transform, on, 15f);
             }
             return clip;
         }
@@ -1908,7 +1908,7 @@ namespace SurvivorCommunity
         /// SC's 3D voice on every play (Apply3D: the distances are settings, a taunt carries to TauntMaxDistance), the child
         /// moved to the mouth (the eye height, standing or crouched) each time.
         /// </summary>
-        private static AudioSource OwnSource(EntityAlive npc, bool taunt)
+        private static AudioSource OwnSource(EntityAlive npc, Reach reach)
         {
             Transform t = npc.transform.Find(OwnChild);
             GameObject go;
@@ -1937,7 +1937,7 @@ namespace SurvivorCommunity
                 ownSources.Add(src);
             }
             src.volume = OwnVolume;
-            Apply3D(src, taunt, true);   // round vo12
+            Apply3D(src, reach, true);   // round vo12
             if (!ownSourceLogged)
             {
                 ownSourceLogged = true;
@@ -1958,7 +1958,7 @@ namespace SurvivorCommunity
         private static void PlayOwn(EntityAlive npc, string tag, AudioClip clip)
         {
             if (npc == null || npc.IsDead()) return;   // Unity null: gone while the clip loaded
-            AudioSource src = OwnSource(npc, false);
+            AudioSource src = OwnSource(npc, Reach.Talk);
             src.clip = clip;
             src.Play();
             playingOwn = src;
@@ -1996,7 +1996,14 @@ namespace SurvivorCommunity
             public AnimationCurve Curve;
         }
 
-        private static readonly RolloffCurve voiceRolloff = new RolloffCurve(), tauntRolloff = new RolloffCurve();
+        private static readonly RolloffCurve[] rolloffs = { new RolloffCurve(), new RolloffCurve(), new RolloffCurve() };      // by Reach
+
+        /// <summary>
+        /// How far a line carries. Talk: VoiceMinDistance and VoiceMaxDistance. Taunt, a raider's: its own settings (0: the voice's). Round
+        /// EV1, Shout: ShoutTimes the talk's - somebody who calls out from the road at 40 m was silent there.
+        /// </summary>
+        internal enum Reach : byte { Talk, Taunt, Shout }
+        private const float ShoutTimes = 2f;
 
         /// <summary>
         /// Round vo12: the meters a line carries - full volume within min, silent from max. A raider's taunt uses TauntMinMeters
@@ -2005,22 +2012,24 @@ namespace SurvivorCommunity
         /// talking (raiders' voice should carry the same as a normal survivor)". vo12's 10 m / 80 m kept a taunt at full volume
         /// out to 10 m and at half at 20 m (a survivor: 15% at 20 m), so a raider 20 m off sounded beside you.
         /// </summary>
-        internal static void Range3D(bool taunt, out float min, out float max)
+        internal static void Range3D(Reach reach, out float min, out float max)
         {
-            max = taunt ? ScConfig.TauntMaxMeters : ScConfig.VoiceMaxDistance;
-            min = Mathf.Clamp(taunt ? ScConfig.TauntMinMeters : ScConfig.VoiceMinDistance, 0.5f, max * 0.5f);
+            bool taunt = reach == Reach.Taunt;
+            float times = reach == Reach.Shout ? ShoutTimes : 1f;
+            max = taunt ? ScConfig.TauntMaxMeters : ScConfig.VoiceMaxDistance * times;
+            min = Mathf.Clamp(taunt ? ScConfig.TauntMinMeters : ScConfig.VoiceMinDistance * times, 0.5f, max * 0.5f);
         }
 
         /// <summary>
         /// Round vo12 (review): this machine's player is within the line's audible range of the speaker (3D), so its caption may
         /// show - a caption never shows for a line that cannot be heard here. True with no local player (nothing to measure).
         /// </summary>
-        internal static bool InEarshot(EntityAlive npc, bool taunt)
+        internal static bool InEarshot(EntityAlive npc, Reach reach = Reach.Talk)
         {
             EntityPlayerLocal p = ScCommunity.LocalPlayer;
             if (p == null || npc == null) return true;
             float min, max;
-            Range3D(taunt, out min, out max);
+            Range3D(reach, out min, out max);
             return (p.position - npc.position).sqrMagnitude <= max * max;
         }
 
@@ -2042,9 +2051,9 @@ namespace SurvivorCommunity
         /// pieces between distances spaced evenly on a log scale from min to the fade, then the fade, each piece's tangents its own
         /// slope, so the curve is exactly those pieces. Built again only when the range changes.
         /// </summary>
-        private static AnimationCurve Rolloff(float min, float max, bool taunt)
+        private static AnimationCurve Rolloff(float min, float max, Reach reach)
         {
-            RolloffCurve c = taunt ? tauntRolloff : voiceRolloff;
+            RolloffCurve c = rolloffs[(int)reach];
             if (c.Curve != null && c.Min == min && c.Max == max) return c.Curve;
             const int steps = 14;
             float fadeFrom = max * 0.75f;
@@ -2122,15 +2131,15 @@ namespace SurvivorCommunity
         /// TauntMaxDistance), priority 48, the game's voice mixer group (VoiceGameMixer). own: SC's own source - no doppler, and no
         /// mixer group when there is none to use; Voice Control's source keeps its doppler and, without a group to give, its own.
         /// </summary>
-        private static void Apply3D(AudioSource src, bool taunt, bool own)
+        private static void Apply3D(AudioSource src, Reach reach, bool own)
         {
             if (src == null) return;
             float min, max;
-            Range3D(taunt, out min, out max);
+            Range3D(reach, out min, out max);
             src.spatialBlend = 1f;
             src.spread = 0f;
             src.rolloffMode = AudioRolloffMode.Custom;
-            src.SetCustomCurve(AudioSourceCurveType.CustomRolloff, Rolloff(min, max, taunt));
+            src.SetCustomCurve(AudioSourceCurveType.CustomRolloff, Rolloff(min, max, reach));
             if (src.minDistance > min) src.minDistance = min;   // never above the new max while the two change
             src.maxDistance = max;
             src.minDistance = min;                              // for the settings shown; a custom rolloff does not read it
@@ -2177,7 +2186,7 @@ namespace SurvivorCommunity
             public AudioClip Seen;          // ByTime: the clip on the source when the hold began
             public float ExpectLength;      // ByTime: SC's clip's length - a clip that lands with it is SC's line
             public float Until;             // Time.unscaledTime: the clip's end and a little more (ByTime: the wait for it)
-            public bool Taunt;
+            public Reach Reach;
             public bool Done;
             public int Fought;              // frames Voice Control set its source back while SC's clip played
             // Voice Control's own settings
@@ -2208,7 +2217,7 @@ namespace SurvivorCommunity
         /// within its length and wait seconds (review nit: never whatever else plays meanwhile). The first hold each world logs
         /// Voice Control's own settings.
         /// </summary>
-        private static void HoldVcSource(AudioSource src, AudioClip clip, bool byTime, float length, bool taunt, Transform speaker, AudioClip seen = null, float wait = 1.5f)
+        private static void HoldVcSource(AudioSource src, AudioClip clip, bool byTime, float length, Reach reach, Transform speaker, AudioClip seen = null, float wait = 1.5f)
         {
             try
             {
@@ -2243,7 +2252,7 @@ namespace SurvivorCommunity
                     vcHolds[key] = h;
                     gm.StartCoroutine(WatchVcSource(h, key));
                 }
-                h.Taunt = taunt;
+                h.Reach = reach;
                 h.ByTime = byTime;
                 if (byTime)
                 {
@@ -2285,7 +2294,7 @@ namespace SurvivorCommunity
         {
             AudioSource s = h.Src;
             if (s == null) return;
-            Apply3D(s, h.Taunt, false);
+            Apply3D(s, h.Reach, false);
             h.Applied = true;
             h.AppliedRolloff = s.GetCustomCurve(AudioSourceCurveType.CustomRolloff);
             h.AppliedMin = s.minDistance;
@@ -2332,7 +2341,7 @@ namespace SurvivorCommunity
                         {
                             ours = (object)s.clip == (object)h.Clip && (s.isPlaying || now < h.Until);
                             float min, max;
-                            Range3D(h.Taunt, out min, out max);
+                            Range3D(h.Reach, out min, out max);
                             if (ours && (s.spatialBlend < 0.999f || s.rolloffMode != AudioRolloffMode.Custom || Mathf.Abs(s.maxDistance - max) > 0.01f))
                             {
                                 ApplyHeld(h);
@@ -2450,11 +2459,12 @@ namespace SurvivorCommunity
         public static string Status3D()
         {
             var ci = System.Globalization.CultureInfo.InvariantCulture;
-            float min, max, tmin, tmax;
-            Range3D(false, out min, out max);
-            Range3D(true, out tmin, out tmax);
+            float min, max, tmin, tmax, smin, smax;
+            Range3D(Reach.Talk, out min, out max);
+            Range3D(Reach.Taunt, out tmin, out tmax);
+            Range3D(Reach.Shout, out smin, out smax);
             return "3D voice (round vo12): full volume within " + min.ToString("0.#", ci) + " m, silent from " + max.ToString("0.#", ci) + " m (raider taunts: within "
-                   + tmin.ToString("0.#", ci) + " m, silent from " + tmax.ToString("0.#", ci) + " m); mixer group "
+                   + tmin.ToString("0.#", ci) + " m, silent from " + tmax.ToString("0.#", ci) + " m; a shout: within " + smin.ToString("0.#", ci) + " m, silent from " + smax.ToString("0.#", ci) + " m); mixer group "
                    + (!ScConfig.VoiceGameMixer ? "off (VoiceGameMixer false)" : voGroupLooked ? voGroupNote : "looked up at the first line")
                    + "; Voice Control's source made 3D for " + vcHeldLines + " line(s) this session, its settings given back " + vcGivenBack + " time(s), "
                    + vcHolds.Count + " held now" + (vcFought > 0 ? ", set back by Voice Control mid-line " + vcFought + " time(s)" : "")
@@ -2485,7 +2495,8 @@ namespace SurvivorCommunity
             bool lip = !raider && !VcBusy(npc);
             bool onVc = lip && VcPlayer(npc) != null;
             float min, max;
-            Range3D(raider, out min, out max);
+            Reach reach = raider ? Reach.Taunt : Reach.Talk;
+            Range3D(reach, out min, out max);
             var ci = System.Globalization.CultureInfo.InvariantCulture;
             float dist = listener != null ? Vector3.Distance(listener.position, npc.position) : -1f;
             int id = npc.entityId;
@@ -2512,7 +2523,7 @@ namespace SurvivorCommunity
                 {
                     ScLog.Once("voice-where", e);
                 }
-            }, null, raider);
+            }, null, reach);
             return who + ", " + (raider ? "a raider" : "a survivor") + ", " + Bearing(listener, npc) + ": says " + key + " in " + v.Name + " through "
                    + (onVc ? "Voice Control's player (lip sync; its source is SC's 3D voice while the line plays)" : "SC's own source at the mouth")
                    + "; full volume within " + min.ToString("0.#", ci) + " m, silent from " + max.ToString("0.#", ci) + " m (" + (raider ? (ScConfig.TauntsAsVoice ? "a taunt carries as the voice: VoiceMaxDistance" : "TauntMaxDistance") : "VoiceMaxDistance") + ")"
@@ -2757,7 +2768,7 @@ namespace SurvivorCommunity
         /// clip is cut short - Voice Control reports the cut, another SC clip starts on them before its end, or it never plays;
         /// exactly one of the two runs (OnceCallback). sink: what the counters call it (sc voice gate), null for SC's own callbacks.
         /// </summary>
-        internal static void PlayBark(EntityAlive npc, string path, bool lipSync, bool allowDead, Action<AudioClip> started, Action onComplete, bool taunt = false,
+        internal static void PlayBark(EntityAlive npc, string path, bool lipSync, bool allowDead, Action<AudioClip> started, Action onComplete, Reach reach = Reach.Talk,
                                       Action onDropped = null, string sink = null)
         {
             if (npc == null || string.IsNullOrEmpty(path))
@@ -2803,14 +2814,14 @@ namespace SurvivorCommunity
                     FinishPending(id);                       // an earlier bark's callback, before this clip cuts it
                     Component player = forVc ? VcPlayer(npc) : null;
                     if (done != null) done.EndsAt = Time.unscaledTime + clip.length;   // round nc4: a cut before this is a drop
-                    AudioClip on = player != null ? PlayOnVc(player, path, clip, new VcLine { Npc = id, Done = done }, taunt) : null;
+                    AudioClip on = player != null ? PlayOnVc(player, path, clip, new VcLine { Npc = id, Done = done }, reach) : null;
                     // round m1w (P6): what SC put on Voice Control's player is SC's, not Voice Control's speech (VcBusy)
                     if (barkOnVc.Count > 256) barkOnVc.Clear();
                     if (on != null) barkOnVc[id] = on;
                     else barkOnVc.Remove(id);
                     if (on == null)
                     {
-                        AudioSource src = OwnSource(npc, taunt);   // round vo12: SC's 3D voice, a taunt's farther
+                        AudioSource src = OwnSource(npc, reach);   // round vo12: SC's 3D voice, a taunt's farther
                         src.clip = clip;
                         src.Play();
                     }
@@ -2874,6 +2885,8 @@ namespace SurvivorCommunity
         /// Round vo12: VoiceMaxDistance (was a fixed 40 m, Voice Control's default), where SC's 3D voice really goes silent now.
         /// </summary>
         public static float EarshotRange { get { return ScConfig.VoiceMaxDistance; } }
+        /// <summary>Round EV1: a shout reaches this far, here and over the network.</summary>
+        public static float ShoutEarshotRange { get { return ScConfig.VoiceMaxDistance * ShoutTimes; } }
         /// <summary>
         /// Round vo12: a raider's taunt reaches this far on this machine and over the network. Round vo13: TauntMaxMeters - the
         /// voice's VoiceMaxDistance by default, so a client hears a raider exactly as far as a survivor.
@@ -3203,15 +3216,15 @@ namespace SurvivorCommunity
                     if (string.IsNullOrEmpty(d.Voice))
                     {
                         NoteParted(npc.entityId);
-                        if (tw != null && InEarshot(npc, false)) ScBarks.RemoteCaption(npc, tn, tw, WordsSeconds(tw) + 1.5f, false);
+                        if (tw != null && InEarshot(npc)) ScBarks.RemoteCaption(npc, tn, tw, WordsSeconds(tw) + 1.5f, false);
                         return;
                     }
                     Action<AudioClip> shown = null;
-                    if (tw != null) shown = clip => { if (InEarshot(npc, false)) ScBarks.RemoteCaption(npc, tn, tw, clip.length + 1f, false); };
+                    if (tw != null) shown = clip => { if (InEarshot(npc)) ScBarks.RemoteCaption(npc, tn, tw, clip.length + 1f, false); };
                     if (!SayAfterTalkIn(npc, d.Key, d.Voice, shown))
                     {
                         netNoClip++;
-                        if (tw != null && InEarshot(npc, false)) ScBarks.RemoteCaption(npc, tn, tw, WordsSeconds(tw) + 1.5f, false);   // round TG1: its words all the same
+                        if (tw != null && InEarshot(npc)) ScBarks.RemoteCaption(npc, tn, tw, WordsSeconds(tw) + 1.5f, false);   // round TG1: its words all the same
                     }
                     return;
                 }
@@ -3220,6 +3233,7 @@ namespace SurvivorCommunity
                 // a bark, small talk, greeting or relayed Voice Control line waits for nothing and is dropped, as the host drops it
                 // (Busy / VcBusy there). Taunts stay: the host plays those over anything
                 if (d.Kind != NetPackageScVoice.KindTaunt && VcBusy(npc)) { netHeld++; return; }
+                Reach reach = d.Kind == NetPackageScVoice.KindTaunt ? Reach.Taunt : d.Has(NetPackageScVoice.FlagShout) ? Reach.Shout : Reach.Talk;
                 string words = CaptionOf(d);
                 string name = string.IsNullOrEmpty(d.Name) ? ScCommunity.DisplayName(npc) : d.Name;
                 bool vc = d.Kind == NetPackageScVoice.KindVc;
@@ -3227,16 +3241,15 @@ namespace SurvivorCommunity
                 if (path == null)
                 {
                     if (!string.IsNullOrEmpty(d.Voice)) netNoClip++;
-                    if (words != null && InEarshot(npc, d.Kind == NetPackageScVoice.KindTaunt)) ScBarks.RemoteCaption(npc, name, words, WordsSeconds(words) + 1f, vc);
+                    if (words != null && InEarshot(npc, reach)) ScBarks.RemoteCaption(npc, name, words, WordsSeconds(words) + 1f, vc);
                     return;
                 }
                 bool lip = d.Has(NetPackageScVoice.FlagLipSync) && !VcBusy(npc);   // never over Voice Control's own speech on this machine
                 // round vo12: from the speaker's body on this machine, 3D as on the host (a taunt to TauntMaxDistance); a speaker
                 // this machine has not loaded plays nothing (netNoBody above), so no line is ever heard "in the head"
                 // review nit: the caption only where the line can be heard (InEarshot: the same range as the 3D voice)
-                bool taunt = d.Kind == NetPackageScVoice.KindTaunt;
-                PlayBark(npc, path, lip, d.Has(NetPackageScVoice.FlagAllowDead), clip => { if (InEarshot(npc, taunt)) ScBarks.RemoteCaption(npc, name, words, clip.length + 1f, vc); }, null,
-                         taunt);
+                PlayBark(npc, path, lip, d.Has(NetPackageScVoice.FlagAllowDead), clip => { if (InEarshot(npc, reach)) ScBarks.RemoteCaption(npc, name, words, clip.length + 1f, vc); }, null,
+                         reach);
             }
             catch (Exception e)
             {

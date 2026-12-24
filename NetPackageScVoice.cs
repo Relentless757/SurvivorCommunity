@@ -24,7 +24,8 @@ namespace SurvivorCommunity
     ///                    answer: heard on the radio that sent it), bit 4 a runner's line (the radio's caption "{0} on the radio:"),
     ///                    bit 5 in person allowed (a radio speaker whose body may stand near the player), bit 6 a horde warning
     ///                    that may go on the player's radio (ScRadioTalk.FlagHordeRadio; round MP5, part R - the layout is
-    ///                    unchanged, the protocol counts it)
+    ///                    unchanged, the protocol counts it), bit 7 a shout (round EV1: it carries as far as ScVoice.Reach.Shout; a
+    ///                    copy of SC without it plays the line as talk)
     ///   int32  npc       the speaker's entity id (-1: no body - a voice on the radio from afar)
     ///   string key       the clip's key: its file name in the voice folder (greet.member.3, scHordeGather_north)
     ///   string voice     the voice folder (male_White_Vane); "" for a line with no recording (its caption alone)
@@ -51,7 +52,7 @@ namespace SurvivorCommunity
     public class NetPackageScVoice : NetPackage
     {
         public const byte KindBark = 0, KindTalk = 1, KindSmallTalk = 2, KindGreeting = 3, KindTaunt = 4, KindHorde = 5, KindRadio = 6, KindVc = 7;
-        public const byte FlagLipSync = 1, FlagAllowDead = 2, FlagForced = 4, FlagNoHandheld = 8, FlagRunner = 16, FlagInPerson = 32;
+        public const byte FlagLipSync = 1, FlagAllowDead = 2, FlagForced = 4, FlagNoHandheld = 8, FlagRunner = 16, FlagInPerson = 32, FlagShout = 128;     // 64: ScRadioTalk.FlagHordeRadio
         public const byte CaptionNone = 0, CaptionWords = 1, CaptionText = 2, CaptionLoc = 3;
         private const byte Version = 1;
         /// <summary>A string is cut to this many characters (keys, names and captions are far shorter).</summary>

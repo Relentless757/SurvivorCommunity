@@ -33,7 +33,7 @@
 			<group name="dead" kind="zombies" count="3,5" />
 
 			<on event="near" range="25">
-				<action class="Say" person="dealer" text="dealerHail" gesture="handwave1" />
+				<action class="Say" person="dealer" text="dealerHail" shout="true" gesture="handwave1" />
 			</on>
 
 			<statement id="start" text="dealerOffer">

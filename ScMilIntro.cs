@@ -1296,8 +1296,8 @@ namespace SurvivorCommunity
                 float secs = ScVoice.WordsSeconds(words);
                 if (ScVoice.PlaysHere)
                 {
-                    if (path != null) ScVoice.PlayBark(npc, path, true, false, clip => { if (ScVoice.InEarshot(npc, false)) ScBarks.RemoteCaption(npc, name, words, clip.length + 1f, false); }, null);
-                    else if (ScVoice.InEarshot(npc, false)) ScBarks.RemoteCaption(npc, name, words, secs + 1.5f, false);
+                    if (path != null) ScVoice.PlayBark(npc, path, true, false, clip => { if (ScVoice.InEarshot(npc)) ScBarks.RemoteCaption(npc, name, words, clip.length + 1f, false); }, null);
+                    else if (ScVoice.InEarshot(npc)) ScBarks.RemoteCaption(npc, name, words, secs + 1.5f, false);
                 }
                 else ScVoice.NoteBusy(npc, path != null ? ScVoice.ClipSecondsOr(path, secs) : secs);
                 ScVoice.SendNear(npc.position, new NetPackageScVoice.Line

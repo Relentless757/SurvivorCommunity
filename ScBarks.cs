@@ -164,7 +164,7 @@ namespace SurvivorCommunity
         /// to them. Null when nothing was said (paused, asleep, down, no keys or words), else how ("recorded, voice" / "caption
         /// only"); key: the line; seconds: about how long it takes.
         /// </summary>
-        internal static string SayTalk(EntityAlive npc, IList<string> keys, string why, Entity faceTo, out string key, out float seconds)
+        internal static string SayTalk(EntityAlive npc, IList<string> keys, string why, Entity faceTo, out string key, out float seconds, bool shout = false)
         {
             key = null;
             seconds = 0f;
@@ -186,10 +186,11 @@ namespace SurvivorCommunity
             seconds = ScVoice.WordsSeconds(words);
             if (faceTo != null) Face(npc, faceTo);
             bool here = ScVoice.PlaysHere;
+            ScVoice.Reach reach = shout ? ScVoice.Reach.Shout : ScVoice.Reach.Talk;      // round EV1
             string how;
             if (path != null)
             {
-                if (here) ScVoice.PlayBark(npc, path, true, false, clip => { if (ScVoice.InEarshot(npc, false)) Caption(npc, name, words, clip.length + 1f); }, null);
+                if (here) ScVoice.PlayBark(npc, path, true, false, clip => { if (ScVoice.InEarshot(npc, reach)) Caption(npc, name, words, clip.length + 1f); }, null, reach);
                 else ScVoice.NoteBusy(npc, ScVoice.ClipSecondsOr(path, seconds));
                 seconds = ScVoice.ClipSecondsOr(path, seconds);
                 how = "recorded, " + p.Voice;
@@ -197,7 +198,7 @@ namespace SurvivorCommunity
             }
             else
             {
-                if (here && ScVoice.InEarshot(npc, false)) Caption(npc, name, words, seconds + 1.5f);
+                if (here && ScVoice.InEarshot(npc, reach)) Caption(npc, name, words, seconds + 1.5f);
                 ScVoice.NoteBusy(npc, seconds);
                 how = "caption only (no recording yet)";
                 Count("talk caption " + family);
@@ -208,8 +209,8 @@ namespace SurvivorCommunity
             {
                 Kind = NetPackageScVoice.KindBark, Npc = npc.entityId, Key = k, Voice = path != null ? p.Voice ?? "" : "",
                 Caption = cap, CaptionKey = ck,
-                Name = name, Flags = NetPackageScVoice.FlagLipSync
-            }, ScVoice.EarshotRange);
+                Name = name, Flags = (byte)(NetPackageScVoice.FlagLipSync | (shout ? NetPackageScVoice.FlagShout : 0))
+            }, shout ? ScVoice.ShoutEarshotRange : ScVoice.EarshotRange);
             if (ScConfig.Verbose || ScConfig.VoiceBarkDebug)
                 ScLog.Out("voice talk line: " + name + " (" + npc.entityId + ") " + why + ": " + k + " - " + how);
             return how;
@@ -1052,9 +1053,9 @@ namespace SurvivorCommunity
                 ScLog.Out("voice bark: " + who + " " + why + ": " + p.Key + " in " + p.Voice + (p.Fallback ? " (borrowed: their own voice has none)" : ""));
             if (faceTo != null) Face(npc, faceTo);
             string name = ScCommunity.DisplayName(npc);
-            bool taunt = KindOf(family) == NetPackageScVoice.KindTaunt;  // round vo12: a taunt carries to TauntMaxMeters (vo13)
+            ScVoice.Reach reach = KindOf(family) == NetPackageScVoice.KindTaunt ? ScVoice.Reach.Taunt : ScVoice.Reach.Talk;  // round vo12: a taunt carries to TauntMaxMeters (vo13)
             // round vo12 (review): the caption only where the line can be heard here (ScVoice.InEarshot: the 3D voice's range)
-            if (here) ScVoice.PlayBark(npc, p.Path, lipSync, allowDead, clip => { if (ScVoice.InEarshot(npc, taunt)) Caption(npc, name, words, clip.length + 1f); }, null, taunt);
+            if (here) ScVoice.PlayBark(npc, p.Path, lipSync, allowDead, clip => { if (ScVoice.InEarshot(npc, reach)) Caption(npc, name, words, clip.length + 1f); }, null, reach);
             else ScVoice.NoteBusy(npc, ScVoice.ClipSecondsOr(p.Path, ScVoice.WordsSeconds(words)));   // round MP4: said on another machine only - she is speaking all the same (RV1 follow-up: for the clip's real length)
             Relay(npc, family, p, lipSync, allowDead, to);              // round MP4: the players in earshot, or the one it is for
             return true;
@@ -1086,7 +1087,7 @@ namespace SurvivorCommunity
                 ScLog.Out("voice refusal: " + who + " " + why + ": " + p.Key + " in " + p.Voice + (p.Fallback ? " (borrowed: their own voice has none)" : ""));
             if (faceTo != null) Face(npc, faceTo);
             string name = ScCommunity.DisplayName(npc), words = p.Words;
-            if (ScVoice.PlaysHere) ScVoice.PlayBark(npc, p.Path, true, false, clip => { if (ScVoice.InEarshot(npc, false)) Caption(npc, name, words, clip.length + 1f); }, null);   // round vo12 (review): heard here
+            if (ScVoice.PlaysHere) ScVoice.PlayBark(npc, p.Path, true, false, clip => { if (ScVoice.InEarshot(npc)) Caption(npc, name, words, clip.length + 1f); }, null);   // round vo12 (review): heard here
             else ScVoice.NoteBusy(npc, ScVoice.ClipSecondsOr(p.Path, ScVoice.WordsSeconds(words)));   // round MP4: a dedicated server only sends it (RV1 follow-up: the clip's real length)
             lastKey[FamilyOf(p.Key)] = p.Key;
             MarkSaid(npc, name, ScConfig.VoiceBarkSubtitles ? words : null);
@@ -1443,7 +1444,7 @@ namespace SurvivorCommunity
             }
             // Voice Control's onComplete goes with the clip and runs exactly once (ScVoice.PlayBark, the V2 review's M1); round nc4:
             // its onDropped instead when the clip is cut short
-            ScVoice.PlayBark(npc, p.Path, true, false, null, onComplete, false, onDropped, "speech");
+            ScVoice.PlayBark(npc, p.Path, true, false, null, onComplete, ScVoice.Reach.Talk, onDropped, "speech");
             // the nc4 review (m2): from here SC's clip owns Voice Control's callbacks - whatever the rest does, the answer is "SC
             // said it" (true), or Voice Control would speak too and both callbacks could run
             try

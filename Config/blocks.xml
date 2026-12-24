@@ -2286,7 +2286,7 @@
 			     machine, whether SC plays it itself or through Voice Control's player (lip sync); the radio stays a radio.
 			     VoiceMinDistance: full volume within this many meters of the speaker (0.5 to 15), then quieter with distance.
 			     VoiceMaxDistance: silent from this many meters (40 to 200); in multiplayer the server sends a line to the
-			     players this close, and a caption shows only this close. Round vo13: a raider's taunt carries exactly as a
+			     players this close, and a caption shows only this close. A shout: twice both. Round vo13: a raider's taunt carries exactly as a
 			     survivor's voice does - TauntMinDistance and TauntMaxDistance 0 use VoiceMinDistance and VoiceMaxDistance. To
 			     have taunts carry farther, set TauntMinDistance (full volume within this many meters, 1 to 40) and
 			     TauntMaxDistance (silent from this many, 20 to 300); round vo12 shipped 10 and 80, which kept a raider 20 m
