@@ -139,8 +139,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// ScMags.ReseatOnDraw (round lr1): may the magazine she put this gun away with go back in, ammo type magIndex (L&amp;L
-        /// keeps a magazine's type as an index, the same one it copies onto the gun it seats)? Not when a choice applies, the
+        /// ScMags.ReseatOnDraw (round lr1): may the magazine she put this gun away with go back in, its round at place magIndex of
+        /// the GUN's own list (round LL1; L&amp;L 1.9 and older keep that same number on the magazine)? Not when a choice applies, the
         /// magazine holds another type and she has a MAGAZINE of the chosen one (Loadable: loose rounds of it cannot go in -
         /// the Fable review of U1, finding 2): the draw then reloads, and L&amp;L's reload takes that magazine. A read.
         /// </summary>

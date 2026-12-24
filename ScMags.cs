@@ -22,7 +22,8 @@ namespace SurvivorCommunity
     /// who has none and the move of handed-over magazines from the window to the bag (ScAmmo) need them, and both stay
     /// off without them. Round lr1 (optional, all or nothing): MagazineRegistry.ForMagazine, MagazineDef.Capacity and
     /// Magazines.SeatedDefOf / GunOtherRounds / SetGunOtherRounds / SetMagazineSeated / SetSeatedMagazine / OtherRoundsIn -
-    /// the seat on the draw (ReseatOnDraw, X25), off with a warning without them. Bound once per game (Reset on GameStarting),
+    /// the seat on the draw (ReseatOnDraw, X25), off with a warning without them. Round LL1: with L&amp;L 1.10's Magazines.SetGunAmmo
+    /// also AmmoIn and SelectedAmmoOf (a round crosses between gun and magazine by name); without it the number, as before. Bound once per game (Reset on GameStarting),
     /// lazily or from GameStartDone, with one log line either way. Anything missing, or any call that throws, turns the
     /// adapter off for the rest of the game with one error line, and every caller falls back to loose rounds: an NPC
     /// with magazines then keeps them (L&amp;L still reloads it from them), it just stops getting more. Host only, like L&amp;L's
@@ -44,6 +45,14 @@ namespace SurvivorCommunity
         private static FieldInfo defName, defTwin, tierMagazines;
         /// <summary>Round lr1 (optional): L&amp;L's public Magazines / MagazineRegistry methods the seat on the draw is made of.</summary>
         private static MethodInfo forMagazine, seatedDefOf, gunOther, setGunOther, setSeated, setSeatedName, otherIn;
+        /// <summary>
+        /// Round LL1 (2026-12-23): Locked &amp; Loaded 1.10 made the ammo number on a magazine a place in the MAGAZINE's own ammo list,
+        /// while a gun's stays a place in the gun's Magazine_items (EFTX's ammo options and IZY Classic make the two lists differ),
+        /// so a round crosses between them by name: AmmoIn (magazine), SelectedAmmoOf and SetGunAmmo (gun). SetGunAmmo is new in
+        /// 1.10 and says which L&amp;L this is; null (1.9 and older): that L&amp;L copies the number both ways itself, and so do we.
+        /// </summary>
+        private static MethodInfo ammoIn, selectedAmmoOf, setGunAmmo;
+        private static bool ByName { get { return setGunAmmo != null; } }
         private static FieldInfo defCapacity;
         /// <summary>Round lr1: why the seat on the draw is off ("" while it is on); set when it threw this game.</summary>
         private static string reseatWhy = "not checked yet";
@@ -57,6 +66,7 @@ namespace SurvivorCommunity
             arm = refill = rounds = record = restore = carries = allForGun = tierOf = seated = returnSeated = null;
             defName = defTwin = tierMagazines = null;
             forMagazine = seatedDefOf = gunOther = setGunOther = setSeated = setSeatedName = otherIn = null;
+            ammoIn = selectedAmmoOf = setGunAmmo = null;
             defCapacity = null;
             reseatWhy = "not checked yet";
             putAwayNotes.Clear();
@@ -176,6 +186,13 @@ namespace SurvivorCommunity
                     setSeated = Bind(mag, "SetMagazineSeated", typeof(void), new[] { typeof(ItemValue), typeof(bool) }, seat);
                     setSeatedName = Bind(mag, "SetSeatedMagazine", typeof(void), new[] { typeof(ItemValue), def }, seat);
                     otherIn = Bind(mag, "OtherRoundsIn", typeof(int), new[] { typeof(ItemStack), def }, seat);
+                    // round LL1: L&L 1.10's rounds by name - all three or no seat; without SetGunAmmo it is 1.9 or older (the number)
+                    setGunAmmo = Bind(mag, "SetGunAmmo", typeof(bool), new[] { typeof(ItemValue), def, typeof(string) }, optional);
+                    if (setGunAmmo != null)
+                    {
+                        ammoIn = Bind(mag, "AmmoIn", typeof(string), new[] { typeof(ItemStack), def }, seat);
+                        selectedAmmoOf = Bind(mag, "SelectedAmmoOf", typeof(string), new[] { typeof(ItemValue), def }, seat);
+                    }
                 }
             }
             if (seated == null) seat.Add("Magazines.HasMagazineSeated");
@@ -488,6 +505,8 @@ namespace SurvivorCommunity
             public object Def;
             public string Magazine;
             public int Rounds, Other, Ammo;
+            /// <summary>Round LL1: the round the gun was set to, by name (L&amp;L 1.10 and later; null before).</summary>
+            public string AmmoName;
         }
 
         /// <summary>
@@ -512,7 +531,7 @@ namespace SurvivorCommunity
             get
             {
                 if (!Active) return "off (the magazine adapter is " + State + ")";
-                return reseatWhy.Length == 0 ? "on" : "OFF - " + reseatWhy;
+                return reseatWhy.Length == 0 ? (ByName ? "on (rounds by name)" : "on") : "OFF - " + reseatWhy;
             }
         }
 
@@ -529,6 +548,7 @@ namespace SurvivorCommunity
             string name = def != null ? defName.GetValue(def) as string : null;
             if (string.IsNullOrEmpty(name)) return null;
             object other = CallSeat(gunOther, gun);
+            string ammoName = ByName ? CallSeat(selectedAmmoOf, gun, def) as string : null;       // round LL1
             if (!CanReseat) return null;          // a call above threw: the seat is off
             return new PutAway
             {
@@ -539,6 +559,7 @@ namespace SurvivorCommunity
                 Rounds = Math.Max(0, gun.Meta),
                 Other = other is int ? Math.Max(0, (int)other) : 0,
                 Ammo = gun.SelectedAmmoTypeIndex,
+                AmmoName = ammoName,
             };
         }
 
@@ -626,16 +647,6 @@ namespace SurvivorCommunity
             string savedUse;
             if (ScAmmo.SavedHand(e.entityId, out savedGun, out savedUse) && savedGun != null) { Patches_Xnpc.Count("mag-reseat-skip-saved"); return false; }
             ItemStack mag = slots[at];
-            // round U1: the ammo type the player chose for the gun (ScAmmoChoice) - a put-away magazine of another type stays in
-            // her stores while she has rounds of the chosen one: the draw reloads, and L&L's reload looks for that ammo first
-            if (!ScAmmoChoice.ReseatAllowed(e, gun.ItemClass, mag.itemValue.SelectedAmmoTypeIndex))
-            {
-                Unmark(mag);
-                Patches_Xnpc.Count("mag-reseat-skip-ammo");
-                ScLog.Verbose(ScCommunity.DisplayName(e) + " (id " + e.entityId + ") draws the " + gunName + " empty: the magazine she put it away with"
-                              + " holds another ammo type than the one chosen for it - Locked & Loaded's reload loads the chosen one (round U1)");
-                return false;
-            }
             string magName = mag.itemValue.ItemClass != null ? mag.itemValue.ItemClass.GetItemName() : null;
             object def = magName != null ? CallSeat(forMagazine, magName) : null;
             bool takes = def != null && GunTakes(gunName, def);
@@ -654,8 +665,49 @@ namespace SurvivorCommunity
                 return false;
             }
             int other = IntOf(CallSeat(otherIn, mag, def));
+            // round LL1: which round is in it, by name, and its place in the GUN's list. Asked of L&L on a copy of the gun, while the
+            // magazine is still in her stores: a round this gun does not take leaves the magazine there (the draw reloads). A copy
+            // tells nobody it changed, and its number is the one SetGunAmmo will write
+            string round = null;
+            int place = mag.itemValue.SelectedAmmoTypeIndex;          // L&L 1.9 and older: the same number on both
+            if (ByName)
+            {
+                round = CallSeat(ammoIn, mag, def) as string;
+                object fits = round != null ? CallSeat(setGunAmmo, gun.Clone(), def, round) : null;
+                if (!CanReseat) return false;     // a call above threw: the seat is off, the mark stays
+                place = PlaceOf(gun.ItemClass, round);
+                if (!(fits is bool) || !(bool)fits || place < 0)
+                {
+                    Unmark(mag);
+                    Patches_Xnpc.Count("mag-reseat-not-its-ammo");
+                    ScLog.Verbose(ScCommunity.DisplayName(e) + " (id " + e.entityId + ") draws the " + gunName + " empty: it does not take the " + (round ?? "round")
+                                  + " in the magazine she put it away with - Locked & Loaded's reload picks one (round LL1)");
+                    return false;
+                }
+            }
             if (!CanReseat) return false;         // a call above threw: the seat is off
-            return Seat(e, gun, slots, at, inBag, def, magName, rounds, other, route);
+            // round U1: the ammo type the player chose for the gun (ScAmmoChoice) - a put-away magazine of another type stays in
+            // her stores while she has rounds of the chosen one: the draw reloads, and L&L's reload looks for that ammo first
+            if (!ScAmmoChoice.ReseatAllowed(e, gun.ItemClass, place))
+            {
+                Unmark(mag);
+                Patches_Xnpc.Count("mag-reseat-skip-ammo");
+                ScLog.Verbose(ScCommunity.DisplayName(e) + " (id " + e.entityId + ") draws the " + gunName + " empty: the magazine she put it away with"
+                              + " holds another ammo type than the one chosen for it - Locked & Loaded's reload loads the chosen one (round U1)");
+                return false;
+            }
+            if (!CanReseat) return false;         // ReseatAllowed asks L&L too (Record, Carries): a throw there turned the adapter off
+            return Seat(e, gun, slots, at, inBag, def, magName, rounds, other, round, route);
+        }
+
+        /// <summary>Round LL1: a round's place in the gun's own list (Magazine_items, as L&amp;L's SetGunAmmo looks it up), or -1.</summary>
+        private static int PlaceOf(ItemClass gun, string round)
+        {
+            ItemActionRanged r = ScAmmo.RangedAction(gun);
+            if (r == null || r.MagazineItemNames == null || string.IsNullOrEmpty(round)) return -1;
+            for (int i = 0; i < r.MagazineItemNames.Length; i++)
+                if (string.Equals(r.MagazineItemNames[i], round, StringComparison.OrdinalIgnoreCase)) return i;
+            return -1;
         }
 
         /// <summary>
@@ -668,7 +720,7 @@ namespace SurvivorCommunity
         /// into her stores: never both, never neither. Then the seat is off for the rest of the game (one error line); the rest
         /// of the adapter stays on.
         /// </summary>
-        private static bool Seat(EntityAlive e, ItemValue gun, ItemStack[] slots, int at, bool inBag, object def, string magName, int rounds, int other, string route)
+        private static bool Seat(EntityAlive e, ItemValue gun, ItemStack[] slots, int at, bool inBag, object def, string magName, int rounds, int other, string round, string route)
         {
             ItemStack copy = slots[at].Clone();
             byte ammo = copy.itemValue.SelectedAmmoTypeIndex;
@@ -688,7 +740,10 @@ namespace SurvivorCommunity
                     InvokeSeat(setGunOther, gun, other);
                     InvokeSeat(setSeatedName, gun, def);
                     InvokeSeat(setSeated, gun, true);
-                    gun.SelectedAmmoTypeIndex = ammo;
+                    // round LL1: by name with L&L 1.10 (ReseatOnDraw asked it on a copy first; a no here goes back through the catch)
+                    // AFTER the seated flag, L&L's rule: SetGunAmmo also marks the number as the gun's own; before it, L&L translates it again
+                    if (round == null) gun.SelectedAmmoTypeIndex = ammo;
+                    else if (!(bool)InvokeSeat(setGunAmmo, gun, def, round)) throw new InvalidOperationException("the " + gunName + " does not take " + round);
                     gun.Meta = rounds;
                     e.inventory.CallOnToolbeltChangedInternal();
                 }
@@ -887,7 +942,11 @@ namespace SurvivorCommunity
                     if (!IsItem(s, p.Magazine) || MarkOf(s.itemValue) != null || s.itemValue.Meta != rounds) continue;
                     if (IntOf(CallSeat(otherIn, s, p.Def)) != other) continue;
                     if (!CanReseat) { at = -1; inBag = false; return null; }   // the call threw: the seat is off
-                    if (s.itemValue.SelectedAmmoTypeIndex == p.Ammo) { at = i; inBag = k == 0; return slots; }
+                    // round LL1: by name with L&L 1.10 - the gun's number and the magazine's are places in two lists
+                    string loaded = p.AmmoName != null ? CallSeat(ammoIn, s, p.Def) as string : null;
+                    if (!CanReseat) { at = -1; inBag = false; return null; }   // the call threw: the seat is off
+                    if (p.AmmoName != null ? string.Equals(loaded, p.AmmoName, StringComparison.OrdinalIgnoreCase) : s.itemValue.SelectedAmmoTypeIndex == p.Ammo)
+                    { at = i; inBag = k == 0; return slots; }
                     if (anyAmmo == null) { anyAmmo = slots; anyAt = i; anyInBag = k == 0; }
                 }
             }

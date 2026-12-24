@@ -472,6 +472,8 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   game) and `mag-reseat-off` (a Locked & Loaded call of the seat threw: only the seat is off, X18 and the rest stay on).
   Round U1: `mag-reseat-skip-ammo` (the magazine holds another ammo type than the one chosen for the gun, and she has rounds
   of the chosen one: the draw reloads with it).
+  Round LL1: with Locked & Loaded 1.10 or later the line says `on (rounds by name)`, and `mag-reseat-not-its-ammo` counts a
+  magazine whose round the gun does not take (it stays in her bag and the draw reloads).
 
 ## Magazines against the tier, and the trim *(round m1p)*
 

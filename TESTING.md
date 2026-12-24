@@ -3,6 +3,16 @@
 Steps not yet tested in game. Tick a step, or remove it, once it has been confirmed. Everything below was added on
 2026-09-28 and ships in the build `sc_stage7`, which is **not deployed yet**.
 
+## 2026-12-24: magazines with Locked & Loaded 1.10 (round LL1)
+
+Tested in the private copy with IZY Classic and its "uses all the ammo" option: 171 guns, 3832 gun, magazine and round
+combinations put away and drawn again, 7 real slot swaps, a chosen ammo type. Needs Locked & Loaded 1.10.
+
+- [ ] Give a member an AK-47 with 7.62 magazines and pick 7.62 as their ammo type. `sc arms <name> melee`, then
+  `sc arms <name> ranged`: the AK-47 is loaded at once, with 7.62, without a reload.
+- [ ] The same after saving, quitting and loading.
+- [ ] `sc xnpc`: the line about magazines put away says "on (rounds by name)".
+
 ## 2026-12-23: the guide's GRANITE topic (text only, the same DLL 6864780c)
 
 - [ ] Community window, **GUIDE**: **GRANITE, the military** stands right after **The radio**. Press it: three pages open under it

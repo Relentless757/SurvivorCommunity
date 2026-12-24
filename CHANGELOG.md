@@ -1,3 +1,10 @@
+# Unreleased
+
+Changes since pre-release 7.
+
+- **Locked & Loaded 1.10:** a member whose ammo type you chose draws their gun with the loaded magazine they put it away
+  with. With pre-release 7 and that version they reload first. Nothing changes with older versions of Locked & Loaded.
+
 # Survivor Community 0.1.0 pre-release 7
 
 Everything that changed since pre-release 6, for 7 Days to Die 3.5. Section numbers refer to the included `README.txt`. Most
