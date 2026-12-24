@@ -3,6 +3,14 @@
 Steps not yet tested in game. Tick a step, or remove it, once it has been confirmed. Everything below was added on
 2026-09-28 and ships in the build `sc_stage7`, which is **not deployed yet**.
 
+## 2026-12-23: the guide's GRANITE topic (text only, the same DLL 6864780c)
+
+- [ ] Community window, **GUIDE**: **GRANITE, the military** stands right after **The radio**. Press it: three pages open under it
+  (Contact, levels and patrols; Contracts; Drops and support), all on the same page of the list.
+- [ ] Each page shows its whole text and scrolls to its end.
+- [ ] **The radio** page ends its list with a line about GRANITE.
+- [ ] Take a kill contract: the message ends "Every zombie your community's players kill counts."
+
 ## Useful console commands (F1)
 
 **Outposts and POIs**

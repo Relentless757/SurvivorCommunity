@@ -60,7 +60,9 @@ find.
   (300-499) and **Level 4 Honored** (500). The tab shows the level, the reputation against the next one and what it opens.
   A loss can drop a level.
 - **Reputation comes from contracts** (below), and a little by itself: **+3** for an infestation cleared, a raider band
-  wiped out or an enclave's siege beaten with one of you near, **+2** for a base attack held, at most **+6 a day**.
+  wiped out or an enclave helped through a siege with one of you near, **+2** for a base attack held, at most **+6 a day**.
+- **The GUIDE has a GRANITE topic** with three pages: contact, levels and patrols; contracts; drops and support
+  (section 17).
 - `MilitaryIntro` false makes GRANITE answer from the start, and `Military` false turns all of it off.
 
 ## GRANITE: contracts (sections 5 and 10)
