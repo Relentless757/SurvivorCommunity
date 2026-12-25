@@ -1,6 +1,5 @@
 #if SC_V34
 using System;
-using System.Collections.Generic;
 using SurvivorCommunity;
 using UnityEngine;
 using UnityEngine.Scripting;
@@ -20,15 +19,16 @@ public class EntityScCrate : EntitySupplyCrate
         Stands();
     }
 
-    /// <summary>Nobody has lit a signal here. The game only lets one burn down (StopSmokeAndLights ends its loop), so it would smoke for some seconds on every machine the crate comes to.</summary>
+    /// <summary>
+    /// Nobody has lit a signal here. The game only lets one burn down (StopSmokeAndLights ends its loop), so it would smoke for some seconds
+    /// on every machine the crate comes to, and its sparks, which carry no tag, never end: every effect of the model is switched off.
+    /// </summary>
     public override void PostInit()
     {
         base.PostInit();
         try
         {
-            var l = new List<Transform>();
-            GameUtils.FindTagInChilds(emodel.GetModelTransform(), "SupplySmoke", l);
-            foreach (Transform t in l) t.gameObject.SetActive(false);
+            foreach (ParticleSystem s in emodel.GetModelTransform().GetComponentsInChildren<ParticleSystem>(true)) s.gameObject.SetActive(false);
         }
         catch (Exception e) { ScLog.Once("event-crate-smoke", e); }
     }

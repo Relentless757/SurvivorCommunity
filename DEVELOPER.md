@@ -14450,7 +14450,8 @@ Three more events (protocol 50), and what they needed:
   `NetPackageScGive` puts it in their bag.
 - **A crate** (`<crate>`, `EvRun.Crates`): `EntityScCrate` is the game's supply crate without its landing. `wasOnGround` is true from the
   start, so `PostInit` takes the parachute away, and no landing is reported to the air drops. The smoke the game only lets burn down, which
-  took some seconds on every machine the crate came to: it is switched off. No nav object, so
+  took some seconds on every machine the crate came to, and the signal's sparks, which it never ends: every effect of the crate's model is
+  switched off. No nav object, so
   no mark. A crate that is gone is taken off the air drops' list by the game, with a warning when it isn't on it, so it is put on it for
   that moment. Its loot list travels behind the game's own data (`Holds`), which is why the protocol changed. `bag.Touched` says that
   somebody has opened it; the event looks once a second (`LookAtCrates`, the hook `opened`). It is only saved once it was opened.
