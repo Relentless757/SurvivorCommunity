@@ -746,7 +746,7 @@ namespace SurvivorCommunity
         /// <summary>0-XNPCCore's own pure rule (NpcPathRules) for a break link across a thin barrier. Its own method: a 0-XNPCCore
         /// without it fails here, caught by the caller.</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static bool ThinBarrier(GraphNode a, GraphNode b, uint tag)
+        private static bool ThinBarrier(GraphNode a, GraphNode b, uint tag)
         {
             var va = a as AstarVoxelGrid.VoxelNode;
             var vb = b as AstarVoxelGrid.VoxelNode;
@@ -757,6 +757,22 @@ namespace SurvivorCommunity
             bool floorB = NPCSdcsCharacters.Pure.NpcPathRules.StandsOnCellFloor(vb.position.y);
             return NPCSdcsCharacters.Pure.NpcPathRules.ThinBarrierCrossing(tag, va.BlockerFlags, vb.BlockerFlags, dir,
                                                                           vb.position.y - va.position.y, floorA, floorB);
+        }
+
+        /// <summary>
+        /// Round EV3 (ScEventGate.Walker): a link that would have to be broken, but between two steps of some stairs: nothing stands high
+        /// between the two cells, and 0-XNPCCore's rule calls it no barrier. The rule alone is too wide: downhill it overlooks a wall that stands
+        /// at the lower cell. As ThinBarrier: its own method.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static bool StepLink(GraphNode a, GraphNode b, uint tag)
+        {
+            var va = a as AstarVoxelGrid.VoxelNode;
+            var vb = b as AstarVoxelGrid.VoxelNode;
+            if (va == null || vb == null) return false;
+            int dir = NPCSdcsCharacters.Pure.NpcPathRules.GridDirection(vb.position.x - va.position.x, vb.position.z - va.position.z);
+            if (dir < 0 || dir > 3 || (va.BlockerFlags & (16 << dir)) != 0 || (vb.BlockerFlags & (16 << (dir ^ 2))) != 0) return false;
+            return !ThinBarrier(a, b, tag);
         }
 
         /// <summary>

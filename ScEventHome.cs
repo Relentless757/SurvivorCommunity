@@ -22,8 +22,9 @@ namespace SurvivorCommunity
         /// <summary>Choosing, asking for a way, walking, at the box.</summary>
         public int Stage;
         public float Since;
-        /// <summary>So many seconds were waited for the path grid.</summary>
+        /// <summary>So many seconds were waited for the path grid; it has to be kept there (the players' own do not reach).</summary>
         public int Waits;
+        public bool Far;
         public const int Choosing = 0, Asking = 1, Walking = 2, There = 3;
     }
 
@@ -122,6 +123,13 @@ namespace SurvivorCommunity
             using (Scope(run, null)) ScEventGate.Walkable(run.Gate, npc.position, to, done);
         }
 
+        /// <summary>ScBands.TickGo: their way is on no path grid - a player's own ends 38 m from them: the home's from now on.</summary>
+        internal static void KeepGrid(Band b)
+        {
+            EvRun run = ById(b.EventId);
+            if (run != null) using (Scope(run, null)) ScEventGate.KeepGrid();
+        }
+
         /// <summary>Somebody told to go somewhere is there, or (there: false) gets no farther and stays (ScBands.TickGo): a door shut to them, say. Then nothing they went for happens.</summary>
         internal static void OnThere(Band b, EntityAlive npc, string what, bool there)
         {
@@ -218,8 +226,9 @@ namespace SurvivorCommunity
         /// <summary>When a hook clock is due, and until when: world times. False: not yet known.</summary>
         private static bool Span(EvRun run, EvHook h, out ulong from, out ulong to)
         {
-            from = h.After >= 0f ? (run.LetInAt > 0UL ? run.LetInAt : run.BeganAt) + (ulong)(h.After * 1000f) : NextHour(run.BeganAt, h.Hour);
-            to = h.Until >= 0f ? NextHour(from, h.Until) : ulong.MaxValue;
+            ulong since = run.LetInAt > 0UL ? run.LetInAt : run.BeganAt;
+            from = h.After >= 0f ? since + (ulong)(h.After * 1000f) : NextHour(run.BeganAt, h.Hour);
+            to = h.Until >= 0f ? NextHour(h.After >= 0f ? since : from, h.Until) : ulong.MaxValue;               // let in shortly before until=: not tonight any more
             return run.BeganAt > 0UL;
         }
 
@@ -261,7 +270,7 @@ namespace SurvivorCommunity
             foreach (EvHook h in run.Def.Hooks)
             {
                 ulong from, to;
-                if (h.On == "clock" && !run.Fired.Contains(h) && Span(run, h, out from, out to) && w.worldTime < to && h.When.Holds(Now(run, h))) return true;
+                if (h.On == "clock" && !run.Fired.Contains(h) && Span(run, h, out from, out to) && from < to && w.worldTime < to && h.When.Holds(Now(run, h))) return true;
             }
             return false;
         }
@@ -308,7 +317,7 @@ namespace SurvivorCommunity
             Band b;
             EntityAlive npc = run.Bands.TryGetValue(f.Part, out b) ? ScBands.EventBodies(b).FirstOrDefault() : null;
             if (npc == null || b.Loose || b.LeavingSince >= 0f) { run.Theft = null; return; }
-            if (f.Stage != EvTheft.There) ScEventGate.KeepGrid();
+            if (f.Far && f.Stage != EvTheft.There) ScEventGate.KeepGrid();
             switch (f.Stage)
             {
                 case EvTheft.Choosing:
@@ -363,7 +372,7 @@ namespace SurvivorCommunity
             }
             if (f.Next >= f.Boxes.Count) { TheftOver(run, npc, "nothing"); return; }
             KeyValuePair<Vector3i, Vector3> box = f.Boxes[f.Next];
-            if (!ScEventGate.OnGrid(npc.position, box.Value) && f.Waits++ < GridWaits) return;                  // it is being made (KeepGrid)
+            if (!ScEventGate.OnGrid(npc.position, box.Value) && f.Waits++ < GridWaits) { f.Far = true; return; }      // it is made from now on (KeepGrid)
             f.Next++;
             f.Stage = EvTheft.Asking;
             ScEventGate.Walkable(run.Gate, npc.position, box.Value, ok =>

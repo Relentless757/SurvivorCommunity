@@ -352,13 +352,13 @@ namespace SurvivorCommunity
             }
 
             /// <summary>
-            /// A few stairs (a spiral one) have such links between their steps. 0-XNPCCore's own rule, by which its people walk, tells them
-            /// from a barrier. Only from one height to another, and never at a door's cell: those have their own rule.
+            /// A few stairs (a spiral one) have such links between their steps (ScRoute.StepLink). Only from one height to another, and never
+            /// at a door's cell: those have their own rule.
             /// </summary>
             private static bool OnSteps(GraphNode here, Connection conn)
             {
                 if (noRule || here.Tag == AstarVoxelGrid.cTagDoor || conn.node.Tag == AstarVoxelGrid.cTagDoor || Math.Abs(here.position.y - conn.node.position.y) < StepHeight) return false;
-                try { return !ScRoute.ThinBarrier(here, conn.node, conn.tag); }
+                try { return ScRoute.StepLink(here, conn.node, conn.tag); }
                 catch (Exception e)                                                 // another 0-XNPCCore without it: once, not for every link
                 {
                     noRule = true;

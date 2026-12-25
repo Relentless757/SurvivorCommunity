@@ -393,7 +393,7 @@ namespace SurvivorCommunity
             if (b.GoesFor == ScEvents.Out) { There(b, npc, false); return; }                      // on their way out of here: they are gone once nobody sees them
             if (b.GoAsked == GoNotAsked)
             {
-                if (!ScEventGate.OnGrid(npc.position, b.GoesTo) && t - b.RunSince < GoGiveUp) return;      // it is being made
+                if (!ScEventGate.OnGrid(npc.position, b.GoesTo) && t - b.RunSince < GoGiveUp) { ScEvents.KeepGrid(b); return; }      // it is being made
                 b.GoAsked = GoAsking;
                 Vector3 to = b.GoesTo;
                 ScEvents.CanWalk(b, npc, to, ok => { if (b.GoAsked == GoAsking && b.GoesTo == to) b.GoAsked = ok ? GoCan : GoCannot; });
