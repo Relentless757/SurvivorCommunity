@@ -5,6 +5,9 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## 2026-12-24: four more random events (round EV2)
 
+Tested in the private copy: every answer and ending of the four, the chase with walking, running and sprinting zombies, from a roof,
+from behind closed walls and through a pause, the seller turning up unprompted at a parked truck, and all four with a joined player.
+
 `sc event start <name> here` brings each of them: `toll`, `your_truck` (needs a vehicle of yours close by), `chased`, `impostor` (needs a
 home and a name for your community). Without `here` it comes on the road ahead of you, as in a real game: best for `chased`.
 
