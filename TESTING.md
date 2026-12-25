@@ -7,7 +7,7 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 Tested in the private copy, in a house of concrete and with a joined player: every answer and ending of the three, which door is taken for the
 gate (locked, a hole in a wall, thin walls), a night with an honest guest, a thief (seen, not seen, killed on the way out), the raid through the
-gate, a guest who is walled in, and the knock coming by itself.
+gate, a guest who is walled in, a long talk at the door before they come in, and the knock coming by itself.
 
 `sc event start <name> here` brings each of them: `bait_crate`, `wrong_uniforms`, `knock_at_the_gate` (you have to be at home; it takes a
 few seconds). Without `here` the first two come on the road ahead of you, and the third walks up to your gate.
@@ -30,7 +30,8 @@ few seconds). Without `here` the first two come on the road ahead of you, and th
 - [ ] Send one away at the gate ("Not tonight.") or in the night ("You have to go. Now."): they go. Don't answer at all: they give up after
   four minutes.
 - [ ] Everything they say is spoken.
-- [ ] As a joined player: open the crate, talk to the fake soldiers, let somebody in.
+- [ ] As a joined player: open the crate, talk to the fake soldiers, let somebody in. An honest guest's present is in your bag in the
+  morning, not at your feet.
 
 ## 2026-12-24: four more random events (round EV2)
 
