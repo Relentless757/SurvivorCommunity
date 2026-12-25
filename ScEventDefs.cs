@@ -128,6 +128,9 @@ namespace SurvivorCommunity
     {
         public string On = "", Who = "", Source = "";
         public float Range = 25f;
+        /// <summary>Round EV3: where to, for arrived ("": anywhere). For clock: the hour of the day, or so many hours after they came in (below 0: not given), and the hour from which it is too late.</summary>
+        public string To = "";
+        public float Hour = -1f, After = -1f, Until = -1f;
         /// <summary>Fight: a near that counts during a fight as well (round EV2).</summary>
         public bool Repeat, Fight;
         public EvWhen When = new EvWhen();
@@ -143,6 +146,8 @@ namespace SurvivorCommunity
     internal sealed class EvPerson
     {
         public string Name = "", Sex = "", Class = "", DisplayName = "", Voice = "", Armor = "", Gun = "", Melee = "";
+        /// <summary>Round EV3, armor="soldiers": what GRANITE's patrols wear in this game.</summary>
+        public const string Soldiers = "soldiers";
         /// <summary>0-2; -1: the player's game stage.</summary>
         public int TierLo = -1, TierHi = -1;
         /// <summary>0-100; -1: as rolled.</summary>
@@ -157,7 +162,15 @@ namespace SurvivorCommunity
         public int Lo = 2, Hi = 4, TierLo = -1, TierHi = -1;
         public string[] Classes = new string[0];
         public bool Friendly = true;
+        /// <summary>Round EV3: what they wear (as EvPerson.Armor).</summary>
+        public string Armor = "";
         public const string Raiders = "raiders", Drifters = "drifters", Zombies = "zombies";
+    }
+
+    /// <summary>Round EV3: a crate that stands where the event takes place: its class (an EntityScCrate, or any entity with a bag) and what is in it (a loot list; "": the class's own).</summary>
+    internal sealed class EvCrate
+    {
+        public string Name = "", Class = "scEventCrate", Loot = "";
     }
 
     /// <summary>A story's line in a place of the ordinary talk: a statement's own words replaced, a stop of the home tour, a remark as a member.</summary>
@@ -171,7 +184,9 @@ namespace SurvivorCommunity
         public string Name = "", Mod = "", Place = "road", Once = "", Source = "";
         /// <summary>Round EV2, place="vehicle": beside a vehicle one of the players has parked.</summary>
         public bool AtVehicle { get { return Place == "vehicle"; } }
-        public bool Story, Enabled = true, NeedsHome;
+        /// <summary>Round EV3, place="gate": somebody comes to the gate of the community's home while a player is in.</summary>
+        public bool AtGate { get { return Place == "gate"; } }
+        public bool Story, Enabled = true, NeedsHome, OwnChance;
         public float Weight = 10f, Chance = 0.25f, WaitMinutes = 10f;
         public int MinDay = -1, MaxDay = int.MaxValue, Cooldown = 7, HourFrom = 6, HourTo = 21, MinStage, MaxStage = int.MaxValue, DistanceFrom = 80, DistanceTo = 200;
         /// <summary>A story's: whom it may fall to - "desperate" (somebody who takes any home), or "" anybody.</summary>
@@ -180,12 +195,14 @@ namespace SurvivorCommunity
         public readonly List<EvRoll> Rolls = new List<EvRoll>();
         public readonly List<EvPerson> Persons = new List<EvPerson>();
         public readonly List<EvGroup> Groups = new List<EvGroup>();
+        public readonly List<EvCrate> Crates = new List<EvCrate>();
         public readonly List<EvNode> Nodes = new List<EvNode>();
         public readonly List<EvHook> Hooks = new List<EvHook>();
         public readonly List<EvLine> Lines = new List<EvLine>(), Tour = new List<EvLine>(), Remarks = new List<EvLine>();
 
         public EvPerson Person(string name) { return Persons.Find(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)); }
         public EvGroup Group(string name) { return Groups.Find(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)); }
+        public EvCrate Crate(string name) { return Crates.Find(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)); }
         /// <summary>The first statement of that name whose conditions hold.</summary>
         public EvNode Node(string id, ScEventContext c)
         {
@@ -368,6 +385,7 @@ namespace SurvivorCommunity
                         case "roll": d.Rolls.Add(Roll(x)); break;
                         case "person": d.Persons.Add(Person(x)); break;
                         case "group": d.Groups.Add(Group(x)); break;
+                        case "crate": d.Crates.Add(Crate(x)); break;
                         case "statement": d.Nodes.Add(Node(d, x, responses)); break;
                         case "response": break;
                         case "on": d.Hooks.Add(Hook(x)); break;
@@ -396,20 +414,22 @@ namespace SurvivorCommunity
         {
             Only(e, "name");
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string n in d.Persons.Select(q => q.Name).Concat(d.Groups.Select(q => q.Name)))
+            foreach (string n in d.Persons.Select(q => q.Name).Concat(d.Groups.Select(q => q.Name)).Concat(d.Crates.Select(q => q.Name)))
             {
                 if (Reserved.Contains(n)) throw new Mistake(e, "nobody of an event can be called '" + n + "': who=\"" + n + "\" means something else");
-                if (!names.Add(n)) throw new Mistake(e, "two of its people are called '" + n + "'");
+                if (!names.Add(n)) throw new Mistake(e, "two of its people, groups or crates are called '" + n + "'");
             }
             if (d.Story)
             {
-                if (d.Persons.Count + d.Groups.Count + d.Hooks.Count > 0) throw new Mistake(e, "a story has no <person>, <group> or <on>: a survivor the player meets tells it, and that is all there is to it");
+                if (d.Persons.Count + d.Groups.Count + d.Crates.Count + d.Hooks.Count > 0) throw new Mistake(e, "a story has no <person>, <group>, <crate> or <on>: a survivor the player meets tells it, and that is all there is to it");
                 if (!d.Nodes.Exists(n => n.Goto.Length > 0)) throw new Mistake(e, "its last statement needs goto=\"scVisitAsk\": without it nobody could ask this survivor to join any more");
             }
-            else if (d.Persons.Count == 0 && d.Groups.Count == 0) throw new Mistake(e, "nobody is in it: it needs a <person> or a <group>");
+            else if (d.Persons.Count == 0 && d.Groups.Count == 0 && d.Crates.Count == 0) throw new Mistake(e, "nobody is in it: it needs a <person>, a <group> or a <crate>");
             if (d.Nodes.Count > 0 && !d.HasNode("start")) throw new Mistake(e, "its talk has no statement with the id 'start'");
             if (d.HourFrom == d.HourTo) throw new Mistake(e, "hours is from,to: from " + d.HourFrom + " to " + d.HourTo + " there is no hour");
-            var flags = new HashSet<string>(Parts(d).OfType<ScEventActionFlag>().SelectMany(a => a.GetWords("set")), StringComparer.OrdinalIgnoreCase);
+            if (d.AtGate && d.Persons.Count == 0) throw new Mistake(e, "somebody has to come to the gate: place=\"gate\" needs a <person>");
+            if (!d.Story && !d.AtGate && d.OwnChance) Problem("warning", e, "chance does something in a story and with place=\"gate\" only");
+            var flags = new HashSet<string>(Parts(d).OfType<ScEventActionFlag>().SelectMany(a => a.GetWords("set")).Concat(Parts(d).OfType<ScEventActionSteal>().Any() ? EvTheft.Flags : new string[0]), StringComparer.OrdinalIgnoreCase);
             bool theirs = Parts(d).Any(p => p.GetType().Assembly != typeof(ScEventDefs).Assembly);        // a mod's own class may set flags as well
             foreach (EvWhen w in Whens(d))
             {
@@ -430,7 +450,8 @@ namespace SurvivorCommunity
             if (!d.Story && d.Lines.Count + d.Tour.Count + d.Remarks.Count > 0) Problem("warning", e, "<line>, <tour> and <remark> only do something in a story");
             foreach (string to in d.Nodes.Select(n => n.Goto).Concat(Parts(d).OfType<ScEventActionRecruit>().Select(a => a.Get("goto"))).Concat(d.Lines.Select(l => l.Place)))
                 if (to.Length > 0 && !Statement(to)) Problem("warning", e, "SurvivorCommunity's talk has no statement '" + to + "' (Config/dialogs.xml)");
-            foreach (EvPerson who in d.Persons) if (who.Armor.Length > 0 && ScArmorSets.Choices(who.Armor).Count == 0) Problem("warning", e, "there is no armor set '" + who.Armor + "' in this game");
+            foreach (string set in d.Persons.Select(q => q.Armor).Concat(d.Groups.Select(q => q.Armor)))
+                if (set.Length > 0 && set != EvPerson.Soldiers && ScArmorSets.Choices(set).Count == 0) Problem("warning", e, "there is no armor set '" + set + "' in this game");
             foreach (EvNode n in d.Nodes)
             {
                 foreach (EvChoice c in n.Choices)
@@ -442,7 +463,7 @@ namespace SurvivorCommunity
             }
             foreach (EvLine l in d.Lines.Concat(d.Tour).Concat(d.Remarks)) foreach (string t in Words(l.Text).Concat(Words(l.Else))) Plain(e, t, From(e));
             foreach (EvHook h in d.Hooks)
-                if (h.Who.Length > 0 && d.Person(h.Who) == null && d.Group(h.Who) == null) throw new Mistake(e, "<on who=\"" + h.Who + "\"> names nobody of the event (" + h.Source + ")");
+                if (h.Who.Length > 0 && d.Person(h.Who) == null && d.Group(h.Who) == null && d.Crate(h.Who) == null) throw new Mistake(e, "<on who=\"" + h.Who + "\"> names nobody of the event (" + h.Source + ")");
             foreach (ScEventPart p in Parts(d))
             {
                 string bad = p.CheckNames(d);
@@ -453,7 +474,7 @@ namespace SurvivorCommunity
             }
         }
 
-        private static readonly HashSet<string> Reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "all", "follower", "player", "near", "community" };
+        private static readonly HashSet<string> Reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "all", "follower", "player", "near", "community", "member", "gate" };
 
         /// <summary>One of SC's own statements (true too while the game's dialogs are not there to ask).</summary>
         private static bool Statement(string id)
@@ -530,7 +551,7 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the pieces ----
 
-        private static readonly string[] OfEvents = { "place", "weight", "cooldown_days", "min_gamestage", "max_gamestage", "wait_minutes", "hours", "distance" }, OfStories = { "chance", "attitude" };
+        private static readonly string[] OfEvents = { "place", "weight", "cooldown_days", "min_gamestage", "max_gamestage", "wait_minutes", "hours", "distance" }, OfStories = { "attitude" };
 
         private static void Property(EvDef d, XElement x)
         {
@@ -542,10 +563,10 @@ namespace SurvivorCommunity
                 case "enabled": d.Enabled = Bool(x, v); return;
                 case "place":
                     d.Place = v.ToLowerInvariant();
-                    if (d.Place != "road" && d.Place != "open" && d.Place != "vehicle") throw new Mistake(x, "place is road, open or vehicle, not '" + v + "'");
+                    if (d.Place != "road" && d.Place != "open" && !d.AtVehicle && !d.AtGate) throw new Mistake(x, "place is road, open, vehicle or gate, not '" + v + "'");
                     return;
                 case "weight": d.Weight = Number(x, v); return;
-                case "chance": d.Chance = Number(x, v); return;
+                case "chance": d.Chance = Number(x, v); d.OwnChance = true; return;
                 case "min_day": d.MinDay = Whole(x, v); return;
                 case "max_day": d.MaxDay = Whole(x, v); return;
                 case "cooldown_days": d.Cooldown = Whole(x, v); return;
@@ -609,8 +630,8 @@ namespace SurvivorCommunity
 
         private static EvGroup Group(XElement x)
         {
-            Only(x, "name", "kind", "count", "tier", "class", "friendly");
-            var g = new EvGroup { Name = Need(x, "name"), Kind = ((string)x.Attribute("kind") ?? EvGroup.Raiders).ToLowerInvariant(), Classes = Words((string)x.Attribute("class")) };
+            Only(x, "name", "kind", "count", "tier", "class", "friendly", "armor");
+            var g = new EvGroup { Armor = (string)x.Attribute("armor") ?? "", Name = Need(x, "name"), Kind = ((string)x.Attribute("kind") ?? EvGroup.Raiders).ToLowerInvariant(), Classes = Words((string)x.Attribute("class")) };
             if (g.Kind != EvGroup.Raiders && g.Kind != EvGroup.Drifters && g.Kind != EvGroup.Zombies) throw new Mistake(x, "kind is raiders, drifters or zombies");
             if (x.Attribute("count") != null) Pair(x, (string)x.Attribute("count"), out g.Lo, out g.Hi);
             if (x.Attribute("friendly") != null) g.Friendly = Bool(x, (string)x.Attribute("friendly"));
@@ -618,6 +639,18 @@ namespace SurvivorCommunity
             Tier(x, out g.TierLo, out g.TierHi);
             foreach (string c in g.Classes) ClassId(x, c);
             return g;
+        }
+
+        private static EvCrate Crate(XElement x)
+        {
+            Only(x, "name", "class", "loot");
+            var c = new EvCrate { Name = Need(x, "name"), Loot = (string)x.Attribute("loot") ?? "" };
+            if (x.Attribute("class") != null) c.Class = (string)x.Attribute("class");
+            EntityClass of = EntityClass.list[ClassId(x, c.Class)];
+            if (string.IsNullOrEmpty(of.Properties.GetString(EntityClass.PropLootList))) throw new Mistake(x, "nothing can be in a '" + c.Class + "': it has no LootList");
+            if (c.Loot.Length > 0 && !typeof(EntityScCrate).IsAssignableFrom(of.classname)) throw new Mistake(x, "loot= works with a class that extends scEventCrate; '" + c.Class + "' has its own LootList");
+            if (c.Loot.Length > 0 && LootContainer.GetLootContainer(c.Loot, false) == null) throw new Mistake(x, "there is no loot container '" + c.Loot + "'");
+            return c;
         }
 
         private static EvNode Node(EvDef d, XElement x, Dictionary<string, EvChoice> responses)
@@ -676,17 +709,23 @@ namespace SurvivorCommunity
             return c;
         }
 
-        private static readonly string[] HookNames = { "placed", "near", "talk", "closed", "away", "hit", "attack", "died", "won", "moved", "left" };
+        private static readonly string[] HookNames = { "placed", "arrived", "near", "talk", "closed", "away", "opened", "clock", "theft", "hit", "attack", "died", "won", "moved", "left" };
 
         private static EvHook Hook(XElement x)
         {
-            Only(x, "event", "who", "range", "if", "repeat", "fight");
+            Only(x, "event", "who", "range", "if", "repeat", "fight", "to", "hour", "after", "until");
             var h = new EvHook { On = Need(x, "event").ToLowerInvariant(), Who = (string)x.Attribute("who") ?? "", Source = From(x) };
             if (Array.IndexOf(HookNames, h.On) < 0) throw new Mistake(x, "on event= is one of " + string.Join(", ", HookNames) + ", not '" + h.On + "'");
             if (x.Attribute("range") != null) h.Range = Number(x, (string)x.Attribute("range"));
             if (x.Attribute("repeat") != null) h.Repeat = Bool(x, (string)x.Attribute("repeat"));
             if (x.Attribute("fight") != null) h.Fight = Bool(x, (string)x.Attribute("fight"));
             if (h.Fight && h.On != "near") Problem("warning", x, "fight= only does something in <on event=\"near\">");
+            h.To = ((string)x.Attribute("to") ?? "").ToLowerInvariant();
+            if (x.Attribute("hour") != null) h.Hour = Hour(x, "hour");
+            if (x.Attribute("after") != null) h.After = Mathf.Max(0f, Number(x, (string)x.Attribute("after")));
+            if (x.Attribute("until") != null) h.Until = Hour(x, "until");
+            if (h.To.Length > 0 && h.On != "arrived") Problem("warning", x, "to= only does something in <on event=\"arrived\">");
+            if (h.On == "clock" ? (h.Hour >= 0f) == (h.After >= 0f) : h.Hour >= 0f || h.After >= 0f || h.Until >= 0f) throw new Mistake(x, "<on event=\"clock\"> needs hour= or after=, one of them; no other hook has them, or until=");
             If(x, h.When);
             foreach (XElement y in x.Elements())
             {
@@ -698,6 +737,14 @@ namespace SurvivorCommunity
                 }
             }
             return h;
+        }
+
+        /// <summary>An hour of the day, 0 to 24.</summary>
+        private static float Hour(XElement x, string attribute)
+        {
+            float h = Number(x, (string)x.Attribute(attribute));
+            if (h < 0f || h > 24f) throw new Mistake(x, attribute + "= is an hour, 0 to 24");
+            return h == 24f ? 0f : h;
         }
 
         private static EvLine Line(XElement x, string place)

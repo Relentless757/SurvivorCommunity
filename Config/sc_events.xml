@@ -479,6 +479,294 @@
 		</on>
 	</sc_event>
 
+	<!-- A supply crate by the road, and raiders lying in wait around it. What is in it is real. -->
+	<sc_event name="bait_crate">
+		<property name="place" value="road" />
+		<property name="weight" value="10" />
+		<property name="min_day" value="7" />
+		<property name="cooldown_days" value="7" />
+
+		<!-- a supply crate that is already there: no parachute, no smoke, no mark on the map -->
+		<crate name="crate" />
+		<group name="raiders" kind="raiders" count="3,5" />
+
+		<on event="placed">
+			<action class="Ambush" group="raiders" near="crate" range="16,30" />
+		</on>
+		<!-- GRANITE sees them from above, and tells whoever it knows and has a radio -->
+		<on event="near" who="crate" range="70">
+			<requirement class="Group" group="raiders" min="2" />
+			<requirement class="Reputation" min="100" />
+			<action class="Radio" line="mil.event.crate" />
+		</on>
+		<!-- a companion with four stars in Wits smells it -->
+		<on event="near" who="crate" range="26">
+			<requirement class="Group" group="raiders" min="1" />
+			<requirement class="Follower" skill="Wits" stars="4" range="25" />
+			<action class="Say" person="follower" text="scEvCrateSense" />
+		</on>
+		<on event="opened" who="crate">
+			<action class="Attack" who="raiders" delay="0.8" />
+		</on>
+		<!-- walked right up to one of them -->
+		<on event="near" who="raiders" range="7">
+			<action class="Attack" who="raiders" />
+		</on>
+		<on event="won">
+			<action class="Influence" amount="20" who="near" text="scEvInfAmbush" />
+			<action class="Radio" line="mil.event.cratewon" delay="3">
+				<requirement class="Reputation" min="100" />
+			</action>
+		</on>
+	</sc_event>
+
+	<!-- People in soldiers' gear collect supplies for the war effort. GRANITE's own never ask for any, and these don't know the name. -->
+	<sc_event name="wrong_uniforms">
+		<property name="place" value="road" />
+		<property name="weight" value="10" />
+		<property name="min_day" value="5" />
+		<property name="cooldown_days" value="7" />
+
+		<!-- armor="soldiers": what GRANITE's patrols wear; the guns are what drifters have -->
+		<person name="boss" mood="50" friendly="false" armor="soldiers" />
+		<group name="crew" kind="drifters" count="2" friendly="false" armor="soldiers" />
+
+		<on event="placed">
+			<action class="Spawn" group="crew" near="boss" range="2,4" />
+		</on>
+		<on event="near" range="35">
+			<action class="Say" person="boss" text="scEvUniHail" shout="true" gesture="threaten" />
+		</on>
+
+		<response id="sign" text="scEvUniAskSign" nextstatementid="sign" if="!asked_sign" />
+		<response id="officer" text="scEvUniAskBoss" nextstatementid="officer" if="asked_sign,!asked_officer" />
+		<response id="rounds" text="scEvUniGiveRounds" nextstatementid="given">
+			<give resource="Ammo" count="10" />
+		</response>
+		<response id="food" text="scEvUniGiveFood" nextstatementid="given">
+			<give resource="Food" except="foodRottingFlesh" />
+		</response>
+		<response id="never" text="scEvUniNeverAsks" nextstatementid="never">
+			<requirement class="Reputation" min="100" />
+		</response>
+		<response id="no" text="scEvUniRefuse" nextstatementid="refused" />
+
+		<statement id="start" text="scEvUniTalk" gesture="talk_cocky">
+			<response_entry id="sign" />
+			<response_entry id="officer" />
+			<response_entry id="rounds" />
+			<response_entry id="food" />
+			<response_entry id="never" />
+			<response_entry id="no" />
+		</statement>
+		<statement id="sign" text="scEvUniSign">
+			<action class="Flag" set="asked_sign" />
+			<response_entry id="officer" />
+			<response_entry id="rounds" />
+			<response_entry id="food" />
+			<response_entry id="never" />
+			<response_entry id="no" />
+		</statement>
+		<statement id="officer" text="scEvUniBoss">
+			<action class="Flag" set="asked_officer" />
+			<response_entry id="rounds" />
+			<response_entry id="food" />
+			<response_entry id="never" />
+			<response_entry id="no" />
+		</statement>
+		<statement id="given" text="scEvUniGiven">
+			<action class="Flag" set="answered" />
+		</statement>
+		<statement id="never" text="scEvUniNever">
+			<action class="Flag" set="answered,refused" />
+		</statement>
+		<statement id="refused" text="scEvUniRefused">
+			<action class="Flag" set="answered,refused" />
+		</statement>
+
+		<on event="closed" if="refused">
+			<action class="Attack" delay="0.6" />
+		</on>
+		<!-- heard what they want, and walked off -->
+		<on event="away" range="14" if="!answered">
+			<action class="Flag" set="refused" />
+			<action class="Say" person="boss" text="scEvUniRefused" shout="true" />
+			<action class="Attack" delay="1.2" />
+		</on>
+		<on event="hit">
+			<action class="Attack" />
+		</on>
+		<on event="died" who="boss">
+			<action class="DropGiven" who="boss" />
+		</on>
+		<on event="won">
+			<action class="Influence" amount="10" who="near" text="scEvInfToll" if="refused" />
+			<action class="Radio" line="mil.event.uniforms" delay="2">
+				<requirement class="Reputation" min="100" />
+			</action>
+			<action class="Reputation" amount="25" text="scMilWhyUniforms" delay="5">
+				<requirement class="Reputation" min="100" />
+			</action>
+		</on>
+	</sc_event>
+
+	<!-- At night somebody calls at the gate of your home and asks for a floor until the morning. Most mean it (the setting
+	     EventFakeChance). One of the others helps themselves from your boxes; another opens your gate for their friends. -->
+	<sc_event name="knock_at_the_gate">
+		<!-- the gate: the door most ways into your home lead through. Such an event has a clock of its own: chance is a night's -->
+		<property name="place" value="gate" />
+		<property name="hours" value="21,1" />
+		<property name="chance" value="0.35" />
+		<property name="min_day" value="5" />
+		<property name="cooldown_days" value="10" />
+		<property name="wait_minutes" value="4" />
+
+		<roll name="truth" values="honest:7,fake:3" setting="EventFakeChance" />
+		<roll name="fake" values="thief,raider" />
+		<roll name="thanks" values="gift:6,join:4" />
+
+		<person name="guest" tier="0" mood="55" />
+		<group name="raiders" kind="raiders" count="3,4" />
+
+		<on event="arrived" to="gate">
+			<action class="Say" person="guest" text="scEvKnockHail" shout="true" />
+			<action class="Say" person="guest" text="scEvKnockHail" shout="true" delay="45" if="!talked" />
+			<action class="Say" person="guest" text="scEvKnockHail" shout="true" delay="110" if="!talked" />
+		</on>
+
+		<response id="come_in" text="scEvKnockComeIn" nextstatementid="come_in" />
+		<response id="who" text="scEvKnockAskWho" nextstatementid="who" if="!asked_who" />
+		<response id="from" text="scEvKnockAskFrom" nextstatementid="from" if="!asked_from" />
+		<response id="not_tonight" text="scEvKnockNot" nextstatementid="sent_away" />
+
+		<statement id="start" text="scEvKnockTalk">
+			<action class="Flag" set="talked" />
+			<response_entry id="come_in" />
+			<response_entry id="who" />
+			<response_entry id="from" />
+			<response_entry id="not_tonight" />
+		</statement>
+		<statement id="who" text="scEvKnockWho">
+			<action class="Flag" set="asked_who" />
+			<response_entry id="come_in" />
+			<response_entry id="from" />
+			<response_entry id="not_tonight" />
+		</statement>
+		<statement id="from" text="scEvKnockFrom">
+			<action class="Flag" set="asked_from" />
+			<response_entry id="come_in" />
+			<response_entry id="who" />
+			<response_entry id="not_tonight" />
+		</statement>
+		<statement id="come_in" text="scEvKnockIn">
+			<action class="Flag" set="in" />
+		</statement>
+		<statement id="sent_away" text="scEvKnockAway">
+			<action class="Flag" set="sent" />
+		</statement>
+		<!-- talked to during the night -->
+		<statement id="inside" text="scEvKnockIn">
+			<response text="scEvKnockOut" nextstatementid="sent_away" />
+		</statement>
+
+		<on event="closed" if="in">
+			<action class="Go" person="guest" to="inside" />
+			<action class="Talk" statement="inside" />
+		</on>
+		<on event="closed" if="sent">
+			<action class="Leave" delay="0.5" />
+		</on>
+
+		<!-- somebody of yours with four stars in Wits who is near you: something is wrong with this one -->
+		<on event="clock" after="0.15" if="in,truth=fake,!sent,!opens">
+			<requirement class="Group" group="guest" min="1" />
+			<requirement class="Member" skill="Wits" stars="4" range="20" />
+			<action class="Say" person="member" text="scEvKnockSense" />
+		</on>
+
+		<!-- about an hour later: their friends gather out of sight, and they go to the door -->
+		<on event="clock" after="1" until="5" if="in,truth=fake,fake=raider,!sent">
+			<requirement class="Group" group="guest" min="1" />
+			<requirement class="HomeQuiet" opens="true" />
+			<action class="Ambush" group="raiders" near="gate" range="16,34" />
+			<action class="Go" person="guest" to="door" delay="12" if="!sent" />
+		</on>
+		<on event="arrived" to="door" if="!sent">
+			<action class="Flag" set="opens" delay="4">
+				<requirement class="Group" group="raiders" min="1" />
+				<requirement class="Group" group="guest" min="1" />
+			</action>
+			<action class="Say" person="guest" text="scEvKnockOpen" shout="true" delay="4.2" if="opens,!sent" />
+			<action class="OpenGate" seconds="25" delay="5" if="opens,!sent" />
+			<action class="Attack" through="gate" delay="6.5" if="opens,!sent" />
+			<!-- nobody found a place to hide out there -->
+			<action class="Go" person="guest" to="inside" delay="7" if="!opens,!sent" />
+		</on>
+		<on event="won" if="opens">
+			<action class="Influence" amount="20" who="near" text="scEvInfAmbush" />
+		</on>
+
+		<!-- the other kind: five pieces of food, or three hundred dukes, from a box with no lock on -->
+		<on event="clock" hour="3" if="in,truth=fake,fake=thief,!sent">
+			<requirement class="Group" group="guest" min="1" />
+			<action class="Steal" person="guest" food="5" money="300" />
+		</on>
+		<on event="theft" if="caught">
+			<action class="Say" person="guest" text="scEvKnockCaught" shout="true" />
+			<action class="Leave" who="guest" fast="true" delay="2.5" />
+		</on>
+		<on event="theft" if="!caught">
+			<action class="Leave" who="guest" delay="1.5" />
+		</on>
+		<on event="clock" hour="6" if="stolen">
+			<action class="Message" who="community" text="scEvKnockNote" />
+			<action class="Message" who="community" text="scEvKnockTookFood" delay="5" if="took_food" />
+			<action class="Message" who="community" text="scEvKnockTookMoney" delay="5" if="took_money" />
+		</on>
+		<!-- no moment for it all night: they are gone before anybody asks -->
+		<on event="clock" hour="5" if="in,truth=fake,!sent,!stolen,!caught,!opens">
+			<requirement class="Group" group="guest" min="1" />
+			<action class="Leave" who="guest" />
+		</on>
+
+		<!-- the morning after an honest night -->
+		<on event="clock" hour="6" if="in,truth=honest,!sent">
+			<requirement class="Group" group="guest" min="1" />
+			<action class="Flag" set="morning" />
+			<action class="Talk" statement="morning" />
+			<action class="Message" who="community" text="scEvKnockUp" />
+		</on>
+		<statement id="morning" text="scEvKnockMorning">
+			<action class="Flag" set="thanked" />
+			<action class="Influence" amount="15" text="scEvInfHelped" />
+			<action class="GiveItem" item="casinoCoin:120,medicalFirstAidKit:1,resourceRepairKit:2,drugPainkillers:3,drugVitamins:2" pick="1" />
+			<response text="scEvKnockStay" if="thanks=join">
+				<requirement class="CanRecruit" />
+				<action class="Recruit" person="guest" goto="scVisitGo" />
+			</response>
+		</statement>
+		<on event="closed" if="thanked">
+			<action class="Leave" who="guest" delay="2" />
+		</on>
+		<on event="clock" hour="8" if="morning,!thanked">
+			<requirement class="Group" group="guest" min="1" />
+			<action class="Influence" amount="15" who="near" text="scEvInfHelped" />
+			<action class="Leave" who="guest" />
+		</on>
+
+		<!-- hit by you: whoever has friends outside calls them -->
+		<on event="hit" if="truth=fake">
+			<action class="Attack" />
+		</on>
+		<on event="hit" if="truth=honest">
+			<action class="Flag" set="sent" />
+			<action class="Leave" who="guest" fast="true" />
+		</on>
+		<on event="died" who="guest">
+			<action class="DropGiven" who="guest" />
+		</on>
+	</sc_event>
+
 	<!-- A desperate survivor who fled a camp run by a tyrant. Once in a world: asked to join, they tell why they want to see your
 	     place first - and look at your spike traps with some worry. -->
 	<sc_story name="valcron">

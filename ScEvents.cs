@@ -28,6 +28,8 @@ namespace SurvivorCommunity
         {
             public int Event;
             public bool Holding;
+            /// <summary>Round EV3: a survivor who has turned on a community (its id + 1; 0: on none): its players, members and followers are their enemies, and they theirs.</summary>
+            public int Against;
         }
 
         /// <summary>By entity id. Never changed, only replaced (as ScBands' veto list): the relation between two bodies may be asked from any thread.</summary>
@@ -39,10 +41,12 @@ namespace SurvivorCommunity
         internal static void Enroll(EntityAlive npc, Band b)
         {
             if (npc == null || b == null) return;
-            fellows = new Dictionary<int, Fellow>(fellows) { [npc.entityId] = new Fellow { Event = b.EventId, Holding = b.Holding } };
+            int cid;
+            EntityPlayer after = b.Loose && !b.IsRaiders ? ScPlayers.ByEntity(b.After) : null;
+            fellows = new Dictionary<int, Fellow>(fellows) { [npc.entityId] = new Fellow { Event = b.EventId, Holding = b.Holding, Against = after != null && ScPlayers.TryCommunityOf(after, out cid) ? cid + 1 : 0 } };
             AnyFellow = true;
             EvRun run = ById(b.EventId);
-            float mark = b.EventId + (b.Rough ? 0.5f : 0f);
+            float mark = b.EventId + (b.Rough ? 0.5f : 0f) + (b.Guest ? 0.2f : 0f);
             ScCommunity.SetSynced(npc, EventCvar, run != null && run.Def.Nodes.Count > 0 && !b.IsRaiders ? mark : -mark);
         }
 
@@ -70,8 +74,19 @@ namespace SurvivorCommunity
         internal static bool IsRough(EntityAlive e)
         {
             float v = e != null && e.Buffs != null ? Mathf.Abs(e.Buffs.GetCustomVar(EventCvar)) : 0f;
-            return v - Mathf.Floor(v) > 0.25f;
+            return v - Mathf.Floor(v) > 0.4f;
         }
+
+        /// <summary>Round EV3: one of them who has been let in for the night, on any machine: a home's guest.</summary>
+        internal static bool IsGuest(EntityAlive e)
+        {
+            float v = e != null && e.Buffs != null ? Mathf.Abs(e.Buffs.GetCustomVar(EventCvar)) : 0f;
+            v -= Mathf.Floor(v);
+            return (v > 0.1f && v < 0.3f) || v > 0.6f;
+        }
+
+        /// <summary>The community whose guest this is (the server's); -1: nobody's.</summary>
+        internal static int HostOf(EntityAlive e) { EvRun run = RunOf(e); return run != null ? run.Cid : -1; }
 
         /// <summary>One of them with nothing to say: no talk with them on any machine.</summary>
         internal static bool IsMute(EntityAlive e) { return e != null && e.Buffs != null && e.Buffs.GetCustomVar(EventCvar) < 0f; }
@@ -119,6 +134,7 @@ namespace SurvivorCommunity
             if (!ha && !hb) return false;
             if (ha && hb && a.Event == b.Event) { relation = PactRelation; return true; }
             if ((ha && a.Holding && Leaves(target, a.Event)) || (hb && b.Holding && PlayersSide(self))) { relation = HeldRelation; return true; }
+            if ((ha && a.Against > 0 && ScRelations.SideCid(target) == a.Against - 1) || (hb && b.Against > 0 && ScRelations.SideCid(self) == b.Against - 1)) { relation = 0f; return true; }
             return false;
         }
     }
@@ -138,6 +154,14 @@ namespace SurvivorCommunity
         /// <summary>Whom to make, by their number: the event's own choice of class, look and weapons.</summary>
         private readonly Func<World, Band, int, Vector3, Vector3, EntityAlive> make;
         private readonly List<Vector3> ready = new List<Vector3>(), taken = new List<Vector3>();
+        /// <summary>Round EV3: they lie in wait round this point, Min to Max meters off, and none of them is seen from there if there is any cover; null: round the player.</summary>
+        internal Vector3? Round;
+        internal float Min = ScEventSpots.HiddenMin, Max = ScEventSpots.HiddenMax;
+        /// <summary>Round EV3: that point is a home's gate: outside its walls, buildings near by or not.</summary>
+        internal EvGate Gate;
+        private int looked;
+        /// <summary>For so many seconds the ground there is readied (the path grid ends 38 m from a player), and only cover will do.</summary>
+        private const int ReadySeconds = 3, CoverSeconds = 9;
         private float side = float.NaN;
         private int asked;
         internal int Made, Refused, NoWay, Lost;
@@ -160,24 +184,28 @@ namespace SurvivorCommunity
         {
             EntityPlayer p = ScPlayers.ByEntity(PlayerId);
             if (Done || w == null || p == null || p.IsDead()) return false;
-            foreach (Vector3 s in taken) AstarManager.Instance?.AddLocationLine(s, p.position, 64);
+            Vector3 center = Round ?? p.position;
+            if (Round.HasValue) AstarManager.Instance?.AddLocation(center, 64);
+            else foreach (Vector3 s in taken) AstarManager.Instance?.AddLocationLine(s, p.position, 64);
             bool came = false;
             while (ready.Count > 0 && !came)
             {
                 Vector3 s = ready[0];
                 ready.RemoveAt(0);
-                float d = ScRunners.XZ(s, p.position);
-                if (d < ScEventSpots.HiddenMin * 0.75f || d > ScEventSpots.HiddenMax * 1.5f || ScEventSpots.Seen(w, s)) { Lost++; taken.Remove(s); continue; }
-                EntityAlive npc = make(w, Band, Made, s, p.position);
+                float d = ScRunners.XZ(s, center);
+                if (d < Min * 0.75f || d > Max * 1.5f || ScEventSpots.Seen(w, s)) { Lost++; taken.Remove(s); continue; }
+                EntityAlive npc = make(w, Band, Made, s, center);
                 if (npc == null) { Closed = true; return false; }
                 Made++;
                 came = true;
             }
+            if (Round.HasValue && looked++ < ReadySeconds) return came;
             int open = Want - Made - ready.Count - asked;
             for (int i = 0; i < Math.Min(open, AskedAtOnce); i++)
             {
                 Vector3 s;
-                if (!ScEventSpots.Hidden(w, p, taken, ref side, ScEventSpots.HiddenMin, ScEventSpots.HiddenMax, TriesPerSecond, out s))
+                if (Round.HasValue) side = float.NaN;                                       // on every side of it
+                if (!ScEventSpots.Hidden(w, center, taken, ref side, Min, Max, TriesPerSecond, Round.HasValue && looked < CoverSeconds, out s, Gate))
                 {
                     Refused++;
                     if (taken.Count == 0 && ready.Count == 0) side = float.NaN;      // that side has nothing: any other
@@ -185,7 +213,7 @@ namespace SurvivorCommunity
                 }
                 taken.Add(s);
                 asked++;
-                ScEventSpots.AskWay(s, p.position, ok =>
+                ScEventSpots.AskWay(s, center, ok =>
                 {
                     asked--;
                     if (ok) { ready.Add(s); return; }

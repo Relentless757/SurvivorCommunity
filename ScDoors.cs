@@ -71,6 +71,7 @@ namespace SurvivorCommunity
         public static void Reset()
         {
             opened.Clear();
+            held.Clear();                        // round EV3
             nextWide.Clear();                    // round PT1
             owners.Reset();                      // round MP6 (part H): every community's owner
             shutFrame = -1;
@@ -98,6 +99,7 @@ namespace SurvivorCommunity
                 int pc = Mathf.RoundToInt(npc.Buffs.GetCustomVar(ScFavorPartner.PartnerCvar)) - 1;
                 if (ScCommunities.ById(pc) != null) cid = pc;
             }
+            if (cid < 0 && ScEvents.IsGuest(npc)) cid = ScEvents.HostOf(npc);     // round EV3: a random event's guest, by the home they are in
             if (cid < 0 && ScMilPilot.IsPilotBody(npc) && ScCommunities.ById(ScMilPilot.CommunityOf(npc)) != null) cid = ScMilPilot.CommunityOf(npc);     // round MIL6b: a downed pilot, by the community that brings them home
             // round MIL6: a patrol's soldier walking with a player, by that player's community
             if (cid < 0 && ScMilitary.IsPatrolBody(npc))
@@ -163,6 +165,57 @@ namespace SurvivorCommunity
             if (w == null || te == null || door == null) return true;
             if (!ScConfig.MembersOpenHatches && Defence(w, at, door)) return false;
             return !LockedForMembers(te, cid, true);
+        }
+
+        /// <summary>Round EV3: a door as people use one - no hatch, no drawbridge - that community cid's people may open (MembersCanOpen). Main thread.</summary>
+        internal static bool CommunityDoor(World w, TileEntityComposite te, TEFeatureDoor door, Vector3i at, int cid)
+        {
+            return w != null && te != null && door != null && !Defence(w, at, door) && !LockedForMembers(te, cid, true);
+        }
+
+        // ------------------------------------------------------------------ round EV3: a door somebody holds open ----
+
+        private struct Held { public int By; public float Until; }
+        private static readonly Dictionary<Vector3i, Held> held = new Dictionary<Vector3i, Held>();
+        /// <summary>Whoever stands this near to a door that is held open may shut it: it stays shut while they are there.</summary>
+        private const float HeldBy = 3f;
+
+        /// <summary>
+        /// Round EV3 (ScEvents.OpenGate): a door swings open and is held open for so long - what shuts it in the meantime (a member who went
+        /// through a moment ago, 0-XNPCCore, the door's own clockwork) finds it open again, but not a player who stands by it. After that it is
+        /// shut as any door one of ours opened, once nobody is in it. False: there is no such door. The caller asks whether it may be opened.
+        /// </summary>
+        internal static bool Hold(World w, Vector3i cell, float seconds, int by)
+        {
+            TileEntityComposite te;
+            TEFeatureDoor door;
+            Vector3i at;
+            if (!FindDoor(w, cell, out te, out door, out at)) return false;
+            held[at] = new Held { By = by, Until = Time.time + seconds };
+            opened.Remove(at);
+            if (!door.IsOpen()) door.SetOpen(true, true);
+            return true;
+        }
+
+        private static void TickHeld(World w, float now)
+        {
+            if (held.Count == 0) return;
+            foreach (KeyValuePair<Vector3i, Held> kv in new List<KeyValuePair<Vector3i, Held>>(held))
+            {
+                TileEntityComposite te;
+                TEFeatureDoor door;
+                Vector3i at;
+                if (!FindDoor(w, kv.Key, out te, out door, out at)) { held.Remove(kv.Key); continue; }
+                if (now >= kv.Value.Until)
+                {
+                    held.Remove(kv.Key);
+                    if (door.IsOpen()) opened[at] = new Opened { By = kv.Value.By, Since = now };
+                    continue;
+                }
+                if (door.IsOpen()) continue;
+                var c = new Vector3(at.x + 0.5f, at.y, at.z + 0.5f);
+                if (!ScPlayers.All.Exists(p => p != null && !p.IsDead() && ScRunners.XZ(p.position, c) < HeldBy && Mathf.Abs(p.position.y - c.y) < 3f)) door.SetOpen(true, true);
+            }
         }
 
         /// <summary>Round MP6 (fix H-m4): community cid's saved owner (Community.OwnerId), or null.</summary>
@@ -266,6 +319,7 @@ namespace SurvivorCommunity
             Vector3i at;
             if (!FindDoor(npc.world, cell, out te, out door, out at) || door.IsOpen()) return;
             if ((!ScConfig.MembersOpenHatches && Defence(npc.world, at, door)) || LockedForMembers(te, OpenerCommunity(npc))) return;   // round MP6 (part H): her community's owner
+            if (ScEvents.IsGuest(npc) && !ScEvents.GuestOpens(npc, te, at)) return;               // round EV3: a guest: the gate, and what is not locked
             door.SetOpen(true, true);        // what vanilla does: animation, sound, SetBlockRPC sync
             opened[at] = new Opened { By = npc.entityId, Since = Time.time };
             ScLog.Verbose(npc.EntityName + " (" + npc.entityId + ") opened the door at " + at);
@@ -373,16 +427,17 @@ namespace SurvivorCommunity
                     PersistentPlayerData ppd = GameManager.Instance.persistentPlayers.GetPlayerDataFromEntityID(player.entityId);
                     if (ppd != null) ownerId = ppd.PrimaryId;
                 }
-                if (opened.Count == 0 || w == null) return;
+                if ((opened.Count == 0 && held.Count == 0) || w == null) return;
                 // round MP6 (part H): the owner above is each community's (every pass); the doors are shut once a frame, whichever
                 // community's pass comes first (with one community: every tick, as before)
                 if (shutFrame == Time.frameCount) return;
                 shutFrame = Time.frameCount;
                 float now = Time.time;
+                TickHeld(w, now);                                   // round EV3
                 done.Clear();
                 foreach (var kv in opened)
                 {
-                    if (now - kv.Value.Since < CloseDelay) continue;
+                    if (now - kv.Value.Since < CloseDelay || held.ContainsKey(kv.Key)) continue;
                     TileEntityComposite te;
                     TEFeatureDoor door;
                     Vector3i at;
@@ -430,7 +485,7 @@ namespace SurvivorCommunity
             if (e == null || !ScNpc.IsFramework(e)) return false;
             if (ScRegistry.GetMember(e.entityId) != null) return true;
             if (e.Buffs == null) return false;
-            if (e.Buffs.HasCustomVar(ScRadio.StandInCvar)) return true;
+            if (e.Buffs.HasCustomVar(ScRadio.StandInCvar) || ScEvents.IsGuest(e)) return true;      // round EV3: somebody let in for the night
             // round MIL6: a patrol on the road opens what vanilla lets any NPC open; walking with a player it goes where they lead
             if (ScMilitary.IsPatrolBody(e)) return ScCommunity.HiredBy(e) > 0;
             return ScMilitary.IsGraniteBody(e) || e.Buffs.GetCustomVar(ScFavorPartner.PartnerCvar) > 0f;     // round MIL4: GRANITE's soldiers
@@ -483,7 +538,7 @@ namespace SurvivorCommunity
                 Vector3 dc = new Vector3(at.x + 0.5f, at.y, at.z + 0.5f);
                 lastDoor = dc;
                 hasDoor = true;
-                if (!door.IsOpen() || opened.ContainsKey(at) || Defence(w, at, door)) continue;
+                if (!door.IsOpen() || opened.ContainsKey(at) || held.ContainsKey(at) || Defence(w, at, door)) continue;
                 if (PlayerHolds(dc)) continue;           // round MP0: any player near, no longer the host alone
                 opened[at] = new Opened { By = npc.entityId, Since = Time.time };
                 n++;

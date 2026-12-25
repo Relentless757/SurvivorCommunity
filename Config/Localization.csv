@@ -4443,3 +4443,43 @@ scEvChasedHail1,UI,Tooltip,,,,Help! They're right behind me!
 scEvChasedHail2,UI,Tooltip,,,,Shoot! Shoot them! Not me!
 scEvImpHail,UI,Tooltip,,,,"Hey, you! Step aside. Official business."
 scEvInfToll,UI,Tooltip,,,,+{0} Influence for clearing the road.
+# round EV3 - three more random events: the bait crate, wrong uniforms, a knock at the gate
+scEventCrate,entityclasses,Entity,,,,Supply Crate
+scEvCrateSense,UI,Tooltip,,,,"Who leaves a crate like that out in the open? Nobody, that's who."
+scMilEventCrate_1Said,UI,Tooltip,,,,GRANITE to the traveler on the road. That crate isn't one of ours. We count warm bodies lying all around it. Your call.
+scMilEventCrateWon_1Said,UI,Tooltip,,,,That's one less trap on that road. Keep whatever's in the crate.
+scMilEventUniforms_1Said,UI,Tooltip,,,,Nobody wears that uniform but us. We appreciate the cleanup.
+scEvUniHail,UI,Tooltip,,,,"Stop right there, wanderer!"
+scEvUniTalk,Dialog,Statement,,,,"Routine collection. The war effort needs ammunition, medicine and canned goods. Mostly canned goods."
+scEvUniSign,Dialog,Statement,,,,Eagle. Eagle... Bird.
+scEvUniBoss,Dialog,Statement,,,,General... Major. Major General. One of those.
+scEvUniGiven,Dialog,Statement,,,,Your country thanks you. Move along.
+scEvUniNever,Dialog,Statement,,,,They don't? Huh. Nobody told us that.
+scEvUniRefused,Dialog,Statement,,,,You seem to misunderstand. This wasn't a request.
+scEvUniAskSign,Dialog,Response,,,,What's your callsign?
+scEvUniAskBoss,Dialog,Response,,,,Who's your commanding officer?
+scEvUniGiveRounds,Dialog,Response,,,,"Here, take some rounds."
+scEvUniGiveFood,Dialog,Response,,,,"Here, take some food."
+scEvUniNeverAsks,Dialog,Response,,,,GRANITE never asks for supplies.
+scEvUniRefuse,Dialog,Response,,,,No.
+scMilWhyUniforms,UI,Tooltip,,,,fake soldiers dealt with
+scEvKnockHail,UI,Tooltip,,,,"Hello? Anybody awake in there? Please, it's not safe out here!"
+scEvKnockTalk,Dialog,Statement,,,,I just need a floor until the sun's up. I won't touch anything. I won't even snore.
+scEvKnockWho,Dialog,Statement,,,,Nobody you've heard of. That's usually how I like it.
+scEvKnockFrom,Dialog,Statement,,,,The night. Same as everybody.
+scEvKnockIn,Dialog,Statement,,,,Thank you. You won't even know I was here.
+scEvKnockAway,Dialog,Statement,,,,"I understand. I'd have said the same, once."
+scEvKnockMorning,Dialog,Statement,,,,"Best sleep I've had in months. Here, for the floor."
+scEvKnockCaught,UI,Tooltip,,,,"All right, all right! I'm putting it back!"
+scEvKnockOpen,UI,Tooltip,,,,It's open! Come on in!
+scEvKnockSense,UI,Tooltip,,,,That one asked me how many of us sleep here. Who asks that?
+scEvKnockComeIn,Dialog,Response,,,,Come in. You can stay until morning.
+scEvKnockAskWho,Dialog,Response,,,,Who are you?
+scEvKnockAskFrom,Dialog,Response,,,,What are you running from?
+scEvKnockNot,Dialog,Response,,,,Not tonight.
+scEvKnockOut,Dialog,Response,,,,You have to go. Now.
+scEvKnockStay,Dialog,Response,,,,You could stay for good.
+scEvKnockUp,UI,Tooltip,,,,"Your guest is up, and wants a word before they go."
+scEvKnockNote,UI,Tooltip,,,,"A note where your guest slept: ""Sorry. I said I wouldn't touch anything. I touched a few things."""
+scEvKnockTookFood,UI,Tooltip,,,,Gone from your boxes: {0} pieces of food.
+scEvKnockTookMoney,UI,Tooltip,,,,Gone from your boxes: {0} dukes.

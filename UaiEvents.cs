@@ -48,13 +48,14 @@ namespace UAI
                 if (t == null) { Stop(_context); return; }
                 Run r;
                 if (!runs.TryGetValue(self.entityId, out r)) runs[self.entityId] = r = new Run();
+                Vector3 to = ScBands.ChargeAim(self, t);                                  // round EV3: through a gate first
                 GamePath.PathNavigate nav = self.getNavigator();
                 GamePath.PathEntity path = nav != null ? nav.getPath() : null;
                 bool ended = !ScCommunity.PathPending(self) && (path == null || path.isFinished());
-                if (!first && (Time.time < r.Next || !(ended || (t.position - r.Was).sqrMagnitude >= RepathMoved * RepathMoved))) return;
-                r.Was = t.position;
+                if (!first && (Time.time < r.Next || !(ended || (to - r.Was).sqrMagnitude >= RepathMoved * RepathMoved))) return;
+                r.Was = to;
                 r.Next = Time.time + RepathSeconds;
-                self.FindPath(UAITaskInvestigateWalkSC.StandAim(self.world, t.position), ScRetreat.RunSpeed(self), false, null);
+                self.FindPath(UAITaskInvestigateWalkSC.StandAim(self.world, to), ScRetreat.RunSpeed(self), false, null);
             }
             catch (System.Exception e)
             {

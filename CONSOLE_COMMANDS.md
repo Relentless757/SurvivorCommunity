@@ -118,7 +118,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.5 and of the
 | `sc outpost skip <member>` | End the current leg of a walk to or from an outpost now. [CHEAT] |
 | `sc outpost overrun <id>` | Overrun an outpost now: staff walk home hurt, anyone on the way turns back. [CHEAT] |
 | `sc poi` / `sc poi near [r]` | The POI you stand in; outpost candidates nearby. [READ] |
-| `sc event [list\|check\|start <name> [here] [roll=value]\|story <name>\|stop\|due\|reset [name]\|reload]` | Random events: the one under way and when the next is due; every event and why it can't come now; mistakes in the files; start one, end it. [HOST] [READ; start, story, stop, due, reset, reload: CHEAT] |
+| `sc event [list\|check\|gate [again]\|start <name> [here] [roll=value]\|story <name>\|stop\|due\|reset [name]\|reload]` | Random events: the one under way and when the next is due; every event and why it can't come now; mistakes in the files; start one, end it. [HOST] [READ; start, story, stop, due, reset, reload: CHEAT] |
 | `sc band spawn [drifters\|raiders]` | Put a band on the road, walking at you. [CHEAT] |
 | `sc infest add` | Infest the POI you stand in. [CHEAT] |
 | `sc sleepers [scan\|repair]` | Zombie-cap fix status and repair. |
@@ -912,16 +912,20 @@ a few, then set the one you like. A line in the log gives the particles and the 
 the column, and it comes at once.
 Example: `sc mil drone show`, `sc mil drone show 7`, `sc mil drone show 5 1204 -380`
 
-### `sc event [list | check]` [READ] [HOST] (round EV1)
+### `sc event [list | check | gate [again]]` [READ] [HOST] (round EV1)
 Nothing after it: the settings, how many events and stories are known, the last one, when the next is due and what it is waiting
 for, then the event under way with its rolls, flags, people, hidden groups and where the talk stands. `list`: every event and
 story with the mod it comes from, the day it last came and why it could not come now. `check`: every mistake in the
-`sc_events.xml` files, with the mod and the line, and the names of all actions and requirements.
-Example: `sc event`, `sc event list`, `sc event check`
+`sc_events.xml` files, with the mod and the line, and the names of all actions and requirements. `gate` (round EV3): where a stranger
+would come to your home - the door that is its gate and how many of the ways in lead through it, where they call from and where a
+guest sleeps, or why nobody can come. The first time it looks for it, which takes a few seconds: ask once more then. `gate again`
+looks again.
+Example: `sc event`, `sc event list`, `sc event check`, `sc event gate`
 
 ### `sc event <start | story | stop | due | reset | reload>` [CHEAT] [HOST] (round EV1)
 `start <name>` puts an event on the road ahead of you, `start <name> here` a few steps in front of you. One at a vehicle starts beside
-the vehicle of yours that is nearest to you, once you are away from it; with `here`, at once. Rolls can be set by hand:
+the vehicle of yours that is nearest to you, once you are away from it; with `here`, at once. For one at the gate of your home you have to
+be in; they walk up from outside, or with `here` stand before the gate at once. Rolls can be set by hand:
 `truth=fake`. An event of the community you act for that is still going on ends first. `story <name>` makes a survivor with that story
 next to you; ask them to join. `stop` ends what is under way. `due` lets the next event come as soon as you travel. `reset [name]`
 forgets when one event, or every event, last came. `reload` reads the files again and ends what is under way; new or changed texts need

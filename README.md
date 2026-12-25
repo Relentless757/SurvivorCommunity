@@ -3110,10 +3110,15 @@ event, never more than one a day.
 - **Some of them don't.** Beat an ambush and you earn 20 Influence. What you handed over drops where the stranger falls.
 - **Not everybody needs help.** Some want to be paid for the road, some run to you with the dead behind them, and some aren't who
   they say they are. Keep an eye on the vehicle you parked, too.
+- **Not everything is what it looks like.** A crate by the road may have been put there for you, and anybody can wear a uniform.
+- **Somebody may knock at night.** Now and then, between 21:00 and 1:00, a stranger comes to the gate of your home and asks for a
+  floor until the morning. Let them in or send them away. Most are grateful. On such a night a guard on watch is worth having, and
+  so is a lock on your boxes: nobody takes anything from a locked one. The gate is the door most ways into your home lead
+  through. If nobody can walk in, because there is only a ladder, say, nobody knocks.
 - **A companion with sharp eyes helps.** Somebody walking with you who has 4 Wits stars or more may notice that something is
   wrong, and tell you.
 - **No map marker shows an event.** Listen for a voice.
-- **None come** during a blood moon, while you fight, or near a home, an outpost, an enclave or a trader.
+- **None come** during a blood moon or while you fight, and on the road none near a home, an outpost, an enclave or a trader.
 - **Some survivors have a story.** Ask one to join you, and they may want to tell you something first.
 
 You can make events rarer or more frequent, change how many strangers are bait, or switch events off (section 20). Other mods
@@ -3483,7 +3488,7 @@ lines in the chat window** at the top left, each with its sound, so a long one n
   `VoiceDarkTonesFemale` (section 20); with `VoiceRaceByFace` off, the skin tone alone decides (`VoiceRaceBySkin`), as in
   the previous version.
 - Lines with a name or a number in them say only the part without it; the panel shows the whole line.
-- **Every line has its recording** in all 16 voices (992 each): with the greetings by mood, the talk openers, the strangers'
+- **Every line has its recording** in all 16 voices (1,010 each): with the greetings by mood, the talk openers, the strangers'
   and enclaves' greetings, the low-morale lines, an enclave's refusal to let
   one of its people go below Allied, the talk lines about favors for players with no home, the training line after reading
   a magazine, the
@@ -4480,8 +4485,8 @@ what a survivor rolls. The console's `sc mil armor` shows what each setting pick
 | `EnclaveGifts` / `EnclaveBarter` / `EnclaveCalls` | true / true / true | Gifts, ally barter, ally radio calls |
 | `Bands` / `BandDailyChance` / `BandRaiderShare` | true / 0.5 / 0.35 | Bands on the road, how often, how many are raiders |
 | `Infestations` / `InfestDailyChance` / `InfestPerKm2` | true / 0.4 / 0.2 | Infestations, how often, how many |
-| `Events` / `EventDailyChance` / `EventMinDay` | true / 0.57 / 3 | Random events on the road, the chance of one each day, and the first day they can come (section 13) |
-| `EventFakeChance` | 0.3 | How many of the strangers who ask for help are bait (0 to 1) |
+| `Events` / `EventDailyChance` / `EventMinDay` | true / 0.57 / 3 | Random events, the chance of one on the road each day, and the first day they can come (section 13) |
+| `EventFakeChance` | 0.3 | How many of the strangers who ask you for something don't mean it (0 to 1) |
 | `EventsOff` | (none) | Events and stories that never come, by name, split by commas (`sc event list` shows the names) |
 | `SleeperCapFix` | true | Sleeper rooms skipped by the zombie cap spawn again later |
 

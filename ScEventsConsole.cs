@@ -12,6 +12,7 @@ namespace SurvivorCommunity
     ///  sc event list                  every event and story: its mod, and why it could not come now
     ///  sc event start &lt;name&gt; [here] [roll=value ...]   an event on the road ahead of you, or a few steps from you
     ///  sc event story &lt;name&gt;           a survivor with that story appears near you
+    ///  sc event gate [again]          where a stranger would come to your home (round EV3)
     ///  sc event stop                  ends what is under way
     ///  sc event due                   the next one is due now
     ///  sc event reset [name]          forgets when it (or everything) last came
@@ -67,6 +68,15 @@ namespace SurvivorCommunity
                     }
                     Vector3 at;
                     EntityVehicle car = null;
+                    if (d.AtGate)
+                    {
+                        if (!ScZone.HasHome) { into.Add("it comes to a home, and there is none"); return; }
+                        if (AtHome(ScRegistry.CurrentId) == null) { into.Add("it comes while somebody is in: go home first"); return; }
+                        EvRun knock = Begin(d, me, ScZone.Home.ToVector3Center(), me.position, set);
+                        knock.InSight = here;
+                        into.Add(ScEventGate.Known(GateFresh) != null ? "they are on their way to your gate" : "looking for your gate; they come in a few seconds");
+                        return;
+                    }
                     if (d.AtVehicle)
                     {
                         car = ScEventSpots.NearestOwn(me, 200f);
@@ -89,6 +99,14 @@ namespace SurvivorCommunity
                 case "story":
                     StartStory(w, name, into, me);
                     return;
+                case "gate":
+                {
+                    if (!ScZone.HasHome) { into.Add("there is no home"); return; }
+                    EvGate g = ScEventGate.Known();
+                    if (g == null || name.Equals("again", StringComparison.OrdinalIgnoreCase)) { ScEventGate.Want(true); into.Add("looking for it, a few seconds; then: sc event gate"); return; }
+                    into.Add("the gate: " + ScEventGate.Text(g) + (g.Found && g.HasDoor && !ScEventGate.Opens(g) ? " - its door is locked now" : ""));
+                    return;
+                }
                 case "stop":
                 {
                     int n = 0;
@@ -122,7 +140,7 @@ namespace SurvivorCommunity
                     if (more.Count > 0) into.Add("from other mods: " + string.Join("; ", more));
                     return;
                 default:
-                    into.Add("usage: sc event [list | start <name> [here] [roll=value ...] | story <name> | stop | due | reset [name] | reload | check]");
+                    into.Add("usage: sc event [list | start <name> [here] [roll=value ...] | story <name> | gate [again] | stop | due | reset [name] | reload | check]");
                     return;
             }
         }
@@ -154,7 +172,7 @@ namespace SurvivorCommunity
                          + (run.Touched ? "; it counts" : "") + (run.Fighting ? run.Won ? "; won" : "; a fight" : "");
             foreach (KeyValuePair<string, Band> kv in run.Bands)
                 yield return "  " + kv.Key + ": " + string.Join(", ", ScBands.EventBodies(kv.Value).Select(e => e.EntityName + " (" + e.entityId + (me != null ? ", " + Mathf.RoundToInt(Vector3.Distance(e.position, me.position)) + " m" : "") + ")"))
-                             + (kv.Value.Holding ? " - in hiding" : kv.Value.Loose ? " - attacking" : kv.Value.LeavingSince >= 0f ? " - leaving" : "");
+                             + (kv.Value.GoesFor.Length > 0 ? " - on the way (" + kv.Value.GoesFor + ")" : kv.Value.Guest ? " - your guest" : kv.Value.Holding ? " - in hiding" : kv.Value.Loose ? " - attacking" : kv.Value.LeavingSince >= 0f ? " - leaving" : "");
             foreach (ScEventGather g in run.Gathers) yield return "  gathering: " + g.Made + " of " + g.Want + (g.Done ? "" : ", more to come") + " (no spot " + g.Refused + ", no way " + g.NoWay + ", seen " + g.Lost + ")";
             if (run.Talk != null && run.Talk.Node != null) yield return "  talk: " + run.Talk.Node.Id + " (" + run.Talk.Text + ")" + (run.Talk.By >= 0 ? " with player " + run.Talk.By : "") + (run.Talk.Over ? ", nothing more to say" : "");
         }

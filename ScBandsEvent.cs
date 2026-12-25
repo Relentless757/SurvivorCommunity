@@ -32,6 +32,16 @@ namespace SurvivorCommunity
         /// <summary>Not friendly (friendly="false"): a player's first hit turns them, no warnings before (ScEvents.IsRough).</summary>
         public bool Rough;
         public int RunTo = -1;
+        /// <summary>Round EV3: told to go somewhere (EventGo): what for (the file's to=; "": nowhere), where, and which way they look there. RunSince, RunAt: since when they get no nearer, and from where.</summary>
+        public string GoesFor = "";
+        public Vector3 GoesTo, GoesLook;
+        /// <summary>Round EV3: let in for the night. The home's doors open for them, its traps spare them, and they do not turn after every player (ScEvents.IsGuest).</summary>
+        public bool Guest;
+        /// <summary>Round EV3: turned loose outside a home: to the spot before its gate first, then to the one behind it, then at the player; how far each of them is.</summary>
+        public Vector3[] Through;
+        public readonly Dictionary<int, int> ThroughStep = new Dictionary<int, int>();
+        /// <summary>Round EV3: turned loose, and since when none of them has seen a player, or been seen by one (0: not yet looked).</summary>
+        public float IdleSince;
     }
 
     /// <summary>
@@ -164,8 +174,11 @@ namespace SurvivorCommunity
                 }
                 return;
             }
+            if (!b.Loose && b.GoesFor.Length > 0) { TickGo(w, b, live[0].Value, t); return; }
             if (!b.Loose && b.RunTo >= 0) { TickRunTo(w, b, live, t); return; }
-            if (!b.Loose) { foreach (var kv in live) WatchPlayer(kv.Value); return; }
+            if (!b.Loose) { foreach (var kv in live) if (!b.Guest || ScMilIntro.InTalk(kv.Value)) WatchPlayer(kv.Value); return; }
+            if (b.Through != null && AstarManager.Instance != null && live.Exists(q => StepOf(b, q.Value) < 2)) AstarManager.Instance.AddLocation(b.Through[0], 64);
+            if (ScEvents.GaveUp(b, live.ConvertAll(q => q.Value), t)) return;                 // round EV3
             EntityPlayer p = ScPlayers.ByEntity(b.After);
             if (p == null || p.IsDead() || !WithinOf(live, p, LooseRange))
             {
@@ -179,7 +192,7 @@ namespace SurvivorCommunity
                 }
                 b.After = p != null ? p.entityId : -1;
                 if (p == null) return;
-                if (!b.IsRaiders) foreach (var kv in live) Grudge(kv.Value, p);
+                if (!b.IsRaiders) foreach (var kv in live) { Grudge(kv.Value, p); ScEvents.Enroll(kv.Value, b); }
             }
             if (t < b.NextAssert) return;
             b.NextAssert = t + AssertSeconds;
@@ -243,6 +256,9 @@ namespace SurvivorCommunity
             b.Loose = true;
             b.LeavingSince = -1f;
             b.RunTo = -1;
+            b.GoesFor = "";
+            b.Guest = false;                                            // their doors, their traps: not any more
+            b.IdleSince = 0f;
             b.After = p.entityId;
             b.NextAssert = Time.unscaledTime + AssertSeconds;
             if (!b.IsRaiders) b.Trust = -1;
@@ -286,9 +302,11 @@ namespace SurvivorCommunity
             if (t == null || t.IsDead()) return null;
             EntityAlive cur = self.GetAttackTarget();
             if (cur != null && !cur.IsDead() && !ReferenceEquals(cur, t) && self.CanSee(cur)) return null;       // somebody else is in the way: that fight first
+            // round EV3: through the gate first - somebody they see on the walls does not keep them out there, somebody in the doorway does
+            if (b.Through != null && StepOf(b, self) < 2) return (t.position - self.position).sqrMagnitude < ThroughFight * ThroughFight && self.CanSee(t) ? null : t;
             return (t.position - self.position).sqrMagnitude > ChargeNear * ChargeNear && !self.CanSee(t) ? t : null;
         }
-        private const float ChargeNear = 4f;
+        private const float ChargeNear = 4f, ThroughFight = 8f;
 
         /// <summary>An event's people have had enough: they walk away from a point, and are gone once nobody sees them.</summary>
         internal static void EventLeave(Band b, Vector3 from, bool fast = false)
@@ -307,7 +325,7 @@ namespace SurvivorCommunity
         {
             BandPerson who = PersonOf(npc);
             Band b = who != null ? ById(who.BandId) : null;
-            if (b == null || p == null || (b.LeavingSince < 0f && b.RunTo < 0)) return;
+            if (b == null || p == null || (b.LeavingSince < 0f && b.RunTo < 0 && b.GoesFor.Length == 0)) return;
             b.RunTo = -1;
             ScEnclavePeople.GuardAt(npc, npc.position, p.position);
             if (npc.getNavigator() != null) npc.getNavigator().clearPath();
@@ -324,11 +342,93 @@ namespace SurvivorCommunity
             fast = false;
             BandPerson p = PersonOf(self);
             Band b = p != null ? ById(p.BandId) : null;
+            if (b != null && b.GoesFor.Length > 0 && !b.Loose && b.LeavingSince < 0f)                     // round EV3
+            {
+                to = b.GoesTo;
+                fast = b.LeavesFast;
+                return ScRunners.XZ(self.position, to) > GoNear && !ScMilIntro.InTalk(self);
+            }
             IEntityOrderReceiverSDX o = b != null && b.LeavingSince >= 0f ? ScNpc.Orders(self) : null;
             if (o == null) return false;
             to = o.GuardPosition;
             fast = b.LeavesFast;
             return ScRunners.XZ(self.position, to) > 1.2f;
+        }
+
+        // ------------------------------------------------------------------ round EV3: going somewhere, and through a gate ----
+
+        /// <summary>There: this near. No nearer for GoStuck seconds: put there if nobody sees it; else, after GoGiveUp, they stay where they are.</summary>
+        private const float GoNear = 0.9f, GoStuck = 8f, GoGiveUp = 25f;
+
+        /// <summary>One of an event's persons walks to a spot and stands there, looking at a point. what: for the hook arrived. False: they fight, or leave.</summary>
+        internal static bool EventGo(Band b, Vector3 to, Vector3 look, string what, bool fast)
+        {
+            List<EntityAlive> who = EventBodies(b);
+            if (who.Count == 0 || b.Loose || b.LeavingSince >= 0f || string.IsNullOrEmpty(what)) return false;
+            b.Holding = false;
+            b.RunTo = -1;
+            b.GoesFor = what;
+            b.GoesTo = to;
+            b.GoesLook = look;
+            b.LeavesFast = fast;
+            b.RunAt = who[0].position;
+            b.RunSince = Time.unscaledTime + 3f;                       // the first seconds go into finding the way
+            foreach (EntityAlive npc in who) { ScEvents.Enroll(npc, b); AddEventPackage(npc); }
+            return true;
+        }
+
+        private static void TickGo(World w, Band b, EntityAlive npc, float t)
+        {
+            if (GameManager.Instance.IsPaused()) { b.RunSince = t; return; }
+            if (ScMilIntro.InTalk(npc)) { WatchPlayer(npc); b.RunSince = t; return; }             // stopped for that (EventStay); they go on afterwards
+            if (ScRunners.XZ(npc.position, b.GoesTo) <= GoNear + 0.4f && Mathf.Abs(npc.position.y - b.GoesTo.y) < 2f) { There(b, npc, true); return; }
+            ScEnclavePeople.GuardAt(npc, b.GoesTo, b.GoesLook);
+            if (AstarManager.Instance != null) AstarManager.Instance.AddLocationLine(npc.position, b.GoesTo, 64);
+            if (ScRunners.XZ(npc.position, b.RunAt) > 1f || InFight(npc)) { b.RunAt = npc.position; b.RunSince = t; return; }
+            if (t - b.RunSince < GoStuck) return;
+            if (!ScEventSpots.Seen(w, npc.position) && !ScEventSpots.Seen(w, b.GoesTo))
+            {
+                ScLog.Out("event " + b.EventId + ": " + npc.EntityName + " got no farther at " + World.worldToBlockPos(npc.position) + " - put where they were going (" + b.GoesFor + "), unseen");
+                ScCommunity.DropPath(npc);
+                npc.SetPosition(b.GoesTo, true);
+                There(b, npc, true);
+            }
+            else if (t - b.RunSince > GoGiveUp)
+            {
+                ScLog.Out("event " + b.EventId + ": " + npc.EntityName + " gets no farther at " + World.worldToBlockPos(npc.position) + " on the way to " + World.worldToBlockPos(b.GoesTo) + " (" + b.GoesFor + ")");
+                There(b, npc, false);
+            }
+        }
+
+        /// <summary>Somebody is near enough to matter: 0-XNPCCore's people keep a target 45 m off as well, through walls.</summary>
+        internal static bool InFight(EntityAlive npc)
+        {
+            EntityAlive foe = npc.GetAttackTarget();
+            return foe != null && !foe.IsDead() && (foe.position - npc.position).sqrMagnitude < FightRange * FightRange;
+        }
+        private const float FightRange = 20f;
+
+        private static void There(Band b, EntityAlive npc, bool there)
+        {
+            string what = b.GoesFor;
+            b.GoesFor = "";
+            ScCommunity.DropPath(npc);
+            ScEnclavePeople.GuardAt(npc, there ? b.GoesTo : npc.position, b.GoesLook);
+            turning[npc.entityId] = b.GoesLook;
+            ScEvents.OnThere(b, npc, what);
+        }
+
+        private static int StepOf(Band b, EntityAlive npc) { int s; return b.ThroughStep.TryGetValue(npc.entityId, out s) ? s : 0; }
+
+        /// <summary>UaiEvents: where somebody turned loose runs to now - through the gate, one spot after the other, then at the player they are after.</summary>
+        internal static Vector3 ChargeAim(EntityAlive self, EntityPlayer t)
+        {
+            BandPerson p = PersonOf(self);
+            Band b = p != null ? ById(p.BandId) : null;
+            if (b == null || b.Through == null) return t.position;
+            int s = StepOf(b, self);
+            if (s < 2 && ScRunners.XZ(self.position, b.Through[s]) < 1.6f && Mathf.Abs(self.position.y - b.Through[s].y) < 2.5f) b.ThroughStep[self.entityId] = ++s;
+            return s < 2 ? b.Through[s] : t.position;
         }
 
         // ------------------------------------------------------------------ round EV2: running to a player ----

@@ -873,6 +873,9 @@
     <Compile Include="ScEventDefs.cs" />        <!-- Config/sc_events.xml, patched by other mods -->
     <Compile Include="ScEventParts.cs" />       <!-- the actions and requirements, and what a mod's own ones extend -->
     <Compile Include="ScEventTalk.cs" />
+    <Compile Include="ScEventCrate.cs" />
+    <Compile Include="ScEventGate.cs" />
+    <Compile Include="ScEventHome.cs" />
     <Compile Include="ScEventStories.cs" />
     <Compile Include="ScEventsConsole.cs" />    <!-- sc event -->
     <Compile Include="ScConfigEvents.cs" />

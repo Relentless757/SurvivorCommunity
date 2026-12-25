@@ -14342,6 +14342,8 @@ it works inside. Everything runs on the server; a client only shows what the tal
 | `ScEventParts.cs` | What `<action>` and `<requirement>` can be, and the public classes a mod's own ones extend (`ScEventAction`, `ScEventRequirement`, `ScEventContext`) |
 | `ScEventsPlan.cs` | Each community's clock (`EvState`, saved as `[community] events=`; what comes once in a world as `[world] eventsonce=`), the moment, the choice, the place |
 | `ScEventsRun.cs` | One event from its place to its end (`EvRun`, session only): hooks, groups, the actions' work |
+| `ScEventGate.cs`, `ScEventHome.cs` | At a home (round EV3): the gate, the guest, the clock, the theft |
+| `ScEventCrate.cs` | A supply crate that is already there (round EV3) |
 | `ScEventSpots.cs` | Places: beside the road ahead (`GetPOIBlockIdOverride`, the game's road map, no chunk needed) and out of every player's sight |
 | `ScEvents.cs`, `ScBandsEvent.cs`, `UaiEvents.cs` | The people: a band's bodies, their truce, the ambush, the charge |
 | `ScEventTalk.cs` | The talk: one phase, one statement and five answers in `dialogs.xml` for every event |
@@ -14438,6 +14440,58 @@ Four more events, and what they needed from the framework (protocol 49):
 - **No warnings** (`friendly="false"`, the toll): `Band.Rough`, carried to every machine by a half on the bodies' `sc_event` mark
   (`ScEvents.IsRough`), makes `ScBands.StandTo` answer Unprotected, so the first landed hit goes to the event.
 - **A group that stands there from the start** is a `Spawn` in `<on event="placed">` with `near=` and a small range.
+
+### Round EV3: the bait crate, wrong uniforms, a knock at the gate
+
+Three more events (protocol 50), and what they needed:
+
+- **A crate** (`<crate>`, `EvRun.Crates`): `EntityScCrate` is the game's supply crate without its landing. `wasOnGround` is true from the
+  start, so `PostInit` takes the parachute away and puts out the smoke, and no landing is reported to the air drops. No nav object, so
+  no mark. A crate that is gone is taken off the air drops' list by the game, with a warning when it isn't on it, so it is put on it for
+  that moment. Its loot list travels behind the game's own data (`Holds`), which is why the protocol changed. `bag.Touched` says that
+  somebody has opened it; the event looks once a second (`LookAtCrates`, the hook `opened`). It is only saved once it was opened.
+- **An ambush round a point** (`Ambush near= range=`): on every side of it, and for the first 9 s only where something solid stands
+  between a spot and the point (`ScEventGather.Round`). The path grid is laid round the point first.
+- **`near` with a group** is measured to whoever of them is nearest: walk into one of the raiders, and they come.
+- **GRANITE's lines** (`Radio`, `ScMilVoice.Event`): the lines `mil.event.*` are in `Tools/voice_lines.py` (`MILITARY_EV3`), which checks them against
+  the events that say them. Without GRANITE's voice they are shown as a message.
+- **A uniform** (`armor="soldiers"`): what `MilitarySoldierArmor` gives a patrol in this game, on ordinary survivors. Never the soldiers' class.
+
+**The gate** (`ScEventGate`, `sc event gate`). Nothing in SC or in the game says which door people use, so the game's path finder is asked.
+From twelve spots all round, 7 m beyond the zone, to a spot in the middle of the home (a closed room of `ScShelter`'s scan, else beside the
+claim, a post, a player who is in): the door most of these ways lead through first is the gate. Two traps:
+
+- The game keeps several path grids that overlap, one round each player and one for every place somebody asked for, and a search never
+  leaves the grid it begins in. The gate has a grid of its own, centered on the claim and larger than a player's (76), since the game merges
+  smaller ones, and every search is told which grid to use (`GraphOf`, `NNConstraint.graphMask`). `AskWay` does the same now.
+- A way that "arrives" within 3 m may end on the other side of a wall. Here the last node has to be the spot itself.
+
+`Walker` is the game's own way without breaking blocks, but for the doors: it goes through those that stand open and those the community
+may open, by a set of cells read on the main thread. A powered door is never one of them. No way in: no gate, and nobody comes.
+
+**The night.** `place=gate` has a clock of its own (`AtTheGate`): each night's chance and hour come from the world's seed and the date, so a world
+loaded again doesn't draw again. Such an event doesn't use up the day's event (`NoteTouched`). An event is now noted as soon as somebody
+has dealt with it, not only at its end: before, closing the world in the middle of one brought another one the same day.
+
+**The guest** (`Band.Guest`, a fifth on the synced `sc_event` mark: `ScEvents.IsGuest`): SC's door opener for the gate and for doors without
+a lock on (`GuestOpens`: a room you lock stays yours), its trap rule, and they don't turn after every player. `Go` walks them with the package `SCEvent`'s walk (the Guard order would run them, and plan through walls).
+No nearer for 8 s: put there if nobody sees it; after 25 s they stay where they are. `Leave` takes a guest to the gate first.
+
+**The clock** (`Clock`): `hour` and `after` say from when a hook's conditions are asked, once a second, until they hold; `until` when it is too late.
+While one can still run, the event goes on with nobody left (`Ahead`): the thief is long gone when the note is found. An action with a
+`delay` keeps an event going only while its `if` still holds, and what is only said or shown never holds up the end of a fight (`Coming`).
+
+**The theft** (`TickTheft`): from the home's boxes as linked storage knows them, without any that has its lock on (`ScStorage.UnlockedBoxes`). That is
+the whole rule for "never from the player's own": a box is unlocked until somebody locks it, so a lock is a choice. They wait until no
+player sees them, walk to the box and need 4 s there. A player who sees them within 30 m, or 6 times in 10 one of the community who is up
+or on watch within 14 m, and nothing is gone.
+
+**The raid.** The guest opens the gate (`ScDoors.Hold`: whatever shuts it finds it open again, but for a player who stands within 3 m; after 25 s SC
+shuts it as any door one of its people opened). An open door costs the path finder as much as a shut one, so the raiders are led: to the
+cell before it, then the one behind it, then at the player (`Band.Through`, `ChargeAim`). The members share the guest's faction and would
+have looked on, so whoever turns on a community is its enemy both ways while the event lasts (`Fellow.Against` in `ScEvents.Truce`; on the road
+as well, for companions). Attackers at a home who for two minutes neither saw a player nor were seen by one give it up (`GaveUp`). No horde
+is called on top of them (`RaidAt`).
 
 ## SC's own block models: the land claim, the packing station (round MD1) and the crashed helicopter (round MIL6b)
 

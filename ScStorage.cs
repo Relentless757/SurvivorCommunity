@@ -287,6 +287,56 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>Round EV3 (ScEvents.Steal): the boxes of the home a stranger could help themselves from: ZoneBoxes, without any that has its lock on - whoever locks a box keeps it for themselves.</summary>
+        internal static IEnumerable<KeyValuePair<Vector3i, TEFeatureStorage>> UnlockedBoxes()
+        {
+            foreach (KeyValuePair<Vector3i, TEFeatureStorage> b in ZoneBoxes())
+            {
+                TEFeatureLockable lk = b.Value.Parent != null ? b.Value.Parent.GetFeature<TEFeatureLockable>() : null;
+                if (lk == null || !lk.IsLocked()) yield return b;
+            }
+        }
+
+        private static bool Loose(ItemStack s, Func<ItemValue, bool> pick) { return s != null && !s.IsEmpty() && s.itemValue != null && !s.itemValue.HasQuality && pick(s.itemValue); }
+
+        /// <summary>Round EV3: how many pieces of what is picked lie in this box (nothing with a quality: no weapon, tool or armor).</summary>
+        internal static int CountIn(TEFeatureStorage st, Func<ItemValue, bool> pick)
+        {
+            int n = 0;
+            foreach (ItemStack s in st.ItemGrid.items) if (Loose(s, pick)) n += s.count;
+            return n;
+        }
+
+        /// <summary>Round EV3: takes up to so many pieces of what is picked out of this box, into a list of stacks. How many it took.</summary>
+        internal static int TakeFrom(Vector3i pos, TEFeatureStorage st, Func<ItemValue, bool> pick, int most, List<ItemStack> into)
+        {
+            int got = 0;
+            var written = new List<KeyValuePair<Vector3i, int>>();
+            try
+            {
+                ItemStack[] items = st.ItemGrid.items;
+                for (int k = 0; k < items.Length && got < most; k++)
+                {
+                    ItemStack s = items[k];
+                    if (!Loose(s, pick)) continue;
+                    int n = Math.Min(s.count, most - got);
+                    var piece = new ItemStack(s.itemValue.Clone(), n);
+                    st.UpdateSlot(k, s.count > n ? new ItemStack(s.itemValue.Clone(), s.count - n) : ItemStack.Empty.Clone());
+                    written.Add(new KeyValuePair<Vector3i, int>(pos, k));
+                    into.Add(piece);
+                    got += n;
+                }
+            }
+            catch (Exception e) { ScLog.Once("storage-take-from", e); }
+            if (written.Count > 0)
+            {
+                st.SetModified();
+                ScStorageServer.Invalidate(pos);
+                Pushed(written);
+            }
+            return got;
+        }
+
         /// <summary>
         /// Round 29a (J29): adds what it can of a plain stackable item (no quality) onto stacks of the same item already in the
         /// home zone's linked storage, up to its stack size, so a member's home job - a few logs or a piece of meat every few

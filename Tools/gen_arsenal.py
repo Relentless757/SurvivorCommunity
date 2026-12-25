@@ -376,6 +376,21 @@ def military_drop_classes():
     return "".join(out)
 
 
+# Round EV3: the crate of a random event (<crate> in Config/sc_events.xml): the DLL's own class, EntityScCrate - vanilla's crate, but
+# already there: no parachute, smoke or map mark.
+EVENT_CRATE_XML = """
+	<!-- HAND-WRITTEN BLOCK, emitted verbatim by Tools/gen_arsenal.py (EVENT_CRATE_XML): edit it there, not here.
+
+	     Round EV3's crate of a random event (a crate in Config/sc_events.xml): vanilla's air drop crate (%(base)s), but already there when
+	     somebody finds it - no parachute, no smoke, no mark on the map (EntityScCrate). An event can put another loot list in it. -->
+	<append xpath="/entity_classes">
+		<entity_class name="scEventCrate" extends="%(base)s">
+			<property name="Class" value="EntityScCrate, SurvivorCommunity"/>
+		</entity_class>
+	</append>
+"""
+
+
 # M10 (DESIGN_M10_RAIDERS.md 2.1): SurvivorCommunity's raiders, hostile EntityAliveSDXV4 classes on 0-XNPCCore's player
 # body. Keep in step with ScXnpc.DefaultRaiderClasses in the DLL and XnpcRaiderClasses in Config/blocks.xml. The tier
 # (T1..T3) is the band the class stands for: it caps the weapons the DLL rolls (with the gamestage) and picks the
@@ -2117,6 +2132,7 @@ def bandit_variant_cond(has_izy, has_eftx, has_wota):
 ec_out.append(bandit_block())
 ec_out.append(enclave_drop_classes())
 ec_out.append(military_drop_classes())     # MIL1: GRANITE's crates
+ec_out.append(EVENT_CRATE_XML % {"base": VANILLA_CRATE})     # round EV3: a random event's crate
 ec_out.append("</configs>\n")
 io.open(os.path.join(MOD, "entityclasses.xml"), "w", encoding="utf-8", newline="\n").write("".join(ec_out))
 

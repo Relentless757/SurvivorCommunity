@@ -535,4 +535,14 @@
 			<property name="LootList" value="scMilDropVehicle"/>
 		</entity_class>
 	</append>
+
+	<!-- HAND-WRITTEN BLOCK, emitted verbatim by Tools/gen_arsenal.py (EVENT_CRATE_XML): edit it there, not here.
+
+	     Round EV3's crate of a random event (a crate in Config/sc_events.xml): vanilla's air drop crate (sc_General), but already there when
+	     somebody finds it - no parachute, no smoke, no mark on the map (EntityScCrate). An event can put another loot list in it. -->
+	<append xpath="/entity_classes">
+		<entity_class name="scEventCrate" extends="sc_General">
+			<property name="Class" value="EntityScCrate, SurvivorCommunity"/>
+		</entity_class>
+	</append>
 </configs>

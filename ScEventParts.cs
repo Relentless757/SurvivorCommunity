@@ -70,6 +70,25 @@ namespace SurvivorCommunity
             return null;
         }
 
+        /// <summary>What is wrong with a range, one number or from,to, or null.</summary>
+        protected string NotARange(string name)
+        {
+            string[] w = GetWords(name);
+            float f;
+            return w.Length <= 2 && w.All(q => ScEventDefs.TryNumber(q, out f)) ? null : name + "= is from,to";
+        }
+
+        /// <summary>A range: from,to, or one number for both; left out: these.</summary>
+        protected void GetRange(string name, float defFrom, float defTo, out float from, out float to)
+        {
+            from = defFrom;
+            to = defTo;
+            string[] w = GetWords(name);
+            if (w.Length > 0 && ScEventDefs.TryNumber(w[0], out from)) to = from;
+            float f;
+            if (w.Length > 1 && ScEventDefs.TryNumber(w[1], out f)) to = Math.Max(from, f);
+        }
+
         /// <summary>The texts it shows, for the check that they exist.</summary>
         internal virtual IEnumerable<string> Texts() { return new string[0]; }
 
@@ -79,8 +98,13 @@ namespace SurvivorCommunity
             foreach (string at in GetType().Assembly == typeof(ScEventPart).Assembly ? new[] { "who", "person", "group", "near" } : new[] { "who", "person", "group" })
                 foreach (string n in GetWords(at))
                 {
-                    if (n == "all" || n == "follower" || n == "player" || n == "near" || n == "community") continue;
-                    if (d.Person(n) == null && d.Group(n) == null) return at + "=\"" + n + "\" is nobody of the event";
+                    if (n == "all" || n == "follower" || n == "player" || n == "near" || n == "community" || n == "member") continue;
+                    if (n == "gate" && at == "near")                                               // round EV3
+                    {
+                        if (this is ScEventActionAmbush && d.AtGate) continue;
+                        return "near=\"gate\" is for the action Ambush in an event with place=\"gate\"";
+                    }
+                    if (d.Person(n) == null && d.Group(n) == null && (at != "near" || d.Crate(n) == null)) return at + "=\"" + n + "\" is nobody of the event";
                 }
             return null;
         }
@@ -228,6 +252,41 @@ namespace SurvivorCommunity
         }
     }
 
+    /// <summary>
+    /// Round EV3: somebody of the community, up and free (or on watch), is within range= (20) meters of the player: with skill= and stars= one who is
+    /// good enough at it. person="member" is then this one.
+    /// </summary>
+    public sealed class ScEventRequirementMember : ScEventRequirement
+    {
+        private Skill skill;
+        private bool any = true;
+        protected override string[] Attributes { get { return new[] { "range", "skill", "stars" }; } }
+        protected override string Init()
+        {
+            string s = Get("skill");
+            if (s.Length > 0) { any = false; if (!Enum.TryParse(s, true, out skill)) return "there is no skill '" + s + "': Cardio, Wits, Fighting or Shooting"; }
+            return NotANumber("range", "stars");
+        }
+        public override bool IsMet(ScEventContext c)
+        {
+            if (c.Player == null) return false;
+            EntityAlive one = ScEvents.Residents(c.Player.position, GetNumber("range", 20f)).Find(e => any || ScEvents.StarsOf(e, skill) >= GetNumber("stars", 1f));
+            if (one != null) c.Run.Member = one.entityId;
+            return one != null;
+        }
+    }
+
+    /// <summary>
+    /// Round EV3, place=gate: a player of the community is at home, and nothing goes on there - no attack, none called, no blood moon coming, no
+    /// fight near the player. opens="true": and the gate can be opened by somebody inside (it is a door the community's people may open, or none at all).
+    /// </summary>
+    public sealed class ScEventRequirementHomeQuiet : ScEventRequirement
+    {
+        protected override string[] Attributes { get { return new[] { "opens" }; } }
+        internal override string CheckNames(EvDef d) { return d.AtGate ? null : ScEvents.OnlyAtGate("the requirement HomeQuiet"); }
+        public override bool IsMet(ScEventContext c) { return ScEvents.HomeQuiet(c, Get("opens").Equals("true", StringComparison.OrdinalIgnoreCase)); }
+    }
+
     /// <summary>How many of a group (or a person) of the event are here and alive: min=, max=; with range=, no farther away than that from whom the player talks to (else from the event).</summary>
     public sealed class ScEventRequirementGroup : ScEventRequirement
     {
@@ -372,32 +431,72 @@ namespace SurvivorCommunity
 
     /// <summary>
     /// A group gathers out of everybody's sight round the player, one a second, and holds its fire until an Attack: raiders waiting for
-    /// a word. max= caps how many come. Nobody comes where there is no place to hide.
+    /// a word. max= caps how many come. Nobody comes where there is no place to hide. near= (round EV3): round one of the event's people
+    /// or crates instead, range= ("18,32") meters off, in cover from there where there is any.
     /// </summary>
     public sealed class ScEventActionAmbush : ScEventAction
     {
-        protected override string[] Attributes { get { return new[] { "group", "max" }; } }
-        protected override string Init() { return Get("group").Length == 0 ? "group= is needed" : NotANumber("max"); }
-        public override void Perform(ScEventContext c) { ScEvents.Gather(c, Get("group"), (int)GetNumber("max", 99f)); }
+        protected override string[] Attributes { get { return new[] { "group", "max", "near", "range" }; } }
+        protected override string Init() { return Get("group").Length == 0 ? "group= is needed" : NotARange("range") ?? NotANumber("max"); }
+        public override void Perform(ScEventContext c)
+        {
+            float from, to;
+            GetRange("range", ScEventSpots.HiddenMin, ScEventSpots.HiddenMax, out from, out to);
+            ScEvents.Gather(c, Get("group"), (int)GetNumber("max", 99f), Get("near"), from, to);
+        }
     }
 
     /// <summary>A group comes at once, range= ("18,30") meters round the player (or near=, one of the event's people; behind="true": behind them, seen from the player), out of sight where it can. rage="20": the dead run for so many seconds.</summary>
     public sealed class ScEventActionSpawn : ScEventAction
     {
         protected override string[] Attributes { get { return new[] { "group", "range", "near", "behind", "rage" }; } }
-        protected override string Init() { return Get("group").Length == 0 ? "group= is needed" : GetWords("range").Any(w => { float f; return !ScEventDefs.TryNumber(w, out f); }) ? "range= is from,to" : NotANumber("rage"); }
+        protected override string Init() { return Get("group").Length == 0 ? "group= is needed" : NotARange("range") ?? NotANumber("rage"); }
         public override void Perform(ScEventContext c)
         {
-            float[] r = GetWords("range").Select(w => { float f; ScEventDefs.TryNumber(w, out f); return f; }).ToArray();
-            ScEvents.Bring(c, Get("group"), Get("near"), r.Length > 0 ? r[0] : 18f, r.Length > 1 ? r[1] : r.Length > 0 ? r[0] : 30f, Get("behind").Equals("true", StringComparison.OrdinalIgnoreCase), GetNumber("rage", 0f));
+            float from, to;
+            GetRange("range", 18f, 30f, out from, out to);
+            ScEvents.Bring(c, Get("group"), Get("near"), from, to, Get("behind").Equals("true", StringComparison.OrdinalIgnoreCase), GetNumber("rage", 0f));
         }
     }
 
-    /// <summary>who= (all) turn on the player: no more truce, no more warnings.</summary>
+    /// <summary>who= (all) turn on the player: no more truce, no more warnings. through="gate" (round EV3, place=gate): whoever is outside comes in by the gate first.</summary>
     public sealed class ScEventActionAttack : ScEventAction
     {
-        protected override string[] Attributes { get { return new[] { "who" }; } }
-        public override void Perform(ScEventContext c) { ScEvents.Attack(c, Get("who", "all")); }
+        protected override string[] Attributes { get { return new[] { "who", "through" }; } }
+        protected override string Init() { return Get("through", "gate") != "gate" ? "through= is gate, or left out" : null; }
+        internal override string CheckNames(EvDef d) { return base.CheckNames(d) ?? (Get("through").Length > 0 && !d.AtGate ? ScEvents.OnlyAtGate("through=\"gate\"") : null); }
+        public override void Perform(ScEventContext c) { ScEvents.Attack(c, Get("who", "all"), Get("through").Length > 0); }
+    }
+
+    /// <summary>Round EV3, place=gate: person= walks to="inside" (a spot indoors, their place for the night), "door" (right behind the gate) or "gate" (before it, where they called from); fast="true": runs. Inside they are the community's guest: the gate and unlocked doors open for them, its traps spare them. There: the hook arrived.</summary>
+    public sealed class ScEventActionGo : ScEventAction
+    {
+        protected override string[] Attributes { get { return new[] { "person", "to", "fast" }; } }
+        protected override string Init() { string to = Get("to"); return Get("person").Length == 0 ? "person= is needed" : to != "inside" && to != "door" && to != "gate" ? "to= is inside, door or gate" : null; }
+        internal override string CheckNames(EvDef d) { return !d.AtGate ? ScEvents.OnlyAtGate("the action Go") : GetWords("person").Any(n => d.Person(n) == null) ? "person=\"" + Get("person") + "\" is no <person> of the event" : null; }
+        public override void Perform(ScEventContext c) { ScEvents.Go(c, Get("person"), Get("to"), Get("fast").Equals("true", StringComparison.OrdinalIgnoreCase)); }
+    }
+
+    /// <summary>Round EV3, place=gate: the gate swings open and stays open for seconds= (25), if it is a door the community's people may open.</summary>
+    public sealed class ScEventActionOpenGate : ScEventAction
+    {
+        protected override string[] Attributes { get { return new[] { "seconds" }; } }
+        protected override string Init() { return NotANumber("seconds"); }
+        internal override string CheckNames(EvDef d) { return d.AtGate ? null : ScEvents.OnlyAtGate("the action OpenGate"); }
+        public override void Perform(ScEventContext c) { ScEvents.OpenGate(c, Mathf.Clamp(GetNumber("seconds", 25f), 1f, 300f)); }
+    }
+
+    /// <summary>
+    /// Round EV3, place=gate: once nobody looks, person= goes to a box of the home that has no lock on and takes up to food= pieces of food or up to
+    /// money= dukes - one or the other, never anything with a quality. Sets the flags stolen (and took_food or took_money), caught (somebody of the
+    /// community, or a player, saw them at it: nothing is gone) or nothing (there was nothing to take); then the hook theft. DropGiven drops what they took.
+    /// </summary>
+    public sealed class ScEventActionSteal : ScEventAction
+    {
+        protected override string[] Attributes { get { return new[] { "person", "food", "money" }; } }
+        protected override string Init() { return NotANumber("food", "money") ?? (GetNumber("food", 0f) + GetNumber("money", 0f) < 1f ? "food= or money= is needed" : null); }
+        internal override string CheckNames(EvDef d) { return base.CheckNames(d) ?? (d.AtGate ? null : ScEvents.OnlyAtGate("the action Steal")); }
+        public override void Perform(ScEventContext c) { ScEvents.Steal(c, Get("person"), (int)GetNumber("food", 0f), (int)GetNumber("money", 0f)); }
     }
 
     /// <summary>Only share= (0.5) of a waiting group stays, rounded up; the others slip away unseen, and nobody more comes.</summary>
@@ -524,9 +623,26 @@ namespace SurvivorCommunity
         internal override IEnumerable<string> Texts() { return new[] { Get("text") }; }
         public override void Perform(ScEventContext c)
         {
-            if (Get("who") == "community") ScPlayers.TellCommunityKey(Get("text"), Get("sound"));
-            else if (Get("who") == "near") foreach (EntityPlayer p in c.PlayersNear()) ScCommunity.TellKey(p, Get("text"), Get("sound"));
-            else ScCommunity.TellKey(c.Player, Get("text"), Get("sound"));
+            // round EV3: {0}, how many pieces the last Steal took
+            if (Get("who") == "community") ScPlayers.TellCommunityKey(Get("text"), Get("sound"), c.Run.Took);
+            else if (Get("who") == "near") foreach (EntityPlayer p in c.PlayersNear()) ScCommunity.TellKey(p, Get("text"), Get("sound"), c.Run.Took);
+            else ScCommunity.TellKey(c.Player, Get("text"), Get("sound"), c.Run.Took);
+        }
+    }
+
+    /// <summary>
+    /// Round EV3: GRANITE says something over the radio, once it has made contact: line= one of its lines (mil.event.crate). To the player, or
+    /// who="near" / "community"; heard by whoever carries a handheld radio or stands by a powered station. With GRANITE's voice switched off: as a message.
+    /// </summary>
+    public sealed class ScEventActionRadio : ScEventAction
+    {
+        protected override string[] Attributes { get { return new[] { "line", "who" }; } }
+        internal override bool OnlyShown { get { return true; } }
+        protected override string Init() { return Get("line").Length == 0 ? "line= is needed" : ScMilVoice.Knows(Get("line")) ? null : "GRANITE has no line '" + Get("line") + "'"; }
+        public override void Perform(ScEventContext c)
+        {
+            if (Get("who") == "community") ScMilVoice.Event(Get("line"), ScPlayers.Community(ScRegistry.CurrentId).ToArray());
+            else ScMilVoice.Event(Get("line"), Get("who") == "near" ? c.PlayersNear().ToArray() : new[] { c.Player });
         }
     }
 

@@ -3,6 +3,33 @@
 Steps not yet tested in game. Tick a step, or remove it, once it has been confirmed. Everything below was added on
 2026-09-28 and ships in the build `sc_stage7`, which is **not deployed yet**.
 
+## 2026-12-24: three more random events (round EV3)
+
+Tested in the private copy: see the round's section in DEVELOPER.md.
+
+`sc event start <name> here` brings each of them: `bait_crate`, `wrong_uniforms`, `knock_at_the_gate` (you have to be at home; it takes a
+few seconds). Without `here` the first two come on the road ahead of you, and the third walks up to your gate.
+
+- [ ] `bait_crate`: a supply crate in the open, with no smoke, no parachute and no mark on the map. Open it: three to five raiders come at
+  once. Beat them: +20 Influence, and what is in the crate is yours.
+- [ ] The same with a handheld radio on you, once GRANITE knows you (reputation 100): they warn you when you come near, and say something
+  when it is over. With a companion who has 4 Wits stars: they warn you too.
+- [ ] Walk up to one of the raiders before you open it, or shoot at them: they all come.
+- [ ] `wrong_uniforms`: three people in soldiers' gear. Ask them things, give them rounds or food, or refuse. "GRANITE never asks for
+  supplies." is there once GRANITE knows you. Beat them: +10 Influence, and +25 reputation when GRANITE knows you.
+- [ ] `sc event gate` in your real base: is that the door you would call your gate? If it says nobody can walk in, is that so?
+- [ ] `knock_at_the_gate truth=honest`: they walk up, call, and wait. Let them in: they walk to a spot inside and stay. After 6:00 you are
+  told that they are up. Talk to them: their thanks, +15 Influence, and they go.
+- [ ] `knock_at_the_gate truth=honest thanks=join`: "You could stay for good." is there in the morning, and they come along.
+- [ ] `knock_at_the_gate truth=fake fake=thief`: at 3:00 they go to one of your boxes that has no lock on. Nobody sees it: five pieces of
+  food or 300 dukes are gone, and there is a note after 6:00. Watch them at it, or have a guard near: they put it back and run.
+- [ ] `knock_at_the_gate truth=fake fake=raider`: about an hour of the game later they open the gate, and three or four raiders come in.
+  Your people fight them and the guest. Beat them: +20 Influence.
+- [ ] Send one away at the gate ("Not tonight.") or in the night ("You have to go. Now."): they go. Don't answer at all: they give up after
+  four minutes.
+- [ ] Everything they say is spoken.
+- [ ] As a joined player: open the crate, talk to the fake soldiers, let somebody in.
+
 ## 2026-12-24: four more random events (round EV2)
 
 Tested in the private copy: every answer and ending of the four, the chase with walking, running and sprinting zombies, from a roof,

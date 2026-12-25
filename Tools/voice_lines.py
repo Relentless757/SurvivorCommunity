@@ -1288,7 +1288,7 @@ TALK = (
 # lines (round "MORTAR": the mortar was MIL5 until the user shelved it on 2026-12-21, waiting for the mortar mod it builds on
 # to be updated) are data only - listed, captioned and recorded - until a later round hooks them. No names, numbers or places
 # are spoken: those stay in the text message beside the line.
-MILITARY_ROUNDS = ("MIL1", "MIL2", "MILi", "MIL3", "MIL4", "MIL5", "MIL6b", "MORTAR")
+MILITARY_ROUNDS = ("MIL1", "MIL2", "MILi", "MIL3", "MIL4", "MIL5", "MIL6b", "EV3", "MORTAR")
 # The moments round MILv plays (ScMilVoice): MIL1's families, each with a hook in the game.
 MILITARY_MIL1 = ("firstcontact", "dropplane", "dropaimed", "dropsupplies", "landed", "calledoff", "refusewait", "refuseband",
                  "refuseclosed", "refuseinfluence", "repgain", "bandup.recognized", "bandup.trusted", "bandup.honored",
@@ -1308,6 +1308,9 @@ MILITARY_MIL5 = ("drone.inbound", "drone.danger", "drone.away", "drone.impact", 
 # The moments round MIL6b plays (ScMilVoice: ScMilContracts and ScMilPilot - a downed pilot offered, the crash site marked, the
 # pilot home, the pilot dead).
 MILITARY_MIL6B = ("offer.pilot", "pilotsite", "pilothome", "pilotlost")
+# The moments of random events, said by the action Radio in Config/sc_events.xml from round EV3 on (a bait crate seen from above, the
+# trap beaten, people in stolen uniforms beaten).
+MILITARY_EV3 = ("event.crate", "event.cratewon", "event.uniforms")
 
 
 def mil_rows(moment, row, rnd, words):
@@ -1490,6 +1493,16 @@ MILITARY = (
     + mil_rows("pilotlost", "PilotLost", "MIL6b", [
         "We lost the pilot's signal. They're gone, station.",
         "The pilot didn't make it. That one hurts.",
+    ])
+    # EV3 - random events, played from round EV3 (the words approved by the user 2026-12-24)
+    + mil_rows("event.crate", "EventCrate", "EV3", [
+        "GRANITE to the traveler on the road. That crate isn't one of ours. We count warm bodies lying all around it. Your call.",
+    ])
+    + mil_rows("event.cratewon", "EventCrateWon", "EV3", [
+        "That's one less trap on that road. Keep whatever's in the crate.",
+    ])
+    + mil_rows("event.uniforms", "EventUniforms", "EV3", [
+        "Nobody wears that uniform but us. We appreciate the cleanup.",
     ])
     # the mortar (shelved; was MIL5) - data only until a later round
     + mil_rows("mortar.danger", "MortarDanger", "MORTAR", [
@@ -2472,7 +2485,8 @@ def military_lines(problems):
     """Round MILv: key -> the words said, for every GRANITE line (MILITARY). A key outside mil.<moment>.<n>, a key used twice, a
     token, a round outside MILITARY_ROUNDS, a Localization row missing or with other words than the table's goes to problems;
     so do MIL1's, MIL2's, MIL3's, MIL4's, MIL5's and MIL6b's moments when they are not exactly MILITARY_MIL1, MILITARY_MIL2,
-    MILITARY_MIL3, MILITARY_MIL4, MILITARY_MIL5 and MILITARY_MIL6B (each has a hook in ScMilVoice)."""
+    MILITARY_MIL3, MILITARY_MIL4, MILITARY_MIL5 and MILITARY_MIL6B (each has a hook in ScMilVoice), and EV3's when an event of
+    Config/sc_events.xml names none of them, or one that is not there (the action Radio)."""
     words = english()
     pat = re.compile(r"^mil\.([a-z]+(?:\.[a-z]+)?)\.(\d+)$")
     out = {}
@@ -2483,6 +2497,7 @@ def military_lines(problems):
     mil4 = []
     mil5 = []
     mil6b = []
+    ev3 = []
     for k, row, rnd, said in MILITARY:
         m = pat.match(k)
         if not m:
@@ -2507,6 +2522,8 @@ def military_lines(problems):
                 mil5.append(m.group(1))
             if rnd == "MIL6b" and m.group(1) not in mil6b:
                 mil6b.append(m.group(1))
+            if rnd == "EV3" and m.group(1) not in ev3:
+                ev3.append(m.group(1))
         if rnd not in MILITARY_ROUNDS:
             problems.append("%s's round %s is none of %s" % (k, rnd, "/".join(MILITARY_ROUNDS)))
         loc = words.get(row)
@@ -2528,6 +2545,11 @@ def military_lines(problems):
         problems.append("MIL5's GRANITE moments are %s, not the ones ScMilVoice hooks (%s)" % (", ".join(mil5), ", ".join(MILITARY_MIL5)))
     if tuple(mil6b) != MILITARY_MIL6B:
         problems.append("MIL6b's GRANITE moments are %s, not the ones ScMilVoice hooks (%s)" % (", ".join(mil6b), ", ".join(MILITARY_MIL6B)))
+    if tuple(ev3) != MILITARY_EV3:
+        problems.append("EV3's GRANITE moments are %s, not the ones of MILITARY_EV3 (%s)" % (", ".join(ev3), ", ".join(MILITARY_EV3)))
+    said = set(el.get("line") for el in ET.parse(EVENTS_FILE).getroot().iter("action") if el.get("class") == "Radio")
+    if said != set("mil." + s for s in MILITARY_EV3):
+        problems.append("the events' Radio actions say %s, GRANITE's table has %s" % (", ".join(sorted(said)), ", ".join("mil." + s for s in MILITARY_EV3)))
     return out
 
 
@@ -2938,7 +2960,7 @@ def cs_table():
     o.append("        /// Round MILv: GRANITE's lines (ScMilVoice), as key, Localization row, round, English, ... - the families")
     o.append("        /// mil.&lt;moment&gt;, recorded in GRANITE's voice alone (Resources/MilitaryVoices/male_White_Granite). The round is")
     o.append("        /// the one that plays them: MIL1's moments play from round MILv, MIL2's from round MIL2, MIL3's from round MIL3,")
-    o.append("        /// MIL4's from round MIL4, MIL5's (the drone strike) from round MIL5, MIL6b's (a downed pilot) from round MIL6b; the")
+    o.append("        /// MIL4's from round MIL4, MIL5's (the drone strike) from round MIL5, MIL6b's (a downed pilot) from round MIL6b, EV3's (random events) from round EV3; the")
     o.append("        /// mortar's (round MORTAR) are data until a later")
     o.append("        /// round hooks them. ScMilVoice captions them from the row (each machine")
     o.append("        /// in its own language), the English when the row is missing.")
@@ -3131,11 +3153,12 @@ def cmd_check(every, problems, args, sold):
     mil4 = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MIL4")
     mil5 = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MIL5")
     mil6b = sum(1 for _, _, rnd, _ in MILITARY if rnd == "MIL6b")
+    ev3 = sum(1 for _, _, rnd, _ in MILITARY if rnd == "EV3")
     print("military voices (Resources/MilitaryVoices): GRANITE's %s, %d folder(s) on disk; it says %s (%d lines: %d played from round"
-          " MILv, %d from round MIL2, %d from round MILi, %d from round MIL3, %d from round MIL4, %d from round MIL5, %d from round MIL6b, %d data only until"
+          " MILv, %d from round MIL2, %d from round MILi, %d from round MIL3, %d from round MIL4, %d from round MIL5, %d from round MIL6b, %d from round EV3, %d data only until"
           " the mortar's round), no other voice any of it"
           % ("/".join(MILITARY_TABLE), len(voices_on_disk(MILITARY_VOICES)), "/".join(mil_fams), mil_total, mil1, mil2, mili, mil3, mil4,
-             mil5, mil6b, mil_total - mil1 - mil2 - mili - mil3 - mil4 - mil5 - mil6b))
+             mil5, mil6b, ev3, mil_total - mil1 - mil2 - mili - mil3 - mil4 - mil5 - mil6b - ev3))
     scout_fams = [f for f in FAMILIES if f in SCOUT_FAMILIES]
     print("  the stranded soldier's %s (round MILi) says %s (%d lines, %d dialog statements playing them), no other voice any of it"
           % ("/".join(SCOUT_TABLE), "/".join(scout_fams), sum(len(by_fam.get(f, [])) for f in scout_fams), len(SCOUT_STATEMENTS)))
@@ -3213,7 +3236,7 @@ def check_voice(d, listed, every, sold, keys):
                 if part:
                     what = {"MIL1": "plays from round MILv", "MIL2": "plays from round MIL2", "MILi": "plays from round MILi",
                             "MIL3": "plays from round MIL3", "MIL4": "plays from round MIL4", "MIL5": "plays from round MIL5",
-                            "MIL6b": "plays from round MIL6b",
+                            "MIL6b": "plays from round MIL6b", "EV3": "plays from round EV3",
                             "MORTAR": "data until the mortar's round"}.get(rnd, "data until " + rnd)
                     for line in wrap("  not recorded yet, %s %s (%s): " % (fam, rnd, what), part):
                         print(line)

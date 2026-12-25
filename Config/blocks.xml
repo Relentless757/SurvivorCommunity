@@ -1281,10 +1281,11 @@
 			<property name="FriendlyWarnGap" value="2" />
 			<property name="FriendlyWarnDamageCut" value="0.99" />
 			<!-- Round EV1: random events (Config/sc_events.xml; other mods add their own, see EVENTS.md): encounters on the
-			     road while you travel away from home. Events: on or off. EventDailyChance (0-1): the chance that a day has one;
-			     never more than one a day. EventMinDay (1-1000): none before this day. EventFakeChance (0-1): how many of the
-			     people who ask for help on the road are bait. EventsOff: the names of events and stories that never come, with
-			     commas (sc event list shows them). -->
+			     road while you travel away from home, and now and then at its gate. Events: on or off. EventDailyChance (0-1): the
+			     chance that a day has one on the road; never more than one a day; 0 for none at all, the gate included.
+			     EventMinDay (1-1000): none before this day. EventFakeChance (0-1): how many of the people who ask you for
+			     something don't mean it. EventsOff: the names of events and stories that never come, with commas (sc event list
+			     shows them). -->
 			<property name="Events" value="true" />
 			<property name="EventDailyChance" value="0.57" />
 			<property name="EventMinDay" value="3" />

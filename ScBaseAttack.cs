@@ -382,6 +382,9 @@ namespace SurvivorCommunity
             if (!forced && !ScConfig.BaseNoise) return "the noise meter is off (BaseNoise=false): only the console calls one";
             if (!c.HasHome) return "no community home";
             if (Open) return "an attack is already open";
+#if SC_V34
+            if (ScEvents.RaidAt(ScRegistry.CurrentId)) return "raiders are in the home (a random event)";      // round EV3
+#endif
             if (!EntityFactory.EnemySpawnMode) return "enemy spawning is off";
             if (!forced && w.worldTime < c.AttackNotBefore) return "too soon after the last attack (not before " + Clock(c.AttackNotBefore) + ")";
             if (!forced && BloodMoonWindow(w)) return "the blood moon (no calls from 10:00 on its day until it ends at dawn)";

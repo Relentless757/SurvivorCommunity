@@ -130,7 +130,8 @@ namespace SurvivorCommunity
             DropWeapons, DropVehicle,                                                                            // round MIL3
             Recon, ReconResult, OverwatchSent, OverwatchEnd, SoldierLost,                                        // round MIL4
             DroneInbound, DroneDanger, DroneAway, DroneImpact, DroneRefuse,                                      // round MIL5
-            OfferPilot, PilotSite, PilotHome, PilotLost                                                          // round MIL6b
+            OfferPilot, PilotSite, PilotHome, PilotLost,                                                         // round MIL6b
+            "mil.event.crate", "mil.event.cratewon", "mil.event.uniforms"                                         // round EV3: the events' Radio actions
         };
 
         /// <summary>
@@ -344,6 +345,38 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>Round EV3: has GRANITE lines for this moment? (A random event's action Radio names one.)</summary>
+        internal static bool Knows(string stem)
+        {
+            EnsureLines();
+            return stem != null && byStem.ContainsKey(stem);
+        }
+
+        /// <summary>
+        /// Round EV3: a moment of a random event (the action Radio) to these players, once GRANITE has made contact with the scope's
+        /// community. Heard by the radio's rule, as any line. With nothing to say it with - GRANITE's voice switched off, no recording -
+        /// its words as a message. Never throws.
+        /// </summary>
+        internal static void Event(string stem, EntityPlayer[] to)
+        {
+            try
+            {
+                if (to == null || !Knows(stem) || !ScCommunity.IsHost || !ScConfig.Military || !ScMilIntro.Contacted()) return;
+                if (On && Recorded(stem).Count > 0) { Say(stem, to, false); return; }
+                string key = byStem[stem][0], how;
+                foreach (EntityPlayer p in to)
+                {
+                    EntityPlayerLocal lp = p as EntityPlayerLocal;
+                    if (p == null || (lp != null && !ScRadioSpeaker.Hears(lp, out how))) continue;
+                    ScCommunity.TellKey(p, "scRadioRunTalk", "", ScMilitary.CallSign, ScCommunity.LocArg(RowOf(key)));
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("mil-voice-event", e);
+            }
+        }
+
         /// <summary>
         /// The moment's line (first contact first, once per community) to each of these players: the host's own player into this
         /// machine's queue when they hear the radio (forced: whether they do or not), a client as a package. Returns how many
@@ -534,7 +567,7 @@ namespace SurvivorCommunity
                 all += n;
                 sb.Append(sb.Length > 0 ? ", " : "").Append(m.Substring(4)).Append(' ').Append(r).Append('/').Append(n);
             }
-            o.Add("moments hooked (MIL1 to MIL6b): " + Moments.Length + ", recorded " + have + " of " + all + " lines (" + sb + ")");
+            o.Add("moments hooked (MIL1 to EV3): " + Moments.Length + ", recorded " + have + " of " + all + " lines (" + sb + ")");
             o.Add("first contact with " + ScRegistry.Current.Label + ": " + (c != null && c.Mil.Contact ? "made" : "not yet"));
             o.Add("this session: " + said + " moment(s) said, " + unheard + " line(s) unheard here, " + noClip + " with no recording, " + skipped + " refusal(s) not repeated");
             return o;

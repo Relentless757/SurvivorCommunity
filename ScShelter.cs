@@ -486,6 +486,17 @@ namespace SurvivorCommunity
             return false;
         }
 
+        /// <summary>Round EV3: a spot of the last scan that stands in a room which can be closed.</summary>
+        internal struct Room { public Vector3 At; public bool NearDoor, BesideBed; }
+
+        /// <summary>Round EV3 (ScEventGate): the rooms' spots of the community in scope, as last scanned; none before the first scan, or with RetreatHome off.</summary>
+        internal static List<Room> Rooms()
+        {
+            var l = new List<Room>();
+            foreach (Cand c in cands) if (c.Room >= 1) l.Add(new Room { At = new Vector3(c.Cell.x + 0.5f, c.Cell.y, c.Cell.z + 0.5f), NearDoor = c.NearDoor, BesideBed = c.Source == SrcBed });
+            return l;
+        }
+
         /// <summary>Anything solid 2 to 12 cells over the spot: under a roof (the rule ScEnclavePeople's leader spot uses).</summary>
         public static bool Roofed(World w, Vector3i p)
         {

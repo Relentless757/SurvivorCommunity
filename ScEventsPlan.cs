@@ -67,8 +67,10 @@ namespace SurvivorCommunity
             ways.Clear();
             seenDay.Clear();
             lookAgain.Clear();
+            gateAgain.Clear();
             waitsFor.Clear();
             ScEventSpots.ResetVehicles();
+            ScEventGate.Reset();
         }
 
         internal static EvState State { get { return ScRegistry.Current.Events; } }
@@ -80,6 +82,7 @@ namespace SurvivorCommunity
         private static void TickPlan(World w, EntityPlayer anchor, float t)
         {
             int cid = ScRegistry.CurrentId;
+            ScEventGate.Tick(w);                                                         // round EV3
             foreach (EntityPlayer p in ScPlayers.Community(cid)) Follow(p, t);
             if (ScConfig.Events && (t >= nextCars || nextCars > t + 60f)) { nextCars = t + LookSeconds; ScEventSpots.WatchVehicles(t); }
             if (!ScConfig.Events || ScRegistry.Current == null) return;
@@ -93,6 +96,7 @@ namespace SurvivorCommunity
                 if (st.DueAt != 1UL) st.DueAt = 0UL;
             }
             seenDay[cid] = day;
+            if (ScConfig.EventDailyChance > 0f && OfCommunity(cid) == null) AtTheGate(w, cid, st, now, t);
             if (ScConfig.EventDailyChance <= 0f && st.DueAt != 1UL) { st.DueAt = 0UL; return; }       // none at all (1: sc event due); a day is drawn once there is a chance again
             if (st.DueAt == 0UL || st.DueAt > now + 90UL * DayTicks) { st.DueAt = NextDue(st, day, now, w.GetGameRandom()); ScRegistry.SaveAtomic(); }
             float again;
@@ -144,6 +148,60 @@ namespace SurvivorCommunity
         }
         private const ulong VehicleWait = 8000UL;
 
+        // ------------------------------------------------------------------ round EV3: at the gate ----
+
+        private static readonly Dictionary<int, float> gateAgain = new Dictionary<int, float>();
+
+        /// <summary>
+        /// place=gate: such an event has its own clock, apart from the road's. Each night (or whatever its hours are) it comes by its chance, at
+        /// some time within them - drawn from the world's seed and the date, so that a world loaded again does not draw again - if a player
+        /// of the community is at home then, and nothing else is going on there.
+        /// </summary>
+        private static void AtTheGate(World w, int cid, EvState st, ulong now, float t)
+        {
+            float again;
+            if (gateAgain.TryGetValue(cid, out again) && t < again && t > again - 600f) return;
+            gateAgain[cid] = t + LookSeconds;
+            if (!ScRegistry.Community.HasHome) return;
+            if (!ScEventDefs.Loaded) ScEventDefs.Load();
+            foreach (EvDef d in ScEventDefs.Events.Values)
+            {
+                if (!d.AtGate || !HourWithin(now, d.HourFrom, d.HourTo)) continue;
+                ulong began = HoursEnd(now, d) - (ulong)HoursOf(d) * 1000UL;                     // tonight's, after midnight as well
+                GameRandom r = GameRandomManager.Instance.CreateGameRandom((d.Name + ":" + cid + ":" + began / 1000UL + ":" + w.Seed).GetStableHashCode());
+                float chance = r.RandomFloat, when = r.RandomFloat;
+                GameRandomManager.Instance.FreeGameRandom(r);
+                if (chance >= d.Chance || now < began + (ulong)(when * 0.85f * HoursOf(d) * 1000f)) continue;
+                EntityPlayer p = AtHome(cid);
+                if (p == null || Unfit(d, w, p, st, DayOf(now)) != null || (NotNow(w, p) ?? HomeBusy(w)) != null) continue;
+                EvGate g = ScEventGate.Known(GateFresh);
+                if (g == null) { ScEventGate.Want(false, GateFresh); return; }                   // a few seconds' work
+                gateAgain[cid] = t + (g.Found ? 60f : 300f);                                     // nothing came of it, or nobody can walk in: later
+                if (!g.Found) return;
+                Begin(d, p, ScZone.Home.ToVector3Center(), p.position, null);
+                return;
+            }
+        }
+
+        private static int HoursOf(EvDef d) { int n = (d.HourTo - d.HourFrom + 24) % 24; return n > 0 ? n : 24; }
+
+        /// <summary>A living player of the community who is in its home; null: nobody.</summary>
+        internal static EntityPlayer AtHome(int cid)
+        {
+            foreach (EntityPlayer p in ScPlayers.Community(cid)) if (p != null && !p.IsDead() && ScZone.DistanceOutside(p.position) <= HomeEdge) return p;
+            return null;
+        }
+        private const float HomeEdge = 4f;
+
+        /// <summary>Why nobody may come to the home of the community in scope now, or null: the dead are on their way or there, or it is fought over.</summary>
+        internal static string HomeBusy(World w)
+        {
+            if (ScBaseAttack.Open) return "an attack on the home";
+            if (ScOutpostRisk.AnyLiveNearPlayers()) return "an attack on an outpost";
+            if (ScEncSiege.Live) return "an enclave's siege";
+            return ScBaseAttack.BloodMoonWindow(w) ? "a blood moon is coming" : null;
+        }
+
         /// <summary>When the next one is due: each day by its chance, at an hour of its daytime.</summary>
         internal static ulong NextDue(EvState st, int day, ulong now, GameRandom r)
         {
@@ -166,15 +224,30 @@ namespace SurvivorCommunity
             if (cs == null || w == null) return;
             EvState st = cs.Events;
             int day = DayOf(w.worldTime);
-            if (run.Touched)
-            {
-                st.LastDay = day;
-                st.LastName = run.Def.Name;
-                st.Days[run.Def.Name] = day;
-                if (run.Def.Once == "world") ScRegistry.WorldState.EventsOnce.Add(run.Def.Name);
-                st.DueAt = 0UL;
-            }
-            else st.DueAt = Math.Max(st.DueAt, w.worldTime + (ulong)w.GetGameRandom().RandomRange(1500, 3000));
+            if (run.Touched) NoteTouched(st, run, day);
+            else if (!run.Def.AtGate) st.DueAt = Math.Max(st.DueAt, w.worldTime + (ulong)w.GetGameRandom().RandomRange(1500, 3000));
+            ScRegistry.SaveAtomic();
+        }
+
+        /// <summary>It has come: at its end, and (round EV3) as soon as somebody has dealt with it - a world closed in the middle of one does not bring it again the same day. One at the gate has a clock of its own.</summary>
+        private static void NoteTouched(EvState st, EvRun run, int day)
+        {
+            st.Days[run.Def.Name] = day;
+            if (run.Def.Once == "world") ScRegistry.WorldState.EventsOnce.Add(run.Def.Name);
+            if (run.Def.AtGate) return;
+            st.LastDay = day;
+            st.LastName = run.Def.Name;
+            st.DueAt = 0UL;
+        }
+
+        /// <summary>Once a second while one is on (TickRuns).</summary>
+        private static void NoteNow(EvRun run)
+        {
+            CommunityState cs = run.Touched && !run.Noted ? ScCommunities.ById(run.Cid) : null;
+            World w = ScCommunity.World;
+            if (cs == null || w == null) return;
+            run.Noted = true;
+            NoteTouched(cs.Events, run, DayOf(w.worldTime));
             ScRegistry.SaveAtomic();
         }
 
@@ -258,7 +331,7 @@ namespace SurvivorCommunity
             if (hours && !HourWithin(w.worldTime, d.HourFrom, d.HourTo)) return "from " + d.HourFrom + " to " + d.HourTo + " o'clock";
             if (Spent(d)) return "it has come, once";
             if (st.Days.TryGetValue(d.Name, out last) && last <= day && day - last < d.Cooldown) return "again from day " + (last + d.Cooldown);
-            if (d.NeedsHome && !ScRegistry.Community.HasHome) return "it needs a home";
+            if ((d.NeedsHome || d.AtGate) && !ScRegistry.Community.HasHome) return "it needs a home";
             if (d.AtVehicle && !ScEventSpots.AnyVehicle(ScPlayers.Community(ScRegistry.CurrentId))) return "nobody has a vehicle with them";
             int gs = p != null ? p.gameStage : 0;
             if (gs < d.MinStage || gs > d.MaxStage) return "game stage " + gs;
@@ -275,7 +348,7 @@ namespace SurvivorCommunity
         /// <summary>By weight, of all that could come but for the hour: one of the night is not passed over because the day is long.</summary>
         private static EvDef Choose(World w, EntityPlayer p, EvState st, int day, string not)
         {
-            List<EvDef> l = ScEventDefs.Events.Values.Where(d => Unfit(d, w, p, st, day, false) == null).ToList();
+            List<EvDef> l = ScEventDefs.Events.Values.Where(d => !d.AtGate && Unfit(d, w, p, st, day, false) == null).ToList();
             string drop = not.Length > 0 ? not : st.LastName;                    // the one just missed, else the last one that came: never both, somebody has to be left
             if (l.Count > 1) l.RemoveAll(d => string.Equals(d.Name, drop, StringComparison.OrdinalIgnoreCase));
             float total = l.Sum(d => d.Weight), x = w.GetGameRandom().RandomFloat * total;

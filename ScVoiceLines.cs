@@ -335,7 +335,7 @@ namespace SurvivorCommunity
         /// Round MILv: GRANITE's lines (ScMilVoice), as key, Localization row, round, English, ... - the families
         /// mil.&lt;moment&gt;, recorded in GRANITE's voice alone (Resources/MilitaryVoices/male_White_Granite). The round is
         /// the one that plays them: MIL1's moments play from round MILv, MIL2's from round MIL2, MIL3's from round MIL3,
-        /// MIL4's from round MIL4, MIL5's (the drone strike) from round MIL5, MIL6b's (a downed pilot) from round MIL6b; the
+        /// MIL4's from round MIL4, MIL5's (the drone strike) from round MIL5, MIL6b's (a downed pilot) from round MIL6b, EV3's (random events) from round EV3; the
         /// mortar's (round MORTAR) are data until a later
         /// round hooks them. ScMilVoice captions them from the row (each machine
         /// in its own language), the English when the row is missing.
@@ -432,6 +432,9 @@ namespace SurvivorCommunity
             "mil.pilothome.2", "scMilPilotHome_2Said", "MIL6b", "Copy, pilot's safe. We'll collect them in the morning.",
             "mil.pilotlost.1", "scMilPilotLost_1Said", "MIL6b", "We lost the pilot's signal. They're gone, station.",
             "mil.pilotlost.2", "scMilPilotLost_2Said", "MIL6b", "The pilot didn't make it. That one hurts.",
+            "mil.event.crate.1", "scMilEventCrate_1Said", "EV3", "GRANITE to the traveler on the road. That crate isn't one of ours. We count warm bodies lying all around it. Your call.",
+            "mil.event.cratewon.1", "scMilEventCrateWon_1Said", "EV3", "That's one less trap on that road. Keep whatever's in the crate.",
+            "mil.event.uniforms.1", "scMilEventUniforms_1Said", "EV3", "Nobody wears that uniform but us. We appreciate the cleanup.",
             "mil.mortar.danger.1", "scMilMortarDanger_1Said", "MORTAR", "Danger close. Confirm again to fire.",
             "mil.mortar.danger.2", "scMilMortarDanger_2Said", "MORTAR", "That's right on top of you, station. Confirm again.",
             "mil.mortar.shot.1", "scMilMortarShot_1Said", "MORTAR", "Shot, over.",

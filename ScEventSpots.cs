@@ -55,6 +55,14 @@ namespace SurvivorCommunity
             return homeMargin <= 0f || !NearAHome(at, homeMargin);
         }
 
+        /// <summary>Round EV3: outside a home, for those who wait near its gate: under open sky, no trader's; on the claim itself only some way off the door.</summary>
+        internal static bool OutsideGate(World w, Vector3 at, EvGate g)
+        {
+            Vector3i b = World.worldToBlockPos(at + Vector3.up * 0.05f);
+            return !w.IsWithinTraderArea(b) && w.IsOpenSkyAbove(b.x, b.y, b.z) && (!ScZone.Contains(b) || ScRunners.XZ(at, g.DoorAt) >= YardMargin);
+        }
+        private const float YardMargin = 15f;
+
         /// <summary>Within this many meters of any community's home.</summary>
         internal static bool NearAHome(Vector3 at, float margin)
         {
@@ -67,24 +75,24 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// A spot out of everybody's sight, min to max meters from a player, on open ground at about their height, apart from those
+        /// A spot out of everybody's sight, min to max meters from a player (or a point: cover - and behind something, seen from there), on open ground at about their height, apart from those
         /// already taken and on their side (side: the first one's direction in degrees; NaN: any, and set to it).
         /// </summary>
-        internal static bool Hidden(World w, EntityPlayer p, List<Vector3> taken, ref float side, float min, float max, int tries, out Vector3 spot)
+        internal static bool Hidden(World w, Vector3 center, List<Vector3> taken, ref float side, float min, float max, int tries, bool cover, out Vector3 spot, EvGate gate = null)
         {
             spot = Vector3.zero;
             GameRandom r = w.GetGameRandom();
-            if (r == null || p == null) return false;
+            if (r == null) return false;
             for (int i = 0; i < tries; i++)
             {
                 float ang = float.IsNaN(side) ? r.RandomFloat * 360f : side + (r.RandomFloat * 2f - 1f) * Arc;
-                Vector3 at = p.position + Quaternion.Euler(0f, ang, 0f) * Vector3.forward * (min + r.RandomFloat * (max - min));
+                Vector3 at = center + Quaternion.Euler(0f, ang, 0f) * Vector3.forward * (min + r.RandomFloat * (max - min));
                 int x = Mathf.FloorToInt(at.x), z = Mathf.FloorToInt(at.z), y;
-                if (!ScRunners.GroundSpotFirm(w, x, z, out y) || Mathf.Abs(y - p.position.y) > Level) continue;
+                if (!ScRunners.GroundSpotFirm(w, x, z, out y) || Mathf.Abs(y - center.y) > Level) continue;
                 var s = new Vector3(x + 0.5f, y, z + 0.5f);
                 bool near = false;
                 foreach (Vector3 q in taken) if ((q - s).sqrMagnitude < Apart * Apart) { near = true; break; }
-                if (near || !Allowed(w, s, 0f) || !ScRunners.Settled(w, s) || Seen(w, s)) continue;
+                if (near || !(gate != null ? OutsideGate(w, s, gate) : Allowed(w, s, 0f)) || !ScRunners.Settled(w, s) || Seen(w, s) || (cover && ScShelter.ClearLine(w, center + Vector3.up * 1.6f, s + Vector3.up * 1.6f, false))) continue;
                 spot = s;
                 if (float.IsNaN(side)) side = ang;
                 return true;
@@ -333,6 +341,8 @@ namespace SurvivorCommunity
                 p.traversalProvider = new GamePath.TraversalProviderNoBreak();
                 p.CostScale = 1f;
                 p.PartialPathHeightScale = 0f;
+                int graph = ScEventGate.GraphOf(from, to);                             // round EV3: of several path grids one that holds both ends - a search never leaves the one it begins in
+                if (graph >= 0) p.nnConstraint = new PathNNConstraint { constrainArea = true, graphMask = 1 << graph };
                 AstarPath.StartPath(p);
             }
             catch (Exception e)
