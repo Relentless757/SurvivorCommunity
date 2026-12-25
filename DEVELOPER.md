@@ -14466,8 +14466,8 @@ claim, a post, a player who is in): the door most of these ways lead through fir
   smaller ones, and every search is told which grid to use (`GraphOf`, `NNConstraint.graphMask`). `AskWay` does the same now.
 - A way that "arrives" within 3 m may end on the other side of a wall. Here the last node has to be the spot itself.
 - What is thin (a window, a fence, a wall of plates) stands between two cells, and the grid links them at the price of breaking it (tag 1).
-  `TraversalProviderNoBreak` lets such a link pass. `Walker` doesn't, but for a door's own panel, which is one as well: for that the
-  search has to know which node it is at (`Walk`). The price is what a door would take to break, too, so a strong door looked far away
+  `TraversalProviderNoBreak` lets such a link pass. `Walker` doesn't, but for a door's own panel, which is one as well, and between the
+  steps of a few stairs (0-XNPCCore's rule tells): for that the search has to know which node it is at (`Walk`). The price is what a door would take to break, too, so a strong door looked far away
   (`DoorCost`).
 
 A door with more than five steps of roof and walls before it is an inner one (`InsideBefore`): in by a hole in the wall, or through an open
@@ -14495,7 +14495,8 @@ between. `DropGiven` takes it back: a thief who dies on the way out has left not
 
 **The theft** (`TickTheft`): from the home's boxes as linked storage knows them, without any that has its lock on (`ScStorage.UnlockedBoxes`). That is
 the whole rule for "never from the player's own": a box is unlocked until somebody locks it, so a lock is a choice. They wait until no
-player sees them, walk to a box they can walk to, need 4 s there, and take from that one only. A player who sees them within 30 m, or 6 times in 10 one of the community who is up
+player sees them, walk to a box they can walk to, need 4 s there, and take from that one only. With the players out, the home isn't on the path
+grid, so it is kept there while they choose (`KeepGrid`). A player who sees them within 30 m, or 6 times in 10 one of the community who is up
 or on watch within 14 m, and nothing is gone.
 
 **The raid.** The guest opens the gate (`ScDoors.Hold`: whatever shuts it finds it open again, but for a player who stands within 3 m; after 25 s SC

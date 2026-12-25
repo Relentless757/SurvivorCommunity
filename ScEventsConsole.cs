@@ -72,9 +72,11 @@ namespace SurvivorCommunity
                     {
                         if (!ScZone.HasHome) { into.Add("it comes to a home, and there is none"); return; }
                         if (AtHome(ScRegistry.CurrentId) == null) { into.Add("it comes while somebody is in: go home first"); return; }
+                        EvGate known = ScEventGate.Known(GateFresh);
+                        if (known != null && !known.Found) { into.Add("nobody can come to your gate: " + known.Why + ". 'sc event gate again' looks once more"); return; }
                         EvRun knock = Begin(d, me, ScZone.Home.ToVector3Center(), me.position, set);
                         knock.InSight = here;
-                        into.Add(ScEventGate.Known(GateFresh) != null ? "they are on their way to your gate" : "looking for your gate; they come in a few seconds");
+                        into.Add(known != null ? "they are on their way to your gate" : "looking for your gate; they come in a few seconds");
                         return;
                     }
                     if (d.AtVehicle)

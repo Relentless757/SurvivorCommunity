@@ -746,7 +746,7 @@ namespace SurvivorCommunity
         /// <summary>0-XNPCCore's own pure rule (NpcPathRules) for a break link across a thin barrier. Its own method: a 0-XNPCCore
         /// without it fails here, caught by the caller.</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static bool ThinBarrier(GraphNode a, GraphNode b, uint tag)
+        internal static bool ThinBarrier(GraphNode a, GraphNode b, uint tag)
         {
             var va = a as AstarVoxelGrid.VoxelNode;
             var vb = b as AstarVoxelGrid.VoxelNode;

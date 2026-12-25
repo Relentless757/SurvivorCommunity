@@ -686,7 +686,7 @@
 		</on>
 
 		<!-- about an hour later: their friends gather out of sight, and they go to the door -->
-		<on event="clock" after="1" until="5" if="in,truth=fake,fake=raider,!sent">
+		<on event="clock" after="1" until="4.5" if="in,truth=fake,fake=raider,!sent">
 			<requirement class="Group" group="guest" min="1" />
 			<requirement class="HomeQuiet" opens="true" />
 			<action class="Ambush" group="raiders" near="gate" range="16,34" />
@@ -732,7 +732,7 @@
 		<!-- no moment for it all night: they are gone before anybody asks -->
 		<on event="clock" hour="5" if="in,truth=fake,!sent">
 			<requirement class="Group" group="guest" min="1" />
-			<action class="Leave" who="guest" />
+			<action class="Leave" />
 		</on>
 
 		<!-- the morning after an honest night -->

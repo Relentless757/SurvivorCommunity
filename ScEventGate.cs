@@ -27,6 +27,8 @@ namespace SurvivorCommunity
         public Vector3 From, Call, Floor;
         /// <summary>The whole way: From, the doorway, a spot in the middle of the home.</summary>
         public List<Vector3> Way = new List<Vector3>();
+        /// <summary>The last step of the way that is still outside.</summary>
+        public int Edge;
         /// <summary>How many of the ways in lead through it, of how many.</summary>
         public int Through, Ways;
     }
@@ -140,10 +142,7 @@ namespace SurvivorCommunity
             Vector3 c = ScZone.Home.ToVector3Center();
             if (s.Outs == null)
             {
-                int x0, x1, z0, z1;
-                ScZone.Bounds(out x0, out x1, out z0, out z1);
-                int far = Math.Max(Math.Max(ScZone.Home.x - x0, x1 - ScZone.Home.x), Math.Max(ScZone.Home.z - z0, z1 - ScZone.Home.z));
-                s.Size = Mathf.Clamp(2 * (far + Mathf.CeilToInt(Beyond) + 4), LeastGrid, MostGrid);
+                s.Size = GridSize();
                 s.Outs = Around(w, c, s.Size * 0.5f - 3f);
                 s.Ins = Middle(w);
                 s.Doors = OpenDoors(w, out s.Free);
@@ -175,6 +174,23 @@ namespace SurvivorCommunity
             s.Nearly = Make(w, s);
             s.Floors = Floors(w, s.Nearly);
         }
+
+        private static int GridSize()
+        {
+            int x0, x1, z0, z1;
+            ScZone.Bounds(out x0, out x1, out z0, out z1);
+            int far = Math.Max(Math.Max(ScZone.Home.x - x0, x1 - ScZone.Home.x), Math.Max(ScZone.Home.z - z0, z1 - ScZone.Home.z));
+            return Mathf.Clamp(2 * (far + Mathf.CeilToInt(Beyond) + 4), LeastGrid, MostGrid);
+        }
+
+        /// <summary>The home is on the path grid from now on, for a few seconds: asked again every second by whoever has to find ways there. A player's own grid ends 38 m from them, and they may be out.</summary>
+        internal static void KeepGrid()
+        {
+            if (ScZone.HasHome && AstarManager.Instance != null) AstarManager.Instance.AddLocation(ScZone.Home.ToVector3Center(), GridSize());
+        }
+
+        /// <summary>Is the ground from here to there on a path grid now? If not, a search would find no way where there may be one.</summary>
+        internal static bool OnGrid(Vector3 from, Vector3 to) { return GraphOf(from, to) >= 0; }
 
         private static EvGate None(string why) { return new EvGate { Home = ScZone.Home, At = Time.unscaledTime, Why = why }; }
 
@@ -324,14 +340,35 @@ namespace SurvivorCommunity
             {
                 if (conn.tag == AstarVoxelGrid.cTagBreak)
                 {
+                    if (!rest.CanTraverseConnection(path, conn)) return false;
                     var walk = path as Walk;
-                    return (OfDoor(conn.node) || (walk != null && walk.Here != null && OfDoor(walk.Here))) && rest.CanTraverseConnection(path, conn);
+                    GraphNode here = walk != null ? walk.Here : null;
+                    return OfDoor(conn.node) || (here != null && (OfDoor(here) || OnSteps(here, conn)));
                 }
                 if (conn.tag != AstarVoxelGrid.cTagDoor || opens == null) return rest.CanTraverseConnection(path, conn);
                 if (!conn.node.Walkable) return false;
                 var door = conn.payload as TEFeatureDoor;
                 return (door != null && door.IsOpen()) || opens.Contains(Cell(conn.node));
             }
+
+            /// <summary>
+            /// A few stairs (a spiral one) have such links between their steps. 0-XNPCCore's own rule, by which its people walk, tells them
+            /// from a barrier. Only from one height to another, and never at a door's cell: those have their own rule.
+            /// </summary>
+            private static bool OnSteps(GraphNode here, Connection conn)
+            {
+                if (noRule || here.Tag == AstarVoxelGrid.cTagDoor || conn.node.Tag == AstarVoxelGrid.cTagDoor || Math.Abs(here.position.y - conn.node.position.y) < StepHeight) return false;
+                try { return !ScRoute.ThinBarrier(here, conn.node, conn.tag); }
+                catch (Exception e)                                                 // another 0-XNPCCore without it: once, not for every link
+                {
+                    noRule = true;
+                    ScLog.Once("gate-steps", e);
+                    return false;
+                }
+            }
+            private static volatile bool noRule;
+            /// <summary>In the path grid's own unit: a millimeter.</summary>
+            private const int StepHeight = 200;
 
             private bool OfDoor(GraphNode n) { return opens != null ? opens.Contains(Cell(n)) : n.Tag == AstarVoxelGrid.cTagDoor; }
 
@@ -460,15 +497,15 @@ namespace SurvivorCommunity
             g.Outer = way[before];
             g.Inner = way[behind];
             g.Call = g.Outer;
+            g.Edge = r0.Inside > 0 ? Math.Max(0, r0.DoorIndex - r0.Inside) : before;
             Vector3 face = g.Outer;
             bool straight = r0.Inside == 0 && Before(w, g, out face);
             if (straight) g.Call = face;                                               // face to face with whoever opens; else along the way they came
             else
             {
-                int from = r0.Inside > 0 ? Math.Max(0, r0.DoorIndex - r0.Inside) : before;           // an inner door: from outside, before the way in
-                Vector3 edge = r0.Inside > 0 ? way[Math.Min(way.Count - 1, from + 1)] : g.DoorAt;
-                g.Call = way[from];
-                for (int i = from; i >= 0; i--)
+                Vector3 edge = r0.Inside > 0 ? way[Math.Min(way.Count - 1, g.Edge + 1)] : g.DoorAt;      // an inner door: from outside, before the way in
+                g.Call = way[g.Edge];
+                for (int i = g.Edge; i >= 0; i--)
                 {
                     float d = ScRunners.XZ(way[i], edge);
                     if (d > CallTo) break;

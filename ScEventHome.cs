@@ -22,6 +22,8 @@ namespace SurvivorCommunity
         /// <summary>Choosing, asking for a way, walking, at the box.</summary>
         public int Stage;
         public float Since;
+        /// <summary>So many seconds were waited for the path grid.</summary>
+        public int Waits;
         public const int Choosing = 0, Asking = 1, Walking = 2, There = 3;
     }
 
@@ -59,7 +61,7 @@ namespace SurvivorCommunity
             if (!run.InSight)
             {
                 int i = g.Way.FindIndex(q => ScRunners.XZ(q, g.DoorAt) >= FromAtLeast && ScRunners.Settled(w, q) && !ScEventSpots.Seen(w, q));
-                if (i < 0 || g.Way.FindIndex(q => (q - g.Outer).sqrMagnitude < 0.01f) < i) return;                      // somebody watches the way: later
+                if (i < 0 || i >= g.Edge) return;                                             // somebody watches the way: later
                 from = g.Way[i];
             }
             else if (!ScRunners.Settled(w, from)) return;
@@ -306,6 +308,7 @@ namespace SurvivorCommunity
             Band b;
             EntityAlive npc = run.Bands.TryGetValue(f.Part, out b) ? ScBands.EventBodies(b).FirstOrDefault() : null;
             if (npc == null || b.Loose || b.LeavingSince >= 0f) { run.Theft = null; return; }
+            if (f.Stage != EvTheft.There) ScEventGate.KeepGrid();
             switch (f.Stage)
             {
                 case EvTheft.Choosing:
@@ -324,6 +327,7 @@ namespace SurvivorCommunity
         }
         /// <summary>So long they stand at the box; a player who looks at them from this near sees what they are doing; one of the community's people notices it, this often.</summary>
         private const float TakeSeconds = 4f, WatchedFrom = 30f, NoticedFrom = 14f, NoticedShare = 0.6f;
+        private const int GridWaits = 20;
 
         private static bool Watched(World w, EntityAlive npc)
         {
@@ -358,7 +362,9 @@ namespace SurvivorCommunity
                 }
             }
             if (f.Next >= f.Boxes.Count) { TheftOver(run, npc, "nothing"); return; }
-            KeyValuePair<Vector3i, Vector3> box = f.Boxes[f.Next++];
+            KeyValuePair<Vector3i, Vector3> box = f.Boxes[f.Next];
+            if (!ScEventGate.OnGrid(npc.position, box.Value) && f.Waits++ < GridWaits) return;                  // it is being made (KeepGrid)
+            f.Next++;
             f.Stage = EvTheft.Asking;
             ScEventGate.Walkable(run.Gate, npc.position, box.Value, ok =>
             {

@@ -408,7 +408,7 @@ namespace SurvivorCommunity
             foreach (Band b in run.Bands.Values) foreach (EntityAlive e in ScBands.EventBodies(b)) if (!watched && ScEventSpots.Seen(w, e.position)) watched = true;
             foreach (string q in run.Crates.Keys) if (!watched && !run.Opened.Contains(q) && ScEventSpots.Seen(w, run.LastAt[q])) watched = true;
             bool people = run.Def.Persons.Count > 0, came = people || run.Bands.Count > 0 || run.Zombies.Count > 0 || run.Crates.Count > 0;       // an event of groups only waits for whoever triggers it
-            if (bodies == 0 && came && Ahead(w, run)) return;                              // round EV3: the note is found in the morning, whoever is home then
+            if (bodies == 0 && came && Ahead(w, run)) return;                              // round EV3: a hook clock can still run (another mod's; SC's own note waits by itself, ScEvents.Later)
             if (bodies == 0 && came && !box && run.Gathers.TrueForAll(g => g.Done || (people && g.Made == 0))) Finish(run, "nobody of it is here any more");
             else if (people && bodies == hiding && bodies > 0 && !run.Fighting && run.Gathers.TrueForAll(g => g.Done) && !watched) Finish(run, "only people in hiding are left");
             else if (!watched && Alone(run, t))
@@ -1080,7 +1080,7 @@ namespace SurvivorCommunity
             if (run.Given.Count == 0) return;
             Vector3 at;
             if (who.Length == 0 || !run.LastAt.TryGetValue(who, out at)) at = run.Where;
-            if (!ScCommunity.World.GetBlock(World.worldToBlockPos(at + Vector3.up * 0.5f)).isair) at.y = Mathf.Max(at.y, ScCommunity.World.GetHeightAt(at.x, at.z));      // sunk in the ground; not in a cellar
+            if (ScCommunity.World.GetBlock(World.worldToBlockPos(at + Vector3.up * 0.5f)).Block.shape.IsTerrain()) at.y = Mathf.Max(at.y, ScCommunity.World.GetHeightAt(at.x, at.z));      // sunk in the ground; not in a cellar
             Patches_Npc.Patch_SetDead.DropBackpack(run.Given.ToList(), at + new Vector3(0.7f, 1.2f, 0f), "");       // beside the bag of whoever died there
             run.Given.Clear();
             State.Notes.RemoveAll(n => n.Run == run.Id);                                                                                              // round EV3: it is back - nothing to read about it in the morning
