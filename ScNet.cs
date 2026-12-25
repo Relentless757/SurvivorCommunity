@@ -179,7 +179,7 @@ namespace SurvivorCommunity
         // what the player hands over, ScItemTx). A 47 client would show an event's people no line and no answer; a 47 server knows no op.
         // 49: round EV2 (2026-12-24, four more events) - no new layout: among the facts' event tokens are names now ({community}, {player},
         // {vehicle}), filled into the line and the answers. A 48 client would put them behind the line and show the braces.
-        // 50: round EV3 (2026-12-24, three more events) - a new entity class with its own data behind the game's (EntityScCrate: its loot
+        // 50: round EV3 (2026-12-24, three more events) - NetPackageScGive is new (items for a joined player's bag that answer nothing); a new entity class with its own data behind the game's (EntityScCrate: its loot
         // list), and GRANITE lines (mil.event.*) a 49 client has no words for.
 
         /// <summary>This build's id (the assembly's module version id, short) - logged beside a protocol mismatch.</summary>

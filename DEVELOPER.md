@@ -14445,8 +14445,12 @@ Four more events, and what they needed from the framework (protocol 49):
 
 Three more events (protocol 50), and what they needed:
 
+- **A present when a talk opens** (`EvRun.Give`): things handed over as an answer come with that answer (the hint `give`). A statement
+  that is reached without one, such as the guest's in the morning, has none to come with, and its present fell at a joined player's feet.
+  `NetPackageScGive` puts it in their bag.
 - **A crate** (`<crate>`, `EvRun.Crates`): `EntityScCrate` is the game's supply crate without its landing. `wasOnGround` is true from the
-  start, so `PostInit` takes the parachute away and puts out the smoke, and no landing is reported to the air drops. No nav object, so
+  start, so `PostInit` takes the parachute away, and no landing is reported to the air drops. The smoke the game only lets burn down, which
+  took some seconds on every machine the crate came to: it is switched off. No nav object, so
   no mark. A crate that is gone is taken off the air drops' list by the game, with a warning when it isn't on it, so it is put on it for
   that moment. Its loot list travels behind the game's own data (`Holds`), which is why the protocol changed. `bag.Touched` says that
   somebody has opened it; the event looks once a second (`LookAtCrates`, the hook `opened`). It is only saved once it was opened.

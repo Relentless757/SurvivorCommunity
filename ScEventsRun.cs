@@ -117,8 +117,9 @@ namespace SurvivorCommunity
             if (p == null || s == null || s.IsEmpty()) return;
             if (AnswerTo != null && ReferenceEquals(p, AnswerTo)) { Answer.Add(s); return; }
             EntityPlayerLocal lp = p as EntityPlayerLocal;
-            if (lp != null) ScItemTx.GiveToLocal(lp, new[] { s });
-            else GameManager.Instance.ItemDropServer(s, p.GetDropPosition(), Vector3.zero, -1, 60f);
+            if (lp != null) { ScItemTx.GiveToLocal(lp, new[] { s }); return; }
+            string give = ScNet.ClientMatches(p) ? ScItemTx.StacksToHint(new[] { s }) : null;                              // round EV3: into a joined player's bag as well, not to their feet
+            if (give == null || !ScNet.ToPlayer(p, () => NetPackageManager.GetPackage<NetPackageScGive>().Setup(give), null)) GameManager.Instance.ItemDropServer(s, p.GetDropPosition(), Vector3.zero, -1, 60f);
         }
     }
 
