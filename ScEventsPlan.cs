@@ -18,6 +18,8 @@ namespace SurvivorCommunity
         public string LastName = "";
         /// <summary>The day each event (and story) last took place, by name.</summary>
         public readonly SortedDictionary<string, int> Days = new SortedDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Round EV3: messages that wait for their hour (the action Message, hour=).</summary>
+        public readonly List<EvNote> Notes = new List<EvNote>();
         /// <summary>Which one is up next, once one is due: it waits for its hours and its place (session only).</summary>
         internal string Next = "";
         /// <summary>When its hours are over: not taken by then, another may be next.</summary>
@@ -34,7 +36,19 @@ namespace SurvivorCommunity
                 if (!Days.TryGetValue(kv.Key, out d) || kv.Value > d) Days[kv.Key] = kv.Value;
             }
             if (DueAt == 0UL) DueAt = o.DueAt;
+            Notes.AddRange(o.Notes);
         }
+    }
+
+    /// <summary>Round EV3: a message for a community at a certain hour - by then the event may be over, or the world closed and loaded again.</summary>
+    public sealed class EvNote
+    {
+        public ulong At;
+        /// <summary>The text's key, what {0} in it stands for, and a sound.</summary>
+        public string Key = "", Sound = "";
+        public int N;
+        /// <summary>The event it is from (session only): what comes back takes its note back (DropGiven).</summary>
+        internal int Run = -1;
     }
 
     /// <summary>
@@ -83,6 +97,7 @@ namespace SurvivorCommunity
         {
             int cid = ScRegistry.CurrentId;
             ScEventGate.Tick(w);                                                         // round EV3
+            Deliver(State, w.worldTime);
             foreach (EntityPlayer p in ScPlayers.Community(cid)) Follow(p, t);
             if (ScConfig.Events && (t >= nextCars || nextCars > t + 60f)) { nextCars = t + LookSeconds; ScEventSpots.WatchVehicles(t); }
             if (!ScConfig.Events || ScRegistry.Current == null) return;
@@ -128,6 +143,24 @@ namespace SurvivorCommunity
             waitsFor.Remove(cid);
             st.Next = "";
             Begin(d, to, at, to.position, null);
+        }
+
+        /// <summary>Round EV3: a message whose hour has come, one a second. The world's clock set back by days: now.</summary>
+        private static void Deliver(EvState st, ulong now)
+        {
+            int i = st.Notes.Count > 0 ? st.Notes.FindIndex(q => now >= q.At || q.At > now + 2UL * DayTicks) : -1;
+            if (i < 0) return;
+            EvNote n = st.Notes[i];
+            st.Notes.RemoveAt(i);
+            ScPlayers.TellCommunityKey(n.Key, n.Sound, n.N);
+            ScRegistry.SaveAtomic();
+        }
+
+        /// <summary>The action Message with hour=: to the community, the next time the clock shows it.</summary>
+        internal static void Later(ScEventContext c, string key, string sound, float hour)
+        {
+            State.Notes.Add(new EvNote { At = NextHour(c.World.worldTime, hour), Key = key, Sound = sound, N = c.Run.Took, Run = c.Run.Id });
+            ScRegistry.SaveAtomic();
         }
 
         /// <summary>Round EV2: one at a vehicle, up next: somebody has parked theirs away from home and is busy elsewhere. After VehicleWait another event is up.</summary>
@@ -375,20 +408,29 @@ namespace SurvivorCommunity
             var sb = new StringBuilder();
             sb.Append("due:").Append(st.DueAt.ToString(CultureInfo.InvariantCulture)).Append(",last:").Append(st.LastDay.ToString(CultureInfo.InvariantCulture)).Append(':').Append(st.LastName);
             foreach (KeyValuePair<string, int> kv in st.Days) sb.Append(",day:").Append(kv.Value.ToString(CultureInfo.InvariantCulture)).Append(':').Append(kv.Key);
+            foreach (EvNote n in st.Notes) sb.Append(",note:").Append(n.At.ToString(CultureInfo.InvariantCulture)).Append(':').Append(n.N.ToString(CultureInfo.InvariantCulture)).Append('|').Append(n.Key).Append('|').Append(n.Sound);
             return sb.ToString();
         }
 
-        internal static bool HasState(EvState st) { return st.DueAt > 0UL || st.LastDay >= 0 || st.Days.Count > 0; }
+        internal static bool HasState(EvState st) { return st.DueAt > 0UL || st.LastDay >= 0 || st.Days.Count > 0 || st.Notes.Count > 0; }
 
         internal static void ReadState(EvState st, string s)
         {
             st.Days.Clear();
+            st.Notes.Clear();
             foreach (string part in (s ?? "").Split(',', ';'))
             {
                 string[] f = part.Split(new[] { ':' }, 3);
                 int n;
                 if (f.Length < 2) continue;
                 if (f[0] == "due") { ulong u; if (ulong.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out u)) st.DueAt = u; continue; }
+                if (f[0] == "note")                                                    // round EV3 (an older build skips it)
+                {
+                    ulong at;
+                    string[] q = f.Length > 2 ? f[2].Split('|') : new string[0];
+                    if (q.Length > 2 && q[1].Length > 0 && ulong.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out at) && int.TryParse(q[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) st.Notes.Add(new EvNote { At = at, N = n, Key = q[1], Sound = q[2] });
+                    continue;
+                }
                 if (!int.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) continue;
                 if (f[0] == "last") { st.LastDay = n; st.LastName = f.Length > 2 ? f[2] : ""; }
                 else if (f[0] == "day" && f.Length > 2 && f[2].Length > 0) st.Days[f[2]] = n;

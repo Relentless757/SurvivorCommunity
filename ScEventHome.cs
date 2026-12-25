@@ -35,7 +35,7 @@ namespace SurvivorCommunity
     internal static partial class ScEvents
     {
         /// <summary>To the gate from inside, then away: EventGo's own word for somebody who leaves a home.</summary>
-        private const string Out = "out", ToBox = "box";
+        internal const string Out = "out", ToBox = "box";
         /// <summary>A gate event that finds no moment is dropped after this; it comes to a gate found no longer ago than this (seconds).</summary>
         private const float GatePlanSeconds = 180f;
         internal const float GateFresh = 60f;
@@ -69,6 +69,7 @@ namespace SurvivorCommunity
             run.Look = g.DoorAt;
             Put(w, run, from);
             if (!run.Placed || !runs.Contains(run)) return;
+            run.Touched = true;                                                               // that was tonight's, whatever becomes of them: nobody else comes for whoever died out there
             Vector3 side = Vector3.Cross(Vector3.up, g.DoorAt - g.Call).normalized;
             for (int k = 0; k < run.Def.Persons.Count; k++)                                   // the first right before it, the others beside them
             {
@@ -81,7 +82,8 @@ namespace SurvivorCommunity
         /// <summary>Nobody came to the door for as long as they wait (wait_minutes): they go, and that was the visit.</summary>
         private static void NobodyAnswered(EvRun run)
         {
-            run.Touched = run.Ending = true;
+            run.Ending = true;
+            run.Put.Clear();                                                                  // they do not call any more
             Say(run, "nobody came to the gate");
             Leave(new ScEventContext(run, NearestPlayer(run, 200f), null), "all");
         }
@@ -95,7 +97,12 @@ namespace SurvivorCommunity
             foreach (KeyValuePair<string, Band> kv in BandsOf(run, who))
             {
                 Band b = kv.Value;
-                if (run.Def.Person(kv.Key) == null || b.Loose || b.LeavingSince >= 0f) continue;
+                if (run.Def.Person(kv.Key) == null || b.Loose) continue;
+                if (b.LeavingSince >= 0f || b.GoesFor == Out)                                  // on their way already, and somebody asks them in after all
+                {
+                    b.LeavingSince = -1f;
+                    run.Ending = false;
+                }
                 if (to != "gate")
                 {
                     if (run.LetInAt == 0UL) run.LetInAt = Math.Max(1UL, c.World.worldTime);
@@ -105,8 +112,16 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Somebody told to go somewhere is there, or gets no farther (ScBands.TickGo).</summary>
-        internal static void OnThere(Band b, EntityAlive npc, string what)
+        /// <summary>ScBands.TickGo: is there a way for them from where they are - through the gate, or a door with no lock on? The answer comes a moment later.</summary>
+        internal static void CanWalk(Band b, EntityAlive npc, Vector3 to, Action<bool> done)
+        {
+            EvRun run = ById(b.EventId);
+            if (run == null) { done(false); return; }
+            using (Scope(run, null)) ScEventGate.Walkable(run.Gate, npc.position, to, done);
+        }
+
+        /// <summary>Somebody told to go somewhere is there, or (there: false) gets no farther and stays (ScBands.TickGo): a door shut to them, say. Then nothing they went for happens.</summary>
+        internal static void OnThere(Band b, EntityAlive npc, string what, bool there)
         {
             EvRun run = ById(b.EventId);
             if (run == null) return;
@@ -120,9 +135,11 @@ namespace SurvivorCommunity
                 }
                 else if (what == ToBox)
                 {
-                    if (run.Theft != null) { run.Theft.Stage = EvTheft.There; run.Theft.Since = Time.unscaledTime; }
+                    if (run.Theft == null) return;
+                    run.Theft.Stage = there ? EvTheft.There : EvTheft.Choosing;                 // not there: the next box
+                    run.Theft.Since = Time.unscaledTime;
                 }
-                else Fire(run, "arrived", NearestPlayer(run, 200f), npc, b.Part, what);
+                else if (there) Fire(run, "arrived", NearestPlayer(run, 200f), npc, b.Part, what);
             }
         }
 
@@ -186,6 +203,7 @@ namespace SurvivorCommunity
             if (busy) { b.IdleSince = t; return false; }
             if (t - b.IdleSince < GiveUpSeconds) return false;
             Say(run, live.Count + " of its " + b.Part + " found nobody to fight and give it up");
+            run.GaveUp = true;
             b.Loose = false;
             b.Through = null;
             ScBands.EventLeave(b, ScZone.HasHome ? ScZone.Home.ToVector3Center() : run.Place, true);
@@ -305,7 +323,7 @@ namespace SurvivorCommunity
             }
         }
         /// <summary>So long they stand at the box; a player who looks at them from this near sees what they are doing; one of the community's people notices it, this often.</summary>
-        private const float TakeSeconds = 4f, WatchedFrom = 30f, NoticedFrom = 14f, NoticedShare = 0.6f, AtHand = 2.5f;
+        private const float TakeSeconds = 4f, WatchedFrom = 30f, NoticedFrom = 14f, NoticedShare = 0.6f;
 
         private static bool Watched(World w, EntityAlive npc)
         {
@@ -374,10 +392,9 @@ namespace SurvivorCommunity
 
         private static void Take(EvRun run, EvTheft f, EntityAlive npc)
         {
-            Func<ItemValue, bool> want = f.WantsMoney ? Coins() : IsFood;
-            int most = f.WantsMoney ? f.Money : f.Food, got = 0;
-            foreach (KeyValuePair<Vector3i, TEFeatureStorage> q in ScStorage.UnlockedBoxes().Where(q => q.Key == f.Box || (q.Key.ToVector3Center() - npc.position).sqrMagnitude < AtHand * AtHand).OrderBy(q => q.Key == f.Box ? 0 : 1).ToList())
-                if (got < most) got += ScStorage.TakeFrom(q.Key, q.Value, want, most - got, run.Given);                         // with them wherever they go: DropGiven
+            int got = 0;
+            foreach (KeyValuePair<Vector3i, TEFeatureStorage> q in ScStorage.UnlockedBoxes().Where(q => q.Key == f.Box).ToList())
+                got += ScStorage.TakeFrom(q.Key, q.Value, f.WantsMoney ? Coins() : IsFood, (f.WantsMoney ? f.Money : f.Food) - got, run.Given);      // with them wherever they go: DropGiven
             if (got == 0) { TheftOver(run, npc, "nothing"); return; }
             run.Took = got;
             run.Flags.Add(f.WantsMoney ? "took_money" : "took_food");

@@ -47,8 +47,12 @@ namespace SurvivorCommunity
         private const float Beyond = 7f;
         /// <summary>The path grid it needs is its own, centered on the claim: larger than a player's (76), so the game never merges the two.</summary>
         private const int LeastGrid = 80, MostGrid = 112, AskedAtOnce = 3;
+        /// <summary>What a shut door costs a search is what it would take to break it - a vault door as much as a hundred meters. Not so here: a stronger door is no farther.</summary>
+        private const float DoorCost = 0.2f;
         /// <summary>They call from this far before the door; a guest's floor is this far behind it.</summary>
         private const float CallFrom = 3f, CallTo = 8f, FloorFrom = 3.5f, FloorTo = 10f;
+        /// <summary>A roof over so many steps before a door is a porch; over more, with walls in so many of the eight directions, it is a room.</summary>
+        private const int Porch = 5, RoomWalls = 4;
 
         private sealed class Route
         {
@@ -56,6 +60,8 @@ namespace SurvivorCommunity
             public float Length;
             public int DoorIndex = -1;
             public Vector3i Door;
+            /// <summary>So many steps lead through the home already before its door - in by a hole in the wall, an open garage: that is no front door. 0: the door is one (a porch before it is none).</summary>
+            public int Inside;
         }
 
         private sealed class State
@@ -286,12 +292,28 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the path finder ----
 
+        /// <summary>A search that knows which node it is at: a link only tells where it leads.</summary>
+        internal sealed class Walk : ABPath
+        {
+            internal GraphNode Here { get { return currentR != null ? currentR.node : startNode; } }
+
+            internal static Walk Between(Vector3 from, Vector3 to, OnPathDelegate done)
+            {
+                Walk p = PathPool.GetPath<Walk>();
+                p.Setup(from - Origin.position, to - Origin.position, done);
+                return p;
+            }
+        }
+
         /// <summary>
-        /// The game's own way without breaking blocks (TraversalProviderNoBreak), but for the doors: through those that stand open, and
-        /// those of these cells - the community's own locked ones too, which the game would refuse. Never through a door of another kind
-        /// (a powered one: only power opens it). Asked on the path finder's threads: reads only.
+        /// The game's own way without breaking blocks (TraversalProviderNoBreak), but for two things. The doors: through those that stand
+        /// open, and those of these cells - the community's own locked ones too, which the game would refuse. Never through a door of
+        /// another kind (a powered one: only power opens it). And what is thin - a window, a fence, a wall of plates: the game links the
+        /// cells on both sides of it, at the price of breaking it (tag 1), and its rule without breaking lets that pass. Not here. A shut
+        /// door's own panel is such a link too: into the door's cell or out of it. Null cells: the game's rule for doors (AskWay).
+        /// Asked on the path finder's threads: reads only.
         /// </summary>
-        private sealed class Walker : ITraversalProvider
+        internal sealed class Walker : ITraversalProvider
         {
             private readonly HashSet<Vector3i> opens;
             private readonly TraversalProviderNoBreak rest = new TraversalProviderNoBreak();
@@ -300,11 +322,18 @@ namespace SurvivorCommunity
 
             public bool CanTraverseConnection(Path path, Connection conn)
             {
-                if (conn.tag != 3) return rest.CanTraverseConnection(path, conn);
+                if (conn.tag == AstarVoxelGrid.cTagBreak)
+                {
+                    var walk = path as Walk;
+                    return (OfDoor(conn.node) || (walk != null && walk.Here != null && OfDoor(walk.Here))) && rest.CanTraverseConnection(path, conn);
+                }
+                if (conn.tag != AstarVoxelGrid.cTagDoor || opens == null) return rest.CanTraverseConnection(path, conn);
                 if (!conn.node.Walkable) return false;
                 var door = conn.payload as TEFeatureDoor;
                 return (door != null && door.IsOpen()) || opens.Contains(Cell(conn.node));
             }
+
+            private bool OfDoor(GraphNode n) { return opens != null ? opens.Contains(Cell(n)) : n.Tag == AstarVoxelGrid.cTagDoor; }
 
             public bool CanTraverse(Path path, GraphNode node, int gridDirection) { return rest.CanTraverse(path, node, gridDirection); }
             public uint GetTraversalCost(Path path, GraphNode node) { return rest.GetTraversalCost(path, node); }
@@ -328,12 +357,12 @@ namespace SurvivorCommunity
             if (graph < 0) { done(null); return; }
             try
             {
-                ABPath p = ABPath.Construct(from - Origin.position, to - Origin.position, r => done(Points(r, to)));
+                Walk p = Walk.Between(from, to, r => done(Points(r, to)));
                 p.calculatePartial = true;
                 p.enabledTags = 265;
                 p.CanBreakBlocks = false;
                 p.traversalProvider = new Walker(doors);
-                p.CostScale = 1f;
+                p.CostScale = DoorCost;
                 p.PartialPathHeightScale = 0f;
                 p.nnConstraint = new PathNNConstraint { constrainArea = false, graphMask = 1 << graph };
                 AstarPath.StartPath(p);
@@ -385,17 +414,29 @@ namespace SurvivorCommunity
                 if (!doors.Contains(cell) || !ScDoors.FindDoor(ScCommunity.World, cell, out te, out door, out at)) continue;
                 r.DoorIndex = i;
                 r.Door = at;
+                r.Inside = InsideBefore(ScCommunity.World, way, i, at);
             }
             return r;
         }
+
+        /// <summary>How many steps right before this door are under the home's roof already, if that is more than a porch; else 0.</summary>
+        private static int InsideBefore(World w, List<Vector3> way, int door, Vector3i at)
+        {
+            int i = door, n = 0;
+            while (i > 0 && OfDoor(w, way[i], at)) i--;
+            for (int k = i; k >= 0 && ScShelter.Roofed(w, Step(way[k])); k--) n++;
+            return n > Porch && ScShelter.Walls(w, Step(way[i - Porch / 2])) >= RoomWalls ? door - i + n : 0;
+        }
+
+        private static Vector3i Step(Vector3 p) { return World.worldToBlockPos(p + Vector3.up * 0.05f); }
 
         // ------------------------------------------------------------------ what was found ----
 
         private static EvGate Make(World w, State s)
         {
             List<IGrouping<Vector3i, Route>> by = s.Routes.GroupBy(r => r.DoorIndex >= 0 ? r.Door : Vector3i.zero).OrderByDescending(q => q.Count()).ThenBy(q => q.Min(r => r.Length)).ToList();
-            IGrouping<Vector3i, Route> pick = by[0];
-            if (pick.Key == Vector3i.zero && by.Count > 1 && by[1].Count() * 2 >= pick.Count()) pick = by[1];       // half open, half through a door: the door, where somebody would knock
+            IGrouping<Vector3i, Route> pick = by[0], front = by.Find(q => q.Key != Vector3i.zero && q.All(r => r.Inside == 0));
+            if (front != null && front.Count() * 2 >= pick.Count()) pick = front;                       // half in by a hole, half through a front door: the door, where somebody would knock
             Route r0 = pick.OrderBy(r => r.Length).First();
             List<Vector3> way = r0.Way;
             var g = new EvGate { Home = ScZone.Home, At = Time.unscaledTime, Found = true, HasDoor = r0.DoorIndex >= 0, Door = r0.Door, Way = way, From = way[0], Through = pick.Count(), Ways = s.Routes.Count };
@@ -419,16 +460,22 @@ namespace SurvivorCommunity
             g.Outer = way[before];
             g.Inner = way[behind];
             g.Call = g.Outer;
-            Vector3 front;
-            bool straight = Before(w, g, out front);
-            if (straight) g.Call = front;                                              // face to face with whoever opens; else along the way they came
-            for (int i = before; i >= 0 && !straight; i--)
+            Vector3 face = g.Outer;
+            bool straight = r0.Inside == 0 && Before(w, g, out face);
+            if (straight) g.Call = face;                                               // face to face with whoever opens; else along the way they came
+            else
             {
-                float d = ScRunners.XZ(way[i], g.DoorAt);
-                if (d > CallTo) break;
-                if (d < CallFrom || !Stands(w, way[i])) continue;
-                g.Call = way[i];
-                break;
+                int from = r0.Inside > 0 ? Math.Max(0, r0.DoorIndex - r0.Inside) : before;           // an inner door: from outside, before the way in
+                Vector3 edge = r0.Inside > 0 ? way[Math.Min(way.Count - 1, from + 1)] : g.DoorAt;
+                g.Call = way[from];
+                for (int i = from; i >= 0; i--)
+                {
+                    float d = ScRunners.XZ(way[i], edge);
+                    if (d > CallTo) break;
+                    if (d < CallFrom || !Stands(w, way[i])) continue;
+                    g.Call = way[i];
+                    break;
+                }
             }
             // the guest's floor if no room of the home will do: some way in, on the way itself
             g.Floor = g.Inner;

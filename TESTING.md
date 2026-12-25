@@ -5,7 +5,9 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## 2026-12-24: three more random events (round EV3)
 
-Tested in the private copy: see the round's section in DEVELOPER.md.
+Tested in the private copy, in a house of concrete and with a joined player: every answer and ending of the three, which door is taken for the
+gate (locked, a hole in a wall, thin walls), a night with an honest guest, a thief (seen, not seen, killed on the way out), the raid through the
+gate, a guest who is walled in, and the knock coming by itself.
 
 `sc event start <name> here` brings each of them: `bait_crate`, `wrong_uniforms`, `knock_at_the_gate` (you have to be at home; it takes a
 few seconds). Without `here` the first two come on the road ahead of you, and the third walks up to your gate.

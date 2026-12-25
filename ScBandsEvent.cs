@@ -35,6 +35,8 @@ namespace SurvivorCommunity
         /// <summary>Round EV3: told to go somewhere (EventGo): what for (the file's to=; "": nowhere), where, and which way they look there. RunSince, RunAt: since when they get no nearer, and from where.</summary>
         public string GoesFor = "";
         public Vector3 GoesTo, GoesLook;
+        /// <summary>Stuck on the way: whether there is one at all (ScBands.GoNotAsked and on).</summary>
+        internal int GoAsked;
         /// <summary>Round EV3: let in for the night. The home's doors open for them, its traps spare them, and they do not turn after every player (ScEvents.IsGuest).</summary>
         public bool Guest;
         /// <summary>Round EV3: turned loose outside a home: to the spot before its gate first, then to the one behind it, then at the player; how far each of them is.</summary>
@@ -174,6 +176,7 @@ namespace SurvivorCommunity
                 }
                 return;
             }
+            if (b.Guest) foreach (var kv in live) ScCommunity.HoldSleeperLeave(kv.Value);            // a home in a building of the world: 0-XNPCCore would walk them out of it at the first enemy
             if (!b.Loose && b.GoesFor.Length > 0) { TickGo(w, b, live[0].Value, t); return; }
             if (!b.Loose && b.RunTo >= 0) { TickRunTo(w, b, live, t); return; }
             if (!b.Loose) { foreach (var kv in live) if (!b.Guest || ScMilIntro.InTalk(kv.Value)) WatchPlayer(kv.Value); return; }
@@ -357,7 +360,7 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ round EV3: going somewhere, and through a gate ----
 
-        /// <summary>There: this near. No nearer for GoStuck seconds: put there if nobody sees it; else, after GoGiveUp, they stay where they are.</summary>
+        /// <summary>There: this near. No nearer for GoStuck seconds: put there if there is a way and nobody sees it; else, after GoGiveUp, they stay where they are.</summary>
         private const float GoNear = 0.9f, GoStuck = 8f, GoGiveUp = 25f;
 
         /// <summary>One of an event's persons walks to a spot and stands there, looking at a point. what: for the hook arrived. False: they fight, or leave.</summary>
@@ -370,6 +373,7 @@ namespace SurvivorCommunity
             b.GoesFor = what;
             b.GoesTo = to;
             b.GoesLook = look;
+            b.GoAsked = GoNotAsked;
             b.LeavesFast = fast;
             b.RunAt = who[0].position;
             b.RunSince = Time.unscaledTime + 3f;                       // the first seconds go into finding the way
@@ -384,9 +388,22 @@ namespace SurvivorCommunity
             if (ScRunners.XZ(npc.position, b.GoesTo) <= GoNear + 0.4f && Mathf.Abs(npc.position.y - b.GoesTo.y) < 2f) { There(b, npc, true); return; }
             ScEnclavePeople.GuardAt(npc, b.GoesTo, b.GoesLook);
             if (AstarManager.Instance != null) AstarManager.Instance.AddLocationLine(npc.position, b.GoesTo, 64);
-            if (ScRunners.XZ(npc.position, b.RunAt) > 1f || InFight(npc)) { b.RunAt = npc.position; b.RunSince = t; return; }
+            if (ScRunners.XZ(npc.position, b.RunAt) > 1f || InFight(npc)) { b.RunAt = npc.position; b.RunSince = t; b.GoAsked = GoNotAsked; return; }
             if (t - b.RunSince < GoStuck) return;
-            if (!ScEventSpots.Seen(w, npc.position) && !ScEventSpots.Seen(w, b.GoesTo))
+            if (b.GoesFor == ScEvents.Out) { There(b, npc, false); return; }                      // on their way out of here: they are gone once nobody sees them
+            if (b.GoAsked == GoNotAsked)
+            {
+                b.GoAsked = GoAsking;
+                Vector3 to = b.GoesTo;
+                ScEvents.CanWalk(b, npc, to, ok => { if (b.GoAsked == GoAsking && b.GoesTo == to) b.GoAsked = ok ? GoCan : GoCannot; });
+            }
+            if (b.GoAsked == GoAsking) return;
+            if (b.GoAsked == GoCannot)                                                            // a door that is shut to them, a wall: they stay where they are
+            {
+                ScLog.Out("event " + b.EventId + ": " + npc.EntityName + " finds no way from " + World.worldToBlockPos(npc.position) + " to " + World.worldToBlockPos(b.GoesTo) + " (" + b.GoesFor + ")");
+                There(b, npc, false);
+            }
+            else if (!ScEventSpots.Seen(w, npc.position) && !ScEventSpots.Seen(w, b.GoesTo))
             {
                 ScLog.Out("event " + b.EventId + ": " + npc.EntityName + " got no farther at " + World.worldToBlockPos(npc.position) + " - put where they were going (" + b.GoesFor + "), unseen");
                 ScCommunity.DropPath(npc);
@@ -415,8 +432,9 @@ namespace SurvivorCommunity
             ScCommunity.DropPath(npc);
             ScEnclavePeople.GuardAt(npc, there ? b.GoesTo : npc.position, b.GoesLook);
             turning[npc.entityId] = b.GoesLook;
-            ScEvents.OnThere(b, npc, what);
+            ScEvents.OnThere(b, npc, what, there);
         }
+        private const int GoNotAsked = 0, GoAsking = 1, GoCan = 2, GoCannot = 3;
 
         private static int StepOf(Band b, EntityAlive npc) { int s; return b.ThroughStep.TryGetValue(npc.entityId, out s) ? s : 0; }
 

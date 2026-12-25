@@ -334,11 +334,11 @@ namespace SurvivorCommunity
             try
             {
                 if (AstarPath.active == null) { done(false); return; }
-                ABPath p = ABPath.Construct(from - Origin.position, to - Origin.position, r => done(Arrives(r, from, to)));
+                ScEventGate.Walk p = ScEventGate.Walk.Between(from, to, r => done(Arrives(r, from, to)));
                 p.calculatePartial = true;
                 p.enabledTags = 265;
                 p.CanBreakBlocks = false;
-                p.traversalProvider = new GamePath.TraversalProviderNoBreak();
+                p.traversalProvider = new ScEventGate.Walker(null);                    // round EV3: not through a fence or a window
                 p.CostScale = 1f;
                 p.PartialPathHeightScale = 0f;
                 int graph = ScEventGate.GraphOf(from, to);                             // round EV3: of several path grids one that holds both ends - a search never leaves the one it begins in

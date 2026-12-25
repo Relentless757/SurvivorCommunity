@@ -14459,31 +14459,43 @@ Three more events (protocol 50), and what they needed:
 
 **The gate** (`ScEventGate`, `sc event gate`). Nothing in SC or in the game says which door people use, so the game's path finder is asked.
 From twelve spots all round, 7 m beyond the zone, to a spot in the middle of the home (a closed room of `ScShelter`'s scan, else beside the
-claim, a post, a player who is in): the door most of these ways lead through first is the gate. Two traps:
+claim, a post, a player who is in): the door most of these ways lead through first is the gate. Three traps:
 
 - The game keeps several path grids that overlap, one round each player and one for every place somebody asked for, and a search never
   leaves the grid it begins in. The gate has a grid of its own, centered on the claim and larger than a player's (76), since the game merges
   smaller ones, and every search is told which grid to use (`GraphOf`, `NNConstraint.graphMask`). `AskWay` does the same now.
 - A way that "arrives" within 3 m may end on the other side of a wall. Here the last node has to be the spot itself.
+- What is thin (a window, a fence, a wall of plates) stands between two cells, and the grid links them at the price of breaking it (tag 1).
+  `TraversalProviderNoBreak` lets such a link pass. `Walker` doesn't, but for a door's own panel, which is one as well: for that the
+  search has to know which node it is at (`Walk`). The price is what a door would take to break, too, so a strong door looked far away
+  (`DoorCost`).
+
+A door with more than five steps of roof and walls before it is an inner one (`InsideBefore`): in by a hole in the wall, or through an open
+garage. A front door that half as many ways lead through is preferred, and if there is none, they call from outside, before the way in.
 
 `Walker` is the game's own way without breaking blocks, but for the doors: it goes through those that stand open and those the community
 may open, by a set of cells read on the main thread. A powered door is never one of them. No way in: no gate, and nobody comes.
 
 **The night.** `place=gate` has a clock of its own (`AtTheGate`): each night's chance and hour come from the world's seed and the date, so a world
 loaded again doesn't draw again. Such an event doesn't use up the day's event (`NoteTouched`). An event is now noted as soon as somebody
-has dealt with it, not only at its end: before, closing the world in the middle of one brought another one the same day.
+has dealt with it, not only at its end: before, closing the world in the middle of one brought another one the same day. One at the gate
+counts as soon as somebody stands there. It is about the home's own community (`PlayersOf`, `Answers`): another one's players can't let
+anybody in, and nothing follows them. With all of its players dead or gone it goes on for two minutes (`Alone`).
 
 **The guest** (`Band.Guest`, a fifth on the synced `sc_event` mark: `ScEvents.IsGuest`): SC's door opener for the gate and for doors without
 a lock on (`GuestOpens`: a room you lock stays yours), its trap rule, and they don't turn after every player. `Go` walks them with the package `SCEvent`'s walk (the Guard order would run them, and plan through walls).
-No nearer for 8 s: put there if nobody sees it; after 25 s they stay where they are. `Leave` takes a guest to the gate first.
+No nearer for 8 s: put there if there is a way (`CanWalk`) and nobody sees it, else they stay where they are, and the hook `arrived`
+doesn't run: whoever is locked in opens no gate. `Leave` takes a guest to the gate first.
 
 **The clock** (`Clock`): `hour` and `after` say from when a hook's conditions are asked, once a second, until they hold; `until` when it is too late.
-While one can still run, the event goes on with nobody left (`Ahead`): the thief is long gone when the note is found. An action with a
+While one can still run, the event goes on with nobody left (`Ahead`). A `Message` with `hour=` doesn't need the event any more: it is kept
+in the community's record (`EvState.Notes`) and saved with it, so the note is found in the morning even if the world was closed in
+between. `DropGiven` takes it back: a thief who dies on the way out has left nothing to write about. An action with a
 `delay` keeps an event going only while its `if` still holds, and what is only said or shown never holds up the end of a fight (`Coming`).
 
 **The theft** (`TickTheft`): from the home's boxes as linked storage knows them, without any that has its lock on (`ScStorage.UnlockedBoxes`). That is
 the whole rule for "never from the player's own": a box is unlocked until somebody locks it, so a lock is a choice. They wait until no
-player sees them, walk to the box and need 4 s there. A player who sees them within 30 m, or 6 times in 10 one of the community who is up
+player sees them, walk to a box they can walk to, need 4 s there, and take from that one only. A player who sees them within 30 m, or 6 times in 10 one of the community who is up
 or on watch within 14 m, and nothing is gone.
 
 **The raid.** The guest opens the gate (`ScDoors.Hold`: whatever shuts it finds it open again, but for a player who stands within 3 m; after 25 s SC

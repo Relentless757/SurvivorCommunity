@@ -50,7 +50,11 @@ public class EntityScCrate : EntitySupplyCrate
         {
             Bag full = bag;
             Holds(own);
-            if (full != null && bag != null && !full.IsEmpty()) bag.ItemGrid.CopyItemsFrom(full.ItemGrid);
+            if (full != null && bag != null)
+            {
+                if (!full.IsEmpty()) bag.ItemGrid.CopyItemsFrom(full.ItemGrid);
+                bag.ItemGrid.WorldTimeTouched = full.ItemGrid.WorldTimeTouched;             // opened before, and emptied: not filled again
+            }
         }
         Stands();
     }

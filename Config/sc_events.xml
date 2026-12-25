@@ -675,6 +675,7 @@
 		</on>
 		<on event="closed" if="sent">
 			<action class="Leave" delay="0.5" />
+			<action class="Talk" statement="sent_away" />
 		</on>
 
 		<!-- somebody of yours with four stars in Wits who is near you: something is wrong with this one -->
@@ -697,8 +698,12 @@
 				<requirement class="Group" group="guest" min="1" />
 			</action>
 			<action class="Say" person="guest" text="scEvKnockOpen" shout="true" delay="4.2" if="opens,!sent" />
-			<action class="OpenGate" seconds="25" delay="5" if="opens,!sent" />
-			<action class="Attack" through="gate" delay="6.5" if="opens,!sent" />
+			<!-- not if you have shot them by then -->
+			<action class="Flag" set="open" delay="5" if="opens,!sent">
+				<requirement class="Group" group="guest" min="1" />
+			</action>
+			<action class="OpenGate" seconds="25" delay="5" if="open" />
+			<action class="Attack" through="gate" delay="6.5" if="open" />
 			<!-- nobody found a place to hide out there -->
 			<action class="Go" person="guest" to="inside" delay="7" if="!opens,!sent" />
 		</on>
@@ -718,13 +723,14 @@
 		<on event="theft" if="!caught">
 			<action class="Leave" who="guest" delay="1.5" />
 		</on>
-		<on event="clock" hour="6" if="stolen">
-			<action class="Message" who="community" text="scEvKnockNote" />
-			<action class="Message" who="community" text="scEvKnockTookFood" delay="5" if="took_food" />
-			<action class="Message" who="community" text="scEvKnockTookMoney" delay="5" if="took_money" />
+		<!-- found in the morning, even if the world was closed in between -->
+		<on event="theft" if="stolen">
+			<action class="Message" text="scEvKnockNote" hour="6" />
+			<action class="Message" text="scEvKnockTookFood" hour="6" if="took_food" />
+			<action class="Message" text="scEvKnockTookMoney" hour="6" if="took_money" />
 		</on>
 		<!-- no moment for it all night: they are gone before anybody asks -->
-		<on event="clock" hour="5" if="in,truth=fake,!sent,!stolen,!caught,!opens">
+		<on event="clock" hour="5" if="in,truth=fake,!sent">
 			<requirement class="Group" group="guest" min="1" />
 			<action class="Leave" who="guest" />
 		</on>

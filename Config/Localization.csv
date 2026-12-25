@@ -4481,5 +4481,5 @@ scEvKnockOut,Dialog,Response,,,,You have to go. Now.
 scEvKnockStay,Dialog,Response,,,,You could stay for good.
 scEvKnockUp,UI,Tooltip,,,,"Your guest is up, and wants a word before they go."
 scEvKnockNote,UI,Tooltip,,,,"A note where your guest slept: ""Sorry. I said I wouldn't touch anything. I touched a few things."""
-scEvKnockTookFood,UI,Tooltip,,,,Gone from your boxes: {0} pieces of food.
-scEvKnockTookMoney,UI,Tooltip,,,,Gone from your boxes: {0} dukes.
+scEvKnockTookFood,UI,Tooltip,,,,Food gone from your boxes: {0}.
+scEvKnockTookMoney,UI,Tooltip,,,,Dukes gone from your boxes: {0}.

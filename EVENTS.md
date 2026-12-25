@@ -244,8 +244,8 @@ are `ammo` too.
 | `event` | Runs when |
 |---|---|
 | `placed` | its people have appeared |
-| `arrived` | somebody has reached the spot the action `Go` sent them to. `to="inside"` limits it to one of the spots |
-| `near` | a player comes within `range` meters (25) of the first person, or of `who`. With a group in `who`, of whoever of them is nearest. With groups only and no `who`, of the event's place while they hide. Not during a fight, unless you add `fight="true"` |
+| `arrived` | somebody has reached the spot the action `Go` sent them to. `to="inside"` limits it to one of the spots. It doesn't run when they can't get there, say because you shut a door on them |
+| `near` | a player comes within `range` meters (25) of the first person, or of `who`. With a group in `who`, of whoever of them is nearest, once somebody of it is there. With groups only and no `who`, of the event's place while they hide. Not during a fight, unless you add `fight="true"` |
 | `talk` | the talk window opens |
 | `closed` | the talk window closes |
 | `away` | after a talk, every player is more than `range` meters (25) away. Not during a fight |
@@ -274,7 +274,7 @@ out by then.
 | `class` | Attributes | What it does |
 |---|---|---|
 | `Say` | `person`, `text`, `shout`, `gesture` | Somebody says one of the texts aloud. `shout="true"` carries twice as far, for a call from the road. `person="follower"` is the player's nearest companion, `person="member"` somebody of their community near them who is up (see `Member`) |
-| `Message` | `text`, `who`, `sound` | A message for the player, for `who="near"` or for `who="community"`. In the text, `{0}` is how many pieces the last `Steal` took |
+| `Message` | `text`, `who`, `sound`, `hour` | A message for the player, for `who="near"` or for `who="community"`. In the text, `{0}` is how many pieces the last `Steal` took. `hour="6"`: for the whole community, the next time the clock shows that hour, even if the event is over by then or the world was closed in between |
 | `Radio` | `line`, `who` | GRANITE says one of its lines over the radio, such as `mil.event.crate`, once it has made contact. For players who carry a radio or stand by their land claim |
 | `Flag` | `set`, `clear` | Sets and clears flags |
 | `GiveItem` | `item`, `count`, `quality`, `pick` | Items for the player: `item="casinoCoin:50,medicalBandage:2"`. `pick="1"` gives one of them at random. `quality` is 2 without it |
@@ -341,8 +341,9 @@ The persons come up to the gate and stop outside, and `<on event="arrived" to="g
 | `OpenGate` | `seconds` | The gate swings open and stays open that long (25), if it is a door the community's people may open. A player who stands by it can shut it |
 | `Steal` | `person`, `food`, `money` | When nobody looks, they go to a box in the home they can walk up to and take up to so many pieces of food, or up to so many dukes: one or the other. Never from a box with a lock on, and never weapons, tools or armor. It sets the flags `stolen` and `took_food` or `took_money`, or `caught` when a player or one of the community saw them at it, or `nothing`. Then `<on event="theft">` runs. `DropGiven` drops what they took |
 
-An event goes on for as long as a `clock` can still run, even when nobody of it is left. That is how a note can be found in the morning.
-`Leave` takes a guest out by the gate first. Raiders who come in and find nobody to fight for two minutes give it up.
+Only players of the home's own community can talk to somebody at its gate. `Leave` takes a guest out by the gate first. Raiders who come in
+and find nobody to fight for two minutes give it up. An event goes on for as long as a `clock` can still run, even when nobody of it is
+left. A note that is found in the morning doesn't need that: see `hour` in the action `Message`.
 
 ## Stories
 

@@ -617,14 +617,15 @@ namespace SurvivorCommunity
     /// <summary>A message: text= to the player, or who="near" / who="community"; sound= with it.</summary>
     public sealed class ScEventActionMessage : ScEventAction
     {
-        protected override string[] Attributes { get { return new[] { "text", "who", "sound" }; } }
+        protected override string[] Attributes { get { return new[] { "text", "who", "sound", "hour" }; } }
         internal override bool OnlyShown { get { return true; } }
-        protected override string Init() { return Get("text").Length == 0 ? "text= is needed" : null; }
+        protected override string Init() { return Get("text").Length == 0 ? "text= is needed" : NotANumber("hour"); }
         internal override IEnumerable<string> Texts() { return new[] { Get("text") }; }
         public override void Perform(ScEventContext c)
         {
-            // round EV3: {0}, how many pieces the last Steal took
-            if (Get("who") == "community") ScPlayers.TellCommunityKey(Get("text"), Get("sound"), c.Run.Took);
+            // round EV3: {0}, how many pieces the last Steal took; hour=: when the clock shows it next, for the community
+            if (Get("hour").Length > 0) ScEvents.Later(c, Get("text"), Get("sound"), GetNumber("hour", 0f));
+            else if (Get("who") == "community") ScPlayers.TellCommunityKey(Get("text"), Get("sound"), c.Run.Took);
             else if (Get("who") == "near") foreach (EntityPlayer p in c.PlayersNear()) ScCommunity.TellKey(p, Get("text"), Get("sound"), c.Run.Took);
             else ScCommunity.TellKey(c.Player, Get("text"), Get("sound"), c.Run.Took);
         }

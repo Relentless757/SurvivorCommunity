@@ -91,6 +91,9 @@ namespace SurvivorCommunity
         /// <summary>Round EV3: somebody is about to steal; how many pieces were taken; whom of the community the requirement Member found last; how many of its people died.</summary>
         public EvTheft Theft;
         public int Took, Member = -1, Dead;
+        /// <summary>Round EV3: some of its people found nobody to fight and went (ScEvents.GaveUp); since when no player is anywhere near (0: one is).</summary>
+        public bool GaveUp;
+        public float AloneSince;
         public readonly List<ItemStack> Given = new List<ItemStack>();
         /// <summary>While a choice is answered: the player whose machine puts these into their bag with the answer.</summary>
         public EntityPlayer AnswerTo;
@@ -393,7 +396,7 @@ namespace SurvivorCommunity
             Count(run, out bodies, out loose, out hiding);                                // a hook may have brought somebody just now
             if (run.Fighting && !run.Won && loose == 0 && !Coming(run, true) && run.Gathers.TrueForAll(g => g.Done))
             {
-                if (run.Dead == 0) { Finish(run, "they gave it up"); return; }                // round EV3 (GaveUp): nobody fell, nobody won
+                if (run.Dead == 0 && run.Zombies.Count == 0) { Finish(run, run.GaveUp ? "they gave it up" : "nobody came to fight"); return; }      // round EV3: nobody fell, nobody won
                 run.Won = true;                                                          // whoever runs to a player still comes over, and tries again at once where they held out
                 foreach (Band b in run.Bands.Values) if (b.HoldsOut) b.RunSince = float.MinValue;
                 Say(run, "won: nobody of theirs is left");
@@ -408,7 +411,7 @@ namespace SurvivorCommunity
             if (bodies == 0 && came && Ahead(w, run)) return;                              // round EV3: the note is found in the morning, whoever is home then
             if (bodies == 0 && came && !box && run.Gathers.TrueForAll(g => g.Done || (people && g.Made == 0))) Finish(run, "nobody of it is here any more");
             else if (people && bodies == hiding && bodies > 0 && !run.Fighting && run.Gathers.TrueForAll(g => g.Done) && !watched) Finish(run, "only people in hiding are left");
-            else if (!watched && NearestPlayer(run, AloneRange) == null)
+            else if (!watched && Alone(run, t))
             {
                 Fire(run, "left", null, null, null);
                 Finish(run, "every player is gone");
@@ -416,6 +419,16 @@ namespace SurvivorCommunity
             else if (!watched && loose == 0 && run.Gate == null && run.Waited > run.Def.WaitMinutes * 60f) Finish(run, run.Touched ? "nobody has been near for a long time" : "nobody came by");
             else if (!watched && run.Ending && loose == 0 && t - run.PlacedAt > EndingSeconds) Finish(run, "it is over");
         }
+
+        /// <summary>No player is anywhere near. Round EV3, at a home: for two minutes - whoever died there is back by then, or it was a bad connection.</summary>
+        private static bool Alone(EvRun run, float t)
+        {
+            if (NearestPlayer(run, AloneRange) != null) { run.AloneSince = 0f; return false; }
+            if (!run.Def.AtGate) return true;
+            if (run.AloneSince <= 0f) run.AloneSince = t;
+            return t - run.AloneSince > HomeAloneSeconds;
+        }
+        private const float HomeAloneSeconds = 120f;
 
         /// <summary>
         /// Is anything with a delay= still to come? What its if= has ruled out by now holds up nothing (round EV3: somebody calls again after
@@ -597,11 +610,21 @@ namespace SurvivorCommunity
             return l;
         }
 
+        /// <summary>Whom it is about: anybody on the road; at a home its community's players, whoever else passes by (round EV3).</summary>
+        private static IEnumerable<EntityPlayer> PlayersOf(EvRun run) { return run.Def.AtGate ? ScPlayers.Community(run.Cid) : (IEnumerable<EntityPlayer>)ScPlayers.All; }
+
+        /// <summary>May this player speak for the home somebody knocks at? One of its community. On the road: anybody.</summary>
+        internal static bool Answers(EvRun run, EntityPlayer p)
+        {
+            int cid;
+            return !run.Def.AtGate || (p != null && ScPlayers.TryCommunityOf(p, out cid) && cid == run.Cid);
+        }
+
         private static EntityPlayer NearestPlayer(EvRun run, float range)
         {
             EntityPlayer best = null;
             Vector3 at = run.Placed ? run.Where : run.Place;
-            foreach (EntityPlayer p in ScPlayers.All)
+            foreach (EntityPlayer p in PlayersOf(run))
             {
                 float d = p != null && !p.IsDead() ? ScRunners.XZ(p.position, at) : float.MaxValue;
                 if (d > range) continue;
@@ -717,9 +740,8 @@ namespace SurvivorCommunity
         private static List<Vector3> PlacesOf(EvRun run, string who)
         {
             var l = new List<Vector3>();
-            Band b;
             Vector3 at;
-            if (who.Length > 0 && run.Bands.TryGetValue(who, out b)) l.AddRange(ScBands.EventBodies(b).Select(e => e.position));
+            if (who.Length > 0) l.AddRange(People(run, who, null).Select(e => e.position));
             if (l.Count == 0) l.Add(who.Length > 0 && run.LastAt.TryGetValue(who, out at) ? at : run.Where);
             return l;
         }
@@ -733,10 +755,11 @@ namespace SurvivorCommunity
             foreach (EvHook h in run.Def.Hooks)
             {
                 if (h.On != "near" || (fight && !h.Fight) || (!h.Repeat && run.Fired.Contains(h))) continue;
-                List<Vector3> at = PlacesOf(run, h.Who);
                 EntityPlayer p = null;
+                if (run.Def.Group(h.Who) != null && People(run, h.Who, null).Count == 0) { Arrived(run, h, null); continue; }        // round EV3: nobody of them is here yet, or any more: nobody can be near them
+                List<Vector3> at = PlacesOf(run, h.Who);
                 float best = h.Range + (run.Inside.ContainsKey(h) ? 3f : 0f);
-                foreach (EntityPlayer q in ScPlayers.All)
+                foreach (EntityPlayer q in PlayersOf(run))
                 {
                     float d = q != null && !q.IsDead() ? at.Min(a => Vector3.Distance(q.position, a)) : float.MaxValue;
                     if (d <= best) { best = d; p = q; }
@@ -930,8 +953,14 @@ namespace SurvivorCommunity
                     if (through && run.Gate != null && !kv.Value.Guest && !kv.Value.Loose) kv.Value.Through = new[] { run.Gate.Outer, run.Gate.Inner };
                     n += ScBands.EventLoose(w, kv.Value, p);
                 }
-            if (n == 0) return;
-            foreach (ScEventGather g in run.Gathers) if (g.Band.Loose) g.CloseAt = Math.Min(g.CloseAt, Time.unscaledTime + LateSeconds);
+            bool late = false;                                               // round EV3: none of them is here yet, but they are on their way: the fight is on, and won once whoever comes has fallen
+            foreach (ScEventGather g in run.Gathers)
+            {
+                if (!g.Band.Loose) continue;
+                g.CloseAt = Math.Min(g.CloseAt, Time.unscaledTime + (n == 0 ? LateSeconds * 3f : LateSeconds));
+                late |= !g.Done;
+            }
+            if (n == 0 && !late) return;
             run.Fighting = true;
             run.Won = false;
             Say(run, n + " attack " + p.EntityName + " (" + who + ")");
@@ -1051,9 +1080,10 @@ namespace SurvivorCommunity
             if (run.Given.Count == 0) return;
             Vector3 at;
             if (who.Length == 0 || !run.LastAt.TryGetValue(who, out at)) at = run.Where;
-            at.y = Mathf.Max(at.y, ScCommunity.World.GetHeightAt(at.x, at.z));
+            if (!ScCommunity.World.GetBlock(World.worldToBlockPos(at + Vector3.up * 0.5f)).isair) at.y = Mathf.Max(at.y, ScCommunity.World.GetHeightAt(at.x, at.z));      // sunk in the ground; not in a cellar
             Patches_Npc.Patch_SetDead.DropBackpack(run.Given.ToList(), at + new Vector3(0.7f, 1.2f, 0f), "");       // beside the bag of whoever died there
             run.Given.Clear();
+            State.Notes.RemoveAll(n => n.Run == run.Id);                                                                                              // round EV3: it is back - nothing to read about it in the morning
         }
 
         internal static void Say(EntityAlive who, string key, EntityPlayer to, bool shout)

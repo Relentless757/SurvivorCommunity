@@ -98,7 +98,7 @@ namespace SurvivorCommunity
             f.EventTokens = Names(run, p);
             f.EventTokens.AddRange(k.Notes);
             f.EventVoice = VoiceOf(run, npc);
-            bool mine = (k.By < 0 || k.By == p.entityId) && !ScEvents.Turned(npc);
+            bool mine = (k.By < 0 || k.By == p.entityId) && !ScEvents.Turned(npc) && ScEvents.Answers(run, p);
             if (f.EventState != StateOn) f.EventState = mine ? StateTalk : StateListen;
             var rows = new List<ScEventRow>();
             if (mine)
@@ -381,6 +381,7 @@ namespace SurvivorCommunity
         {
             EntityAlive npc = ScActionsMembers.TalkNpc(sender, args.Int(0, -1)) ?? ScEvents.TalksTo(sender, args.Int(0, -1));
             EvRun run = npc != null && !npc.IsDead() && !ScEvents.Turned(npc) ? ScEvents.TalkOf(npc, sender) : null;
+            if (run != null && !ScEvents.Answers(run, sender)) run = null;      // round EV3: a home's gate, and somebody else's home
             EvTalk k = run != null ? run.Talk : null;
             int n = args.Int(3, -1);
             EvChoice q = k != null && k.Node != null && n >= 0 && n < k.Node.Choices.Count ? k.Node.Choices[n] : null;
@@ -486,7 +487,7 @@ namespace SurvivorCommunity
         internal static void OnTalkOpened(EntityPlayer p, EntityAlive npc)
         {
             EvRun run = RunOf(npc);
-            if (run == null || p == null || run.Def.Nodes.Count == 0 || Turned(npc)) return;
+            if (run == null || p == null || run.Def.Nodes.Count == 0 || Turned(npc) || !Answers(run, p)) return;
             using (Scope(run, p))
             {
                 EvTalk k = run.Talk;
