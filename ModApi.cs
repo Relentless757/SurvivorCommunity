@@ -863,6 +863,7 @@ namespace SurvivorCommunity
             Add(t, "EModelSdcsNpc::GenerateMeshes", Patches_Xnpc.GenerateMeshesTarget());
             Add(t, "EntityAsyncManager::Update", AccessTools.DeclaredMethod(typeof(EntityAsyncManager), "Update"));       // round NB1
             Add(t, "ItemClassModifier::GetDesiredItemModWithAnyTags", ScModIndex.Patch_Desired.TargetMethod());            // round NB1
+            Add(t, "GUIWindowConsole::LogCallback", AccessTools.DeclaredMethod(typeof(GUIWindowConsole), "LogCallback"));  // round CN1
             Add(t, "Hand::Equip", AccessTools.DeclaredMethod(typeof(Hand), "Equip"));                                      // round NB1: a weapon drawn once its model is in
             Add(t, "Hand::OnUpdate", AccessTools.DeclaredMethod(typeof(Hand), "OnUpdate"));                                // round NB1
             Add(t, "Hand::Execute", AccessTools.DeclaredMethod(typeof(Hand), "Execute"));                                  // round NB1

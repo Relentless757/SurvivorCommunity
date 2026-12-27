@@ -14441,6 +14441,13 @@ Four more events, and what they needed from the framework (protocol 49):
   (`ScEvents.IsRough`), makes `ScBands.StandTo` answer Unprotected, so the first landed hit goes to the event.
 - **A group that stands there from the start** is a `Spawn` in `<on event="placed">` with `near=` and a small range.
 
+### Round CN1: one line less in the console
+
+`Patches_Console` keeps "AssetBundle '' was already unloaded." out of the F1 console (`GUIWindowConsole.LogCallback`), and out of nothing
+else. Measured 2026-12-27 with one of SC's loads on its way at a time: 34 of 34 fell into a background load from a mod's bundle without
+a name (18 of 24 such loads, 0 of 291 others), about 45 and 95 ms after it began. With `XnpcDressLater` false there were none.
+Tried without success: one load at a time, a name given to the bundle (`AssetBundle.name`), no search through the open bundles.
+
 ### Round EV3: the bait crate, wrong uniforms, a knock at the gate
 
 Three more events (protocol 50), and what they needed:

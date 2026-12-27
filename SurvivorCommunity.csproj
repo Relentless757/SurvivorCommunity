@@ -258,6 +258,7 @@
     <Compile Include="ScShooting.cs" />
     <Compile Include="ScTrust.cs" />
     <Compile Include="ScTypes.cs" />
+    <Compile Include="Patches_Console.cs" />   <!-- round CN1 -->
     <Compile Include="Patches_Trust.cs" />
     <Compile Include="ScFriendlyFire.cs" />
     <Compile Include="ScConfigFriendly.cs" />
