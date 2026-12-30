@@ -2017,7 +2017,7 @@
 			     (<male|female>_<Race>_<Name>); a folder may not exist yet. Renaming a voice here re-deals nobody else.
 			     "sc voice who" shows how the nearest survivor's or raider's voice is chosen. -->
 			<property name="VoiceByRace" value="true" />
-			<property name="Voices" value="male_White_Vane,male_White_David,female_White_Jessica,female_White_Beth,male_Black_Nate,male_Black_Desmond,female_Black_Tiffany,female_Black_Rene,male_Asian_Jasper,male_Asian_Julian,female_Asian_Layla,female_Asian_Jess,male_Native_NativeM1,male_Native_NativeM2,female_Native_NativeF1,female_Native_NativeF2" />
+			<property name="Voices" value="male_White_Vane,male_White_David,female_White_Jessica,female_White_Beth,male_Black_Andre,male_Black_Marcus,female_Black_Tiffany,female_Black_Rene,male_Asian_Victor,male_Asian_Kevin,female_Asian_Grace,female_Asian_Mia,male_Native_NativeM1,male_Native_NativeM2,female_Native_NativeF1,female_Native_NativeF2" />
 			<!-- Round 32c, VoiceRaceByFace: with Vanity Vault a body's race is one of its skin tones, not White/Black/Asian/
 			     Native, and its FACE (the variant, 1-16: 1-4 White, 5-8 Native, 9-12 Black, 13-16 Asian) carries the features
 			     you read as ethnicity. true: everyone speaks with the voices of their face's race - except a White or Asian face

@@ -3,6 +3,17 @@
 Steps not yet tested in game. Tick a step, or remove it, once it has been confirmed. Everything below was added on
 2026-09-28 and ships in the build `sc_stage7`, which is **not deployed yet**.
 
+## 2026-12-30: six new survivor voices (round VF2)
+
+Every recording went through a speech recognizer, but nobody has listened to all of them.
+
+- [ ] `sc voice who` beside a Black man, an Asian man and an Asian woman: the chain starts with `male_Black_Andre` or `male_Black_Marcus`,
+  `male_Asian_Victor` or `male_Asian_Kevin`, `female_Asian_Grace` or `female_Asian_Mia`.
+- [ ] Talk to one of each, and give them a few orders: the new voices, as loud as the others, with the words of the captions.
+- [ ] Walk up to a stranger with each voice you meet: "Slow down. Nobody needs to get hurt." starts with a clear S.
+- [ ] A survivor who speaks as `female_White_Beth`: the same voice as before, livelier.
+- [ ] An existing save loads, and its survivors speak.
+
 ## 2026-12-24: three more random events (round EV3)
 
 Tested in the private copy, in a house of concrete and with a joined player: every answer and ending of the three, which door is taken for the
@@ -2826,8 +2837,7 @@ dialog 233 of 233 in every voice (the xn, ack and vc gaps are older and not this
   own voice as the caption shows, with no clipped first or last word (`sc voice play scFavourPartner <name>` plays one
   on demand).
 - [ ] **Ear check across voices.** `sc voice play <line> <name>` for a few lines with a man and a woman of each of the
-  four voice groups: the levels match the older lines, and no line ends in a stray sound. Listen to Jasper's
-  `scFavourPartner` (raised 1.1 dB after the check).
+  four voice groups: the levels match the older lines, and no line ends in a stray sound.
 
 ## Round FV6 (2026-12-12): a new favor - find my partner
 
@@ -3154,8 +3164,8 @@ right after a stop consonant. No code and no setting changed by the clips. `Tool
 - [ ] **The enclave leader.** "I'm here to settle <name>'s debt." at a leader: the leader says `scDebtLeader` in the
   leader's own voice ("So they sent you to pay up. Fine. Tell them we're square.").
 - [ ] **Ear check across voices.** `sc voice play <line> <name>` for a few lines with a man and a woman of each of the
-  four voice groups: the levels match the older lines, and no line ends in a stray sound. Listen to the four trimmed
-  endings: Jess's `scKeepsakeDone`, NativeF2's `scFavourKeepsake`, NativeM1's `scDebtDone` and David's
+  four voice groups: the levels match the older lines, and no line ends in a stray sound. Listen to the three trimmed
+  endings: NativeF2's `scFavourKeepsake`, NativeM1's `scDebtDone` and David's
   `scVisitFavourRaiders`, and to Tiffany's `scFavourDebt` (raised 1.1 dB after the check).
 
 ## Rounds FV4 and FV5 (2026-12-12): three more favors - a keepsake, an enclave debt and raider trouble (one build)
@@ -3792,9 +3802,8 @@ check: deployable. **Deployed to 3.5 on 2026-12-11 at 23:59** with round FV3 (7e
 - [ ] **Guest greetings.** A guest at your home greets you with `greet.recruit.9` to `13` in their own voice
   (`sc voice hello guest <name>` forces one).
 - [ ] **Ear check across voices.** `sc voice play <line> <name>` for a few lines with a man and a woman of each of the
-  four voice groups: the levels match the older lines, and no line ends in a stray sound. Listen to Beth's
-  `scVisitFavourSkillCooking` and Nate's `scMp7PoiSt` endings (left uncut on purpose) and Rene's `scVisitFavourPoi`
-  (a late sound after its end).
+  four voice groups: the levels match the older lines, and no line ends in a stray sound. Listen to Rene's
+  `scVisitFavourPoi` (a late sound after its end).
 
 ## Round FV3 (2026-12-11): the favors after the yes - the tiered clear she comes along for, supplies, skill asks
 
@@ -21610,10 +21619,10 @@ logs `xnpc body for <class> id <id>: <sex> <skin>/<variant> hair <style> (<color
      `Survivor...Skin...` keys and `SurvivorGrayHairColors` under `SurvivorDyedHairChanceMale`, with their comments.
 711. **Dark tones speak with Black voices.** Spawn survivors (`sc spawn male`, `sc spawn female`) until one is Espresso, Umber or
      Chestnut (the DebugLogging line, or `sc xnpc <id>`). `sc voice who <id>`: `Black male (from the body's archetype; skin
-     Espresso -> Black (VoiceRaceBySkin))`, and the chain starts with `male_Black_Nate` or `male_Black_Desmond` (a woman:
+     Espresso -> Black (VoiceRaceBySkin))`, and the chain starts with `male_Black_Andre` or `male_Black_Marcus` (a woman:
      `female_Black_Tiffany` or `female_Black_Rene`). Talk to them: their lines play in that voice.
-712. **Honey and Golden Peach speak with Asian voices** (`male_Asian_Jasper` / `male_Asian_Julian`, `female_Asian_Layla` /
-     `female_Asian_Jess`); `sc voice who` shows `skin Honey -> Asian (VoiceRaceBySkin)`.
+712. **Honey and Golden Peach speak with Asian voices** (`male_Asian_Victor` / `male_Asian_Kevin`, `female_Asian_Grace` /
+     `female_Asian_Mia`); `sc voice who` shows `skin Honey -> Asian (VoiceRaceBySkin)`.
 713. **Sand, Taupe, Caramel and Bronze speak with Native voices** (`male_Native_NativeM1` / `NativeM2`, `female_Native_NativeF1`
      / `NativeF2`).
 714. **The light tones speak with White voices** (Alabaster, Porcelain, Ivory, Warm Ivory, Cool Beige, Warm Beige: `Vane` /
@@ -21776,10 +21785,10 @@ are replaced by 808's.
 802. **Faces are still spread evenly.** In that batch every face race turns up (about a quarter each), and dark tones turn up
      on Black faces (for women also Chestnut on Native faces).
 803. **Voices follow the face.** For a few of the batch: `sc voice who <id>`. A face 9-12 survivor: `Black male (from the
-     body's archetype; skin <tone>, face <n> Black -> Black (VoiceRaceByFace))`, chain starting with `male_Black_Nate` or
-     `male_Black_Desmond` (women `female_Black_Tiffany` / `female_Black_Rene`); a face 5-8 survivor Native voices
-     (`NativeM1/M2`, `NativeF1/F2`); 1-4 White (`Vane` / `David`, `Jessica` / `Beth`); 13-16 Asian (`Jasper` / `Julian`, `Layla`
-     / `Jess`). Talk to one: the lines play in that voice.
+     body's archetype; skin <tone>, face <n> Black -> Black (VoiceRaceByFace))`, chain starting with `male_Black_Andre` or
+     `male_Black_Marcus` (women `female_Black_Tiffany` / `female_Black_Rene`); a face 5-8 survivor Native voices
+     (`NativeM1/M2`, `NativeF1/F2`); 1-4 White (`Vane` / `David`, `Jessica` / `Beth`); 13-16 Asian (`Victor` / `Kevin`, `Grace`
+     / `Mia`). Talk to one: the lines play in that voice.
 804. **The dark-tone exception.** New faces never get it (the lists keep dark tones off White and Asian faces), so use one
      already met or a hand-made one: a man with Umber, Bronze or Espresso on face 1-4 or 13-16 (the user's saves:
      `Napiho Mountains\Playtest34RW`'s Val, Chestnut on face 3, a woman) says `skin Chestnut, face 3 White, a dark tone for a

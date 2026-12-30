@@ -2701,16 +2701,16 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   for a gym or range session.
   `sc voice activity [<activity> <phase> [id|name]]` shows the state or says a phase's line now; `voice_lines.py check`
   lists the activity lines not recorded per voice. Protocol and Harmony targets unchanged.
-- **The shipped voices** are the four White ones, `male_White_Vane`, `male_White_David`, `female_White_Jessica` and
-  `female_White_Beth`: each says 147 lines, every survivor line in SC's talks up to E6, the enclaves' included, and
+- **The first voices** were the four White ones, `male_White_Vane`, `male_White_David`, `female_White_Jessica` and
+  `female_White_Beth`: each said 147 lines, every survivor line in SC's talks up to E6, the enclaves' included, and
   0-XNPCCore's greeting. They are Vane, David, Jessica and Beth from the ElevenLabs Voice Library, generated with
   ElevenLabs (eleven_v4), one take each - Vane's and Jessica's first seven lines on 2026-10-16, the rest on 2026-10-17
-  (round vo2) - and converted to mono Ogg Vorbis. Oxley and Mora are retired (V2). The rest of the table has no
-  recordings yet: Black `male_Black_Nate`, `male_Black_Desmond`, `female_Black_Tiffany`, `female_Black_Rene`; Asian
-  `male_Asian_Jasper`, `male_Asian_Julian`, `female_Asian_Layla`, `female_Asian_Jess` (the "Jessica NYC" voice);
-  Native four voices still to be designed (`male_Native_NativeM1`, `...M2`, `female_Native_NativeF1`, `...F2` until
-  they have names - rename them in `Voices`). A new voice is a new folder with the same file names;
-  `Tools/voice_lines.py check` shows what it still lacks and `cost` what it costs to record.
+  (round vo2) - and converted to mono Ogg Vorbis. Oxley and Mora are retired (V2). The others
+  followed: Black `female_Black_Tiffany`, `female_Black_Rene` and the four Native voices (`male_Native_NativeM1`,
+  `...M2`, `female_Native_NativeF1`, `...F2`), and since round VF2 `male_Black_Andre`, `male_Black_Marcus`,
+  `male_Asian_Victor`, `male_Asian_Kevin`, `female_Asian_Grace` and `female_Asian_Mia` (Beth was recorded
+  again then). A new voice is a new folder with the same file names; `Tools/voice_lines.py check` shows what it still
+  lacks and `cost` what it costs to record.
 - **Closing the talk** stops SC's clip, except an enclave leader's answer to "Let me think about it.": it comes as a
   tell as the talk closes, and is spoken then.
 - **Voice Control keeps quiet during the talk (V1, `MuteVcInTalk`).** While you talk to one of the community's survivors,
@@ -14440,6 +14440,30 @@ Four more events, and what they needed from the framework (protocol 49):
 - **No warnings** (`friendly="false"`, the toll): `Band.Rough`, carried to every machine by a half on the bodies' `sc_event` mark
   (`ScEvents.IsRough`), makes `ScBands.StandTo` answer Unprotected, so the first landed hit goes to the event.
 - **A group that stands there from the start** is a `Spawn` in `<on event="placed">` with `near=` and a small range.
+
+### Round VF2: six new survivor voices
+
+Six voices of the 16 are replaced and one is recorded again, the text files beside the clips unchanged:
+
+| Before | Now |
+|---|---|
+| `male_Black_Nate` | `male_Black_Andre` |
+| `male_Black_Desmond` | `male_Black_Marcus` |
+| `male_Asian_Jasper` | `male_Asian_Victor` |
+| `male_Asian_Julian` | `male_Asian_Kevin` |
+| `female_Asian_Layla` | `female_Asian_Grace` |
+| `female_Asian_Jess` | `female_Asian_Mia` |
+| `female_White_Beth` | the same voice, new recordings |
+
+- **The place in `Voices` decides who gets which voice** (`ScVoice.ChainFor` picks by the survivor's name from the two of their race and
+  sex, in the list's order). A new voice takes the exact place of the old one, and nobody else is dealt again. No save holds a voice's name. A body whose race is unknown is dealt from all recorded voices
+  of its sex in alphabetical order, so there a new name can move somebody who had one of the six.
+- **Every line is recorded with a direction** (`[calm]`, `[firm]`, ...). Without one, a third to two thirds of the clips start on their very
+  first sample. A direction with a breath in it is as bad: with `[wary]`, "Slow down." lost its S in 11 of 16 voices, and `[warm]` cost
+  "Place feels better" its P in most of the new ones. Directions that start clearly keep it (`[firm]`, or
+  `[clear, friendly]`, which can bring a cleared throat along: that was cut off in the pause before the words).
+- **How the takes were checked:** each one through an offline speech recognizer, against its words. What the recognizer hears the same way
+  in three or more voices is its own mistake, and half a second of silence before the clip tells most of the others apart.
 
 ### Round CN1: one line less in the console
 

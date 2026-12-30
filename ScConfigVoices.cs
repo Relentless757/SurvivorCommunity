@@ -15,8 +15,8 @@ namespace SurvivorCommunity
         public static readonly string[] DefaultVoices =
         {
             "male_White_Vane", "male_White_David", "female_White_Jessica", "female_White_Beth",
-            "male_Black_Nate", "male_Black_Desmond", "female_Black_Tiffany", "female_Black_Rene",
-            "male_Asian_Jasper", "male_Asian_Julian", "female_Asian_Layla", "female_Asian_Jess",
+            "male_Black_Andre", "male_Black_Marcus", "female_Black_Tiffany", "female_Black_Rene",
+            "male_Asian_Victor", "male_Asian_Kevin", "female_Asian_Grace", "female_Asian_Mia",
             "male_Native_NativeM1", "male_Native_NativeM2", "female_Native_NativeF1", "female_Native_NativeF2"
         };
 

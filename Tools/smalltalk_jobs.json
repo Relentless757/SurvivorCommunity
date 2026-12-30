@@ -1236,7 +1236,7 @@
   ]
  },
  {
-  "voice": "male_Black_Nate",
+  "voice": "male_Black_Andre",
   "lines": [
    {
     "key": "scTalkOpen_01",
@@ -1545,7 +1545,7 @@
   ]
  },
  {
-  "voice": "male_Black_Desmond",
+  "voice": "male_Black_Marcus",
   "lines": [
    {
     "key": "scTalkOpen_01",
@@ -2472,7 +2472,7 @@
   ]
  },
  {
-  "voice": "male_Asian_Jasper",
+  "voice": "male_Asian_Victor",
   "lines": [
    {
     "key": "scTalkOpen_01",
@@ -2781,7 +2781,7 @@
   ]
  },
  {
-  "voice": "male_Asian_Julian",
+  "voice": "male_Asian_Kevin",
   "lines": [
    {
     "key": "scTalkOpen_01",
@@ -3090,7 +3090,7 @@
   ]
  },
  {
-  "voice": "female_Asian_Layla",
+  "voice": "female_Asian_Grace",
   "lines": [
    {
     "key": "scTalkOpen_01",
@@ -3399,7 +3399,7 @@
   ]
  },
  {
-  "voice": "female_Asian_Jess",
+  "voice": "female_Asian_Mia",
   "lines": [
    {
     "key": "scTalkOpen_01",
