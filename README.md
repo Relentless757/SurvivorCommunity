@@ -3422,8 +3422,11 @@ You change their gear by dropping items on the slots (in multiplayer, any player
   without one - a companion you hired the normal way, a survivor made with the console - keeps the face and clothes it
   was given too, saved with the community's file. (Earlier builds gave such a survivor a new look at every load.)
 - **With the Classic Clothing System** installed, survivors, enclave and band people, raiders and GRANITE's soldiers wear its
-  clothes instead of the game's armor: everyday clothes at tier 1, work clothes and leather at tier 2, armor at tier 3, and
-  outfits of their own for raiders. Which ones is that mod's own list (its `Config/NpcOutfits.xml`). GRANITE wears its military
+  clothes instead of the game's armor. Most are dressed piece by piece, any shirt with any pants, shoes, jacket, hat and
+  glasses that can be worn together, so hardly two look alike; about one in four wears a whole outfit, such as a
+  firefighter's or a police officer's. Armor goes by tier and isn't guaranteed: now and then a piece of cloth, leather or
+  hide at tier 1, more often one of scrap, mining or football gear at tier 2, and mostly iron, military, SWAT or steel at
+  tier 3. Raiders have rougher clothes and armor of their own (`ClassicMix`, section 20). GRANITE wears its military
   clothes, or Army Combat and Ghillie with the add-on that has them. Everybody is about as sturdy as without that mod
   (`ClassicResist`, section 20). People in an existing save change when they load; armor you had given a member goes into their
   pack. Without that mod, everybody wears the game's armor again. The clothes are more detailed than the game's armor: with a
@@ -4336,9 +4339,13 @@ Clothing System a set named in `ClassicUniforms` is that uniform, and counts as 
 |---|---|---|
 | `XnpcResupply` / `XnpcResupplyBelow` | true / 10 | Stockpile refills at home and outposts, below this many rounds |
 | `XnpcDressLater` | true | A survivor's or raider's face, clothes and weapons load in the background and are put on a moment after they appear, so the game doesn't stop for it; false: all at once, as before |
-| `XnpcDressMaxWait` / `XnpcFilesKeep` | 6 / 120 | The longest they wait for that, in seconds, and how many seconds a loaded face, outfit or weapon is kept for the next person who wears it |
+| `XnpcDressMaxWait` / `XnpcFilesKeep` | 6 / 120 | The longest they wait for that, in seconds (up to 15 for the Classic Clothing System's clothes), and how many seconds a loaded face, outfit or weapon is kept for the next person who wears it |
 | `ClassicClothes` | true | With the Classic Clothing System installed, SC's people wear its clothes (section 15); false: the game's armor |
-| `ClassicResist` / `ClassicResistMax` | 30,31,26 / 85 | Protection on top of those clothes at T1, T2 and T3, which makes them about as sturdy as in the game's armor; the bonus never takes the whole protection above the second |
+| `ClassicMix` | 0.75 | The share of people dressed piece by piece; the others get a whole outfit of that mod's list (its `Config/NpcOutfits.xml`) |
+| `ClassicArmorChance` | 0.15,0.45,0.75 | The chance of a piece of armor at each of head, chest, hands, legs and feet, at T1, T2 and T3 |
+| `ClassicClothing` / `ClassicArmor` | lists | What survivors' mixed clothes are made of: clothing, and armor for T1\|T2\|T3. `Config/blocks.xml` explains how to write them |
+| `ClassicRaiderClothing` / `ClassicRaiderArmor` | lists | The same for raiders |
+| `ClassicResist` / `ClassicResistMax` | 28,32,28 / 85 | Protection on top of those clothes at T1, T2 and T3, which makes them about as sturdy as in the game's armor; the bonus never takes the whole protection above the second |
 | `ClassicSoldierResist` | 68 | A GRANITE soldier's protection in all in those clothes, whatever the uniform |
 | `ClassicUniforms` | Army Combat, Ghillie, Commando, Nomad | What the armor sets of GRANITE's soldiers are in those clothes: `set:piece,piece;set:...`, `A/B/-` one of these at random (`-` is nothing) |
 | `MemberInventoryPanel` | true | "Character..." on a member opens the member inventory panel (section 15); false: 0-XNPCCore's character sheet, and the looting screen for their inventory |

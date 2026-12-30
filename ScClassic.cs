@@ -29,7 +29,7 @@ namespace SurvivorCommunity
         /// <summary>The flat protection that makes up for the thinner clothes (Config/entityclasses.xml: PhysicalDamageResist base_add).</summary>
         internal const string ResistCvar = "sc_classicresist";
         /// <summary>Seconds a changed outfit may be on its way before the body is built all the same.</summary>
-        private const float FitWait = 6f;
+        internal const float FitWait = 15f;
         private const string Prefix = "classic";
 
         private static bool looked;
@@ -43,7 +43,7 @@ namespace SurvivorCommunity
         private static readonly List<Wait> waiting = new List<Wait>();
         private static Dictionary<string, List<string[]>> uniforms;
         private static string uniformsOf;
-        private static int given, built, late;
+        private static int given, mixed, built, late;
 
         /// <summary>The mod is there, its NPC part works, and SC's setting wants it.</summary>
         internal static bool On
@@ -89,6 +89,9 @@ namespace SurvivorCommunity
         {
             waiting.Clear();
             wearable.Clear();
+            pools.Clear();
+            garments = null;
+            mixed = 0;
             uniforms = null;
             given = built = late = 0;
         }
@@ -130,7 +133,11 @@ namespace SurvivorCommunity
                 if (string.IsNullOrEmpty(names)) return false;
                 int lo, hi;
                 ScConfig.GearQuality(band, out lo, out hi);
-                Put(look, names.Split(','), lo, hi, new System.Random(seed ^ 0x5CC1));
+                var r = new System.Random(seed ^ 0x5CC1);
+                bool mix = r.NextDouble() < ScConfig.ClassicMix;
+                Put(look, mix ? Mix(Mathf.Clamp(band, 0, 2), raider, look.Male, r) : (IEnumerable<string>)names.Split(','), lo, hi, r);
+                if (look.Classic && mix) mixed++;
+                else if (mix) Put(look, names.Split(','), lo, hi, r);          // lists that name nothing in this game
                 return look.Classic;
             }
             catch (Exception e) { ScLog.Once("classic-give", e); return false; }
@@ -184,6 +191,126 @@ namespace SurvivorCommunity
             uint h = 2166136261;
             foreach (char c in look.Encode() + "|" + look.EncodeGear()) h = (h ^ c) * 16777619;
             return (int)(h & 0x7FFFFFFF);
+        }
+
+        // ------------------------------------------------------------------ mixed clothes ----
+
+        private sealed class Pick { public string Item; public int Place, Tier; public bool Women; }
+        private static readonly Dictionary<string, List<Pick>> pools = new Dictionary<string, List<Pick>>();
+        private static List<KeyValuePair<string, int>> garments;
+
+        // the places in the order they are put on: what comes first stays where two can't be worn together
+        private const int Headgear = 4, Eyewear = 5, Face = 6, Jacket = 7, Chest = 8, Shirt = 9, Gloves = 10, Legs = 11, Pants = 12, Footwear = 13;
+        private static readonly int[] Order = { Shirt, Pants, Footwear, Chest, Legs, Headgear, Jacket, Gloves, Face, Eyewear };
+
+        /// <summary>
+        /// Clothes put together piece by piece. Each place armor goes on is rolled for a piece of the tier's armor (ClassicArmorChance); where
+        /// there is none, and at the other places, a piece of clothing: shirt, pants and shoes always, the rest by chance.
+        /// </summary>
+        private static List<string> Mix(int band, bool raider, bool male, System.Random r)
+        {
+            List<Pick> clothes = Pool(raider ? ScConfig.ClassicRaiderClothing : ScConfig.ClassicClothing, false);
+            string[] tiers = (raider ? ScConfig.ClassicRaiderArmor : ScConfig.ClassicArmor).Split('|');
+            List<Pick> armor = Pool(tiers[Math.Min(band, tiers.Length - 1)], true);
+            var names = new List<string>();
+            foreach (int place in Order)
+            {
+                bool hard = IsArmorPlace(place) && r.NextDouble() < ScConfig.ClassicArmorChance[band];
+                bool soft = r.NextDouble() < Often(place, raider);
+                string n = hard ? One(armor, place, band, male, r) : null;
+                if (n == null && soft) n = One(clothes, place, band, male, r);
+                if (n != null && !names.Exists(o => Hides(o, n) || Hides(n, o))) names.Add(n);
+            }
+            return Fitting(names);
+        }
+
+        /// <summary>With a on, b would not be seen (a jacket over chest armor, a hood over a hat): such a pair is not put together.</summary>
+        private static bool Hides(string a, string b)
+        {
+            DynamicProperties pa = Traits(a), pb = Traits(b);
+            int place = PlaceOf(ItemClass.GetItemClass(b, true));
+            if (pa == null || place < First || Array.IndexOf(pa.GetString("Hides").Replace(" ", "").Split(','), SlotNames[place - First]) < 0) return false;
+            // a vest goes over the jacket, and a thin one is seen under an open one
+            return !(place == Chest && pb != null && (pb.GetBool("OverJacket") && !pa.GetBool("NothingOver") || pb.GetBool("UnderJacket") && pa.GetBool("OpenFront")));
+        }
+
+        private static readonly string[] SlotNames = { "Headgear", "Eyewear", "Face", "Jacket", "ChestArmor", "Shirt", "Gloves", "LegArmor", "Pants", "Footwear" };
+
+        private static DynamicProperties Traits(string item)
+        {
+            ItemClass ic = ItemClass.GetItemClass(item, true);
+            DynamicProperties p;
+            return ic != null && ic.Properties.Classes.TryGetValue("ClassicClothing", out p) ? p : null;
+        }
+
+        private static bool IsArmorPlace(int p) { return p == Headgear || p == Chest || p == Gloves || p == Legs || p == Footwear; }
+
+        /// <summary>How often a place without armor has clothing.</summary>
+        private static double Often(int place, bool raider)
+        {
+            switch (place)
+            {
+                case Shirt: case Pants: case Footwear: return 1.0;
+                case Jacket: return 0.45;
+                case Headgear: return 0.5;
+                case Gloves: return 0.3;
+                case Face: return raider ? 0.5 : 0.12;
+                case Eyewear: return raider ? 0.25 : 0.2;
+                default: return 0.0;
+            }
+        }
+
+        private static string One(List<Pick> pool, int place, int band, bool male, System.Random r)
+        {
+            var fit = new List<string>();
+            foreach (Pick p in pool) if (p.Place == place && p.Tier <= band && !(p.Women && male)) fit.Add(p.Item);
+            return fit.Count > 0 ? fit[r.Next(fit.Count)] : null;
+        }
+
+        /// <summary>
+        /// A list of the settings, read once per world: names without "classic"; "*" everything at the places no armor goes on, "Iron*" what
+        /// begins so (in an armor list only at the places armor goes on); "-X" not this one; "@2", "@3" from this tier on; "@women".
+        /// </summary>
+        private static List<Pick> Pool(string list, bool armor)
+        {
+            List<Pick> got;
+            string key = (armor ? "a:" : "c:") + list;
+            if (pools.TryGetValue(key, out got)) return got;
+            if (garments == null)
+            {
+                garments = new List<KeyValuePair<string, int>>();
+                foreach (ItemClass ic in ItemClass.list ?? new ItemClass[0])
+                {
+                    int p = PlaceOf(ic);
+                    if (p >= First && ic.GetItemName().StartsWith(Prefix, StringComparison.Ordinal) && IsGarment(ScLooks.MakeItem(ic.GetItemName(), 1)))
+                        garments.Add(new KeyValuePair<string, int>(ic.GetItemName(), p));
+                }
+            }
+            got = new List<Pick>();
+            foreach (string raw in (list ?? "").Split(','))
+            {
+                string[] at = raw.Trim().Split('@');
+                string n = at[0].Trim();
+                bool not = n.StartsWith("-", StringComparison.Ordinal);
+                if (not) n = n.Substring(1);
+                if (n.Length == 0) continue;
+                int tier = 0;
+                bool women = false;
+                for (int i = 1; i < at.Length; i++)
+                    if (at[i].Trim() == "women") women = true;
+                    else if (int.TryParse(at[i], out tier)) tier--;
+                bool open = n.EndsWith("*", StringComparison.Ordinal);
+                string begin = Prefix + (open ? n.Substring(0, n.Length - 1) : n);
+                foreach (KeyValuePair<string, int> g in garments)
+                {
+                    if (open ? !g.Key.StartsWith(begin, StringComparison.OrdinalIgnoreCase) : !g.Key.Equals(begin, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (open && !not && IsArmorPlace(g.Value) != armor) continue;
+                    got.RemoveAll(p => p.Item == g.Key);         // the last word on a piece counts
+                    if (!not) got.Add(new Pick { Item = g.Key, Place = g.Value, Tier = tier, Women = women });
+                }
+            }
+            pools[key] = got;
+            return got;
         }
 
         internal static string Names(Look look)
@@ -342,6 +469,13 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("classic-ready", e); return true; }
         }
 
+        /// <summary>The body wears this look and its clothes are being fitted: worth waiting for.</summary>
+        internal static bool Fitting(EntityAlive npc, Look look)
+        {
+            try { return npc != null && npc.equipment != null && !npc.IsDead() && can(npc) && !ScDress.IsBare(npc.emodel as EModelSdcsNpc) && Same(npc, look) && !Ready(npc); }
+            catch (Exception e) { ScLog.Once("classic-fitting", e); return false; }
+        }
+
         private static Wait Later(EntityAlive npc)
         {
             foreach (Wait w in waiting) if (ReferenceEquals(w.Npc, npc)) return w;
@@ -439,7 +573,7 @@ namespace SurvivorCommunity
         internal static string Line()
         {
             if (!On) return "classic clothes: off (" + (!ScConfig.ClassicClothes ? "ClassicClothes false" : active == null ? "the Classic Clothing System is not there" : "its NPC part is not active") + ")";
-            return "classic clothes: on, " + given + " outfit(s) given, " + built + " body(ies) built after a change (" + late + " late), " + waiting.Count + " waiting; uniforms: "
+            return "classic clothes: on, " + given + " outfit(s) given (" + mixed + " mixed), " + built + " body(ies) built after a change (" + late + " late), " + waiting.Count + " waiting; uniforms: "
                    + string.Join(", ", new List<string>(Uniforms().Keys).ToArray()) + "; protection +" + string.Join("/", Array.ConvertAll(ScConfig.ClassicResist, f => f.ToString("0.#", CultureInfo.InvariantCulture)))
                    + " up to " + ScConfig.ClassicResistMax.ToString("0.#", CultureInfo.InvariantCulture);
         }

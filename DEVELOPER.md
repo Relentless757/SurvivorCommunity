@@ -14451,12 +14451,14 @@ Core's people and leaves SC's to SC; `ScClassic` binds it by name.
   without it has its old clothes back. `EncodeGear` puts the ten behind the four; an older build reads the first four. `ScHanded`'s
   armor slots, `ScInfluenceGear`'s record and the member panel's armor slots go by the same places.
 - **Who gets an outfit when:** `ScClassic.Record`, on the host, for any look without one: before a body takes a copy of a record's look
-  (`ScSpawn.Create`, `ScRunners`), when a body is made (`ScLooks.ForEntity`) and at each relink (`ScLooks.Sync`). From that mod's list by
-  tier and side, seeded by the look itself, so the same person gets the same outfit. A member's handed pieces for the four slots go into
+  (`ScSpawn.Create`, `ScRunners`), when a body is made (`ScLooks.ForEntity`) and at each relink (`ScLooks.Sync`). Put together piece by
+  piece (`Mix`, the lists of `ScConfigClassic`, read by `Pool`) or, for one in four, from that mod's list; seeded by the look itself, so
+  the same person gets the same clothes. That mod remembers 24 fitted combinations of other people (3 MB each), the rest is fitted again. A member's handed pieces for the four slots go into
   the pack by way of `HandedSpare`, and the look gives them up (`SpareArmor`), or a game without that mod would have a second one.
 - **A garment that can't be worn** (its add-on is gone) stays in the look and is skipped (`ScClassic.At`).
 - **Building the body:** garments are fitted to each other in other threads. `ScDress` waits for `ScClassic.Ready` as for a file; a change on a
-  finished body waits in `ScClassic.Update` (6 s at most). `Wear` must not be followed by a build before that: up to 0.3 s on the spot.
+  finished body waits in `ScClassic.Update` (15 s at most). An order nobody asks for in a frame or two is dropped, so `ScDress` asks for
+  the first 16 bodies in every frame. `Wear` must not be followed by a build before that: up to 0.3 s on the spot.
 - **Protection:** the cvar `sc_classicresist` (`PhysicalDamageResist` `base_add`, beside `sc_armorresist`; `Tools/gen_arsenal.py` writes
   both) is `ClassicResist` by tier, less where the clothes alone come near `ClassicResistMax`.
 - **Portraits** are taken from the live body (`BuildLiveRig`): that mod fits the garments only for a body it knows. Away from it the last

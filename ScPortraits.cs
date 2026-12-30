@@ -617,11 +617,23 @@ namespace SurvivorCommunity
             }
         }
 
+        private static bool Fitting(int id)
+        {
+            Member m = Resolve(id);
+            return m != null && ScClassic.Wears(m.Look) && ScCommunity.World != null && ScClassic.Fitting(ScCommunity.World.GetEntity(id) as EntityAlive, m.Look);
+        }
+
         private static IEnumerator RenderLook(int id, Entry e, string key, int gen)
         {
             var sw = Stopwatch.StartNew();
             GameObject rig;
             Transform head;
+            // round CC1: garments are fitted as long as they are asked for, and built from in the same frame
+            for (float until = Time.unscaledTime + 3f; Fitting(id) && Time.unscaledTime < until;)
+            {
+                yield return null;
+                if (gen != generation) yield break;
+            }
             ClearMips(inFlightMips);
             UnloadRig(ref inFlightRig);
             if (!PrepareLook(id, out rig, out head, inFlightMips))

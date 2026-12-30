@@ -292,6 +292,8 @@ namespace SurvivorCommunity
                 float now = Time.realtimeSinceStartup;
                 if (!commonAsked) AskCommon();
                 if (waiting.Count > 0) KeepHidden();
+                // round CC1: garments are fitted only as long as somebody asks, so ask for the first ones in every frame (that mod keeps 24)
+                for (int i = 0; i < waiting.Count && i < 16; i++) ScClassic.Ready(waiting[i].Npc as EntityAlive);
                 bool armed = fists.Count > 0 && Arm(now);      // a frame of its own: the model's copy and its actions' set-up
                 if (!armed && waiting.Count > 0) Step(now);
                 if (now >= nextSweep)
@@ -375,9 +377,10 @@ namespace SurvivorCommunity
             {
                 Job j = waiting[i];
                 bool over = now - j.Since > ScConfig.XnpcDressMaxWait;
+                if (now - j.Since < ScClassic.FitWait && !ScClassic.Ready(j.Npc as EntityAlive)) continue;      // round CC1: garments are fitted meanwhile
                 if (!over)
                 {
-                    if (!AllIn(j) || !ScClassic.Ready(j.Npc as EntityAlive)) continue;      // round CC1: garments are fitted meanwhile
+                    if (!AllIn(j)) continue;
                     if (++j.Rounds <= MaxRounds && Ask(j) && !AllIn(j)) continue;      // its look or gear changed since: those files too
                 }
                 if (Time.frameCount < nextFrame) return;
