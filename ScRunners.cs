@@ -1969,6 +1969,7 @@ namespace SurvivorCommunity
                 if (fresh) e = ScSpawn.Create(cid, spot + new Vector3(0f, 0.002f, 0f), rot, m.Look, m.Loadout, m, null, null, m);
                 else
                 {
+                    if (newId) ScClassic.Record(m.Look, m.Class, m);                            // round CC1: the record's own look, before the copy
                     if (newId && m.Look != null) { ScLooks.Pending = m.Look.Clone(); ScLooks.PendingName = m.Name; }   // round 31: the name for a hair color fix's log line
                     if (newId && m.Loadout != null) ScLoadout.Pending = m.Loadout.Clone();
                     if (newId) { ScLoadout.KeepSeed(m); ScLoadout.PendingMember = m; }     // round FX10 (N1, N3): as ScSpawn's own

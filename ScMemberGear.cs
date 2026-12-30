@@ -294,9 +294,12 @@ namespace SurvivorCommunity
             Look look = npc != null ? ScLooks.Get(npc) : null;
             if (look == null) return null;
             Member m = ScHanded.MemberOf(npc);
-            var a = new ItemStack[4];
-            for (int i = 0; i < 4; i++)
+            var a = new ItemStack[Look.Places];                      // round CC1: by the look's places; those not worn now are empty
+            int from, to;
+            ScClassic.Places(look, out from, out to);
+            for (int i = 0; i < a.Length; i++)
             {
+                if (i < from || i >= to) { a[i] = ItemStack.Empty.Clone(); continue; }
                 ItemValue handed = ScHanded.Armor(m, look, i);
                 if (handed != null) { a[i] = new ItemStack(handed.Clone(), 1); continue; }
                 string name = look.Gear[i];
@@ -318,7 +321,10 @@ namespace SurvivorCommunity
             if (look == null) return "";
             Member m = ScHanded.MemberOf(npc);
             var sb = new System.Text.StringBuilder();
-            for (int i = 0; i < 4; i++)
+            int from, to;
+            ScClassic.Places(look, out from, out to);
+            sb.Append(from).Append('|');
+            for (int i = from; i < to; i++)
                 sb.Append(look.Gear[i]).Append(':').Append(look.Quality[i]).Append(':').Append(ScHanded.Fingerprint(ScHanded.Armor(m, look, i))).Append('|');
             return sb.ToString();
         }
@@ -508,7 +514,13 @@ namespace SurvivorCommunity
             public readonly WeaponView[] Weapons = { new WeaponView(), new WeaponView() };
             /// <summary>ArmorNone: she has no look (bare slots); ArmorSent: Armor holds the four pieces; ArmorLeftOut: too large for the reply - the client builds them from its copy of her look, as before round mt1.</summary>
             public int ArmorState = ArmorNone;
-            public readonly ItemStack[] Armor = { ItemStack.Empty.Clone(), ItemStack.Empty.Clone(), ItemStack.Empty.Clone(), ItemStack.Empty.Clone() };
+            public readonly ItemStack[] Armor = Bare();
+            private static ItemStack[] Bare()
+            {
+                var a = new ItemStack[Look.Places];
+                for (int i = 0; i < a.Length; i++) a[i] = ItemStack.Empty.Clone();
+                return a;
+            }
             /// <summary>The server's best tool per job from her bag and toolbelt (ServerTools; null where none or not sent).</summary>
             public readonly ToolPick[] Tools = new ToolPick[JobCount];
             public bool AmmoShow;

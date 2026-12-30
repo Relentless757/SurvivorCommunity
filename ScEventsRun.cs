@@ -580,7 +580,7 @@ namespace SurvivorCommunity
             string which;
             string[] armor = set == EvPerson.Soldiers ? ScMilSoldier.Armor(r, false, out which) : ScArmorSets.Pick(set, r, out which);
             Look wears = ScLooks.Roll(ScLooks.ClassIsMale(cls), r, true);
-            if (armor != null) for (int i = 0; i < ScArmorSets.Slots; i++) wears.Gear[i] = armor[i];
+            ScArmorSets.Dress(wears, armor, which, 0);
             return wears;
         }
 

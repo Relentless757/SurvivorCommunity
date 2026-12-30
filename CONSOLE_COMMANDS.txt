@@ -1901,7 +1901,9 @@ sc gear <id|name> <Set|Outfit|none> [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Dresses a loaded survivor in a whole armor set or outfit, or strips them. "sc gear" with too few arguments lists the
 sets and outfits. An automatic outfit (see "sc gear auto") works too, by its set name ("groupX") or that name without
-"group"; a slot with several variants gets one of them.
+"group"; a slot with several variants gets one of them. With the Classic Clothing System: "new" (another outfit from its
+list), "none", or a uniform of "ClassicUniforms"; "sc gear" alone says whether SC's people wear its clothes, and names
+the uniforms.
 
 sc gear sim [n] [hostile] [T1|T2|T3] [any] [male|female] [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

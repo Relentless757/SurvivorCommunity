@@ -1585,7 +1585,7 @@ namespace SurvivorCommunity
             Vector3 pos = ScRadio.SpotNear(w, new Vector3i(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.y), Mathf.RoundToInt(at.z)), 3);
             int cap = ScLoadout.TierCap(cls);
             Look look = ScLooks.Roll(male, rnd, true, hostile, cap);   // clothes at the weapons' tier cap
-            if (set != null && !ScLooks.WearSet(look, set, rnd, cap)) { Output("[SC] no weapon, armor set or outfit '" + set + "' for a " + (male ? "man" : "woman") + " (sc weapons lists the weapons, sc gear the sets and outfits)"); return; }
+            if (set != null && !ScClassic.Uniform(look, set, 5) && !ScLooks.WearSet(look, set, rnd, cap)) { Output("[SC] no weapon, armor set or outfit '" + set + "' for a " + (male ? "man" : "woman") + " (sc weapons lists the weapons, sc gear the sets and outfits)"); return; }
             Loadout pending = fix.Ranged != null || fix.Melee != null || fix.Lead != Loadout.LeadNone ? fix : null;
             EntityAlive npc = ScSpawn.Create(EntityClass.FromString(cls), pos, Vector3.zero, look, pending, kind: hostile ? "sc spawn hostile" : "sc spawn");
             if (npc == null) { Output("[SC] " + cls + " did not spawn as an SCore NPC"); return; }
@@ -2182,7 +2182,7 @@ namespace SurvivorCommunity
             Look old = ScLooks.Get(npc);
             Look look = ScLooks.Roll(old != null ? old.Male : npc.IsMale, ScCommunity.World.GetGameRandom(), false,
                                      ScXnpc.IsRaiderClass(ScCommunity.ClassName(npc)));   // a raider's paints from the raider lists
-            if (old != null) for (int i = 0; i < 4; i++) { look.Gear[i] = old.Gear[i]; look.Quality[i] = old.Quality[i]; }
+            if (old != null) { look.Classic = old.Classic; for (int i = 0; i < Look.Places; i++) { look.Gear[i] = old.Gear[i]; look.Quality[i] = old.Quality[i]; } }
             Member m = ScRegistry.GetMember(npc.entityId);
             if (m != null) m.Look = look;
             Prospect pr = ScRegistry.GetProspect(npc.entityId);
@@ -2337,6 +2337,7 @@ namespace SurvivorCommunity
             }
             if (p.Count < 3)
             {
+                Output("[SC] " + ScClassic.Line());      // round CC1
                 Output("[SC] gear <id|name> <Set|Outfit|none> | gear sim [n] [hostile] [T1|T2|T3] [any] [male|female] | gear auto   sets: " + string.Join(",", ScConfig.SurvivorGearSets.ToArray())
                        + "   outfits: " + string.Join(",", ScLooks.InstalledOutfits(false).ToArray())
                        + "   automatic (sc gear auto): " + string.Join(",", ScAutoOutfits.All.ConvertAll(o => o.Id).ToArray()));   // round AO1
@@ -2346,7 +2347,24 @@ namespace SurvivorCommunity
             if (npc == null) { Output("[SC] no loaded NPC '" + p[1] + "'"); return; }
             Look look = ScLooks.Get(npc);
             if (look == null) { Output("[SC] " + ScCommunity.DisplayName(npc) + " does not wear the player's body"); return; }
-            if (!ScLooks.WearSet(look, p[2], ScCommunity.World.GetGameRandom())) { Output("[SC] no armor set or installed outfit '" + p[2] + "' for a " + (look.Male ? "man" : "woman") + " (sc gear lists them)"); return; }
+            if (ScClassic.On && (p[2].Equals("new", StringComparison.OrdinalIgnoreCase) || ScClassic.HasUniform(p[2])))      // round CC1: another outfit of garments, or a uniform
+            {
+                string cls = ScCommunity.ClassName(npc);
+                bool was = look.Classic;
+                look.Classic = false;
+                if (!(ScClassic.HasUniform(p[2]) ? ScClassic.Uniform(look, p[2], 5) : ScClassic.Give(look, cls, ScXnpc.IsRaiderClass(cls), ScCommunity.World.GetGameRandom().RandomRange(int.MaxValue))))
+                {
+                    look.Classic = was;
+                    Output("[SC] the Classic Clothing System has no outfit for " + ScCommunity.DisplayName(npc));
+                    return;
+                }
+            }
+            else if (ScClassic.Wears(look) && !p[2].Equals("none", StringComparison.OrdinalIgnoreCase))
+            {
+                Output("[SC] " + ScCommunity.DisplayName(npc) + " wears the Classic Clothing System's clothes: sc gear " + p[1] + " new | none | a uniform (sc gear names them)");
+                return;
+            }
+            else if (!ScLooks.WearSet(look, p[2], ScCommunity.World.GetGameRandom())) { Output("[SC] no armor set or installed outfit '" + p[2] + "' for a " + (look.Male ? "man" : "woman") + " (sc gear lists them)"); return; }
 #if SC_V34
             ScWardrobe.ClearWorn(ScRegistry.GetMember(npc.entityId));   // round n12 review: no slot is a Wardrobe copy any more
 #endif
@@ -3933,9 +3951,10 @@ namespace SurvivorCommunity
             sb.Append("\n  look: source=").Append(ScLooks.SourceOf(e.entityId)).Append(" archetype=").Append(arch != null ? arch.Name + " (" + arch.Sex + ")" : "-")
               .Append(" isMale=").Append(e.IsMale).Append(" - ").Append(ScLooks.Describe(ScLooks.Get(e)));
             sb.Append("\n  worn:");
-            for (int slot = 0; slot < 4; slot++)
+            for (int slot = 0; slot < (ScClassic.Wears(ScLooks.Get(e)) ? ScClassic.FirstSlot + ScClassic.Count : 4); slot++)
             {
-                ItemValue iv = e.equipment != null ? e.equipment.GetSlotItem(slot) : null;
+                if (slot == 0 && ScClassic.Wears(ScLooks.Get(e))) slot = ScClassic.FirstSlot;      // round CC1: the ten garments
+                ItemValue iv = e.equipment != null && slot < e.equipment.GetSlotCount() ? e.equipment.GetSlotItem(slot) : null;
                 // name:quality, then the wear (UseTimes of MaxUseTimes) so armor damage can be watched
                 sb.Append(' ').Append(iv != null && !iv.IsEmpty() && iv.ItemClass != null
                     ? iv.ItemClass.GetItemName() + ":" + iv.Quality + " (" + iv.UseTimes.ToString("0.#") + "/" + iv.MaxUseTimesBase + ")" : "-");

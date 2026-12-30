@@ -1249,7 +1249,7 @@ namespace SurvivorCommunity
             Look look = ScLooks.Roll(p.Male, rnd, true);
             string set;
             string[] armor = ScMilSoldier.Armor(rnd, false, out set);
-            ScMilSoldier.Dress(look, armor);
+            ScArmorSets.Dress(look, armor, set, ScMilSoldier.ArmorQuality);
             string gun = GunName(), melee = ScMilSoldier.Melee(rnd);
             Vector3 away = at - wreck;
             float yaw = Mathf.Atan2(away.x, away.z) * Mathf.Rad2Deg;

@@ -331,6 +331,11 @@ namespace SurvivorCommunity
             fists.Remove(due);
             arming = true;
             try { due.Reconcile(); }
+            catch (Exception e)
+            {
+                ScLog.Once("nb1-arm", e);                    // round CC1: one unreadable gun must not keep everybody else undressed
+                return false;
+            }
             finally { arming = false; }
             Occlude(npc);
             return true;
@@ -372,7 +377,7 @@ namespace SurvivorCommunity
                 bool over = now - j.Since > ScConfig.XnpcDressMaxWait;
                 if (!over)
                 {
-                    if (!AllIn(j)) continue;
+                    if (!AllIn(j) || !ScClassic.Ready(j.Npc as EntityAlive)) continue;      // round CC1: garments are fitted meanwhile
                     if (++j.Rounds <= MaxRounds && Ask(j) && !AllIn(j)) continue;      // its look or gear changed since: those files too
                 }
                 if (Time.frameCount < nextFrame) return;
@@ -503,7 +508,7 @@ namespace SurvivorCommunity
                     SDCSUtils.SlotData sd = ic != null ? ic.SDCSData : null;
                     if (sd == null) continue;
                     ItemClassArmor armor = ic as ItemClassArmor;
-                    if (armor != null && armor.EquipSlot == EquipmentSlots.Head)
+                    if (armor != null && (armor.EquipSlot == EquipmentSlots.Head || (int)armor.EquipSlot == ScClassic.FirstSlot))      // round CC1: headgear
                     {
                         hair = sd.HairMaskType;
                         beard = sd.FacialHairMaskType;

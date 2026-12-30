@@ -290,6 +290,49 @@ def equipment():
     return nest('<rect name="equipment" depth="0" pos="%d,%d" width="%d" height="%d">' % (EQ_X, -ROW_Y, EQ_W, ROW_H), body)
 
 
+# ---------------------------------------------------------------- the garments (round CC1)
+# With the Classic Clothing System, whoever wears its garments shows its ten slots ({invgarments}) in place of the four of the
+# game's armor ({invgamearmor}): two rows of five, in its order, each empty one with that mod's own pale picture ({invbare4} to 13).
+# Their names are the slots' tips. The tools below move down a little to make room.
+GARMENTS = ["Headgear", "Eyewear", "Face", "Jacket", "ChestArmor", "Shirt", "Gloves", "LegArmor", "Pants", "Footwear"]
+GARMENT_CELL, GARMENT_STEP_X, GARMENT_STEP_Y = 34, 58, 37
+GARMENT_X = 17
+TOOLS_DOWN = 8
+
+
+def garments(cell):
+    """The patch over the finished window: cell the item_stack template's name."""
+    eq = "/windows/window[@name='windowScMemberInv']/rect[@name='equipment']"
+    top = ARMOR_Y + 22
+    o = ['<setattribute xpath="%s/grid[@name=\'armorSlots\']" name="visible">{invgamearmor}</setattribute>' % eq]
+    o += ['<setattribute xpath="%s/label[@text_key=\'%s\']" name="visible">{invgamearmor}</setattribute>' % (eq, k) for k in ARMOR]
+
+    def down(what, x, y):
+        o.append('<setattribute xpath="%s/%s" name="pos">%d,%d</setattribute>' % (eq, what, x, -(y + TOOLS_DOWN)))
+    down("label[@text_key='scInvJobTools']", 10, TOOLS_Y)
+    down("sprite[@pos='10,%d']" % -(TOOLS_Y + 18), 10, TOOLS_Y + 18)
+    down("grid[@name='toolSlots']", TOOL_X, TOOLS_Y + 22)
+    for i, key in enumerate(JOBS):
+        x = TOOL_X + i * TOOL_STEP + TOOL_CELL // 2 - TOOL_STEP // 2
+        y = TOOLS_Y + 22 + TOOL_CELL + 2
+        down("label[@text_key='%s']" % key, x, y - 1)
+        down("label[@text='{invtoolnote%d}']" % i, x, y + 13)
+    body = ['<grid name="classicSlots" depth="2" pos="%d,%d" rows="2" cols="5" cell_width="%d" cell_height="%d" repeat_content="true">'
+            % (GARMENT_X, -top, GARMENT_STEP_X, GARMENT_STEP_Y),
+            '\t<%s name="0" controller="SurvivorCommunity.ScGearSlot, SurvivorCommunity" cell_size="%d"/>' % (cell, GARMENT_CELL),
+            '</grid>']
+    for i, name in enumerate(GARMENTS):
+        x, y = GARMENT_X + i % 5 * GARMENT_STEP_X, top + i // 5 * GARMENT_STEP_Y
+        body.append('<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlot%s" pos="%d,%d" width="26" height="26" pivot="center" '
+                    'color="255,255,255,120" visible="{invbare%d}"/>' % (name, x + GARMENT_CELL // 2, -(y + GARMENT_CELL // 2), 4 + i))
+        body.append(hers_mark(6 + i, x, y, GARMENT_CELL))
+    o += ['<append xpath="%s">' % eq] + ["\t" + l for l in nest('<rect name="classicRow" depth="0" visible="{invgarments}">', body)] + ['</append>']
+    assert GARMENT_X + 4 * GARMENT_STEP_X + GARMENT_CELL <= EQ_W - 10, "the garment slots run past the equipment"
+    assert top + GARMENT_STEP_Y + GARMENT_CELL <= TOOLS_Y + TOOLS_DOWN, "the garment slots run into the job tools"
+    assert TOOLS_Y + TOOLS_DOWN + 22 + TOOL_CELL + 2 + 13 + 16 <= ROW_H, "the job tool notes run past the equipment"
+    return o
+
+
 # ---------------------------------------------------------------- the storage
 def scrollbar(view_h):
     return ('<defaultscrollbar pos="%d,0" barheight="%d" thumbheight="%d" ash_narrow="true" ash_inset="true" ash_track_idle="0,0,0,0"/>'
@@ -381,6 +424,11 @@ def build():
     # cell_size, so its branch is the vanilla look on SC's own sc_item_stack (Config/XUi_InGame/templates.xml)
     steel = [l.replace("<item_stack ", "<sc_item_stack ") for l in van]
     o += vanilla_look.conditional(ash, van, extra=[("mod_loaded('SteelUI')", steel)])
+    o += ["\t<!-- Round CC1: the ten slots of the Classic Clothing System. -->", "\t<conditional>"]
+    for cond, cell in (("mod_loaded('ClassicClothingSystem') and mod_loaded('SteelUI') and not mod_loaded('zzzzz_AshfallUI')", "sc_item_stack"),
+                       ("mod_loaded('ClassicClothingSystem')", "item_stack")):
+        o += ["\t\t<if cond=\"%s\">" % cond] + ["\t\t\t" + l for l in garments(cell)] + ["\t\t</if>"]
+    o += ["\t</conditional>"]
     return "\n".join(o) + "\n"
 
 

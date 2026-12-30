@@ -24,9 +24,16 @@ namespace SurvivorCommunity
         public string Chops = "";
         public string Beard = "";
         public string Eyes = "Blue01";
-        /// <summary>Armor item names by equipment slot (Head, Chest, Hands, Feet); "" = nothing worn there.</summary>
-        public readonly string[] Gear = { "", "", "", "" };
-        public readonly int[] Quality = { 1, 1, 1, 1 };
+        /// <summary>
+        /// Armor item names; "" = nothing there. 0 to 3 the game's slots (Head, Chest, Hands, Feet); round CC1: 4 to 13 the Classic Clothing
+        /// System's ten garments, worn instead of the four when Classic is set and that mod is there (ScClassic).
+        /// </summary>
+        public readonly string[] Gear = { "", "", "", "", "", "", "", "", "", "", "", "", "", "" };
+        public readonly int[] Quality = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+        /// <summary>Round CC1: how many places Gear has.</summary>
+        public const int Places = 14;
+        /// <summary>Round CC1: garments were given (places 4 to 13, even if all are bare by now).</summary>
+        public bool Classic;
         /// <summary>Session flag: today's hair rules were applied to this look (ScLooks.Validate); says nothing about assets.</summary>
         public bool Validated;
         /// <summary>
@@ -49,7 +56,8 @@ namespace SurvivorCommunity
         {
             var l = new Look { Male = Male, Race = Race, Variant = Variant, Hair = Hair, HairColor = HairColor, Mustache = Mustache, Chops = Chops, Beard = Beard, Eyes = Eyes, Validated = Validated,
                               BodyPaint = BodyPaint, FacePaint = FacePaint, Tattoo = Tattoo, CreatorFace = CreatorFace };
-            for (int i = 0; i < 4; i++) { l.Gear[i] = Gear[i]; l.Quality[i] = Quality[i]; }
+            for (int i = 0; i < Places; i++) { l.Gear[i] = Gear[i]; l.Quality[i] = Quality[i]; }
+            l.Classic = Classic;
             return l;
         }
 
@@ -106,11 +114,14 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>"armorRaiderHelmet:3,armorRaiderOutfit:2,,armorRaiderBoots:4" in slot order.</summary>
+        /// <summary>
+        /// "armorRaiderHelmet:3,armorRaiderOutfit:2,,armorRaiderBoots:4" in slot order. Round CC1: with garments the ten follow in the same way;
+        /// an older build reads the first four and leaves the rest.
+        /// </summary>
         public string EncodeGear()
         {
             var sb = new StringBuilder();
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < (Classic ? Places : 4); i++)
             {
                 if (i > 0) sb.Append(',');
                 if (!string.IsNullOrEmpty(Gear[i])) sb.Append(Gear[i]).Append(':').Append(Quality[i]);
@@ -120,10 +131,12 @@ namespace SurvivorCommunity
 
         public void DecodeGear(string s)
         {
-            for (int i = 0; i < 4; i++) { Gear[i] = ""; Quality[i] = 1; }
+            for (int i = 0; i < Places; i++) { Gear[i] = ""; Quality[i] = 1; }
+            Classic = false;
             if (string.IsNullOrEmpty(s)) return;
             string[] parts = s.Split(',');
-            for (int i = 0; i < 4 && i < parts.Length; i++)
+            Classic = parts.Length > 4;                      // round CC1
+            for (int i = 0; i < Places && i < parts.Length; i++)
             {
                 string part = parts[i].Trim();
                 if (part.Length == 0) continue;
@@ -137,7 +150,7 @@ namespace SurvivorCommunity
 
         public bool HasGear
         {
-            get { for (int i = 0; i < 4; i++) if (!string.IsNullOrEmpty(Gear[i])) return true; return false; }
+            get { for (int i = 0; i < Places; i++) if (!string.IsNullOrEmpty(Gear[i])) return true; return false; }
         }
     }
 
@@ -335,6 +348,7 @@ namespace SurvivorCommunity
                 }
                 if (remote && source.StartsWith("server:", StringComparison.Ordinal)) Patches_Xnpc.Count("mp1-look-built-from-server");
                 else if (remote) Patches_Xnpc.Count("mp1-look-built-placeholder");
+                ScClassic.OnBody(look, e, cls);      // round CC1: an outfit of garments for one who has none (host)
                 Validate(look, e, name);    // P2's hair and round 31's hair color fixes land here, before the body is built (X1)
                 if (e != null) { session[e.entityId] = look; sessionClass[e.entityId] = cls; sessionSource[e.entityId] = source; }
             }
@@ -759,7 +773,8 @@ namespace SurvivorCommunity
         /// </summary>
         public static void RollGear(Look look, GameRandom rnd, bool raider = false, int band = -1)
         {
-            for (int i = 0; i < 4; i++) { look.Gear[i] = ""; look.Quality[i] = 1; }
+            for (int i = 0; i < Look.Places; i++) { look.Gear[i] = ""; look.Quality[i] = 1; }
+            look.Classic = false;                             // round CC1: garments come with the body (ScClassic.OnBody)
             int qMin, qMax;
             ScConfig.GearQuality(band, out qMin, out qMax);
             if (RollOutfit(look, rnd, raider, band, qMin, qMax)) return;
@@ -1013,7 +1028,7 @@ namespace SurvivorCommunity
             if (look == null) return false;
             if (string.Equals(set, "none", StringComparison.OrdinalIgnoreCase))
             {
-                for (int i = 0; i < 4; i++) { look.Gear[i] = ""; look.Quality[i] = 1; }
+                for (int i = 0; i < Look.Places; i++) { look.Gear[i] = ""; look.Quality[i] = 1; }      // round CC1: the garments too
                 return true;
             }
             int qMin, qMax;
@@ -1605,7 +1620,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>The piece to put on for this slot: the handed one (a copy of it), else a new one of the name and quality.</summary>
-        private static ItemValue WornItem(EntityAlive npc, int slot, string name, int quality)
+        internal static ItemValue WornItem(EntityAlive npc, int slot, string name, int quality)
         {
             ItemValue handed = HandedPiece(npc, slot, name, quality);
             return handed != null ? handed.Clone() : MakeItem(name, quality);
@@ -1616,13 +1631,16 @@ namespace SurvivorCommunity
         /// build (ScHanded.SameBuild: quality, seed, mods; its wear may differ) or, for a piece she was not handed, its quality
         /// (a Wardrobe pick that changed only the quality used to be left at the old one). Wear is never compared.
         /// </summary>
-        private static bool SameWorn(EntityAlive npc, int slot, string name, int quality)
+        private static bool SameWorn(EntityAlive npc, int slot, string name, int quality) { return SameWorn(npc, slot, slot, name, quality); }
+
+        /// <summary>Round CC1: slot the equipment's, place the look's (Look.Gear), which differ for garments.</summary>
+        internal static bool SameWorn(EntityAlive npc, int slot, int place, string name, int quality)
         {
             ItemValue have = npc.equipment.GetSlotItem(slot);
             string haveName = have == null || have.IsEmpty() || have.ItemClass == null ? "" : have.ItemClass.GetItemName() ?? "";
             if (!string.Equals(haveName, name, StringComparison.OrdinalIgnoreCase)) return false;
             if (name.Length == 0) return true;
-            ItemValue handed = HandedPiece(npc, slot, name, quality);
+            ItemValue handed = HandedPiece(npc, place, name, quality);
 #if SC_V34
             if (handed != null) return ScHanded.SameBuild(have, handed);
 #endif
@@ -1641,6 +1659,7 @@ namespace SurvivorCommunity
             if (npc == null || npc.equipment == null || look == null || !look.HasGear) return;
             try
             {
+                if (ScClassic.Wears(look)) { ScClassic.Stage(npc, look); return; }       // round CC1
                 Wanted(look, wantNames, wantQuality);
                 for (int slot = 0; slot < 4; slot++)
                 {
@@ -1669,12 +1688,13 @@ namespace SurvivorCommunity
         public static bool SyncGear(EntityAlive npc, Look look)
         {
             if (npc == null || npc.equipment == null || look == null || !IsSurvivor(npc)) return false;
+            if (ScClassic.Wears(look)) return ScClassic.Sync(npc, look);      // round CC1: ten slots, built once the garments are fitted
             EModelSdcsNpc x = ScXnpc.IsBody(npc) ? npc.emodel as EModelSdcsNpc : null;
             bool wasSuppressed = x != null && x.SuppressEquipmentRebuild;
             try
             {
                 Wanted(look, wantNames, wantQuality);
-                bool changed = false;
+                bool stripped = ScClassic.Strip(npc), changed = stripped;          // round CC1: no garments under the game's armor
                 if (x != null) x.SuppressEquipmentRebuild = true;
                 try
                 {
@@ -1690,6 +1710,7 @@ namespace SurvivorCommunity
                 {
                     if (x != null) x.SuppressEquipmentRebuild = wasSuppressed;
                 }
+                if (stripped) ScClassic.SetResist(npc, look);
                 if (changed) Rebuild(npc);
                 return changed;
             }
@@ -1747,6 +1768,7 @@ namespace SurvivorCommunity
                 m.Look = Get(npc);      // joined before the record carried a look: adopt what they rolled
                 return;
             }
+            ScClassic.Record(m.Look, ScCommunity.ClassName(npc), m);      // round CC1
             Look live;
             if (!session.TryGetValue(npc.entityId, out live) || !ReferenceEquals(live, m.Look))
             {
@@ -2261,8 +2283,8 @@ namespace SurvivorCommunity
             session[npc.entityId] = look;
             sessionClass[npc.entityId] = ScCommunity.ClassName(npc);
             sessionSource[npc.entityId] = "server:" + source;
-            RestageGear(npc, look);
-            Rebuild(npc);
+            if (!ScClassic.Wears(look)) RestageGear(npc, look);
+            if (!ScClassic.Wears(look) || !ScClassic.Sync(npc, look)) Rebuild(npc);      // round CC1: garments once they are fitted
             Patches_Xnpc.Count("mp1-look-rebuilt");
             ScLog.Verbose("looks: body " + npc.entityId + " rebuilt with the server's look: " + Describe(look));
         }
@@ -2273,6 +2295,7 @@ namespace SurvivorCommunity
             if (npc.equipment == null) return;
             try
             {
+                ScClassic.Strip(npc);                         // round CC1
                 Wanted(look, wantNames, wantQuality);
                 for (int slot = 0; slot < 4; slot++)
                 {

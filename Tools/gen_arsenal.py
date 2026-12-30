@@ -147,6 +147,9 @@ NAMES = {
 # before ar1: an unarmored NPC at 5%, a full top set under 50%), -1 = none. A class that inherits the survivors' group
 # without being SC's cancels it with a perc_subtract of the same cvar (xnpc_child_ops), so no class counts it twice.
 ARMOR_CVAR = "sc_armorresist"
+# Round CC1: beside it, flat, the bonus for people in the Classic Clothing System's garments (ScClassic.ResistCvar; the
+# templates below write the name out).
+CLASSIC_CVAR = "sc_classicresist"
 
 # 0-XNPCCore 3.2's own player-body survivors that SurvivorCommunity takes over (XNPCCore migration M3, decisions D2
 # and D7). Keep in step with ScXnpc.DefaultClasses in the DLL and XnpcSurvivorClasses in Config/blocks.xml.
@@ -178,6 +181,7 @@ XNPC_SURVIVOR_OPS = """
 \t<append xpath="/entity_classes/entity_class[%(sel)s]">
 \t\t<effect_group name="SurvivorCommunity worn armor scale">
 \t\t\t<passive_effect name="PhysicalDamageResist" operation="perc_add" value="%(armor)s"/>
+\t\t\t<passive_effect name="PhysicalDamageResist" operation="base_add" value="@sc_classicresist"/>
 \t\t</effect_group>
 \t</append>
 
@@ -268,6 +272,7 @@ def xnpc_child_ops():
             groups.setdefault((prop, "property[@name='%s']" % prop, ser(el, 3)), []).append(p)
     undo = ET.Element("effect_group", name=ARMOR_UNDO_GROUP)
     ET.SubElement(undo, "passive_effect", name="PhysicalDamageResist", operation="perc_subtract", value="@" + ARMOR_CVAR)
+    ET.SubElement(undo, "passive_effect", name="PhysicalDamageResist", operation="base_subtract", value="@" + CLASSIC_CVAR)
     groups[("armor", "effect_group[@name='%s']" % ARMOR_UNDO_GROUP, ser(undo, 3))] = list(XNPC_SURVIVORS)
     children = [e.get("name") for e in xnpc_classes.iter("entity_class") if e.get("extends") in XNPC_SURVIVORS]
     listed = textwrap.wrap((", ".join(children) or "none") + ".", 110)
@@ -440,6 +445,7 @@ RAIDER_TEMPLATE_XML = """
 \t\t\t</property>
 \t\t\t<effect_group name="SurvivorCommunity worn armor scale">
 \t\t\t\t<passive_effect name="PhysicalDamageResist" operation="perc_add" value="%(armor)s"/>
+\t\t\t\t<passive_effect name="PhysicalDamageResist" operation="base_add" value="@sc_classicresist"/>
 \t\t\t</effect_group>
 \t\t\t<effect_group name="SurvivorCommunity raider">
 \t\t\t\t<passive_effect name="LandMineImmunity" operation="base_set" value="0"/>
@@ -2053,6 +2059,7 @@ BANDIT_TEMPLATE_XML = """\t\t\t\t<entity_class name="%(name)s" extends="%(base)s
 \t\t\t\t\t<property name="MoveSpeedPanic" value="2.9"/>
 \t\t\t\t\t<effect_group name="%(armor_group)s">
 \t\t\t\t\t\t<passive_effect name="PhysicalDamageResist" operation="perc_add" value="%(armor)s"/>
+\t\t\t\t\t\t<passive_effect name="PhysicalDamageResist" operation="base_add" value="@sc_classicresist"/>
 \t\t\t\t\t</effect_group>
 \t\t\t\t\t<effect_group name="SurvivorCommunity raider">
 \t\t\t\t\t\t<passive_effect name="LandMineImmunity" operation="base_set" value="0"/>

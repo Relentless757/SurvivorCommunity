@@ -3320,7 +3320,8 @@ members: change their gear here, where the Influence price for their own gear ap
 
 - **their card,** as on the talk card;
 - **Weapons:** Ranged and Melee, the two weapons they fight with, and the ammo type of their gun (Ammo, above);
-- **Armor:** Head, Chest, Hands and Feet;
+- **Armor:** Head, Chest, Hands and Feet; with the Classic Clothing System its ten slots instead, from headgear to footwear (an
+  empty slot tells its name when you point at it);
 - **Job tools:** their best tool for Chop, Mine, Dig, Butcher and Repair (a tool that serves several jobs shows as
   "shared");
 - **Pack:** their inventory, where you hand things over and take them back; and **Bag:** where they keep ammo and
@@ -3333,7 +3334,8 @@ You change their gear by dropping items on the slots (in multiplayer, any player
   one it replaces comes back to you. Take the gun off Ranged and they fight with their melee weapon only. Melee only
   swaps: a member always keeps a melee weapon.
 - **Armor:** drop a piece on its slot and they wear it, and their old piece comes back to you; take one off and they go
-  without there. A piece made for men only or women only is refused for the other.
+  without there. A piece made for men only or women only is refused for the other. With the Classic Clothing System they
+  wear that mod's clothes, and what can't be worn together is refused, such as glasses under a closed helmet.
 - **Job tools:** a tool dropped on a job slot goes into their pack, and they use the best one for each job. You can take
   back a tool you gave them; the work kit stays with them, each tool at its own fixed quality.
 - **Exactly as you gave it:** a weapon or armor piece you hand over keeps its quality, attachments and wear (it doesn't
@@ -3419,6 +3421,13 @@ You change their gear by dropping items on the slots (in multiplayer, any player
 - **A look is kept.** Members, recruits, enclave and band people keep theirs in their records. A survivor the world saves
   without one - a companion you hired the normal way, a survivor made with the console - keeps the face and clothes it
   was given too, saved with the community's file. (Earlier builds gave such a survivor a new look at every load.)
+- **With the Classic Clothing System** installed, survivors, enclave and band people, raiders and GRANITE's soldiers wear its
+  clothes instead of the game's armor: everyday clothes at tier 1, work clothes and leather at tier 2, armor at tier 3, and
+  outfits of their own for raiders. Which ones is that mod's own list (its `Config/NpcOutfits.xml`). GRANITE wears its military
+  clothes, or Army Combat and Ghillie with the add-on that has them. Everybody is about as sturdy as without that mod
+  (`ClassicResist`, section 20). People in an existing save change when they load; armor you had given a member goes into their
+  pack. Without that mod, everybody wears the game's armor again. The clothes are more detailed than the game's armor: with a
+  crowd around you, `ClassicClothes` = false gives a higher frame rate.
 - **Wardrobe:** with 0-XNPCCore's Wardrobe ("Dress your hires") you can dress SC's people - members, recruits, enclave
   and band people, never raiders - in armor they carry. The pick is saved with them. "Back to my own" puts back what
   they wore before, until you reload the world; after a reload the piece they wear counts as their own.
@@ -4263,7 +4272,8 @@ tier, as before. A set `X` is every armor piece whose `ArmorGroup` property name
 sets) and the game's own `armorXHelmet`, `armorXOutfit`, `armorXGloves` and `armorXBoots`. A soldier wears one piece per
 slot: the outfit at random among the set's outfits, then a helmet, gloves and boots of the same weight (light, medium or
 heavy) where the set has them. A set counts as installed when it has an outfit; with none installed the soldier wears
-what a survivor rolls. The console's `sc mil armor` shows what each setting picks from in your game.
+what a survivor rolls. The console's `sc mil armor` shows what each setting picks from in your game. With the Classic
+Clothing System a set named in `ClassicUniforms` is that uniform, and counts as installed when all its clothes are.
 
 ### Mining runs
 
@@ -4327,6 +4337,10 @@ what a survivor rolls. The console's `sc mil armor` shows what each setting pick
 | `XnpcResupply` / `XnpcResupplyBelow` | true / 10 | Stockpile refills at home and outposts, below this many rounds |
 | `XnpcDressLater` | true | A survivor's or raider's face, clothes and weapons load in the background and are put on a moment after they appear, so the game doesn't stop for it; false: all at once, as before |
 | `XnpcDressMaxWait` / `XnpcFilesKeep` | 6 / 120 | The longest they wait for that, in seconds, and how many seconds a loaded face, outfit or weapon is kept for the next person who wears it |
+| `ClassicClothes` | true | With the Classic Clothing System installed, SC's people wear its clothes (section 15); false: the game's armor |
+| `ClassicResist` / `ClassicResistMax` | 30,31,26 / 85 | Protection on top of those clothes at T1, T2 and T3, which makes them about as sturdy as in the game's armor; the bonus never takes the whole protection above the second |
+| `ClassicSoldierResist` | 68 | A GRANITE soldier's protection in all in those clothes, whatever the uniform |
+| `ClassicUniforms` | Army Combat, Ghillie, Commando, Nomad | What the armor sets of GRANITE's soldiers are in those clothes: `set:piece,piece;set:...`, `A/B/-` one of these at random (`-` is nothing) |
 | `MemberInventoryPanel` | true | "Character..." on a member opens the member inventory panel (section 15); false: 0-XNPCCore's character sheet, and the looting screen for their inventory |
 | `SurvivorWeaponModChance` / `RaiderWeaponModChance` | 0.5 / 0.5 | The chance of a rolled weapon's first attachment; each further one is half as likely, up to the slots its quality gives (0: none) |
 | `WeaponModTags` | sideAttachment, scope, ... | Which kinds of attachment can roll (keep `sideAttachment` for gun lights) |

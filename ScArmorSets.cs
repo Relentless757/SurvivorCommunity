@@ -86,7 +86,23 @@ namespace SurvivorCommunity
         }
 
         /// <summary>The set has an outfit on this machine (its pack is installed).</summary>
-        public static bool Installed(string set) { return Items(set, ChestSlot).Count > 0; }
+        public static bool Installed(string set)
+        {
+            // round CC1: with the Classic Clothing System a set that has a uniform there counts by its garments
+            return ScClassic.On && ScClassic.IsUniform(set) ? ScClassic.HasUniform(set) : Items(set, ChestSlot).Count > 0;
+        }
+
+        /// <summary>Round CC1: what Pick gave, on this look (quality 0: the look's own per slot), and the set's uniform of garments (ScClassic) when there is one.</summary>
+        internal static void Dress(Look look, string[] armor, string set, int quality)
+        {
+            if (look == null || armor == null) return;
+            for (int i = 0; i < Slots; i++)
+            {
+                look.Gear[i] = armor[i] ?? "";
+                if (quality > 0) look.Quality[i] = quality;
+            }
+            ScClassic.Uniform(look, set, quality > 0 ? quality : Math.Max(1, look.Quality[ChestSlot]));
+        }
 
         /// <summary>A setting's tiers ("|"), each its sets (","), trimmed, empty ones left out.</summary>
         public static List<List<string>> Tiers(string setting)
@@ -129,7 +145,7 @@ namespace SurvivorCommunity
             set = ok[Roll(rnd, ok.Count)];
             var o = new string[Slots];
             List<string> chest = Items(set, ChestSlot);
-            o[ChestSlot] = chest[Roll(rnd, chest.Count)];
+            o[ChestSlot] = chest.Count > 0 ? chest[Roll(rnd, chest.Count)] : "";      // round CC1: a set of garments only
             int weight = WeightOf(o[ChestSlot]);
             for (int slot = 0; slot < Slots; slot++)
             {

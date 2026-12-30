@@ -1015,12 +1015,7 @@ namespace SurvivorCommunity
             Look look = ScLooks.Roll(true, rnd, true);
             string set;
             string[] armor = ScArmorSets.Pick(ScConfig.MilitaryIntroArmor, rnd, out set);   // round MIL4: ScArmorSets (tiers, ArmorGroup)
-            if (armor != null)
-                for (int i = 0; i < ScArmorSets.Slots; i++)
-                {
-                    look.Gear[i] = armor[i];
-                    look.Quality[i] = ArmorQuality;
-                }
+            ScArmorSets.Dress(look, armor, set, ArmorQuality);                              // round CC1: or its uniform of garments
             string gun = GunName();
             Loadout loadout = gun != null ? new Loadout(gun, null) : null;
             EntityAlive npc = null;

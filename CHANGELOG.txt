@@ -16,7 +16,10 @@ Changes since pre-release 7.
   Asian men and both Asian women. One of the White women has new recordings too, and single lines that lost their first
   word are fixed in the other voices. Every survivor keeps their place, so one who spoke with an old voice now has the
   new one.
-- Multiplayer: the server and every player need this same build. SC's network protocol is now 50 (47 in pre-release 7).
+- Classic Clothing System: with that mod installed, survivors, raiders and GRANITE's soldiers wear its clothes too, and
+  the member window shows its ten slots, so you can dress your people in what you find. They stay as sturdy as before.
+  People in an existing save change when they load, and armor you gave them goes into their pack (section 15).
+- Multiplayer: the server and every player need this same build. SC's network protocol is now 51 (47 in pre-release 7).
 
 Survivor Community 0.1.0 pre-release 7
 ======================================

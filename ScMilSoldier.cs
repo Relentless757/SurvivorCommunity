@@ -185,20 +185,10 @@ namespace SurvivorCommunity
             string set;
             string[] armor = Armor(rnd, ghillie, out set);
             ghillie = armor != null && string.Equals(set, GhillieSet, StringComparison.OrdinalIgnoreCase);
-            Dress(look, armor);
+            ScArmorSets.Dress(look, armor, set, ArmorQuality);
             string gun = Gun(rnd, ghillie), melee = Melee(rnd);
             loadout = gun != null || melee != null ? new Loadout(gun, melee) : null;
             what = (armor != null ? set + " (" + string.Join(", ", armor) + ")" : "the rolled gear") + ", " + (gun ?? "a rolled gun") + " and " + (melee ?? "a rolled melee weapon");
-        }
-
-        internal static void Dress(Look look, string[] armor)
-        {
-            if (armor == null) return;
-            for (int i = 0; i < ScArmorSets.Slots; i++)
-            {
-                look.Gear[i] = armor[i];
-                look.Quality[i] = ArmorQuality;
-            }
         }
 
         // ------------------------------------------------------------------ rounds (MIL4a's rule) ----

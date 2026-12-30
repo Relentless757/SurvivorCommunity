@@ -14441,6 +14441,29 @@ Four more events, and what they needed from the framework (protocol 49):
   (`ScEvents.IsRough`), makes `ScBands.StandTo` answer Unprotected, so the first landed hit goes to the event.
 - **A group that stands there from the start** is a `Spawn` in `<on event="placed">` with `near=` and a small range.
 
+### Round CC1: the Classic Clothing System
+
+That mod adds ten equipment slots (20 to 29) and takes the game's armor away from the player. Its class `ClassicClothing.Npc` dresses NPC
+Core's people and leaves SC's to SC; `ScClassic` binds it by name.
+
+- **A look has fourteen places** (`Look.Gear`, `Look.Places`): 0 to 3 the game's four pieces, 4 to 13 the garments. `Look.Classic` says that
+  an outfit was given. While that mod is there the garments are worn and the four only kept (`ScClassic.Wears`, `Places`), so a game
+  without it has its old clothes back. `EncodeGear` puts the ten behind the four; an older build reads the first four. `ScHanded`'s
+  armor slots, `ScInfluenceGear`'s record and the member panel's armor slots go by the same places.
+- **Who gets an outfit when:** `ScClassic.Record`, on the host, for any look without one: before a body takes a copy of a record's look
+  (`ScSpawn.Create`, `ScRunners`), when a body is made (`ScLooks.ForEntity`) and at each relink (`ScLooks.Sync`). From that mod's list by
+  tier and side, seeded by the look itself, so the same person gets the same outfit. A member's handed pieces for the four slots go into
+  the pack by way of `HandedSpare`, and the look gives them up (`SpareArmor`), or a game without that mod would have a second one.
+- **A garment that can't be worn** (its add-on is gone) stays in the look and is skipped (`ScClassic.At`).
+- **Building the body:** garments are fitted to each other in other threads. `ScDress` waits for `ScClassic.Ready` as for a file; a change on a
+  finished body waits in `ScClassic.Update` (6 s at most). `Wear` must not be followed by a build before that: up to 0.3 s on the spot.
+- **Protection:** the cvar `sc_classicresist` (`PhysicalDamageResist` `base_add`, beside `sc_armorresist`; `Tools/gen_arsenal.py` writes
+  both) is `ClassicResist` by tier, less where the clothes alone come near `ClassicResistMax`.
+- **Portraits** are taken from the live body (`BuildLiveRig`): that mod fits the garments only for a body it knows. Away from it the last
+  picture stays.
+- **The panel:** `Tools/generate_member_inventory_ui.py`, `garments()`, a patch over the finished window under
+  `mod_loaded('ClassicClothingSystem')`.
+
 ### Round VF2: six new survivor voices
 
 Six voices of the 16 are replaced and one is recorded again, the text files beside the clips unchanged:

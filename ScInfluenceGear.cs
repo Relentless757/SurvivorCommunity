@@ -60,7 +60,7 @@ namespace SurvivorCommunity
         }
 
         public const int Slots = ScHanded.Count;
-        internal static readonly string[] SlotKeys = { "ranged", "melee", "head", "chest", "hands", "feet" };
+        internal static readonly string[] SlotKeys = ScHanded.Keys;
 
         // ---- the words (Config/Localization.csv): {0} is always the cost ----
         public const string KeyQuote = "scIn3GearQuote", KeyRose = "scIn3GearRose", KeyShort = "scIn3GearShort", TellPaid = "scIn3GearPaid",
@@ -157,7 +157,7 @@ namespace SurvivorCommunity
             int es = slot - ScHanded.Head;
             Look look = (npc != null && ScXnpc.IsBody(npc) ? ScLooks.Get(npc) : null) ?? m.Look;
             string worn = look != null ? look.Gear[es] ?? "" : "";
-            if (worn.Length == 0) return o;
+            if (worn.Length == 0 || (es >= ScClassic.First) != ScClassic.Wears(look)) return o;     // round CC1: only what is worn counts
             ItemClass aic = ItemClass.GetItemClass(worn, true);
             o.Item = worn;
             o.Quality = Q(look.Quality[es]);
@@ -215,6 +215,24 @@ namespace SurvivorCommunity
             ScLog.Out("influence: " + m.Name + " (id " + m.Id + ") had no gear entitlement on record (a member from before round IN3): "
                       + Describe(own) + (given.Count > 0 ? " - " + string.Join(", ", given.ToArray()) + " held what a player gave her (0)" : ""));
             return own;
+        }
+
+        /// <summary>Round CC1: an outfit of garments was just given to a member with a record: every piece of it is their own.</summary>
+        internal static void OwnGarments(Member m, Look look)
+        {
+            if (m == null || look == null || m.Own == null || m.Own.Length != Slots) return;
+            for (int p = ScClassic.First; p < Look.Places; p++)
+            {
+                var o = new Own();
+                ItemClass ic = look.Gear[p].Length > 0 ? ItemClass.GetItemClass(look.Gear[p], true) : null;
+                if (ic != null)
+                {
+                    o.Item = look.Gear[p];
+                    o.Quality = Q(look.Quality[p]);
+                    o.Score = ScoreOf(ScHanded.ArmorSlot(p), ic, o.Quality);
+                }
+                m.Own[ScHanded.ArmorSlot(p)] = o;
+            }
         }
 
         /// <summary>

@@ -1086,6 +1086,16 @@ scInvHead,UI,Menu,,,,Head
 scInvChest,UI,Menu,,,,Chest
 scInvHands,UI,Menu,,,,Hands
 scInvFeet,UI,Menu,,,,Feet
+scInvHeadgear,UI,Menu,,,,Headgear
+scInvEyewear,UI,Menu,,,,Eyewear
+scInvFace,UI,Menu,,,,Face
+scInvJacket,UI,Menu,,,,Jacket
+scInvChestArmor,UI,Menu,,,,Chest armor
+scInvShirt,UI,Menu,,,,Shirt
+scInvGloves,UI,Menu,,,,Gloves
+scInvLegArmor,UI,Menu,,,,Leg armor
+scInvPants,UI,Menu,,,,Pants
+scInvFootwear,UI,Menu,,,,Footwear
 scInvJobChop,UI,Menu,,,,Chop
 scInvJobMine,UI,Menu,,,,Mine
 scInvJobDig,UI,Menu,,,,Dig
@@ -1129,6 +1139,7 @@ scInvRefuseBackpackFull,UI,Menu,,,,Your backpack is full.
 scInvRefuseNoLook,UI,Menu,,,,SC doesn't dress {0}: there is no SC look to change.
 scInvRefuseNotArmor,UI,Menu,,,,{0} is not armor a survivor can wear.
 scInvRefuseWrongSlot,UI,Menu,,,,{0} goes in the {1} slot.
+scInvRefuseTogether,UI,Menu,,,,{0} can't be worn together with {1}.
 scInvRefuseForWomen,UI,Menu,,,,{0} is made for women only.
 scInvRefuseForMen,UI,Menu,,,,{0} is made for men only.
 scInvRefuseNoModel,UI,Menu,,,,{0} can't be worn: there is no model of it for this body.

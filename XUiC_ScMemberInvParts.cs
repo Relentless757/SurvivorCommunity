@@ -178,12 +178,21 @@ namespace SurvivorCommunity
             stackLockType = StackLockTypes.Hidden;
         }
 
+        /// <summary>Round CC1: this slot is for a garment (the look's place): its name shows as a tip while it is empty.</summary>
+        internal void Garment(int place)
+        {
+            Index = place;
+            emptyTip = Localization.Get(ScMemberEquip.SlotKeys[place]);
+        }
+        private string emptyTip;
+
         /// <summary>Shows this item (a copy), or nothing for an empty stack.</summary>
         internal void Show(ItemStack s)
         {
             if (s == null) s = ItemStack.Empty;
             if (InfoWindow == null) InfoWindow = xui.GetChildByType<XUiC_ItemInfoWindow>();
             if (!ItemStack.Equals(s)) ItemStack = s.Clone();
+            if (emptyTip != null && ViewComponent != null) ViewComponent.ToolTip = s.IsEmpty() ? emptyTip : "";
             stackLockType = StackLockTypes.Hidden;      // the ItemStack setter drops every lock when it is handed an empty stack
         }
 

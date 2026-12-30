@@ -230,7 +230,10 @@ namespace SurvivorCommunity
                 // no ScLooks.Validate here: this runs from binding code. The render validates first and re-keys (hair
                 // fixes only; round 32 review L2: a look whose assets are missing is not shot, and keeps its key).
                 sb.Append("L|").Append(m.Look.Encode()).Append('|');
-                for (int i = 0; i < 4; i++) sb.Append(m.Look.Gear[i] ?? "").Append(',');   // names only: quality does not show
+                int from, to;
+                ScClassic.Places(m.Look, out from, out to);          // round CC1: the garments when those are worn
+                if (from > 0) sb.Append("CC|");
+                for (int i = from; i < to; i++) sb.Append(m.Look.Gear[i] ?? "").Append(',');   // names only: quality does not show
             }
             else sb.Append("P|").Append(m.Class ?? "");
             return m.Id + "_" + m.Born + "_" + Fnv1a(sb.ToString()).ToString("x8");
@@ -473,10 +476,11 @@ namespace SurvivorCommunity
         /// no-entity overload builds hair first and unmasked, and blanking Archetype.Hair instead would also switch
         /// a {hair} helmet to its Bald variant (GetPathForSlotData, :1582-1585).
         /// </summary>
-        private static void BuildLookRig(Look look, ref GameObject rig, ref SDCSUtils.TransformCatalog cat)
+        private static void BuildLookRig(Look look, EntityAlive live, ref GameObject rig, ref SDCSUtils.TransformCatalog cat)
         {
             SDCSUtils.SlotData.HairMaskTypes hairMask, facialMask;
             Archetype arch = look.ToArchetype();
+            if (live != null) { BuildLiveRig(look, arch, live, ref rig, ref cat); return; }
             arch.Equipment = Equipment(look, out hairMask, out facialMask);
 
             SDCSUtils.AssetRefs old = SDCSUtils.RemoveAssetOwnerForRig(rig);
@@ -500,6 +504,11 @@ namespace SurvivorCommunity
                 hairMask == SDCSUtils.SlotData.HairMaskTypes.Full ? arch.Hair : "",
                 facial ? arch.MustacheName : "", facial ? arch.ChopsName : "", facial ? arch.BeardName : "");
             if (old != null) old.ReleaseAssets();
+            Finish(look, rig);
+        }
+
+        private static void Finish(Look look, GameObject rig)
+        {
             ScVanity.Apply(rig, look, look.Male);            // face paint and tattoo show in the picture (the key covers them)
 
             Transform ik = rig.transform.Find("IKRig");
@@ -508,6 +517,36 @@ namespace SurvivorCommunity
             foreach (HingeJoint j in rig.GetComponentsInChildren<HingeJoint>())
                 if (j.connectedBody == null) j.gameObject.SetActive(false);
             SDCSUtils.fixCloths(rig);
+        }
+
+        /// <summary>
+        /// Round CC1: the same picture of somebody in garments. The Classic Clothing System fits them by the body that wears them, as for the
+        /// character window (SDCSUtils.CreateVizUI's entity overload), so it takes the live one, whose hair masks are put back after.
+        /// </summary>
+        private static void BuildLiveRig(Look look, Archetype arch, EntityAlive live, ref GameObject rig, ref SDCSUtils.TransformCatalog cat)
+        {
+            EModelSDCS m = (EModelSDCS)live.emodel;
+            SDCSUtils.SlotData.HairMaskTypes hair = m.HairMaskType, beard = m.FacialHairMaskType;
+            SDCSUtils.AssetRefs old = SDCSUtils.RemoveAssetOwnerForRig(rig);
+            SDCSUtils.DestroyViz(rig);
+            rig = null;
+            try
+            {
+                SDCSUtils.tmpArchetype = arch;
+                SDCSUtils.setupRig(ref rig, ref cat, SDCSUtils.baseRigPrefab, null, SDCSUtils.UIAnimController);
+                SDCSUtils.tmpAssetsOwner = SDCSUtils.GetAssetOwnerForRig(rig);
+                SDCSUtils.setupBase(rig, cat, SDCSUtils.baseParts, false);
+                SDCSUtils.setupEquipment(rig, cat, SDCSUtils.ignoredParts, live, true, true);
+                SDCSUtils.tmpArchetype = arch;
+                SDCSUtils.setupHairObjects(rig, cat, SDCSUtils.ignoredParts, live, true);
+            }
+            finally
+            {
+                m.HairMaskType = hair;
+                m.FacialHairMaskType = beard;
+            }
+            if (old != null) old.ReleaseAssets();
+            Finish(look, rig);
         }
 
         private static void UnloadRig(ref GameObject rig)
@@ -540,7 +579,13 @@ namespace SurvivorCommunity
                 // round 32 review L2: a look whose base assets are missing this session is not shot (a White/01 stand-in
                 // would be cached under the look's own key and stay wrong once the assets load again)
                 if (ScLooks.AssetsMissing(m.Look)) return false;
-                BuildLookRig(m.Look, ref rig, ref cat);
+                EntityAlive live = null;
+                if (ScClassic.Wears(m.Look))                 // round CC1: only from the live body; away from it the last picture stays
+                {
+                    live = ScCommunity.World != null ? ScCommunity.World.GetEntity(id) as EntityAlive : null;
+                    if (!ScClassic.Shows(live, m.Look)) return false;
+                }
+                BuildLookRig(m.Look, live, ref rig, ref cat);
                 Stage st = EnsureStage();
                 rig.transform.SetParent(st.Root, false);
                 rig.transform.localPosition = Vector3.zero;
@@ -579,7 +624,12 @@ namespace SurvivorCommunity
             Transform head;
             ClearMips(inFlightMips);
             UnloadRig(ref inFlightRig);
-            if (!PrepareLook(id, out rig, out head, inFlightMips)) { Fail(e, 30f); yield break; }
+            if (!PrepareLook(id, out rig, out head, inFlightMips))
+            {
+                Member who = Resolve(id);
+                Fail(e, who != null && ScClassic.Wears(who.Look) ? 5f : 30f);      // round CC1: garments are still being fitted
+                yield break;
+            }
             inFlightRig = rig;
             long buildMs = sw.ElapsedMilliseconds;
             try

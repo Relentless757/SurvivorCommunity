@@ -67,6 +67,7 @@ namespace SurvivorCommunity
                 {
                     ScConfig.Reset();
                     ScLog.ResetForNewWorld();
+                    ScClassic.Reset();               // round CC1
                     ScDress.Reset();                 // round NB1: no body waits for its clothes across worlds
                     ScModIndex.Reset();              // round NB1: this world's attachments
                     ScHeadGuard.Bind();              // round NB1: where no main menu opened (a server, a direct start)
@@ -216,6 +217,7 @@ namespace SurvivorCommunity
                     try { if (ScConfig.StartDoneDue()) OnGameStartDone(); }
                     catch (Exception e) { ScLog.Once("gamestartdone-late", e); }
                     ScTicker.OnGameUpdate();
+                    ScClassic.Update();                // round CC1: new garments, once they are fitted (before ScDress, own try)
                     ScDress.Update();                  // round NB1: the next body whose files are in puts its clothes on (own try)
                     ScWeaponWarm.Update();             // NPC weapon models in the background (round wp)
                     ScNpcHold.Update();                // round SP1: survivors' areas kept loaded (host; once a second, own try)

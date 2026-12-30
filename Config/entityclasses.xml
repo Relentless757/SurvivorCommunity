@@ -46,6 +46,7 @@
 			</property>
 			<effect_group name="SurvivorCommunity worn armor scale">
 				<passive_effect name="PhysicalDamageResist" operation="perc_add" value="@sc_armorresist"/>
+				<passive_effect name="PhysicalDamageResist" operation="base_add" value="@sc_classicresist"/>
 			</effect_group>
 			<effect_group name="SurvivorCommunity raider">
 				<passive_effect name="LandMineImmunity" operation="base_set" value="0"/>
@@ -96,6 +97,7 @@
 			</property>
 			<effect_group name="SurvivorCommunity worn armor scale">
 				<passive_effect name="PhysicalDamageResist" operation="perc_add" value="@sc_armorresist"/>
+				<passive_effect name="PhysicalDamageResist" operation="base_add" value="@sc_classicresist"/>
 			</effect_group>
 			<effect_group name="SurvivorCommunity raider">
 				<passive_effect name="LandMineImmunity" operation="base_set" value="0"/>
@@ -145,6 +147,7 @@
 	<append xpath="/entity_classes/entity_class[@name='npcSdcsSurvivorMaleT1' or @name='npcSdcsSurvivorMaleT2' or @name='npcSdcsSurvivorMaleT3' or @name='npcSdcsSurvivorFemaleT1' or @name='npcSdcsSurvivorFemaleT2' or @name='npcSdcsSurvivorFemaleT3']">
 		<effect_group name="SurvivorCommunity worn armor scale">
 			<passive_effect name="PhysicalDamageResist" operation="perc_add" value="@sc_armorresist"/>
+			<passive_effect name="PhysicalDamageResist" operation="base_add" value="@sc_classicresist"/>
 		</effect_group>
 	</append>
 
@@ -230,6 +233,7 @@
 		<append xpath="/entity_classes/entity_class[(@extends='npcSdcsSurvivorMaleT1' or @extends='npcSdcsSurvivorMaleT2' or @extends='npcSdcsSurvivorMaleT3' or @extends='npcSdcsSurvivorFemaleT1' or @extends='npcSdcsSurvivorFemaleT2' or @extends='npcSdcsSurvivorFemaleT3') and not(effect_group[@name='SurvivorCommunity worn armor scale undone'])]">
 			<effect_group name="SurvivorCommunity worn armor scale undone">
 				<passive_effect name="PhysicalDamageResist" operation="perc_subtract" value="@sc_armorresist"/>
+				<passive_effect name="PhysicalDamageResist" operation="base_subtract" value="@sc_classicresist"/>
 			</effect_group>
 		</append>
 	</if></conditional>
@@ -292,6 +296,7 @@
 					<property name="MoveSpeedPanic" value="2.9"/>
 					<effect_group name="SurvivorCommunity raider worn armor scale">
 						<passive_effect name="PhysicalDamageResist" operation="perc_add" value="@sc_armorresist"/>
+						<passive_effect name="PhysicalDamageResist" operation="base_add" value="@sc_classicresist"/>
 					</effect_group>
 					<effect_group name="SurvivorCommunity raider">
 						<passive_effect name="LandMineImmunity" operation="base_set" value="0"/>
@@ -349,6 +354,7 @@
 					<property name="MoveSpeedPanic" value="2.9"/>
 					<effect_group name="SurvivorCommunity raider worn armor scale">
 						<passive_effect name="PhysicalDamageResist" operation="perc_add" value="@sc_armorresist"/>
+						<passive_effect name="PhysicalDamageResist" operation="base_add" value="@sc_classicresist"/>
 					</effect_group>
 					<effect_group name="SurvivorCommunity raider">
 						<passive_effect name="LandMineImmunity" operation="base_set" value="0"/>

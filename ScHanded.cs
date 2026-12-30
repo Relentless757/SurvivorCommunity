@@ -40,15 +40,17 @@ namespace SurvivorCommunity
     /// </summary>
     public static class ScHanded
     {
-        public const int Ranged = 0, Melee = 1, Head = 2, Chest = 3, Hands = 4, Feet = 5, Count = 6;
-        private static readonly string[] Keys = { "ranged", "melee", "head", "chest", "hands", "feet" };
+        /// <summary>Round CC1: 6 to 15 the ten garments of the Classic Clothing System (Head + the look's place, ArmorSlot).</summary>
+        public const int Ranged = 0, Melee = 1, Head = 2, Chest = 3, Hands = 4, Feet = 5, Count = Head + Look.Places;
+        internal static readonly string[] Keys = { "ranged", "melee", "head", "chest", "hands", "feet",
+                                                   "headgear", "eyewear", "face", "jacket", "chestarmor", "shirt", "gloves", "legarmor", "pants", "footwear" };
 
         /// <summary>Locked &amp; Loaded's metadata on a gun about the magazine seated in it (Magazines.SeatedKey, SeatedNameKey, GunOtherKey).</summary>
         internal static readonly string[] GunMagazineKeys = { "reinvMagSeated", "REMagsSeatedName", "REMagsSeatedOther" };
 
         public static int WeaponSlot(bool ranged) { return ranged ? Ranged : Melee; }
 
-        /// <summary>The store slot of an equipment slot (Head 0 .. Feet 3).</summary>
+        /// <summary>The store slot of a look's place (Head 0 .. Feet 3; round CC1: 4 to 13 the garments).</summary>
         public static int ArmorSlot(int equipSlot) { return Head + equipSlot; }
 
         public static string KeyOf(int slot) { return slot >= 0 && slot < Count ? Keys[slot] : "?"; }
@@ -167,7 +169,7 @@ namespace SurvivorCommunity
         /// <summary>The stored piece of this equipment slot while it is the one this item name and look quality describe, else null.</summary>
         public static ItemValue Piece(Member m, int equipSlot, string name, int quality)
         {
-            if (equipSlot < 0 || equipSlot > 3 || string.IsNullOrEmpty(name)) return null;
+            if (equipSlot < 0 || equipSlot >= Look.Places || string.IsNullOrEmpty(name)) return null;
             ItemValue iv = Get(m, ArmorSlot(equipSlot));
             if (iv == null || !string.Equals(NameOf(iv), name, StringComparison.OrdinalIgnoreCase)) return null;
             ItemClass ic = iv.ItemClass;
@@ -177,8 +179,26 @@ namespace SurvivorCommunity
         /// <summary>The stored piece of this equipment slot while her look wears it, else null.</summary>
         public static ItemValue Armor(Member m, Look look, int equipSlot)
         {
-            if (look == null || equipSlot < 0 || equipSlot > 3) return null;
+            if (look == null || equipSlot < 0 || equipSlot >= Look.Places) return null;
             return Piece(m, equipSlot, look.Gear[equipSlot], look.Quality[equipSlot]);
+        }
+
+        /// <summary>Round CC1: garments took the place of the game's four pieces: those a player handed over go into the pack (DeliverSpares). How many.</summary>
+        internal static int SpareArmor(Member m)
+        {
+            int n = 0;
+            for (int s = Head; s <= Feet; s++)
+            {
+                ItemValue iv = Get(m, s);
+                if (iv == null) continue;
+                // the look gives the piece up with it: it would come back as a second one in a game without that mod
+                if (m.Look != null && string.Equals(NameOf(iv), m.Look.Gear[s - Head], StringComparison.OrdinalIgnoreCase)) { m.Look.Gear[s - Head] = ""; m.Look.Quality[s - Head] = 1; }
+                if (m.HandedSpare == null) m.HandedSpare = new List<ItemValue>();
+                m.HandedSpare.Add(iv.Clone());
+                Put(m, s, null);
+                n++;
+            }
+            return n;
         }
 
         // ------------------------------------------------------------------ copies ----

@@ -266,6 +266,8 @@
     <Compile Include="ScModIndex.cs" />        <!-- round NB1: a random attachment picked from the attachments, not from every item -->
     <Compile Include="ScHeadGuard.cs" />       <!-- round NB1: the EFTX pack's head guard and Vanity Vault's skin tones -->
     <Compile Include="ScConfigBody.cs" />
+    <Compile Include="ScClassic.cs" />         <!-- round CC1: the Classic Clothing System's garments on SC's people -->
+    <Compile Include="ScConfigClassic.cs" />
     <Compile Include="Patches_FriendlyFire.cs" />
     <Compile Include="ScProfile.cs" />
     <Compile Include="ScVanity.cs" />

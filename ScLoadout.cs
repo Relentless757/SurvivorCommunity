@@ -1591,6 +1591,7 @@ namespace SurvivorCommunity
                 if (e.Buffs.GetCustomVar(ArmorResistCvar) != v) e.Buffs.SetCustomVar(ArmorResistCvar, v);
             }
             else if (e.Buffs.HasCustomVar(ArmorResistCvar)) e.Buffs.RemoveCustomVar(ArmorResistCvar);
+            ScClassic.SetResist(e, ScLooks.Get(e));              // round CC1: garments protect less, a bonus makes up for it
         }
 
         /// <summary>

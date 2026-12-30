@@ -443,6 +443,9 @@ namespace SurvivorCommunity
         private int packCols = 10;
         private XUiC_ScGearSlot[] weaponSlots = new XUiC_ScGearSlot[0];
         private XUiC_ScGearSlot[] armorSlots = new XUiC_ScGearSlot[0];
+        private XUiC_ScGearSlot[] garmentSlots = new XUiC_ScGearSlot[0];       // round CC1
+        private bool garments;
+        private int bare;
         private XUiC_ScGearSlot[] toolSlots = new XUiC_ScGearSlot[0];
 
         private TEFeatureStorage te;
@@ -525,6 +528,11 @@ namespace SurvivorCommunity
             }
             weaponSlots = Slots("weaponSlots", ScMemberEquip.GearKind.Weapon);
             armorSlots = Slots("armorSlots", ScMemberEquip.GearKind.Armor);
+            if (GetChildById("classicSlots") != null)                 // round CC1: the ten garments, with the Classic Clothing System
+            {
+                garmentSlots = Slots("classicSlots", ScMemberEquip.GearKind.Armor);
+                for (int i = 0; i < garmentSlots.Length; i++) garmentSlots[i].Garment(ScClassic.First + i);
+            }
             toolSlots = Slots("toolSlots", ScMemberEquip.GearKind.Tool);
             Hook("btnClose", (s, b) => { if (b == -1) xui.playerUI.windowManager.Close(windowGroup); });
             Hook("btnPackTakeAll", (s, b) => { if (b == -1) TakeAll(Pack); });
@@ -738,6 +746,18 @@ namespace SurvivorCommunity
                 armorKey = key;
                 ItemStack[] a = ownArmor ? ScMemberGear.Armor(npc) : v != null && v.ArmorState == ScMemberGear.GearView.ArmorSent ? v.Armor : null;
                 for (int i = 0; i < armorSlots.Length; i++) armorSlots[i].Show(a != null && i < a.Length ? a[i] : ItemStack.Empty);
+                int none = 0;
+                foreach (XUiC_ScGearSlot s in garmentSlots)
+                {
+                    ItemStack g = a != null && s.Index < a.Length ? a[s.Index] : ItemStack.Empty;
+                    s.Show(g);
+                    if (g.IsEmpty()) none |= 1 << s.Index;
+                }
+                changed |= none != bare;
+                bare = none;
+                bool now = garmentSlots.Length > 0 && ScClassic.Wears(ScLooks.Get(npc));      // round CC1: which of the two rows shows
+                changed |= now != garments;
+                garments = now;
             }
 
             // round mt1 (part G; bug_toolset_wood_job.md section 2): a client's job slots are its copy of her pack plus the
@@ -1352,14 +1372,21 @@ namespace SurvivorCommunity
                 case "invammovisible": _value = ammoVisible ? "true" : "false"; return true;
                 case "invcharvisible": _value = ScEquipRedirect.SheetAvailable ? "true" : "false"; return true;   // round N35 (P5)
                 // round IN4: the hers marks on the weapon and armor slots, and their legend while any shows
+                case "invgarments": _value = garments ? "true" : "false"; return true;      // round CC1
+                case "invgamearmor": _value = garments ? "false" : "true"; return true;
                 case "invhersvisible": _value = hers != 0 ? "true" : "false"; return true;
                 // the pack's item_stack cells show up to the container's length (vanilla's item_stack template reads it)
                 case "container_slots": _value = packSlots.ToString(CultureInfo.InvariantCulture); return true;
             }
-            if (_bindingName.StartsWith("invhers", StringComparison.Ordinal) && _bindingName.Length == 8)
+            if (_bindingName.StartsWith("invhers", StringComparison.Ordinal) && _bindingName.Length <= 9)
             {
-                int s = _bindingName[7] - '0';
-                if (s >= 0 && s < ScInfluenceGear.Slots) { _value = (hers & (1 << s)) != 0 ? "true" : "false"; return true; }
+                int s;
+                if (int.TryParse(_bindingName.Substring(7), NumberStyles.None, CultureInfo.InvariantCulture, out s) && s >= 0 && s < ScInfluenceGear.Slots) { _value = (hers & (1 << s)) != 0 ? "true" : "false"; return true; }
+            }
+            if (_bindingName.StartsWith("invbare", StringComparison.Ordinal))      // round CC1: a garment slot with nothing in it
+            {
+                int p;
+                if (int.TryParse(_bindingName.Substring(7), NumberStyles.None, CultureInfo.InvariantCulture, out p) && p >= 0 && p < 32) { _value = (bare & (1 << p)) != 0 ? "true" : "false"; return true; }
             }
             if (_bindingName.StartsWith("invtoolnote", StringComparison.Ordinal) && _bindingName.Length == 12)
             {

@@ -3,6 +3,19 @@
 Steps not yet tested in game. Tick a step, or remove it, once it has been confirmed. Everything below was added on
 2026-09-28 and ships in the build `sc_stage7`, which is **not deployed yet**.
 
+## 2026-12-30: the Classic Clothing System on SC's people (round CC1)
+
+- [ ] A save from before: survivors at home, an enclave and raiders wear the new clothes, nobody stands there undressed, and armor you had
+  given a member is in their pack.
+- [ ] The member window (E > Character...): ten slots, the empty ones with a pale picture and their name as a tip. Give a jacket, a helmet
+  and boots, take one off, try a piece on the wrong slot, and glasses with a closed helmet.
+- [ ] What you gave is still on after leaving the world and coming back, dyes included, and comes back to you as you gave it.
+- [ ] Portraits show the new clothes once the member is near.
+- [ ] `sc mil armor`; a GRANITE patrol: Army Combat, now and then a Ghillie suit.
+- [ ] A fight and a siege: as hard as before.
+- [ ] The frame rate at home with everybody there; `ClassicClothes` = false for comparison.
+- [ ] A joined player sees the same clothes and can change them.
+
 ## 2026-12-30: six new survivor voices (round VF2)
 
 Every recording went through a speech recognizer, but nobody has listened to all of them.

@@ -6694,6 +6694,103 @@
 			</append>
 		</else>
 	</conditional>
+	<!-- Round CC1: the ten slots of the Classic Clothing System. -->
+	<conditional>
+		<if cond="mod_loaded('ClassicClothingSystem') and mod_loaded('SteelUI') and not mod_loaded('zzzzz_AshfallUI')">
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/grid[@name='armorSlots']" name="visible">{invgamearmor}</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvHead']" name="visible">{invgamearmor}</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvChest']" name="visible">{invgamearmor}</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvHands']" name="visible">{invgamearmor}</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvFeet']" name="visible">{invgamearmor}</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobTools']" name="pos">10,-240</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/sprite[@pos='10,-250']" name="pos">10,-258</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/grid[@name='toolSlots']" name="pos">12,-262</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobChop']" name="pos">6,-309</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text='{invtoolnote0}']" name="pos">6,-323</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobMine']" name="pos">64,-309</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text='{invtoolnote1}']" name="pos">64,-323</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobDig']" name="pos">122,-309</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text='{invtoolnote2}']" name="pos">122,-323</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobButcher']" name="pos">180,-309</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text='{invtoolnote3}']" name="pos">180,-323</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobRepair']" name="pos">238,-309</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text='{invtoolnote4}']" name="pos">238,-323</setattribute>
+			<append xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']">
+				<rect name="classicRow" depth="0" visible="{invgarments}">
+					<grid name="classicSlots" depth="2" pos="17,-160" rows="2" cols="5" cell_width="58" cell_height="37" repeat_content="true">
+						<sc_item_stack name="0" controller="SurvivorCommunity.ScGearSlot, SurvivorCommunity" cell_size="34"/>
+					</grid>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotHeadgear" pos="34,-177" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare4}"/>
+					<sprite depth="20" sprite="scui_influence" pos="43,-168" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers6}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotEyewear" pos="92,-177" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare5}"/>
+					<sprite depth="20" sprite="scui_influence" pos="101,-168" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers7}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotFace" pos="150,-177" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare6}"/>
+					<sprite depth="20" sprite="scui_influence" pos="159,-168" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers8}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotJacket" pos="208,-177" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare7}"/>
+					<sprite depth="20" sprite="scui_influence" pos="217,-168" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers9}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotChestArmor" pos="266,-177" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare8}"/>
+					<sprite depth="20" sprite="scui_influence" pos="275,-168" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers10}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotShirt" pos="34,-214" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare9}"/>
+					<sprite depth="20" sprite="scui_influence" pos="43,-205" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers11}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotGloves" pos="92,-214" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare10}"/>
+					<sprite depth="20" sprite="scui_influence" pos="101,-205" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers12}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotLegArmor" pos="150,-214" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare11}"/>
+					<sprite depth="20" sprite="scui_influence" pos="159,-205" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers13}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotPants" pos="208,-214" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare12}"/>
+					<sprite depth="20" sprite="scui_influence" pos="217,-205" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers14}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotFootwear" pos="266,-214" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare13}"/>
+					<sprite depth="20" sprite="scui_influence" pos="275,-205" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers15}"/>
+				</rect>
+			</append>
+		</if>
+		<if cond="mod_loaded('ClassicClothingSystem')">
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/grid[@name='armorSlots']" name="visible">{invgamearmor}</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvHead']" name="visible">{invgamearmor}</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvChest']" name="visible">{invgamearmor}</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvHands']" name="visible">{invgamearmor}</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvFeet']" name="visible">{invgamearmor}</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobTools']" name="pos">10,-240</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/sprite[@pos='10,-250']" name="pos">10,-258</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/grid[@name='toolSlots']" name="pos">12,-262</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobChop']" name="pos">6,-309</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text='{invtoolnote0}']" name="pos">6,-323</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobMine']" name="pos">64,-309</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text='{invtoolnote1}']" name="pos">64,-323</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobDig']" name="pos">122,-309</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text='{invtoolnote2}']" name="pos">122,-323</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobButcher']" name="pos">180,-309</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text='{invtoolnote3}']" name="pos">180,-323</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text_key='scInvJobRepair']" name="pos">238,-309</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']/label[@text='{invtoolnote4}']" name="pos">238,-323</setattribute>
+			<append xpath="/windows/window[@name='windowScMemberInv']/rect[@name='equipment']">
+				<rect name="classicRow" depth="0" visible="{invgarments}">
+					<grid name="classicSlots" depth="2" pos="17,-160" rows="2" cols="5" cell_width="58" cell_height="37" repeat_content="true">
+						<item_stack name="0" controller="SurvivorCommunity.ScGearSlot, SurvivorCommunity" cell_size="34"/>
+					</grid>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotHeadgear" pos="34,-177" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare4}"/>
+					<sprite depth="20" sprite="scui_influence" pos="43,-168" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers6}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotEyewear" pos="92,-177" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare5}"/>
+					<sprite depth="20" sprite="scui_influence" pos="101,-168" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers7}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotFace" pos="150,-177" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare6}"/>
+					<sprite depth="20" sprite="scui_influence" pos="159,-168" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers8}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotJacket" pos="208,-177" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare7}"/>
+					<sprite depth="20" sprite="scui_influence" pos="217,-168" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers9}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotChestArmor" pos="266,-177" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare8}"/>
+					<sprite depth="20" sprite="scui_influence" pos="275,-168" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers10}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotShirt" pos="34,-214" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare9}"/>
+					<sprite depth="20" sprite="scui_influence" pos="43,-205" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers11}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotGloves" pos="92,-214" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare10}"/>
+					<sprite depth="20" sprite="scui_influence" pos="101,-205" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers12}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotLegArmor" pos="150,-214" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare11}"/>
+					<sprite depth="20" sprite="scui_influence" pos="159,-205" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers13}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotPants" pos="208,-214" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare12}"/>
+					<sprite depth="20" sprite="scui_influence" pos="217,-205" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers14}"/>
+					<sprite depth="19" atlas="ItemIconAtlasGreyscale" sprite="classicSlotFootwear" pos="266,-214" width="26" height="26" pivot="center" color="255,255,255,120" visible="{invbare13}"/>
+					<sprite depth="20" sprite="scui_influence" pos="275,-205" width="14" height="14" pivot="center" color="206,178,120,255" visible="{invhers15}"/>
+				</rect>
+			</append>
+		</if>
+	</conditional>
 	<!-- GENERATED:END scmemberinv -->
 	<!-- GENERATED:BEGIN sclinkedstorage (Tools/generate_linked_storage_ui.py) -->
 	<!-- SC's own linked storage window (round s1), GENERATED by Tools/generate_linked_storage_ui.py - edit that, not this.

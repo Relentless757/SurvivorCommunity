@@ -2433,6 +2433,23 @@
 			<property name="XnpcDressLater" value="true" />
 			<property name="XnpcDressMaxWait" value="6" />
 			<property name="XnpcFilesKeep" value="120" />
+			<!-- The Classic Clothing System (round CC1): with that mod installed its ten kinds of garments take the place of the
+			     game's armor, and survivors, raiders and soldiers wear them too: outfits by tier from that mod's own list
+			     (Config/NpcOutfits.xml there). ClassicClothes false: they keep the game's armor. Those garments are more detailed:
+			     with many people around you, false gives a higher frame rate.
+			     ClassicResist: they protect less than the game's armor, so everybody gets this much on top at T1, T2 and T3 and
+			     is about as sturdy as without that mod; better clothes you give still count. ClassicResistMax: this bonus never
+			     takes the whole protection above so much. ClassicSoldierResist: a GRANITE soldier's protection in all, whatever
+			     the uniform.
+			     ClassicUniforms: what the armor sets of GRANITE's soldiers (MilitaryIntroArmor, MilitaryOverwatchArmor,
+			     MilitarySoldierArmor) are in garments: "set:piece,piece;set:...", names without "classic" in front, "A/B/-" one
+			     of these at random (- is nothing). A set counts as installed when all its garments are there (Army Combat and
+			     Ghillie come with an add-on), and otherwise the next one of those settings is taken. -->
+			<property name="ClassicClothes" value="true" />
+			<property name="ClassicResist" value="30,31,26" />
+			<property name="ClassicSoldierResist" value="68" />
+			<property name="ClassicResistMax" value="85" />
+			<property name="ClassicUniforms" value="ArmyCombat:ArmyHelmet/ArmyHelmetHighCut,ArmyCarrierLight/ArmyCarrierMedium/ArmyCarrierHeavy,ArmyShirt,ArmyGloves,ArmyPants,ArmyBoots,Balaclava/-/-;Ghillie:GhillieHood,GhillieChest,ArmyShirt,ArmyGloves,GhillieLegs,ArmyPants,ArmyBoots;Commando:MilitaryHelmet,MilitaryVest,BduTop,MilitaryGloves,MilitaryLegs,BduBottoms,MilitaryBoots;Nomad:SkullCap/BaseballCap,MilitaryVest,BduTop,MilitaryGloves,BduBottoms,MilitaryBoots,Shades/-" />
 			<!-- Raiders (M10): SurvivorCommunity's hostile classes on 0-XNPCCore's player body, the same body as the
 			     survivors (Config/entityclasses.xml, written by Tools/gen_arsenal.py, which names the same six: change both
 			     together). They get SurvivorCommunity's looks, a pair of vanilla weapons from XnpcWeapons, items-only

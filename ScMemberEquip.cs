@@ -62,7 +62,10 @@ namespace SurvivorCommunity
         internal enum GearKind { None, Weapon, Armor, Tool }
 
         private static readonly string[] JobKeys = { "scInvJobChop", "scInvJobMine", "scInvJobDig", "scInvJobButcher", "scInvJobRepair" };
-        private static readonly string[] SlotKeys = { "scInvHead", "scInvChest", "scInvHands", "scInvFeet" };
+        /// <summary>By the look's place (Look.Gear); round CC1: 4 to 13 the garments.</summary>
+        internal static readonly string[] SlotKeys = { "scInvHead", "scInvChest", "scInvHands", "scInvFeet",
+                                                       "scInvHeadgear", "scInvEyewear", "scInvFace", "scInvJacket", "scInvChestArmor",
+                                                       "scInvShirt", "scInvGloves", "scInvLegArmor", "scInvPants", "scInvFootwear" };
 
         // ------------------------------------------------------------------ round MP3: a remote player's request ----
 
@@ -217,7 +220,7 @@ namespace SurvivorCommunity
                 return null;
             }
             Look look = ScXnpc.IsBody(npc) ? ScLooks.Get(npc) : null;
-            if (look == null || index < 0 || index > 3) return Text("scInvRefuseNoLook", m.Name);
+            if (look == null || !Worn(look, index)) return Text("scInvRefuseNoLook", m.Name);
             if (drop) { why = ArmorRefusal(look, index, iv.ItemClass); if (why != null) return why; }
             else if ((look.Gear[index] ?? "").Length == 0) return "";
             q = ScInfluenceGear.For(m, npc, ScHanded.ArmorSlot(index), iv);
@@ -271,6 +274,14 @@ namespace SurvivorCommunity
             return null;
         }
 
+        /// <summary>Round CC1: this place of the look is one that is worn now (the game's four, or the ten garments).</summary>
+        private static bool Worn(Look look, int place)
+        {
+            int from, to;
+            ScClassic.Places(look, out from, out to);
+            return place >= from && place < to;
+        }
+
         /// <summary>
         /// Why she cannot wear this piece on this equipment slot, or null: not armor of the four slots, the wrong slot, and
         /// 0-XNPCCore's own Wardrobe rule (an SDCS model for it, the slot, the body's sex; its Dev pieces have no model entry),
@@ -278,11 +289,17 @@ namespace SurvivorCommunity
         /// </summary>
         private static string ArmorRefusal(Look look, int slot, ItemClass ic)
         {
-            ItemClassArmor armor = ic as ItemClassArmor;
-            int es = armor != null ? (int)armor.EquipSlot : -1;
-            if (es < 0 || es > 3) return Text("scInvRefuseNotArmor", Label(ic));
+            int es = ScClassic.PlaceOf(ic);
+            if (es < 0 || !Worn(look, es)) return Text("scInvRefuseNotArmor", Label(ic));       // round CC1: only the slots worn now
             if (es != slot) return Text("scInvRefuseWrongSlot", Label(ic), Localization.Get(SlotKeys[es]));
             if (ic.CreativeMode == EnumCreativeMode.Dev) return Text("scInvRefuseDev", Label(ic));
+            if (es >= ScClassic.First)
+            {
+                // round CC1: a garment fits everybody, but not over everything (glasses under a closed helmet)
+                if (!ScClassic.IsGarment(new ItemValue(ic.Id, 1, 1))) return Text("scInvRefuseNotArmor", Label(ic));
+                ItemClass clash = ScClassic.Clash(look, es, new ItemValue(ic.Id, 1, 1));
+                return clash != null ? Text("scInvRefuseTogether", Label(ic), Label(clash)) : null;
+            }
             string item = ic.GetItemName();
             WardrobeRules.Piece piece;
             bool found = SdcsArmorSets.PieceByName(item, out piece);
@@ -312,7 +329,7 @@ namespace SurvivorCommunity
             askCost = 0;
             string name = m.Name;
             Look look = ScXnpc.IsBody(npc) ? ScLooks.Get(npc) : null;
-            if (look == null || slot < 0 || slot > 3) return Text("scInvRefuseNoLook", name);
+            if (look == null || !Worn(look, slot)) return Text("scInvRefuseNoLook", name);
             if (handed != null)
             {
                 string why = ArmorRefusal(look, slot, handed.ItemClass);

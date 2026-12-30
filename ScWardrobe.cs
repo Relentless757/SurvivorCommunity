@@ -202,7 +202,7 @@ namespace SurvivorCommunity
                 // writes the session caches, and ROLLS A FRESH RANDOM LOOK when it finds nothing. Honor would then clone
                 // that into her records and apply it, changing her whole appearance from a wardrobe pick.
                 Look look = ScLooks.Get(npc);
-                if (look == null) return false;
+                if (look == null || ScClassic.Wears(look)) return false;      // round CC1: garments, whose places the Wardrobe does not know
 
                 if (!ownGear.TryGetValue(npc.entityId, out Own own)) ownGear[npc.entityId] = own = new Own();
                 Member worn = ScRegistry.GetMember(npc.entityId);    // round n12 review: her record notes which slots are copies

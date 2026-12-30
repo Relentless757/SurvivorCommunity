@@ -527,12 +527,7 @@ namespace SurvivorCommunity
             Look look = ScLooks.Roll(male, rnd, true);
             string set;
             string[] armor = ScArmorSets.Pick(ScConfig.MilitaryOverwatchArmor, rnd, out set);
-            if (armor != null)
-                for (int i = 0; i < ScArmorSets.Slots; i++)
-                {
-                    look.Gear[i] = armor[i];
-                    look.Quality[i] = ArmorQuality;
-                }
+            ScArmorSets.Dress(look, armor, set, ArmorQuality);
             string gun = Gun(rnd);
             string melee = ScLoadout.RandomMelee(rnd, Math.Max(0, ScConfig.MilitaryOverwatchMeleeTier));
             Loadout loadout = gun != null || melee != null ? new Loadout(gun, melee) : null;
