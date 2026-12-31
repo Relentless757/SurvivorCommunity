@@ -3,6 +3,12 @@
 Steps not yet tested in game. Tick a step, or remove it, once it has been confirmed. Everything below was added on
 2026-09-28 and ships in the build `sc_stage7`, which is **not deployed yet**.
 
+## 2026-12-31: specialty stars and opened bundles (round SP2)
+
+- [ ] Talk to a few new strangers: the specialty on their card has anything from 1 to 7 stars. One who joins keeps it, and the next star
+  comes after the usual work.
+- [ ] Open a bundle of each kind: about a tenth of what packing it took, but at least one item (a Small luxury bundle: one beer).
+
 ## 2026-12-30: the Classic Clothing System on SC's people (round CC1)
 
 - [ ] A save from before: survivors at home, an enclave and raiders wear the new clothes, nobody stands there undressed, and armor you had

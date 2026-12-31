@@ -29,11 +29,13 @@ namespace SurvivorCommunity
         public static readonly float[] SpecialtyWeights = new float[Enum.GetValues(typeof(Specialty)).Length];
 
         /// <summary>
-        /// Logistics: the share of a bundle's packing value an opened bundle holds rises from BundleOpenValueShare (0.75) toward
+        /// Logistics: the share of a bundle's packing value an opened bundle holds rises from BundleOpenValueShare (0.10) toward
         /// this at 7 stars (a seventh of the way per star). Never above BundleOpenShareMax (0.85), and the craftsmen's cap
         /// (ScBundleOpen.ShareCap) still applies, so opening a bundle never gives back more than packing it cost.
         /// </summary>
-        public static float LogisticsShareTop = 0.85f;
+        public static float LogisticsShareTop = 0.15f;
+        /// <summary>Round SP2: the fewest and the most specialty stars a new survivor starts with, any number between as likely, whatever the tier.</summary>
+        public static readonly int[] SpecialtyStartStars = { 1, 7 };
         /// <summary>Logistics: the best Logistics member gets this much specialty XP per bundle opened.</summary>
         public static float LogisticsXpPerBundle = 1f;
 
@@ -83,7 +85,8 @@ namespace SurvivorCommunity
         private static void ResetTraits()
         {
             ParseSpecialtyWeights(DefaultSpecialtyWeights, false);
-            LogisticsShareTop = 0.85f;
+            LogisticsShareTop = 0.15f;
+            SpecialtyStartStars[0] = 1; SpecialtyStartStars[1] = 7;
             LogisticsXpPerBundle = 1f;
             int[] cut = { 1, 1, 1, 1, 2, 2, 2 };
             Array.Copy(cut, BarteringCutByStars, cut.Length);
@@ -107,6 +110,17 @@ namespace SurvivorCommunity
         {
             string s;
             if (p.Values.TryGetValue("SpecialtyWeights", out s) && !string.IsNullOrEmpty(s)) ParseSpecialtyWeights(s, true);
+            if (p.Values.TryGetValue("SpecialtyStartStars", out s) && !string.IsNullOrEmpty(s))
+            {
+                string[] f = s.Split('-', ',');
+                int lo, hi;
+                if (int.TryParse(f[0].Trim(), out lo) && int.TryParse(f[f.Length - 1].Trim(), out hi))
+                {
+                    SpecialtyStartStars[0] = Math.Max(1, Math.Min(Member.MaxStars, Math.Min(lo, hi)));
+                    SpecialtyStartStars[1] = Math.Max(1, Math.Min(Member.MaxStars, Math.Max(lo, hi)));
+                }
+                else ScLog.Warn("config SpecialtyStartStars: '" + s + "' is not two numbers such as 1-7");
+            }
             ParseFloat(p, "LogisticsShareTop", ref LogisticsShareTop, 0f, 1f);
             ParseFloat(p, "LogisticsXpPerBundle", ref LogisticsXpPerBundle, 0f, 100f);
             if (p.Values.TryGetValue("BarteringCutByStars", out s) && !string.IsNullOrEmpty(s)) ParseTierInts("BarteringCutByStars", s, BarteringCutByStars, 0, 20);
@@ -166,6 +180,7 @@ namespace SurvivorCommunity
                 if (i > 1) sb.Append(',');
                 sb.Append((Specialty)i).Append(':').Append(SpecialtyWeights[i].ToString("0.##", CultureInfo.InvariantCulture));
             }
+            sb.Append("; new survivors start at ").Append(SpecialtyStartStars[0]).Append('-').Append(SpecialtyStartStars[1]).Append(" stars");
             sb.Append("; Logistics share to ").Append(LogisticsShareTop.ToString("0.###", CultureInfo.InvariantCulture))
               .Append(" (+").Append(LogisticsXpPerBundle.ToString("0.##", CultureInfo.InvariantCulture)).Append(" XP a bundle)")
               .Append("; Bartering cut ").Append(Join(BarteringCutByStars))

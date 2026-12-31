@@ -441,7 +441,8 @@ Every survivor has four core skills, each 1 to 7 stars:
 Specialty
 ~~~~~~~~~
 
-Each survivor has one specialty, starting at 1 star and growing to 7. Their role shows as their title.
+Each survivor has one specialty, from 1 to 7 stars. New survivors start with any number of them, whatever their tier
+("SpecialtyStartStars", section 20), and it grows with use. Their role shows as their title.
 
 - Medicine - Title: Medic; At home, each day: Your best medic stretches medical units: one unit heals 1 + (stars x 0.5,
   rounded down) injuries. Only while a medic is at home do the base's medicinal crops give medical (1 a day per 5
@@ -461,8 +462,8 @@ Each survivor has one specialty, starting at 1 star and growing to 7. Their role
   weapon kind, tools
 - Construction - Title: Builder; At home, each day: On a Base repair duty she can repair stronger blocks: cobblestone
   from 1 star, concrete from 3, steel from 5. Building the wall faster is coming later
-- Logistics - Title: Quartermaster; At home, each day: Opened bundles give more back: from 75% of their packing value up
-  to 85% at 7 stars
+- Logistics - Title: Quartermaster; At home, each day: Opened bundles give more back: from 10% of their packing value up
+  to 15% at 7 stars
 - Bartering - Title: Trader; At home, each day: Radio and ally barters cost one unit less, two less from 5 stars (never
   better than one for one)
 - Recon - Title: Scout; At home, each day: Radio scouting marks 5 sites instead of 3
@@ -1661,35 +1662,33 @@ Hold a bundle and click, or pick Open on it in your backpack, toolbelt or a box,
 assortment of its resource's goods, the way the game's own bundles open: the goods go into your inventory (the game's
 list of collected items shows them) and anything that does not fit lands at your feet.
 
-- What comes out is random, but it is worth about three quarters of what packing the bundle took: "BundleOpenValueShare"
-  (0.75) of its units times the points per unit in the table below, by the same trade value the station counts. Never
-  more than 10% above that, and at least one item. Packing goods and opening the bundle again always loses some. A
-  Logistics member at home raises it a little with each star, up to 0.85 at 7 stars (section 4).
+- What comes out is random, but it is worth about a tenth of what packing the bundle took: "BundleOpenValueShare" (0.10)
+  of its units times the points per unit in the table below, by the same trade value the station counts. Never more than
+  10% above that, and at least one item, which can be worth more (a Small luxury bundle's beer). Packing goods and
+  opening the bundle again always loses some. A Logistics member at home raises it a little with each star, up to 0.15
+  at 7 stars (section 4).
 - A bundle you Take from the stockpile at the packing station opens the same way: that is how you get supplies back out
   of the stockpile.
 - Each kind opens into everyday supplies of its own resource, each item as one stack at most:
 
 - Food: Canned food (chili most often, beef, chicken, pasta, soup, peas, pears, tuna, sham and more) and cooked meals
   (grilled and boiled meat, stews, corn bread, baked potatoes, boiled eggs, bacon and eggs)
-- Water: Boiled water most often, red and goldenrod tea, coffee, yucca juice, mineral water, Mega Crush
+- Water: One tea in a Small bundle; in bigger ones boiled water most often, red and goldenrod tea, coffee, yucca juice,
+  mineral water, Mega Crush
 - Medical: Bandages and first aid bandages most often, aloe cream, splints, painkillers, vitamins, herbal and regular
   antibiotics, first aid kits
 - Ammo: 9 mm most often, 7.62 mm, shotgun shells, .44 rounds, stone and iron arrows and crossbow bolts
 - Materials: Wood and forged iron most often, scrap iron, cloth, duct tape, mechanical and electrical parts, glue,
   springs, leather, metal pipes
-- Fuel: Gas cans (about 150 a unit, so about 450 in a Small bundle at the default sizes)
-- Luxuries: Beer most often, Grandpa's Awesome Sauce, Learning Elixir and Moonshine
+- Fuel: Gas cans (about 20 a unit, so about 60 in a Small bundle at the default sizes)
+- Luxuries: Beer most often, now and then Grandpa's Awesome Sauce
 
-- For scale, each unit opens into about 150 rounds of ammo, food worth about five cans of chili, or about four boiled
-  waters; a Small bundle at the default sizes holds 3 units, so three times that, often of several kinds.
-- The drinks in a luxury bundle are worth a lot each: at the default sizes a Small one (2 units) holds Grandpa's
-  Learning Elixir and two more drinks, and the Moonshine only fits in a Medium or Large one. A Logistics member at home
-  (section 4) changes the mix: by her stars a Small one can hold five drinks, two Elixirs, the Moonshine, or the Elixir
-  and three more drinks.
+- For scale, a Small bundle at the default sizes opens into about 100 rounds and arrows of a few kinds, about three food
+  items, a handful of bandages and other medicine, or one drink. A Large one holds a little more than twice that.
+- A luxury bundle of any size holds one drink, mostly a beer. Grandpa's Learning Elixir and Moonshine are worth more
+  than it holds: they only come if you raise "BundleOpenValueShare".
 - The lists are settings ("BundleOpenFood" and the rest, section 20). An item there that does not pack into that
   resource, or that your game does not have, is left out with a line in the log.
-- Craftsmen make packing cheaper (section 4). From three craftsman stars in the community (counted home or away), opened
-  bundles hold a little less too, so opening never gives back what packing took.
 - "BundleOpen" false (section 20) turns opening off: the bundles are then only for the stockpile, as before.
 
 Where else bundles come from
@@ -4217,7 +4216,7 @@ Needs and morale
   stash sends them home to the stockpile
 - LuxuryItems = beer, Grandpa's drinks: Items that pack as luxuries
 - BundleOpen = true: Bundles can be opened into goods (false: they cannot, as before)
-- BundleOpenValueShare = 0.75: What an opened bundle is worth, as a share of what packing it took (at most 0.85)
+- BundleOpenValueShare = 0.10: What an opened bundle is worth, as a share of what packing it took (at most 0.85)
 - BundleOpenFood (and ...Water, ...Meds, ...Ammo, ...Materials, ...Fuel, ...Luxury) = everyday supplies: What each kind
   opens into: "item:weight" lists, only items that pack into that resource (empty: those bundles cannot be opened)
 - DeathPenalty / DeathDecayPerDay = 15 / 5: Morale lost per death, and how fast it fades
@@ -4419,7 +4418,9 @@ Traits and life skills
 - HiddenTraitRefusals = true: A hidden trait can make a member refuse orders while their mood is low (false: never)
 - SpecialtyWeights = 3 each for the first six, 2 for Construction, Logistics, Bartering, Recon, Entertainment, Fitness
   and Firearms Instructor: How often new survivors roll each life skill (left out: never)
-- LogisticsShareTop = 0.85: What an opened bundle is worth with a 7-star Logistics member at home (a seventh of the way
+- SpecialtyStartStars = 1-7: The specialty stars a new survivor starts with: any number between the two, whatever the
+  tier
+- LogisticsShareTop = 0.15: What an opened bundle is worth with a 7-star Logistics member at home (a seventh of the way
   up from "BundleOpenValueShare" per star)
 - BarteringCutByStars = 1,1,1,1,2,2,2: Units fewer a radio or ally barter costs, by the Bartering member's stars 1 to 7
 - ReconScoutCount = 5: Sites the radio's scouting marks with a Recon member at home

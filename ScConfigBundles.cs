@@ -49,7 +49,7 @@ namespace SurvivorCommunity
         /// the packing station counts): below 1, so packing goods and opening the bundle again always loses some. At most
         /// BundleOpenShareMax, and lower still when the community's craftsmen pack cheaply enough to beat it (ScBundleOpen.ShareCap).
         /// </summary>
-        public static float BundleOpenValueShare = 0.75f;
+        public static float BundleOpenValueShare = 0.10f;
         /// <summary>Per resource (index = (int)Resource): the pool as the config spells it, an item[:weight] comma list ("" = that resource's bundles stay closed).</summary>
         public static readonly string[] BundleOpenPools =
         {
@@ -265,7 +265,7 @@ namespace SurvivorCommunity
         private static void ResetBundles()
         {
             BundleOpen = true;
-            BundleOpenValueShare = 0.75f;
+            BundleOpenValueShare = 0.10f;
             for (int i = 0; i < ScNames.ResourceCount; i++) BundleOpenPools[i] = DefaultBundleOpenPool((Resource)i);
             // round BS1: every resource's bundle sizes back to the defaults - round DF1: its own (3, 5, 7; Luxury 2, 3, 4)
             for (int i = 0; i < BundleUnitsBy.Length; i++)

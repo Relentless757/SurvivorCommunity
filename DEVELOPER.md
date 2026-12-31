@@ -158,7 +158,7 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
   game offers it like its own bundles (Open in the item menu takes ONE off the stack; a click while holding it) and only
   `ExecuteInstantAction` is SC's: one bundle becomes weighted picks from its resource's pool (`BundleOpen<Res>`,
   `item[:weight]`; entries that do not classify into that resource, are dev/test/hidden/quest items or have a quality
-  are warned about once and skipped) worth `BundleOpenValueShare` (0.75) x units x `PointsPerBundle<Res>` points
+  are warned about once and skipped) worth `BundleOpenValueShare` (0.10) x units x `PointsPerBundle<Res>` points
   (`ScCategories.MilliEach`, the packing measure, in thousandths of a point), at most 10% over, each item one stack at most, at least one item;
   the share is cut to 0.85 x the packing multiplier of every craftsman member (`ShareCap`), so an open never pays
   back what packing took. Items go in through `XUiM_PlayerInventory.AddItem` (the collected-items list), the rest is
@@ -9176,7 +9176,7 @@ a box or a bag are worth the new sizes when opened or deposited (`IsBundle` read
 **DF1 fix round 1 (the review).** `BundleUnitsText()` builds its tail from the resources still at their default: "Luxury
 1,2,3 (the rest default: 3,5,7)" rather than naming Luxury's 2,3,4 right after its real value; with only Luxury at its
 default the tail is "(the rest default: Luxury 2,3,4)". Known limit, left alone (a fix would be a rebalance): at the
-highest opening share, 0.85 (`LogisticsShareTop`, no craftsman cap), a Large ammo bundle's target, 7 x 2000 x 0.85 =
+highest opening share, 0.85 (`LogisticsShareTop` before round SP2, no craftsman cap), a Large ammo bundle's target, 7 x 2000 x 0.85 =
 11900 points, is more than `BundleOpenAmmo`'s pool holds at one stack of each item (11220 by the review's count from the
 vanilla items), so `Assemble` falls short and the bundle opens at about 0.94 of its target. At the base share, 0.75
 (10500 points), it fits.
@@ -14440,6 +14440,13 @@ Four more events, and what they needed from the framework (protocol 49):
 - **No warnings** (`friendly="false"`, the toll): `Band.Rough`, carried to every machine by a half on the bodies' `sc_event` mark
   (`ScEvents.IsRough`), makes `ScBands.StandTo` answer Unprotected, so the first landed hit goes to the event.
 - **A group that stands there from the start** is a `Spawn` in `<on event="placed">` with `near=` and a small range.
+
+### Round SP2: specialty stars, opened bundles
+
+- `ScSkills.RollStart` gives the specialty `SpecialtyStartStars` stars (1-7, each as likely, no tier) and the XP those stars stand for:
+  `SpecXp` is counted in all, so a level without its XP would need the whole way again. `ScProfile.Read` and `ApplyOnJoin` do the same.
+- `BundleOpenValueShare` 0.10 and `LogisticsShareTop` 0.15 (0.75 and 0.85 before). At these the craftsmen's cap (`ShareCap`) never bites.
+  Whole items are the limit: a Small water bundle is one drink, a luxury bundle of any size one bottle.
 
 ### Round CC1: the Classic Clothing System
 

@@ -140,8 +140,9 @@ namespace SurvivorCommunity
 #endif
             }
             m.Specialty = preferred;
-            m.SpecLevel = 1;
-            m.SpecXp = 0;
+            // round SP2 (the user, 2026-12-31): the specialty starts anywhere from 1 to 7 stars, whatever the tier
+            m.SpecLevel = rnd.RandomRange(ScConfig.SpecialtyStartStars[0], ScConfig.SpecialtyStartStars[1] + 1);
+            m.SpecXp = NeededFor(m.SpecLevel);
 #if SC_V34
             // round MIL6 (the user, 2026-12-22): one of GRANITE's soldiers - at least 6 stars in everything, traits or not
             if (ScXnpc.IsSoldierClass(m.Class)) { ScMilSoldier.RollStars(m, rnd); return; }
@@ -163,6 +164,7 @@ namespace SurvivorCommunity
             var sum = new int[Member.SkillCount];
             var hist = new int[Member.MaxStars + 1];
             int standout = 0, belowFloor = 0;
+            var spec = new int[Member.MaxStars + 1];
             for (int i = 0; i < n; i++)
             {
                 var m = new Member();
@@ -178,6 +180,7 @@ namespace SurvivorCommunity
                     if (lv < floor) belowFloor++;
                 }
                 if (any5) standout++;
+                spec[Math.Max(0, Math.Min(Member.MaxStars, m.SpecLevel))]++;
             }
             var sb = new System.Text.StringBuilder();
             sb.Append("[SC] ").Append(n).Append(" new T").Append(t3 + 1).Append(" survivors (floor ").Append(floor).Append(", standout chance ")
@@ -187,6 +190,8 @@ namespace SurvivorCommunity
             sb.Append("; with a 5+ skill ").Append((100.0 * standout / Math.Max(1, n)).ToString("0.0")).Append("%; skills below the floor ").Append(belowFloor)
               .Append("; stars 1..7:");
             for (int s = 1; s <= Member.MaxStars; s++) sb.Append(' ').Append(s).Append('=').Append((100.0 * hist[s] / Math.Max(1, n * Member.SkillCount)).ToString("0.0")).Append('%');
+            sb.Append("; specialty stars 1..7:");
+            for (int s = 1; s <= Member.MaxStars; s++) sb.Append(' ').Append(s).Append('=').Append((100.0 * spec[s] / Math.Max(1, n)).ToString("0.0")).Append('%');
             return sb.ToString();
         }
 

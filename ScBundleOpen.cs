@@ -278,7 +278,7 @@ namespace SurvivorCommunity
             }
             catch (Exception e) { ScLog.Once("bundleopen-stars", e); }
 #if SC_V34
-            // round m1t (T2): Logistics raises the share toward 0.85 by her stars; the craftsmen's cap still applies (no loop gains)
+            // round m1t (T2): Logistics raises the share toward LogisticsShareTop by her stars; the craftsmen's cap still applies (no loop gains)
             return ShareCap(ScLifeSkills.BundleShare(ScConfig.BundleOpenValueShare), stars, ScConfig.PackBonusPerStar);
 #else
             return ShareCap(ScConfig.BundleOpenValueShare, stars, ScConfig.PackBonusPerStar);

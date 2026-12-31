@@ -248,7 +248,7 @@
 			     always loses. A bundle Taken from the stockpile opens the same way: that is how you withdraw supplies.
 			     BundleOpen false: no Open action at all (bundles as before). -->
 			<property name="BundleOpen" value="true" />
-			<property name="BundleOpenValueShare" value="0.75" />
+			<property name="BundleOpenValueShare" value="0.10" />
 			<!-- what each resource's bundles open into: item:weight lists (a weight left out is 1, 0 leaves an item out). Only
 			     items the station packs into that resource count, and no dev, quest or quality item: any other is skipped with
 			     one warning in the log (modded games differ). Each item comes as one stack at most; the counts follow the
@@ -3175,7 +3175,8 @@
 
 			<!-- LIFE SKILLS (round m1t, T2): one per survivor, with stars. SpecialtyWeights: how often a new
 			     recruit rolls each (Name:weight; left out = never; a trait's spec= still wins, and a squeamish one
-			     never rolls Medicine). LogisticsShareTop: the share of its packing value an opened bundle holds with
+			     never rolls Medicine). SpecialtyStartStars: the stars it starts with, any number between the two as likely,
+			     whatever the survivor's tier. LogisticsShareTop: the share of its packing value an opened bundle holds with
 			     a 7-star Logistics member at home (from BundleOpenValueShare, a seventh of the way per star; at most
 			     0.85). LogisticsXpPerBundle: her XP per bundle opened. BarteringCutByStars: units fewer a radio or
 			     ally barter costs, by the best Bartering member's stars 1..7 (never below one, never better than one
@@ -3191,7 +3192,8 @@
 			     Round FA3a: the gym and the range exist, so Fitness and Firearms Instructor weigh 2 like the other life skills
 			     (FitnessGymPerStar and FirearmsRangePerStar are with the Gym's and the Range's settings). -->
 			<property name="SpecialtyWeights" value="Medicine:3,Cooking:3,Mechanics:3,Gardening:3,Chemistry:3,Craftsmanship:3,Construction:2,Logistics:2,Bartering:2,Recon:2,Entertainment:2,Fitness:2,FirearmsInstructor:2" />
-			<property name="LogisticsShareTop" value="0.85" />
+			<property name="SpecialtyStartStars" value="1-7" />
+			<property name="LogisticsShareTop" value="0.15" />
 			<property name="LogisticsXpPerBundle" value="1" />
 			<property name="BarteringCutByStars" value="1,1,1,1,2,2,2" />
 			<property name="ReconScoutCount" value="5" />

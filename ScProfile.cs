@@ -175,6 +175,7 @@ namespace SurvivorCommunity
             int spec = (int)b.GetCustomVar(SpecVar);
             m.Specialty = Enum.IsDefined(typeof(Specialty), spec) ? (Specialty)spec : Specialty.None;
             m.SpecLevel = Math.Max(1, Math.Min(Member.MaxStars, (int)b.GetCustomVar(SpecLevelVar)));
+            m.SpecXp = ScSkills.NeededFor(m.SpecLevel);
             m.Mood = Math.Max(0, Math.Min(100, (int)b.GetCustomVar(MoodVar) - 1));
             return m;
         }
@@ -195,7 +196,7 @@ namespace SurvivorCommunity
             }
             m.Specialty = p.Specialty;
             m.SpecLevel = p.SpecLevel;
-            m.SpecXp = 0;
+            m.SpecXp = ScSkills.NeededFor(p.SpecLevel);      // round SP2: her stars' own XP, or the next star would take the whole way again
             m.Mood = p.Mood;
             return true;
         }

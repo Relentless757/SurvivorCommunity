@@ -15,7 +15,7 @@ namespace SurvivorCommunity
     ///   Construction        0-XNPCCore's repair tier from her stars (ConstructionRepairTiers: cobblestone from 1 star,
     ///                       concrete from 3, steel from 5) on a Base repair duty, and specialty XP from the repair XP she earns
     ///                       (Apply, every relink second). The wall's build speed waits for #14 (WallBuildMult, inert).
-    ///   Logistics           an opened bundle holds 0.75 to 0.85 of its packing value, by her stars (ScBundleOpen.ShareNow).
+    ///   Logistics           an opened bundle holds 0.10 to 0.15 of its packing value, by her stars (ScBundleOpen.ShareNow).
     ///   Bartering           a radio or ally barter costs one bundle less, two from 5 stars (never better than one for one).
     ///   Recon               the radio's scouting marks ReconScoutCount (5) sites instead of RadioScoutCount (3).
     ///   Fitness             round FA3a: the Gym's Fighting XP x(1 + 0.1 per star) (GymBonus, ScGym).

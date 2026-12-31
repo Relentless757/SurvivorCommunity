@@ -15,6 +15,7 @@ Highlights
 - Clearer survivor voices. Six of the 16 survivor voices are new, with every line recorded again (section 16).
 - Classic Clothing System: with that mod installed, survivors, raiders and GRANITE's soldiers wear its clothes too
   (section 15).
+- Skilled people from the start: a new survivor's specialty has anything from 1 to 7 stars (section 4).
 - For modders: add your own events with one XML file, no programming needed.
 
 
@@ -27,7 +28,8 @@ Requirements and updating
 - LandClaimUpgrade in the zip is still 1.6.2.
 - A save from pre-release 7 goes on, but SC is a test build, so a new game is the safer choice. The Classic Clothing
   System itself asks for a new game.
-- Your edited settings. If you changed "Voices", start again from this build's list: six of its names are new.
+- Your edited settings. If you changed "Voices", start again from this build's list: six of its names are new. If you
+  copy your old "BundleOpenValueShare" or "LogisticsShareTop", opened bundles give as much as before.
 - Updating. Delete the old "Mods\SurvivorCommunity" and "Mods\LandClaimUpgrade" folders before you extract the zip, so
   no old files are left behind. This time it matters: the six old voices are thousands of files.
 
@@ -70,6 +72,17 @@ The Classic Clothing System (sections 15 and 20)
 - Settings: "ClassicMix", "ClassicArmorChance" and the lists beside them say who wears what. "ClassicClothes" false
   keeps everybody in the game's armor.
 - Without that mod nothing changes.
+
+
+Specialties and bundles (sections 4 and 5)
+------------------------------------------
+
+- A new survivor's specialty starts anywhere from 1 to 7 stars, whatever their tier ("SpecialtyStartStars"). It was
+  always 1 before. In an existing save, your members, survivors already in the world, and the people of its enclaves and
+  bands keep theirs.
+- Opening a bundle gives much less: about 10% of what packing it took, instead of 75%. Bundles are worth more units than
+  they used to be, so opening them gave far too much. A Logistics member at home raises it to 15% at 7 stars, instead of
+  85% ("BundleOpenValueShare" and "LogisticsShareTop").
 
 
 Also new

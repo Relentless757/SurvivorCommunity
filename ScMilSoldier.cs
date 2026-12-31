@@ -75,7 +75,7 @@ namespace SurvivorCommunity
                 m.Skills[i].Xp = ScSkills.NeededFor((Skill)i, m.Skills[i].Level);
             }
             m.SpecLevel = Star(rnd);
-            m.SpecXp = 0;
+            m.SpecXp = ScSkills.NeededFor(m.SpecLevel);
         }
 
         private static int Star(GameRandom rnd)
