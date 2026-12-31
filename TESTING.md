@@ -7,7 +7,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 - [ ] Talk to a few new strangers: the specialty on their card has anything from 1 to 7 stars. One who joins keeps it, and the next star
   comes after the usual work.
-- [ ] Open a bundle of each kind: about a tenth of what packing it took, but at least one item (a Small luxury bundle: one beer).
+- [ ] Open a bundle of each kind: at least 3 items; a Small one of water 3 or 4 drinks, of luxuries 3 bottles, of fuel 240 gas.
+- [ ] With a Logistics member at home a bundle gives more.
 
 ## 2026-12-30: the Classic Clothing System on SC's people (round CC1)
 

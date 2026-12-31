@@ -15,7 +15,7 @@ namespace SurvivorCommunity
     ///   Construction        0-XNPCCore's repair tier from her stars (ConstructionRepairTiers: cobblestone from 1 star,
     ///                       concrete from 3, steel from 5) on a Base repair duty, and specialty XP from the repair XP she earns
     ///                       (Apply, every relink second). The wall's build speed waits for #14 (WallBuildMult, inert).
-    ///   Logistics           an opened bundle holds 0.10 to 0.15 of its packing value, by her stars (ScBundleOpen.ShareNow).
+    ///   Logistics           an opened bundle holds up to half again as much, by her stars (ScBundleOpen.ShareNow).
     ///   Bartering           a radio or ally barter costs one bundle less, two from 5 stars (never better than one for one).
     ///   Recon               the radio's scouting marks ReconScoutCount (5) sites instead of RadioScoutCount (3).
     ///   Fitness             round FA3a: the Gym's Fighting XP x(1 + 0.1 per star) (GymBonus, ScGym).
@@ -137,17 +137,14 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ Logistics ----
 
         /// <summary>
-        /// ScBundleOpen.ShareNow: the share before the craftsmen's cap - BundleOpenValueShare, raised toward LogisticsShareTop
-        /// (never above BundleOpenShareMax) a seventh of the way per star of the best Logistics member at home.
+        /// ScBundleOpen.ShareNow: the share before the craftsmen's cap - a resource's BundleOpenShare, raised by the best Logistics member at
+        /// home: LogisticsOpenBonus of it at 7 stars (0.5: half again as much), a seventh of that per star. Relative, so it fits any setting.
         /// </summary>
         public static float BundleShare(float baseShare)
         {
             Member who;
             int stars = ScSkills.BestSpecialist(Specialty.Logistics, out who);
-            if (stars <= 0) return baseShare;
-            float top = Math.Min(ScConfig.BundleOpenShareMax, ScConfig.LogisticsShareTop);
-            if (top <= baseShare) return baseShare;
-            return baseShare + (top - baseShare) * Math.Min(Member.MaxStars, stars) / (float)Member.MaxStars;
+            return stars <= 0 ? baseShare : baseShare * (1f + ScConfig.LogisticsOpenBonus * Math.Min(Member.MaxStars, stars) / Member.MaxStars);
         }
 
         /// <summary>A bundle was opened: the best Logistics member at home learns a little (LogisticsXpPerBundle).</summary>
@@ -474,7 +471,7 @@ namespace SurvivorCommunity
                     break;
                 }
                 case Specialty.Logistics:
-                    now = "bundle share now " + ScBundleOpen.ShareNow().ToString("0.###", CultureInfo.InvariantCulture) + " (base " + ScConfig.BundleOpenValueShare.ToString("0.###", CultureInfo.InvariantCulture) + ")";
+                    now = "bundle shares now " + ScBundleOpen.SharesText() + " (base " + ScConfig.BundleSharesText() + ")";
                     break;
                 case Specialty.Bartering:
                 {

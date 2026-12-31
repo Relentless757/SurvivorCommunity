@@ -158,7 +158,7 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
   game offers it like its own bundles (Open in the item menu takes ONE off the stack; a click while holding it) and only
   `ExecuteInstantAction` is SC's: one bundle becomes weighted picks from its resource's pool (`BundleOpen<Res>`,
   `item[:weight]`; entries that do not classify into that resource, are dev/test/hidden/quest items or have a quality
-  are warned about once and skipped) worth `BundleOpenValueShare` (0.10) x units x `PointsPerBundle<Res>` points
+  are warned about once and skipped) worth `BundleOpenShare<Resource>` x units x `PointsPerBundle<Res>` points
   (`ScCategories.MilliEach`, the packing measure, in thousandths of a point), at most 10% over, each item one stack at most, at least one item;
   the share is cut to 0.85 x the packing multiplier of every craftsman member (`ShareCap`), so an open never pays
   back what packing took. Items go in through `XUiM_PlayerInventory.AddItem` (the collected-items list), the rest is
@@ -2915,7 +2915,7 @@ The two mods talk only through CVars on the local player; without SurvivorOrigin
 `MaxMembers`, `MaxFollowers`, `PostRadius`, `ResidentRoamZone`, `ResidentRoamPauseMin`, `ResidentRoamPauseMax`,
 `ResidentRoamZoneMargin`, `HomeKeepLoaded`, `HomeKeepLoadedRange`, `NpcKeepLoaded`, `NpcKeepLoadedMargin`, `NpcKeepLoadedMax` (round SP1), `XnpcWarmWeapons`, `StuckSeconds`, `DefendBaseRadius`, `MemberFoodPerDay`, `AmmoPerRangedDay`, `MemberWaterPerDay`, `PointsPerBundle*`
 (Food, Meds, Ammo, Materials, Fuel, Water, Luxury), `LuxuryItems`, `WellBlocks`, `WellWaterPerLevel`, `WellsPlaceLevelOne`, `DewCollectorBlocks`,
-`DewWaterPerLevel`, `FacilityUpgradeCost`, `DrinksLuxury`, `DrinksFood`, `DrinksMorale`, `DrinksMinutes`, `MoraleExtraMax` (round ME1), `ValueOverrides`, `FuelItems`, `BundleOpen`, `BundleOpenValueShare`, `BundleOpen<Res>` (the seven pools), `BedsBySleepingBag`, `BedBlocks`, `BedBlocksExclude`, `FacilityBlocks`, `LowMoraleDays`, `MissingDaysToPurge`, `RunRiskBase`,
+`DewWaterPerLevel`, `FacilityUpgradeCost`, `DrinksLuxury`, `DrinksFood`, `DrinksMorale`, `DrinksMinutes`, `MoraleExtraMax` (round ME1), `ValueOverrides`, `FuelItems`, `BundleOpen`, `BundleOpenShare<Res>`, `BundleOpenMinItems`, `BundleOpen<Res>` (the seven pools), `BedsBySleepingBag`, `BedBlocks`, `BedBlocksExclude`, `FacilityBlocks`, `LowMoraleDays`, `MissingDaysToPurge`, `RunRiskBase`,
 `RunYieldBase`, `RunWitsStarsPerBundle`, `RunSpecialistStarsPerBundle`, `HighMoraleRunBundles`, `RescueBundles`,
 `SuppliesFavours`, `PoiFavourRange`, `TraitsPerRecruit`, `DebugLogging`, and the
 `Traits` table (weight, `eats=`, `nohungermood=`, morale/mood offsets, starting skill bonus, preferred
@@ -14445,8 +14445,12 @@ Four more events, and what they needed from the framework (protocol 49):
 
 - `ScSkills.RollStart` gives the specialty `SpecialtyStartStars` stars (1-7, each as likely, no tier) and the XP those stars stand for:
   `SpecXp` is counted in all, so a level without its XP would need the whole way again. `ScProfile.Read` and `ApplyOnJoin` do the same.
-- `BundleOpenValueShare` 0.10 and `LogisticsShareTop` 0.15 (0.75 and 0.85 before). At these the craftsmen's cap (`ShareCap`) never bites.
-  Whole items are the limit: a Small water bundle is one drink, a luxury bundle of any size one bottle.
+- An opened bundle's share is per resource: `ScConfig.BundleOpenShares` (`BundleOpenShare<Resource>`), at least `BundleOpenMinItems` pieces.
+  `BundleOpenValueShare`, the one share before, is not in the shipped file; a file that has it sets every resource without its own.
+  `ScBundleOpen.Assemble` keeps room for the missing pieces while it picks, and raises the target to that many of the cheapest entry,
+  never above what `ShareCap` allows: a one-unit luxury bundle gives 2.
+- Logistics is relative (`LogisticsOpenBonus`), not a top to rise to, so it fits any setting. `ShareCap` comes after it.
+- Protocol 52: the derived block's `shares=`, seven numbers in the order of `Resource`, in place of `share=`.
 
 ### Round CC1: the Classic Clothing System
 

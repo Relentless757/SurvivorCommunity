@@ -24,12 +24,13 @@ Requirements and updating
 
 - 0-SCore 3.5.11.1859 or newer and 0-XNPCCore 3.5.02 with its Voice Control, as for pre-release 7. Easy Anti-Cheat must
   be off.
-- Multiplayer: the server and every player need this same build. SC's network protocol is now 51 (47 in pre-release 7).
+- Multiplayer: the server and every player need this same build. SC's network protocol is now 52 (47 in pre-release 7).
 - LandClaimUpgrade in the zip is still 1.6.2.
 - A save from pre-release 7 goes on, but SC is a test build, so a new game is the safer choice. The Classic Clothing
   System itself asks for a new game.
 - Your edited settings. If you changed "Voices", start again from this build's list: six of its names are new. If you
-  copy your old "BundleOpenValueShare" or "LogisticsShareTop", opened bundles give as much as before.
+  changed "BundleOpenValueShare" or "LogisticsShareTop", set "BundleOpenShareFood" and the rest, and
+  "LogisticsOpenBonus", instead.
 - Updating. Delete the old "Mods\SurvivorCommunity" and "Mods\LandClaimUpgrade" folders before you extract the zip, so
   no old files are left behind. This time it matters: the six old voices are thousands of files.
 
@@ -80,9 +81,12 @@ Specialties and bundles (sections 4 and 5)
 - A new survivor's specialty starts anywhere from 1 to 7 stars, whatever their tier ("SpecialtyStartStars"). It was
   always 1 before. In an existing save, your members, survivors already in the world, and the people of its enclaves and
   bands keep theirs.
-- Opening a bundle gives much less: about 10% of what packing it took, instead of 75%. Bundles are worth more units than
-  they used to be, so opening them gave far too much. A Logistics member at home raises it to 15% at 7 stars, instead of
-  85% ("BundleOpenValueShare" and "LogisticsShareTop").
+- Opening a bundle gives less, and each kind has its own value. Bundles are worth more units than they used to be, so
+  opening them gave far too much. Instead of 75% of what packing it took, a bundle now gives 10% for food, medical, ammo
+  and materials, 25% for water, 40% for fuel and 50% for luxuries, and at least 3 items ("BundleOpenShareFood" and the
+  rest, "BundleOpenMinItems").
+- A Logistics member at home adds up to half again as much at 7 stars, whatever the values are set to
+  ("LogisticsOpenBonus").
 
 
 Also new

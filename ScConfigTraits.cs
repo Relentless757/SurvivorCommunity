@@ -29,11 +29,10 @@ namespace SurvivorCommunity
         public static readonly float[] SpecialtyWeights = new float[Enum.GetValues(typeof(Specialty)).Length];
 
         /// <summary>
-        /// Logistics: the share of a bundle's packing value an opened bundle holds rises from BundleOpenValueShare (0.10) toward
-        /// this at 7 stars (a seventh of the way per star). Never above BundleOpenShareMax (0.85), and the craftsmen's cap
-        /// (ScBundleOpen.ShareCap) still applies, so opening a bundle never gives back more than packing it cost.
+        /// Logistics: how much more an opened bundle holds with the best Logistics member at home at 7 stars, as a part of what it holds anyway
+        /// (0.5: half again as much; a seventh of it per star). ScBundleOpen.ShareCap still keeps opening from paying.
         /// </summary>
-        public static float LogisticsShareTop = 0.15f;
+        public static float LogisticsOpenBonus = 0.5f;
         /// <summary>Round SP2: the fewest and the most specialty stars a new survivor starts with, any number between as likely, whatever the tier.</summary>
         public static readonly int[] SpecialtyStartStars = { 1, 7 };
         /// <summary>Logistics: the best Logistics member gets this much specialty XP per bundle opened.</summary>
@@ -85,7 +84,7 @@ namespace SurvivorCommunity
         private static void ResetTraits()
         {
             ParseSpecialtyWeights(DefaultSpecialtyWeights, false);
-            LogisticsShareTop = 0.15f;
+            LogisticsOpenBonus = 0.5f;
             SpecialtyStartStars[0] = 1; SpecialtyStartStars[1] = 7;
             LogisticsXpPerBundle = 1f;
             int[] cut = { 1, 1, 1, 1, 2, 2, 2 };
@@ -121,7 +120,8 @@ namespace SurvivorCommunity
                 }
                 else ScLog.Warn("config SpecialtyStartStars: '" + s + "' is not two numbers such as 1-7");
             }
-            ParseFloat(p, "LogisticsShareTop", ref LogisticsShareTop, 0f, 1f);
+            if (p.Values.ContainsKey("LogisticsShareTop")) ScLog.Warn("config: LogisticsShareTop does nothing any more - LogisticsOpenBonus says how much a Logistics member adds");
+            ParseFloat(p, "LogisticsOpenBonus", ref LogisticsOpenBonus, 0f, 5f);
             ParseFloat(p, "LogisticsXpPerBundle", ref LogisticsXpPerBundle, 0f, 100f);
             if (p.Values.TryGetValue("BarteringCutByStars", out s) && !string.IsNullOrEmpty(s)) ParseTierInts("BarteringCutByStars", s, BarteringCutByStars, 0, 20);
             ParseInt(p, "ReconScoutCount", ref ReconScoutCount, 1, 10);
@@ -181,7 +181,7 @@ namespace SurvivorCommunity
                 sb.Append((Specialty)i).Append(':').Append(SpecialtyWeights[i].ToString("0.##", CultureInfo.InvariantCulture));
             }
             sb.Append("; new survivors start at ").Append(SpecialtyStartStars[0]).Append('-').Append(SpecialtyStartStars[1]).Append(" stars");
-            sb.Append("; Logistics share to ").Append(LogisticsShareTop.ToString("0.###", CultureInfo.InvariantCulture))
+            sb.Append("; Logistics opens +").Append(LogisticsOpenBonus.ToString("0.###", CultureInfo.InvariantCulture))
               .Append(" (+").Append(LogisticsXpPerBundle.ToString("0.##", CultureInfo.InvariantCulture)).Append(" XP a bundle)")
               .Append("; Bartering cut ").Append(Join(BarteringCutByStars))
               .Append("; Recon marks ").Append(ReconScoutCount)

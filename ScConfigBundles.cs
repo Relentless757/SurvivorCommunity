@@ -36,7 +36,7 @@ namespace SurvivorCommunity
         public const string DefaultBundleOpenLuxury =
             "drinkJarBeer:4,drinkJarGrandpasAwesomeSauce,drinkJarGrandpasMoonshine,drinkJarGrandpasLearningElixir";
 
-        /// <summary>The highest share of a bundle's packing value an opened bundle may hold (BundleOpenValueShare above it is cut to this).</summary>
+        /// <summary>The highest share of a bundle's packing value an opened bundle may hold (a BundleOpenShare&lt;Resource&gt; above it is cut to this).</summary>
         public const float BundleOpenShareMax = 0.85f;
 
         /// <summary>
@@ -49,7 +49,20 @@ namespace SurvivorCommunity
         /// the packing station counts): below 1, so packing goods and opening the bundle again always loses some. At most
         /// BundleOpenShareMax, and lower still when the community's craftsmen pack cheaply enough to beat it (ScBundleOpen.ShareCap).
         /// </summary>
-        public static float BundleOpenValueShare = 0.10f;
+        public static readonly float[] BundleOpenShares = { 0.10f, 0.10f, 0.10f, 0.10f, 0.40f, 0.25f, 0.50f };
+        private static readonly float[] DefaultBundleOpenShares = { 0.10f, 0.10f, 0.10f, 0.10f, 0.40f, 0.25f, 0.50f };      // food, meds, ammo, materials, fuel, water, luxury
+        /// <summary>Round SP2: at least this many items out of a bundle, where opening it still loses (ScBundleOpen.Assemble).</summary>
+        public static int BundleOpenMinItems = 3;
+
+        /// <summary>BundleOpenShareFood, BundleOpenShareMeds ... (as BundleOpenPoolKey names the pools).</summary>
+        public static string BundleOpenShareKey(Resource r) { return "BundleOpenShare" + BundleOpenPoolKey(r).Substring("BundleOpen".Length); }
+
+        /// <summary>For the log: "0.1,0.1,...", in the order of Resource.</summary>
+        public static string BundleSharesText()
+        {
+            return string.Join(",", Array.ConvertAll(BundleOpenShares, f => f.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
         /// <summary>Per resource (index = (int)Resource): the pool as the config spells it, an item[:weight] comma list ("" = that resource's bundles stay closed).</summary>
         public static readonly string[] BundleOpenPools =
         {
@@ -265,7 +278,8 @@ namespace SurvivorCommunity
         private static void ResetBundles()
         {
             BundleOpen = true;
-            BundleOpenValueShare = 0.10f;
+            Array.Copy(DefaultBundleOpenShares, BundleOpenShares, BundleOpenShares.Length);
+            BundleOpenMinItems = 3;
             for (int i = 0; i < ScNames.ResourceCount; i++) BundleOpenPools[i] = DefaultBundleOpenPool((Resource)i);
             // round BS1: every resource's bundle sizes back to the defaults - round DF1: its own (3, 5, 7; Luxury 2, 3, 4)
             for (int i = 0; i < BundleUnitsBy.Length; i++)
@@ -282,7 +296,15 @@ namespace SurvivorCommunity
         private static void ParseBundles(DynamicProperties p)
         {
             ParseBoolKey(p, "BundleOpen", ref BundleOpen);
-            ParseFloat(p, "BundleOpenValueShare", ref BundleOpenValueShare, 0.05f, 1f);
+            ParseInt(p, "BundleOpenMinItems", ref BundleOpenMinItems, 1, 20);
+            // round SP2: a value for each resource. BundleOpenValueShare, the one for all before, still counts for those without their own
+            float all = -1f;
+            if (p.Values.ContainsKey("BundleOpenValueShare")) ParseFloat(p, "BundleOpenValueShare", ref all, 0.01f, 1f);
+            for (int i = 0; i < ScNames.ResourceCount; i++)
+            {
+                if (all > 0f) BundleOpenShares[i] = all;
+                ParseFloat(p, BundleOpenShareKey((Resource)i), ref BundleOpenShares[i], 0.01f, 1f);
+            }
             for (int i = 0; i < ScNames.ResourceCount; i++)
             {
                 // present = replaces the default (an empty value empties it: that resource's bundles stay closed)

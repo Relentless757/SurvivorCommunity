@@ -29,7 +29,7 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round 33b (B33): opening a bundle. One bundle becomes a random assortment of its resource's items from that resource's
-    /// pool (BundleOpen&lt;Resource&gt;), worth about BundleOpenValueShare x the bundle's packing value (units x
+    /// pool (BundleOpen&lt;Resource&gt;), worth about BundleOpenShare&lt;Resource&gt; x the bundle's packing value (units x
     /// PointsPerBundle&lt;Resource&gt;) by the measure the packing station counts (round pv1: ScCategories.MilliEach, the price
     /// per piece EconomicValue / EconomicBundleSize in thousandths of a point - the very value packing counts, so packing
     /// one good and opening into another can never gain), never more than
@@ -77,7 +77,7 @@ namespace SurvivorCommunity
         // ---- the assortment (pure: the offline harness runs it on the built DLL) ----
 
         /// <summary>
-        /// The share of a bundle's packing value an opened one holds: BundleOpenValueShare, cut to BundleOpenShareMax x the
+        /// The share of a bundle's packing value an opened one holds: BundleOpenShare&lt;Resource&gt;, cut to BundleOpenShareMax x the
         /// packing multiplier of EVERY craftsman in the community (home or not): the packing station's threshold falls by
         /// PackBonusPerStar per star of the craftsmen at home (floor 0.6), and an opened bundle may hold at most OverTarget
         /// above its share, so share x (1 + OverTarget) stays below what packing it cost - no loop gains.
@@ -105,7 +105,24 @@ namespace SurvivorCommunity
         /// </summary>
         public static int[] Assemble(int[] points, float[] weights, int[] stackMax, int target, Func<float> next01, out int value)
         {
+            return Assemble(points, weights, stackMax, target, 1, target, next01, out value);
+        }
+
+        /// <summary>
+        /// Round SP2: with at least minItems pieces (BundleOpenMinItems). Where that many of the cheapest entry are worth more than the target, the
+        /// target goes up to them, but never above highest (what opening may give at all, ShareCap's limit): then there are fewer.
+        /// </summary>
+        public static int[] Assemble(int[] points, float[] weights, int[] stackMax, int target, int minItems, int highest, Func<float> next01, out int value)
+        {
             int n = points.Length;
+            int low = 0;                                         // the cheapest entry
+            for (int i = 0; i < n; i++) if (points[i] > 0 && weights[i] > 0f && (low == 0 || points[i] < low)) low = points[i];
+            minItems = Math.Max(1, minItems);
+            if (low > 0 && minItems > 1)
+            {
+                target = Math.Max(target, (int)Math.Min((long)minItems * low, Math.Max(target, highest)));
+                minItems = Math.Max(1, (int)Math.Min(minItems, (target + (long)(target * OverTarget)) / low));
+            }
             var best = new int[n];
             int bestValue = 0;
             bool have = false;
@@ -114,10 +131,11 @@ namespace SurvivorCommunity
             for (int attempt = 0; attempt < Attempts; attempt++)
             {
                 var counts = new int[n];
-                int got = 0;
-                for (int pick = 0; pick < MaxPicks && got < target; pick++)
+                int got = 0, pieces = 0;
+                for (int pick = 0; pick < MaxPicks && (got < target || pieces < minItems); pick++)
                 {
-                    int room = cap - got;
+                    // round SP2: what the pieces still missing cost at least stays free (this pick is one of them)
+                    int room = cap - got - Math.Max(0, minItems - pieces - 1) * low;
                     float sum = 0f;
                     for (int i = 0; i < n; i++)
                         if (Fits(points, weights, stackMax, counts, i, room)) sum += weights[i];
@@ -134,6 +152,12 @@ namespace SurvivorCommunity
                     if (k < 0) break;
                     int ev = points[k];
                     int most = Math.Min(room / ev, Math.Max(1, stackMax[k]) - counts[k]);
+                    // round SP2: more than one of these: each frees the place kept for one of the missing pieces
+                    if (minItems - pieces > 1)
+                    {
+                        most = 1;
+                        while (most < Math.Max(1, stackMax[k]) - counts[k] && (long)(most + 1) * ev + (long)Math.Max(0, minItems - pieces - most - 1) * low <= cap - got) most++;
+                    }
                     int need = target - got;
                     int c = (int)Math.Round(target * (ChunkMin + (ChunkMax - ChunkMin) * next01()) / ev);
                     if ((long)c * ev >= need)
@@ -145,9 +169,10 @@ namespace SurvivorCommunity
                     else c = NiceDown(c);
                     c = Math.Max(1, Math.Min(c, most));
                     counts[k] += c;
+                    pieces += c;
                     got += c * ev;
                 }
-                if (got >= target && got <= cap) { value = got; return counts; }
+                if (got >= target && got <= cap && pieces >= minItems) { value = got; return counts; }
                 if (!have || Math.Abs(target - got) < Math.Abs(target - bestValue))
                 {
                     Array.Copy(counts, best, n);
@@ -264,12 +289,37 @@ namespace SurvivorCommunity
             return n.StartsWith("quest", StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>The share for an open now: the setting, cut by ShareCap with every craftsman member's stars.</summary>
-        public static float ShareNow()
+        /// <summary>The share for an open of this resource's bundles now: its setting, raised by Logistics, cut by ShareCap with every craftsman member's stars.</summary>
+        public static float ShareNow(Resource r)
         {
             // round MP1 (A 12, the plan's "bundle share"): a client opens bundles itself (as vanilla) - with the server's share,
             // not the base one an empty registry gave it before. Only the amount changes; the open is the client's as always.
-            if (ScMirror.Active && ScMirror.Has("share")) return Math.Max(0f, ScMirror.Float("share", ScConfig.BundleOpenValueShare));
+            // Round SP2: a share per resource, in the order of Resource.
+            float set = ScConfig.BundleOpenShares[(int)r], sent;
+            if (ScMirror.Active && ScMirror.Has("shares"))
+            {
+                string[] all = ScMirror.Str("shares").Split(',');
+                return (int)r < all.Length && float.TryParse(all[(int)r], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out sent) ? Math.Max(0f, sent) : set;
+            }
+            return ShareCap(ScLifeSkills.BundleShare(set), CraftStars(), ScConfig.PackBonusPerStar);
+        }
+
+        /// <summary>Every resource's share now, by commas (the mirror's "shares", the log).</summary>
+        public static string SharesText()
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < ScNames.ResourceCount; i++) sb.Append(i > 0 ? "," : "").Append(ShareNow((Resource)i).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+            return sb.ToString();
+        }
+
+        /// <summary>The most a bundle of this packing value may give, in the points' unit (ShareCap's limit): packing and opening again always loses.</summary>
+        private static int Highest(long pack)
+        {
+            return (int)Math.Min(MaxTargetMilli, (long)(pack * ShareCap(1f, CraftStars(), ScConfig.PackBonusPerStar)));
+        }
+
+        private static int CraftStars()
+        {
             int stars = 0;
             try
             {
@@ -277,12 +327,7 @@ namespace SurvivorCommunity
                     if (m != null && m.Specialty == Specialty.Craftsmanship) stars += Math.Max(0, m.SpecLevel);
             }
             catch (Exception e) { ScLog.Once("bundleopen-stars", e); }
-#if SC_V34
-            // round m1t (T2): Logistics raises the share toward LogisticsShareTop by her stars; the craftsmen's cap still applies (no loop gains)
-            return ShareCap(ScLifeSkills.BundleShare(ScConfig.BundleOpenValueShare), stars, ScConfig.PackBonusPerStar);
-#else
-            return ShareCap(ScConfig.BundleOpenValueShare, stars, ScConfig.PackBonusPerStar);
-#endif
+            return stars;
         }
 
         // ---- the world-start pass ----
@@ -321,8 +366,7 @@ namespace SurvivorCommunity
                     }
                 }
                 if (!ScConfig.BundleOpen) ScLog.Out("bundle opening: off (BundleOpen false) - " + shut + " bundle item(s) without the Open action");
-                else ScLog.Out("bundle opening: on, " + ScConfig.BundleOpenValueShare.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
-                               + " of the packing value (now " + ShareNow().ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
+                else ScLog.Out("bundle opening: on, " + ScConfig.BundleSharesText() + " of the packing value, at least " + ScConfig.BundleOpenMinItems + " item(s) (now " + SharesText()
                                + "), pool items: " + line + (shut > 0 ? " (" + shut + " bundle item(s) closed)" : "")
                                + (missing > 0 ? " - " + missing + " bundle item(s) have no Open action" : ""));
             }
@@ -398,13 +442,14 @@ namespace SurvivorCommunity
                 }
                 string bundleName = stack.itemValue.ItemClass.Name;
                 int pack = Math.Max(1, units) * ScConfig.PointsPerBundle[(int)r];
-                float share = ShareNow();
+                float share = ShareNow(r);
                 int target = TargetPoints(units, ScConfig.PointsPerBundle[(int)r], share);
                 // round pv1: the pool's points are thousandths of a point, so the target is too
                 int targetMilli = (int)Math.Min(MaxTargetMilli, (long)target * ScCategories.MilliPerPoint);
                 GameRandom rand = ent.rand;
                 int value;
-                int[] counts = Assemble(pool.Points, pool.Weights, pool.StackMax, targetMilli, () => rand.RandomFloat, out value);
+                int[] counts = Assemble(pool.Points, pool.Weights, pool.StackMax, targetMilli, ScConfig.BundleOpenMinItems, Highest((long)pack * ScCategories.MilliPerPoint),
+                                        () => rand.RandomFloat, out value);
 
                 ent.MinEventContext.ItemValue = stack.itemValue;
                 ent.MinEventContext.ItemValue.FireEvent(MinEventTypes.onSelfPrimaryActionStart, ent.MinEventContext);

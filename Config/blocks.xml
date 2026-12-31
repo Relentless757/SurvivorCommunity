@@ -241,14 +241,21 @@
 			<!-- Fuel bundles: items tagged gasoline plus this list. FuelValue is NOT used (wood, coal, cloth burn but are materials). -->
 			<property name="FuelItems" value="ammoGasCan" />
 			<!-- opening bundles (round 33b): hold a bundle and click, or pick Open on it in the backpack, and ONE bundle becomes a
-			     random assortment of its resource's items, worth about BundleOpenValueShare x its packing value (its units x
-			     PointsPerBundle above, by the same trade value the station counts) - never more than 10% above that, at least
-			     one item. The share is cut to 0.85 at most, and lower once the community's craftsmen pack so cheaply that
+			     random assortment of its resource's items, worth about BundleOpenShare<Resource> x its packing value (its units x
+			     PointsPerBundle above, by the same trade value the station counts; 0.10 is a tenth) - never more than 10% above
+			     that, but at least BundleOpenMinItems items. A Logistics member at home adds to it (LogisticsOpenBonus). The share is cut to 0.85 at most, and lower once the community's craftsmen pack so cheaply that
 			     opening would pay (0.85 x their packing multiplier, every craftsman counted), so packing and opening again
 			     always loses. A bundle Taken from the stockpile opens the same way: that is how you withdraw supplies.
 			     BundleOpen false: no Open action at all (bundles as before). -->
 			<property name="BundleOpen" value="true" />
-			<property name="BundleOpenValueShare" value="0.10" />
+			<property name="BundleOpenShareFood" value="0.10" />
+			<property name="BundleOpenShareWater" value="0.25" />
+			<property name="BundleOpenShareMeds" value="0.10" />
+			<property name="BundleOpenShareAmmo" value="0.10" />
+			<property name="BundleOpenShareMaterials" value="0.10" />
+			<property name="BundleOpenShareFuel" value="0.40" />
+			<property name="BundleOpenShareLuxury" value="0.50" />
+			<property name="BundleOpenMinItems" value="3" />
 			<!-- what each resource's bundles open into: item:weight lists (a weight left out is 1, 0 leaves an item out). Only
 			     items the station packs into that resource count, and no dev, quest or quality item: any other is skipped with
 			     one warning in the log (modded games differ). Each item comes as one stack at most; the counts follow the
@@ -3176,9 +3183,9 @@
 			<!-- LIFE SKILLS (round m1t, T2): one per survivor, with stars. SpecialtyWeights: how often a new
 			     recruit rolls each (Name:weight; left out = never; a trait's spec= still wins, and a squeamish one
 			     never rolls Medicine). SpecialtyStartStars: the stars it starts with, any number between the two as likely,
-			     whatever the survivor's tier. LogisticsShareTop: the share of its packing value an opened bundle holds with
-			     a 7-star Logistics member at home (from BundleOpenValueShare, a seventh of the way per star; at most
-			     0.85). LogisticsXpPerBundle: her XP per bundle opened. BarteringCutByStars: units fewer a radio or
+			     whatever the survivor's tier. LogisticsOpenBonus: how much more an opened bundle
+			     holds with a 7-star Logistics member at home, as a part of what it holds anyway (0.5: half again as much; a
+			     seventh of that per star). LogisticsXpPerBundle: her XP per bundle opened. BarteringCutByStars: units fewer a radio or
 			     ally barter costs, by the best Bartering member's stars 1..7 (never below one, never better than one
 			     for one). ReconScoutCount: sites the radio's scouting marks with a Recon member at home.
 			     ConstructionRepairTiers: by her stars 1..7, the strongest blocks she repairs on a Base repair duty
@@ -3193,7 +3200,7 @@
 			     (FitnessGymPerStar and FirearmsRangePerStar are with the Gym's and the Range's settings). -->
 			<property name="SpecialtyWeights" value="Medicine:3,Cooking:3,Mechanics:3,Gardening:3,Chemistry:3,Craftsmanship:3,Construction:2,Logistics:2,Bartering:2,Recon:2,Entertainment:2,Fitness:2,FirearmsInstructor:2" />
 			<property name="SpecialtyStartStars" value="1-7" />
-			<property name="LogisticsShareTop" value="0.15" />
+			<property name="LogisticsOpenBonus" value="0.5" />
 			<property name="LogisticsXpPerBundle" value="1" />
 			<property name="BarteringCutByStars" value="1,1,1,1,2,2,2" />
 			<property name="ReconScoutCount" value="5" />

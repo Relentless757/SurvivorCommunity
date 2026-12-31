@@ -816,7 +816,7 @@ namespace SurvivorCommunity
             int horde = ScFacilityTab.DefenseHorde(ScPlayers.Anchor(cid));
             Kv(sb, "defhorde", horde);
             Kv(sb, "defrating", ScDefence.Rating(horde, null));
-            Kv(sb, "share", ScBundleOpen.ShareNow().ToString("0.###", CultureInfo.InvariantCulture));
+            Kv(sb, "shares", ScBundleOpen.SharesText());                // round SP2: one per resource ("share" before)
             foreach (Outpost o in ScRegistry.Outposts)
             {
                 string left = ScOutposts.ContestedLeftShort(o);

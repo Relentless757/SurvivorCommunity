@@ -9,7 +9,7 @@
 	     (Data/ItemIcons). Round 33b: every bundle can be OPENED (scBundleMaster's Action0, vanilla's bundle action with
 	     SC's contents: ItemActionScOpenBundle in ScBundleOpen.cs) - hold it and click, or pick Open on it in the backpack,
 	     and ONE bundle becomes a random assortment of its resource's items (the BundleOpen<Resource> pools in blocks.xml)
-	     worth about BundleOpenValueShare (0.10) of what packing it took, so packing and opening again always loses (the
+	     worth about BundleOpenShare<Resource> of what packing it took, so packing and opening again always loses (the
 	     station is no free item converter). BundleOpen false takes the action off at world start (ScBundleOpen.Apply) and
 	     the description goes back to the <name>Desc text; the DescriptionKeys here are the "can be opened" ones. -->
 	<append xpath="/items">
