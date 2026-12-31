@@ -1,25 +1,84 @@
-Unreleased
-==========
+Survivor Community 0.1.0 pre-release 8
+======================================
 
-Changes since pre-release 7.
+Everything that changed since pre-release 7, for 7 Days to Die 3.5. Section numbers refer to the included "README.txt".
+Most of it was tested in short sessions, alone and with a joined player, but not yet over a long game, so please report
+what you find.
+
+
+Highlights
+----------
 
 - Random events. From day 3 the road can have a surprise for you: a stranger who needs help, for example. Most of them
   mean it. Now and then somebody knocks at the gate of your home at night, too. You decide how often events come, and
   whether they come at all (sections 13 and 20).
-- For modders: add your own events with one XML file, no programming needed. "EVENTS.txt" explains how, and the folder
-  "Examples" has a small mod to start from.
+- Clearer survivor voices. Six of the 16 survivor voices are new, with every line recorded again (section 16).
+- Classic Clothing System: with that mod installed, survivors, raiders and GRANITE's soldiers wear its clothes too
+  (section 15).
+- For modders: add your own events with one XML file, no programming needed.
+
+
+Requirements and updating
+-------------------------
+
+- 0-SCore 3.5.11.1859 or newer and 0-XNPCCore 3.5.02 with its Voice Control, as for pre-release 7. Easy Anti-Cheat must
+  be off.
+- Multiplayer: the server and every player need this same build. SC's network protocol is now 51 (47 in pre-release 7).
+- LandClaimUpgrade in the zip is still 1.6.2.
+- A save from pre-release 7 goes on, but SC is a test build, so a new game is the safer choice. The Classic Clothing
+  System itself asks for a new game.
+- Your edited settings. If you changed "Voices", start again from this build's list: six of its names are new.
+- Updating. Delete the old "Mods\SurvivorCommunity" and "Mods\LandClaimUpgrade" folders before you extract the zip, so
+  no old files are left behind. This time it matters: the six old voices are thousands of files.
+
+
+Random events (sections 13 and 20)
+----------------------------------
+
+- On the road. While you travel away from home, about four days in seven bring one event, never more than one a day. No
+  map marker shows it: listen for a voice.
+- A stranger in trouble needs a bandage, something to eat or a few rounds. Most of them mean it, and helping one earns
+  you 15 Influence. Some don't. Beat an ambush and you earn 20.
+- Not everything is what it looks like. Some want to be paid for the road, some run to you with the dead behind them,
+  and some aren't who they say they are.
+- At night a stranger may come to the gate of your home and ask for a floor until the morning. Let them in or send them
+  away.
+- A companion with 4 Wits stars or more may notice that something is wrong, and tell you.
+- Some survivors have a story. Ask one to join you, and they may want to tell you something first.
+- Settings: "EventDailyChance" (how often), "EventFakeChance" (how many strangers are bait), "EventMinDay" (the first
+  day), "EventsOff" (single events) and "Events" (all of it).
+- For modders: "EVENTS.txt" explains how to add your own events, and the folder "Examples" has a small mod to start
+  from.
+
+
+Voices (section 16)
+-------------------
+
+- Six new voices: both Black men, both Asian men and both Asian women. One of the White women has new recordings too,
+  and single lines that lost their first word are fixed in the other voices. Every survivor keeps their place, so one
+  who spoke with an old voice now has the new one.
+
+
+The Classic Clothing System (sections 15 and 20)
+------------------------------------------------
+
+- Everybody is dressed in its clothes, most of them piece by piece, so hardly two look alike. Armor goes by tier and
+  isn't guaranteed. Raiders have rougher clothes of their own, and GRANITE wears its military clothes.
+- The member window shows its ten slots, so you can dress your people in what you find.
+- They stay as sturdy as before. People in an existing save change when they load, and armor you gave them goes into
+  their pack.
+- Settings: "ClassicMix", "ClassicArmorChance" and the lists beside them say who wears what. "ClassicClothes" false
+  keeps everybody in the game's armor.
+- Without that mod nothing changes.
+
+
+Also new
+--------
+
 - Locked & Loaded 1.10: a member whose ammo type you chose draws their gun with the loaded magazine they put it away
   with. With pre-release 7 and that version they reload first. Nothing changes with older versions of Locked & Loaded.
 - A quieter console: the harmless line "AssetBundle '' was already unloaded" no longer fills the F1 console. The log
   file still has it.
-- Clearer survivor voices. Six of the 16 survivor voices are new, with every line recorded again: both Black men, both
-  Asian men and both Asian women. One of the White women has new recordings too, and single lines that lost their first
-  word are fixed in the other voices. Every survivor keeps their place, so one who spoke with an old voice now has the
-  new one.
-- Classic Clothing System: with that mod installed, survivors, raiders and GRANITE's soldiers wear its clothes too, and
-  the member window shows its ten slots, so you can dress your people in what you find. They stay as sturdy as before.
-  People in an existing save change when they load, and armor you gave them goes into their pack (section 15).
-- Multiplayer: the server and every player need this same build. SC's network protocol is now 51 (47 in pre-release 7).
 
 Survivor Community 0.1.0 pre-release 7
 ======================================

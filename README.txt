@@ -1,7 +1,7 @@
 Survivor Community
 ==================
 
-Version 0.1.0-pre.7, for 7 Days to Die 3.5. Download it from the Releases page
+Version 0.1.0-pre.8, for 7 Days to Die 3.5. Download it from the Releases page
 (https://github.com/Relentless757/SurvivorCommunity/releases). Console commands for testing are in CONSOLE_COMMANDS.txt.
 
 Survivor Community (SC) is a community-building mod in the spirit of State of Decay. The survivors you recruit live in
@@ -69,6 +69,8 @@ Works with (optional)
 - Locked & Loaded: survivors and raiders use magazines.
 - Sonja's Vanity Vault 3.3: body paints, face paints and tattoos on survivors and raiders; its skin tones get matching
   voices and hair colors (sections 15 and 16).
+- Classic Clothing System: survivors, raiders and GRANITE's soldiers wear its clothes, and the member window shows its
+  ten slots (section 15).
 - WalkerSim2: wild raiders still spawn while WalkerSim2 handles the zombies.
 - IZY Classic (with its Combat Sandbox): its guns show up in NPC weapon rolls.
 - Weapons of the Apocalypse: with it installed, survivors and raiders also spawn with its melee weapons, about 4 in 10
