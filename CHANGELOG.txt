@@ -1,5 +1,8 @@
-After pre-release 8 (not released yet)
+Survivor Community 0.1.0 pre-release 9
 ======================================
+
+A small update to pre-release 8 with one fix, for 7 Days to Die 3.5. No settings changed, and a save from pre-release 8
+goes on.
 
 - Their weapons and armor no longer wear out. Somebody's own gun or bow wore down with every shot. A primitive bow, for
   example, was broken after 100 to 200 arrows: its owner never shot again, and you kept hearing the "needs repair"
@@ -8,6 +11,8 @@ After pre-release 8 (not released yet)
   strangers, enclaves, raiders and GRANITE. A weapon that is already broken in your save works again right after
   loading. What you hand over still comes back exactly as you gave it, and worn armor you hand over protects them as
   well as it would protect you. The tools they work with wear as before.
+- Requirements are the same as for pre-release 8. In multiplayer, the server and every player need this same build.
+- Updating. Delete the old "Mods\SurvivorCommunity" and "Mods\LandClaimUpgrade" folders before you extract the zip.
 
 Survivor Community 0.1.0 pre-release 8
 ======================================

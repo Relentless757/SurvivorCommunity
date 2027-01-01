@@ -1,7 +1,7 @@
 Survivor Community
 ==================
 
-Version 0.1.0-pre.8, for 7 Days to Die 3.5. Download it from the Releases page
+Version 0.1.0-pre.9, for 7 Days to Die 3.5. Download it from the Releases page
 (https://github.com/Relentless757/SurvivorCommunity/releases). Console commands for testing are in CONSOLE_COMMANDS.txt.
 
 Survivor Community (SC) is a community-building mod in the spirit of State of Decay. The survivors you recruit live in
