@@ -7,7 +7,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 - [ ] The save with the guard who stopped shooting: at the next zombie they shoot again, and the "needs repair" sound is gone.
 - [ ] `sc xnpc <id>` during and after a fight: `held=<weapon> (0/<uses>)`, or a few uses right after shots.
-- [ ] Hand over a worn weapon, let them fight, take it back: as worn as you gave it.
+- [ ] Hand over a worn weapon and a worn piece of armor, let them fight, take them back: as worn as you gave them.
+- [ ] `sc xnpc <id>` after many hits: every piece under `worn:` shows `(0/...)`, or the wear you handed it over with.
 
 ## 2026-12-31: specialty stars and opened bundles (round SP2)
 
@@ -18465,8 +18466,8 @@ attachments). `sc loadout <name>` now lists her handed items, and marks one STAL
 Wardrobe) has replaced it. Every change writes one log line ending in "(member panel)".
 
 Two things that are meant to be so (do not report them as bugs):
-- **Wear is frozen.** A handed weapon or piece keeps the wear it had when you gave it to her: her copies are made that
-  item again every second, so it never wears down while she uses it, and it comes back with the wear it was handed with.
+- **Wear is frozen.** A handed weapon or piece never wears down while she uses it, and it comes back with the wear it was
+  handed with. (Since round WW1 the weapon in her hand is as new, so that one handed over nearly worn out works too.)
 - **A second copy in her PACK wins.** If you put another copy of the very weapon she carries as handed into her PACK,
   0-XNPCCore equips that pack copy, and her other copies stop carrying the handed one until it leaves the pack. The
   handed one still comes back exactly when you take it off RANGED or MELEE. (SC never causes this itself: a stale copy of
@@ -24924,8 +24925,6 @@ the new hooks). Plain `sc xnpc` adds a line with those hook counters (`x1-look`,
 - [ ] **Name:** her name comes from SC's pool (Amy, Beth, …), not XNPC's (Alice, Angela, …).
 - [ ] **Eyes (P3):** close up, her eyes sit in their sockets and follow you. `sc gear <id> Lumberjack` (a rebuild): she
       wears the lumberjack set, the eyes still sit right, and `x2-eyes` rose. `sc look <id>`: a new face, same clothes.
-- [ ] **Armor wears (D2):** `sc xnpc <id>` shows `SdcsNoWear=False` and `x4-wear` rising about once a second. Hit her
-      a few times with a club: the wear figure after each worn item in `sc xnpc` (used / max) goes up.
 - [ ] **Half protection:** compared with an SC survivor in the same set (`sc gear <id> Lumberjack` on her,
       `sc spawn female Lumberjack` next to her), she takes about the same damage per hit, not far less.
 - [ ] **Healing (P16):** hurt her below 60% (shoot her; she is not one of your people, so friendly fire is allowed).

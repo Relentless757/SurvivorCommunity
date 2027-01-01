@@ -19,8 +19,8 @@ namespace SurvivorCommunity
     ///   X2  EModelSdcsNpc.GenerateMeshes     postfix  eyes re-rooted on the head after every build (and hit colliders)
     ///   X3  AvatarSdcsNpcController.SdcsLevelTick                    prefix   no XNPC kill levels on members and stand-ins (D8)
     ///                                                                         nor on raiders (M10-D3); postfix: no regen
-    ///   X4  AvatarSdcsNpcController.SdcsWearTick                     prefix   no no-wear buff: armor wears like SC's; (round
-    ///                                                                         WW1) weapons are kept as new instead
+    ///   X4  AvatarSdcsNpcController.SdcsWearTick                     prefix   no no-wear buff: work tools wear; (round WW1)
+    ///                                                                         weapons and armor are kept as they are instead
     ///   X5  AvatarSdcsNpcController.SdcsFailoverTick / SdcsCloseRangeTick / SdcsTryWorldEntryRearm
     ///                                                                prefix   XNPC never swaps the hand during a medical use;
     ///                                                                         overwhelmed keeps the gun up close (ScArms);
@@ -586,7 +586,7 @@ namespace SurvivorCommunity
         /// cvars, the level bonus buff (health, damage, spread and a 0.2 HP/s regeneration) and - once the NPC has a leader
         /// - a Progression that XNPC's kill-XP handler then feeds. For ours it is replaced by StripLevels, so whatever an
         /// earlier tick or the time before joining left is taken off too. Skipping it also skips the wear tick it starts
-        /// with (X4's job is then StripLevels' no-wear removal and, round WW1, KeepWeaponsNew; a member of another class gets
+        /// with (X4's job is then StripLevels' no-wear removal and, round WW1, KeepGear; a member of another class gets
         /// 0-XNPCCore's own wear tick). A member who leaves loses the community cvars, and the tick
         /// resumes with a day-based level. The method is ~90 lines: Mono does not inline it, and the counter proves it.
         ///
@@ -621,7 +621,7 @@ namespace SurvivorCommunity
                     if (!community && !(ScXnpc.IsRaider(e) && !ScConfig.RaiderXnpcLevels)) return true;
 #endif
                     ScXnpc.StripLevels(e);
-                    KeepWeapons(e);
+                    KeepGear(e);
                     if (!ScXnpc.IsBody(e)) OwnWearTick(__instance, e);
                     Count(community ? "x3-levels-off" : "x3-raider-levels-off");
                     return false;
@@ -656,12 +656,12 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ X4: wear ----
 
         /// <summary>
-        /// X4. No no-wear buff on our bodies (decision D2: SC's protection on worn vanilla armor that wears down).
+        /// X4. No no-wear buff on our bodies (decision D2, until round WW1: SC's protection on worn vanilla armor that wears down).
         /// XNPC's wear tick runs at 1 Hz from its level tick and adds SdcsNoWear to every body while its NoWear setting is
         /// on; for ours the buff is taken off instead and the tick skipped. The method is ~15 lines with branches, too big
         /// for Mono to inline, and the counter proves the hook runs.
-        /// Round WW1: without the buff their weapons wore out too, and a gun or bow fired often enough broke for good. They are kept as
-        /// new instead (ScLoadout.KeepWeaponsNew).
+        /// Round WW1: without the buff their weapons wore out too, and a gun or bow fired often enough broke for good. Nobody can repair
+        /// their gear for them, so weapons and armor don't wear (KeepGear); only the tools they work with still do (a trait's wear=).
         /// </summary>
         [HarmonyPatch]
         public static class Patch_WearTick
@@ -679,7 +679,7 @@ namespace SurvivorCommunity
                 {
                     if (__instance == null || !ScXnpc.IsBody(__instance.entity)) return true;
                     if (buffs != null && buffs.HasBuff(ScXnpc.NoWearBuff)) buffs.RemoveBuff(ScXnpc.NoWearBuff);
-                    KeepWeapons(__instance.entity);
+                    KeepGear(__instance.entity);
                     Count("x4-wear");
                     return false;
                 }
@@ -691,9 +691,11 @@ namespace SurvivorCommunity
             }
         }
 
-        private static void KeepWeapons(EntityAlive e)
+        /// <summary>Round WW1, once a second: weapons as new, armor as new or as it was handed over (SC's own bodies: nobody else is dressed by SC).</summary>
+        private static void KeepGear(EntityAlive e)
         {
             if (ScLoadout.KeepWeaponsNew(e) > 0) Count("x4-weapons-as-new");
+            if (ScXnpc.IsBody(e) && ScLooks.KeepArmorWear(e) > 0) Count("x4-armor-kept");
         }
 
         private static Action<AvatarSdcsNpcController, EntityBuffs> wearTick;

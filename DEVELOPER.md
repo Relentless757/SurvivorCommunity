@@ -1713,8 +1713,7 @@ vanilla's.
   nets to exactly +1 on SC's classes and 0 on every other. `sc xnpc <id>` prints the cvar and the armor
   rating a hit uses (`Equipment.GetTotalPhysicalArmorRating`). Until ar1 the share was fixed at -0.5: an unarmored NPC at 5%, a full top set under 50%. The
   framework's flat difficulty resistance tags (`DRLow/Mid/High`) are left off because the armor replaces them: stacked,
-  a raider in three medium pieces measured 84.5% and barely noticed a bat. The armor does not break, and wear is not
-  kept across loads.
+  a raider in three medium pieces measured 84.5% and barely noticed a bat. The armor does not wear (round WW1).
 - **Survivors are 0-XNPCCore's own.** Since the XNPCCore migration the community's survivors are 0-XNPCCore 3.2's
   player-body survivors, `npcSdcsSurvivor{Male,Female}T{1,2,3}` (`XnpcSurvivorClasses`), dressed, named, healed and
   armed by this mod; SurvivorCommunity no longer defines survivor classes of its own. **A save from before the
@@ -14441,14 +14440,17 @@ Four more events, and what they needed from the framework (protocol 49):
   (`ScEvents.IsRough`), makes `ScBands.StandTo` answer Unprotected, so the first landed hit goes to the event.
 - **A group that stands there from the start** is a `Spawn` in `<on event="placed">` with `near=` and a small range.
 
-### Round WW1: weapons never wear out
+### Round WW1: weapons and armor never wear out
 
-- SC takes 0-XNPCCore's `SdcsNoWear` off its bodies (X3, X4) so that armor (D2) and work tools (a trait's `wear=`) wear. Weapons wore too, and
-  nobody repairs them: with `UseTimes` at `MaxUseTimes` a gun never fires (`ItemActionRanged.ExecuteAction`) and a melee weapon never swings.
-  It hit those who keep one weapon in the hand, such as a guard: every equip by name makes a fresh copy, and X13 saves the held one with its wear.
-- `ScLoadout.KeepWeaponsNew`, once a second in X3 and X4, sets `UseTimes` back to 0 on each weapon in the hand or on the toolbelt. An axe, a
-  pick, a shovel or a repair tool (`ScMemberGear.IsWorkTool`) outside the pair wears while its owner is on a job with it. All of them are copies:
-  `ScHanded.Imprint` no longer carries the wear of a handed item, the stored item keeps it, and the member window shows it.
+- SC takes 0-XNPCCore's `SdcsNoWear` off its bodies (X3, X4) so that work tools (a trait's `wear=`) wear, and, until this round, armor (D2).
+  Weapons wore too, and nobody repairs them: with `UseTimes` at `MaxUseTimes` a gun never fires (`ItemActionRanged.ExecuteAction`) and a melee
+  weapon never swings. It hit those who keep one weapon in the hand, such as a guard: every equip by name makes a fresh copy, and X13 saves the
+  held one with its wear.
+- **Weapons:** `ScLoadout.KeepWeaponsNew`, once a second in X3 and X4 (`KeepGear`), sets `UseTimes` back to 0 on each weapon in the hand or on the
+  toolbelt. An axe, a pick, a shovel or a repair tool (`ScMemberGear.IsWorkTool`) outside the pair wears while its owner is on a job with it. All
+  of them are copies: `ScHanded.Imprint` no longer carries the wear of a handed item, the stored item keeps it, and the member window shows it.
+- **Armor:** `ScLooks.KeepArmorWear` beside it: a worn piece goes back to 0, or to the wear it was handed over with (`ScHanded.GivenWear`), since a
+  piece below half its durability protects less. Only a piece put on or taken off re-dresses a body, never its wear.
 - A member of another 0-XNPCCore class (D9) keeps `SdcsNoWear`: X3 runs 0-XNPCCore's own wear tick for them.
 - `ItemAction.HandleJamSound` plays the repair sound in the player's ears for an NPC too (`Patches_Npc.Patch_JamSound` stops that).
 

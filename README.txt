@@ -3443,8 +3443,8 @@ You change their gear by dropping items on the slots (in multiplayer, any player
 - Job tools: a tool dropped on a job slot goes into their pack, and they use the best one for each job. You can take
   back a tool you gave them; the work kit stays with them, each tool at its own fixed quality.
 - Exactly as you gave it: a weapon or armor piece you hand over keeps its quality, attachments and wear (it doesn't wear
-  down while they carry it) and comes back exactly so. Their own weapons don't wear out either. No loaded round or
-  seated magazine is lost in a swap.
+  down while they carry it) and comes back exactly so. Their own weapons and armor don't wear out either. No loaded
+  round or seated magazine is lost in a swap.
 - Their own gear costs Influence (section 5): what they joined with is theirs. Taking it, or swapping it for something
   worse, costs twice what their gear score drops; a better item you hand over theirs stands in for it, so taking that
   off costs too. A gold Influence mark in the corner of a weapon or armor slot shows where taking it off, or swapping it
@@ -3508,7 +3508,7 @@ Healing and armor
   health; above that only medical items heal ("RegenOutOfCombat" and the "Regen..." settings). Only a threat to her
   holds it: a zombie within 30 m that is after her or can see her, or any zombie within 12 m - so it also helps in a
   lull, with zombies behind walls or chasing someone else farther off. Raiders, enclave people and strangers don't.
-- Their armor protects them as well as it would protect you. It does not break. "SurvivorArmorResist" and
+- Their armor protects them as well as it would protect you. It doesn't wear out. "SurvivorArmorResist" and
   "RaiderArmorResist" in "Config/blocks.xml" lower that: -0.5 is half (how it was before 2026-11-21), -1 none. They
   can't go above 0: more than your protection would make a well-armored NPC immune.
 

@@ -1627,6 +1627,38 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round WW1 (the user's answer, 2026-12-31: armor doesn't wear out either): nobody can repair a worn piece for them, and below half its
+        /// durability it protects less. So her own pieces stay as new, and one a player handed over stays as worn as it was given
+        /// (WornItem puts a copy of it on, and the member window shows its wear). Once a second, with ScLoadout.KeepWeaponsNew (Patches_Xnpc X3,
+        /// X4), for SC's own bodies. Returns how many pieces had worn. A change of wear never re-dresses a body.
+        /// </summary>
+        internal static int KeepArmorWear(EntityAlive e)
+        {
+            int n = 0;
+            try
+            {
+                if (e == null || e.equipment == null) return 0;
+                Member m = null;
+                bool asked = false;
+                // her own grid, not GetSlotItem: another mod answers that for slots of its own (the Lockpick System's 14 to 16 in the
+                // Classic Clothing System's 30), perhaps with the player's item
+                ItemStackGrid grid = e.equipment.ItemGrid;
+                for (int i = 0; grid != null && i < grid.Length; i++)
+                {
+                    ItemValue iv = grid.items[i] != null ? grid.items[i].itemValue : null;
+                    if (iv == null || iv.IsEmpty() || iv.UseTimes <= 0f) continue;
+                    if (!asked) { m = ScHanded.MemberOf(e); asked = true; }
+                    float given = ScHanded.GivenWear(m, iv);
+                    if (iv.UseTimes <= given) continue;
+                    iv.UseTimes = given;
+                    n++;
+                }
+            }
+            catch (Exception ex) { ScLog.Once("armor-wear", ex); }
+            return n;
+        }
+
+        /// <summary>
         /// Round n12: is what she wears in a slot already the wanted piece - the same item name, and either the handed piece's
         /// build (ScHanded.SameBuild: quality, seed, mods; its wear may differ) or, for a piece she was not handed, its quality
         /// (a Wardrobe pick that changed only the quality used to be left at the old one). Wear is never compared.

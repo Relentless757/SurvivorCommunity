@@ -355,6 +355,18 @@ namespace SurvivorCommunity
                    && ItemValue.Equals(a.Stats, b.Stats);       // round mt1 (part G, F1)
         }
 
+        /// <summary>Round WW1: the wear a worn piece was handed over with; 0 for a piece of her own (ScLooks.KeepArmorWear).</summary>
+        internal static float GivenWear(Member m, ItemValue worn)
+        {
+            if (m == null || m.Handed == null) return 0f;
+            for (int s = Head; s < Count; s++)
+            {
+                ItemValue given = Get(m, s);
+                if (given != null && SameBuild(worn, given)) return given.UseTimes;
+            }
+            return 0f;
+        }
+
         /// <summary>A short key of an item's build (ScMemberGear.ArmorKey: a changed stored piece shows at once).</summary>
         public static string Fingerprint(ItemValue iv)
         {

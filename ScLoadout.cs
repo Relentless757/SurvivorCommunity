@@ -1898,10 +1898,10 @@ namespace SurvivorCommunity
         /// "needs repair" sound played in the player's ears): the weapons of SC's people never wear out. Nobody can repair one for
         /// them, and what they carry is only a copy: an item a player handed over is kept apart as it was given (ScHanded) and comes
         /// back so. So every weapon in the hand or on the toolbelt is as new again once a second, a worn one from an older save too.
-        /// Called for every body of SC's in place of 0-XNPCCore's wear tick (Patches_Xnpc X3, X4): its no-wear buff would stop armor
-        /// (D2) and work tools (a trait's wear=) as well, and those do wear: an axe, a pick, a shovel or a repair tool that is none of
-        /// her pair is left as it is on the toolbelt, and in the hand while she is on a job with it. Without one she fights with it
-        /// (0-XNPCCore's AnyWeapon draws one from her pack), and it stays as new too. Returns how many were worn.
+        /// Called for every body of SC's in place of 0-XNPCCore's wear tick (Patches_Xnpc X3, X4): its no-wear buff would stop
+        /// work tools (a trait's wear=) as well, and those do wear: an axe, a pick, a shovel or a repair tool that is none of her pair is
+        /// left as it is on the toolbelt, and in the hand while she is on a job with it. Without a job she fights with it
+        /// (0-XNPCCore's AnyWeapon draws one from her pack), and it stays as new too. Armor: ScLooks.KeepArmorWear. Returns how many were worn.
         /// </summary>
         internal static int KeepWeaponsNew(EntityAlive e)
         {
