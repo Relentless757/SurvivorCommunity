@@ -1893,6 +1893,51 @@ namespace SurvivorCommunity
             catch (Exception ex) { ScLog.Once("weapon-mods-equip", ex); }
         }
 
+        /// <summary>
+        /// Round WW1 (the user's report, 2026-12-31: a guard's bow broke after some 200 arrows, they never fired again, and the
+        /// "needs repair" sound played in the player's ears): the weapons of SC's people never wear out. Nobody can repair one for
+        /// them, and what they carry is only a copy: an item a player handed over is kept apart as it was given (ScHanded) and comes
+        /// back so. So every weapon in the hand or on the toolbelt is as new again once a second, a worn one from an older save too.
+        /// Called for every body of SC's in place of 0-XNPCCore's wear tick (Patches_Xnpc X3, X4): its no-wear buff would stop armor
+        /// (D2) and work tools (a trait's wear=) as well, and those do wear: an axe, a pick, a shovel or a repair tool that is none of
+        /// her pair is left as it is on the toolbelt, and in the hand while she is on a job with it. Without one she fights with it
+        /// (0-XNPCCore's AnyWeapon draws one from her pack), and it stays as new too. Returns how many were worn.
+        /// </summary>
+        internal static int KeepWeaponsNew(EntityAlive e)
+        {
+            int n = 0;
+            try
+            {
+                if (e == null || e.inventory == null) return 0;
+                Loadout pair = null;
+                if (Renew(e, e.inventory.holdingItemItemValue, true, ref pair)) n++;
+                for (int s = 0; s < e.inventory.SlotCount; s++)
+                {
+                    ItemStack slot = e.inventory.GetItem(s);
+                    if (slot != null && Renew(e, slot.itemValue, false, ref pair)) n++;
+                }
+            }
+            catch (Exception ex) { ScLog.Once("weapons-as-new", ex); }
+            return n;
+        }
+
+        /// <summary>One copy for KeepWeaponsNew; the pair is only looked up once something is worn.</summary>
+        private static bool Renew(EntityAlive e, ItemValue iv, bool inHand, ref Loadout pair)
+        {
+            if (iv == null || iv.IsEmpty() || iv.UseTimes <= 0f) return false;
+            ItemClass ic = iv.ItemClass;
+            if (ic == null) return false;
+            if (pair == null) pair = Current(e);
+            if (!IsPairWeapon(pair, ic))
+            {
+                if (!QualityWeapon(iv)) return false;
+                bool job = !inHand || UAI.UAITaskHarvestSdcs.HoldsJobTool(e.entityId) || UAI.UAITaskHarvestSdcs.HasActiveRun(e.entityId);
+                if (job && ScMemberGear.IsWorkTool(ic, iv, e)) return false;
+            }
+            iv.UseTimes = 0f;
+            return true;
+        }
+
         /// <summary>Round U1: the stable quality per (her record, the item, kit or pair), rolled once per session (StableQualityOf).</summary>
         private static readonly Dictionary<long, int> stableQuality = new Dictionary<long, int>();
         /// <summary>Round U1: the seeds' salts - the kit's, and (the Fable review, finding 7) her rolled pair weapons'.</summary>
@@ -2402,8 +2447,8 @@ namespace SurvivorCommunity
         /// Gives one copy the front of the canonical list, if it is a pair weapon with free slots and no mods yet.
         /// True when it installed something.
         /// Round n12: a pair weapon she was HANDED (ScHanded: through the member inventory panel or the weapon menu) is not
-        /// rolled at all - every copy is made that exact item (its quality, wear, seed, mods and cosmetic mods; never its Meta,
-        /// the copy's own rounds), whatever it carried before, as long as her window holds no copy of it (WindowHolds, below:
+        /// rolled at all - every copy is made that exact item (its quality, seed, mods and cosmetic mods; never its wear (round
+        /// WW1) or its Meta, the copy's own rounds), whatever it carried before, as long as her window holds no copy of it (WindowHolds, below:
         /// 0-XNPCCore equips that window copy itself). True when what the model is built from changed.
         /// </summary>
         private static bool FillMods(EntityAlive e, Loadout pair, ItemValue iv)

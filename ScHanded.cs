@@ -204,8 +204,8 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ copies ----
 
         /// <summary>
-        /// Makes a copy of a handed item carry its identity: quality, wear, seed, mods, cosmetic mods and (round mt1) its rolled
-        /// stats - never its Meta (a gun's rounds) or its metadata (Locked &amp; Loaded's magazine state, which belongs to the
+        /// Makes a copy of a handed item carry its identity: quality, seed, mods, cosmetic mods and (round mt1) its rolled
+        /// stats - never its wear (round WW1), its Meta (a gun's rounds) or its metadata (Locked &amp; Loaded's magazine state, which belongs to the
         /// copy). True when what a model is built from changed (quality, seed, mods, stats: ItemInventoryData.NeedsRebuild
         /// ignores only wear and Meta), so a held copy needs its model rebuilt.
         /// Round FL1: a mod's on/off switch (ItemValue.Activated: a gun light, a laser) is the copy's own - 0-XNPCCore turns a
@@ -233,7 +233,8 @@ namespace SurvivorCommunity
             // fought without its rolled bonuses and the panel's numbers changed with the copy on show. Stat is a struct: the
             // array copy is deep.
             if (!ItemValue.Equals(copy.Stats, exact.Stats)) { copy.Stats = CloneStats(exact.Stats); rebuild = true; }
-            if (copy.UseTimes != exact.UseTimes) copy.UseTimes = exact.UseTimes;
+            // round WW1: not its wear - her copies are kept as new (ScLoadout.KeepWeaponsNew), so that one handed over nearly or fully
+            // worn out still works for her; the stored item keeps its own and comes back with it
             return rebuild;
         }
 

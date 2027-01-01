@@ -1,3 +1,11 @@
+# After pre-release 8 (not released yet)
+
+- **Their weapons no longer wear out.** Somebody's own gun or bow wore down with every shot. A primitive bow, for example, was
+  broken after 100 to 200 arrows: its owner never shot again, and you kept hearing the "needs repair" sound, however far away they were.
+  It mostly happened to guards on watch, who never change weapons. Everybody's weapons stay as good as new now: those of your
+  members, strangers, enclaves, raiders and GRANITE. A weapon that is already broken in your save works again right after loading.
+  What you hand over still comes back exactly as you gave it. The tools they work with wear as before.
+
 # Survivor Community 0.1.0 pre-release 8
 
 Everything that changed since pre-release 7, for 7 Days to Die 3.5. Section numbers refer to the included `README.txt`. Most

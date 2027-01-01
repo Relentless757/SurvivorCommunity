@@ -876,6 +876,7 @@ namespace SurvivorCommunity
             Add(t, "Morphable::MorphHeadgear", AccessTools.DeclaredMethod(typeof(Morphable), "MorphHeadgear"));            // round NB1: hats on Vanity Vault's tones
             Add(t, "AvatarSdcsNpcController::SdcsLevelTick", Patches_Xnpc.LevelTickTarget());
             Add(t, "AvatarSdcsNpcController::SdcsWearTick", Patches_Xnpc.WearTickTarget());
+            Add(t, "ItemAction::HandleJamSound", AccessTools.DeclaredMethod(typeof(ItemAction), "HandleJamSound"));        // round WW1
             Add(t, "AvatarSdcsNpcController::SdcsFailoverTick", Patches_Xnpc.FailoverTarget());
             Add(t, "AvatarSdcsNpcController::SdcsCloseRangeTick", Patches_Xnpc.CloseRangeTarget());
             Add(t, "AvatarSdcsNpcController::SdcsTryWorldEntryRearm", Patches_Xnpc.RearmTarget());

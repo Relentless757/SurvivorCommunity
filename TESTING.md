@@ -3,6 +3,12 @@
 Steps not yet tested in game. Tick a step, or remove it, once it has been confirmed. Everything below was added on
 2026-09-28 and ships in the build `sc_stage7`, which is **not deployed yet**.
 
+## 2026-12-31: their weapons no longer wear out (round WW1)
+
+- [ ] The save with the guard who stopped shooting: at the next zombie they shoot again, and the "needs repair" sound is gone.
+- [ ] `sc xnpc <id>` during and after a fight: `held=<weapon> (0/<uses>)`, or a few uses right after shots.
+- [ ] Hand over a worn weapon, let them fight, take it back: as worn as you gave it.
+
 ## 2026-12-31: specialty stars and opened bundles (round SP2)
 
 - [ ] Talk to a few new strangers: the specialty on their card has anything from 1 to 7 stars. One who joins keeps it, and the next star

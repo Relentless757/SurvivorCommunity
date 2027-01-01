@@ -3969,6 +3969,7 @@ namespace SurvivorCommunity
                     if (st != null && !st.IsEmpty() && st.itemValue.ItemClass != null) enter.Add(st.itemValue.ItemClass.GetItemName() + "x" + st.count);
             ItemClass held = e.inventory != null ? e.inventory.holdingItem : null;
             sb.Append("\n  weapons: itemsOnEnterGame=[").Append(string.Join(", ", enter.ToArray())).Append("] held=").Append(held != null ? held.GetItemName() : "-")
+              .Append(held != null && e.inventory.holdingItemItemValue.MaxUseTimes > 0 ? " (" + e.inventory.holdingItemItemValue.UseTimes.ToString("0.#") + "/" + e.inventory.holdingItemItemValue.MaxUseTimes + ")" : "")
               .Append(" _currentWeapon=").Append(ScNpc.CurrentWeapon(e) ?? "-").Append(" _defaultWeapon=").Append(ScNpc.DefaultWeapon(e) ?? "-");
             if (e.Buffs != null)
             {

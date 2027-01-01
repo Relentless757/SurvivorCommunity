@@ -3342,7 +3342,8 @@ You change their gear by dropping items on the slots (in multiplayer, any player
 - **Job tools:** a tool dropped on a job slot goes into their pack, and they use the best one for each job. You can take
   back a tool you gave them; the work kit stays with them, each tool at its own fixed quality.
 - **Exactly as you gave it:** a weapon or armor piece you hand over keeps its quality, attachments and wear (it doesn't
-  wear down while they carry it) and comes back exactly so. No loaded round or seated magazine is lost in a swap.
+  wear down while they carry it) and comes back exactly so. Their own weapons don't wear out either. No loaded round or
+  seated magazine is lost in a swap.
 - **Their own gear costs Influence** (section 5): what they joined with is theirs. Taking it, or swapping it for
   something worse, costs twice what their gear score drops; a better item you hand over theirs stands in for it, so
   taking that off costs too. A gold Influence mark in the corner of a weapon or armor slot shows where taking it off, or

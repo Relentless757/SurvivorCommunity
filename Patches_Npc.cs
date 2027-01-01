@@ -27,6 +27,17 @@ namespace SurvivorCommunity
             Patch_SetDead.Reset();
         }
 
+        /// <summary>
+        /// Round WW1: a worn-out weapon's "needs repair" sound is for its own player. Vanilla hands HandleJamSound the holder as a local player,
+        /// null for an NPC, and plays the sound in the player's ears all the same - at every try, however far off the NPC is.
+        /// </summary>
+        [HarmonyPatch(typeof(ItemAction), nameof(ItemAction.HandleJamSound))]
+        public static class Patch_JamSound
+        {
+            [HarmonyPrefix]
+            public static bool Prefix(EntityPlayerLocal localPlayer) { return localPlayer != null; }
+        }
+
         [HarmonyPatch]
         public static class Patch_SetDead
         {

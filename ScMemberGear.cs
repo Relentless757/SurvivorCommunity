@@ -196,7 +196,11 @@ namespace SurvivorCommunity
             if (held != null && !held.IsEmpty() && held.type == ic.Id)
             {
                 ItemValue shown = held.Clone();
-                if (handed != null) ScHanded.Imprint(shown, handed);       // round mt1 (part G): the exact item, with her rounds
+                if (handed != null)
+                {
+                    ScHanded.Imprint(shown, handed);                       // round mt1 (part G): the exact item, with her rounds
+                    shown.UseTimes = handed.UseTimes;                      // round WW1: her copy is kept as new, the player's item isn't
+                }
                 return shown;
             }
             if (handed != null) return handed.Clone();
@@ -459,6 +463,12 @@ namespace SurvivorCommunity
             if (c.Quality != cur.Quality) return c.Quality > cur.Quality;
             if (c.Wear != cur.Wear) return c.Wear < cur.Wear;
             return false;
+        }
+
+        /// <summary>Round WW1: does a job use this item up - chopping, mining, digging or repairing? Not butchering: a knife is a weapon.</summary>
+        internal static bool IsWorkTool(ItemClass ic, ItemValue iv, EntityAlive npc)
+        {
+            return Rank(JobChop, ic, iv, npc) > 0f || Rank(JobMine, ic, iv, npc) > 0f || Rank(JobDig, ic, iv, npc) > 0f || Rank(JobRepair, ic, iv, npc) > 0f;
         }
 
         /// <summary>How well this item serves the job by 0-XNPCCore's own ranking (0: not at all).</summary>

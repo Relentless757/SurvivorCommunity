@@ -3376,7 +3376,7 @@ Round MP0 is the groundwork:
   test ("taking/swapping weapons re-rolls the quality/stats", "the equipment menu stays up when the NPC walks away", a
   client's empty job tool slots).
   - **Stats (every mode):** `ScHanded.Imprint` copies 3.4's rolled `ItemValue.Stats` (a deep array copy) besides quality,
-    seed, mods and wear, and `SameBuild`, `Fingerprint` and `ItemText` ("stats n") know them. Before, every copy of a handed
+    seed and mods (and wear, until round WW1), and `SameBuild`, `Fingerprint` and `ItemText` ("stats n") know them. Before, every copy of a handed
     weapon fought without the handed item's rolls. `NeedsRebuild` sees the difference, so each handed weapon's held model is
     rebuilt once after load. The panel's shown hand copy is imprinted the same way (a display clone, never her copy), and
     its last-resort item is the same every refresh (`ScMemberGear.Placeholder`: seed 0), where a new seed each half second
@@ -14440,6 +14440,17 @@ Four more events, and what they needed from the framework (protocol 49):
 - **No warnings** (`friendly="false"`, the toll): `Band.Rough`, carried to every machine by a half on the bodies' `sc_event` mark
   (`ScEvents.IsRough`), makes `ScBands.StandTo` answer Unprotected, so the first landed hit goes to the event.
 - **A group that stands there from the start** is a `Spawn` in `<on event="placed">` with `near=` and a small range.
+
+### Round WW1: weapons never wear out
+
+- SC takes 0-XNPCCore's `SdcsNoWear` off its bodies (X3, X4) so that armor (D2) and work tools (a trait's `wear=`) wear. Weapons wore too, and
+  nobody repairs them: with `UseTimes` at `MaxUseTimes` a gun never fires (`ItemActionRanged.ExecuteAction`) and a melee weapon never swings.
+  It hit those who keep one weapon in the hand, such as a guard: every equip by name makes a fresh copy, and X13 saves the held one with its wear.
+- `ScLoadout.KeepWeaponsNew`, once a second in X3 and X4, sets `UseTimes` back to 0 on each weapon in the hand or on the toolbelt. An axe, a
+  pick, a shovel or a repair tool (`ScMemberGear.IsWorkTool`) outside the pair wears while its owner is on a job with it. All of them are copies:
+  `ScHanded.Imprint` no longer carries the wear of a handed item, the stored item keeps it, and the member window shows it.
+- A member of another 0-XNPCCore class (D9) keeps `SdcsNoWear`: X3 runs 0-XNPCCore's own wear tick for them.
+- `ItemAction.HandleJamSound` plays the repair sound in the player's ears for an NPC too (`Patches_Npc.Patch_JamSound` stops that).
 
 ### Round SP2: specialty stars, opened bundles
 

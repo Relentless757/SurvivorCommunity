@@ -58,7 +58,8 @@ namespace SurvivorCommunity
         /// them): the level bonus buff (health, damage, spread and a 0.2 HP/s regeneration) and the no-wear buff its wear
         /// tick adds first, and the cvars the bonus buff reads live.
         /// </summary>
-        private static readonly string[] LevelBuffs = { "SdcsNpcLevelBonus", "SdcsNoWear" };
+        private const string LevelBuff = "SdcsNpcLevelBonus";
+        internal const string NoWearBuff = "SdcsNoWear";
 #if SC_V34
         // 3.4: XNPC's level tick also writes SdcsLevelHarvest (its harvest bonus, AvatarSdcsNpcController.SdcsLevelTick)
         private static readonly string[] LevelCvars = { "SdcsNpcLevel", "SdcsLevelHealth", "SdcsLevelDamage", "SdcsLevelSpread", "SdcsLevelRegen", "SdcsLevelHarvest" };
@@ -453,14 +454,16 @@ namespace SurvivorCommunity
         /// a second in place of XNPC's level tick for every member or stand-in body (Patches_Xnpc X3), which is what keeps
         /// it off. A member who leaves loses the community cvars, and XNPC's tick then seeds a day-based level again.
         /// X3 does the same for every raider while RaiderXnpcLevels is off (M10-D3: raiders get no kill levels).
+        /// Round WW1: the no-wear buff comes off SC's own bodies only. A member of another 0-XNPCCore class is neither dressed nor armed by SC,
+        /// and keeps it.
         /// </summary>
         public static void StripLevels(EntityAlive e)
         {
             if (e == null || e.Buffs == null) return;
             try
             {
-                for (int i = 0; i < LevelBuffs.Length; i++)
-                    if (e.Buffs.HasBuff(LevelBuffs[i])) e.Buffs.RemoveBuff(LevelBuffs[i]);
+                if (e.Buffs.HasBuff(LevelBuff)) e.Buffs.RemoveBuff(LevelBuff);
+                if (IsBody(e) && e.Buffs.HasBuff(NoWearBuff)) e.Buffs.RemoveBuff(NoWearBuff);
                 for (int i = 0; i < LevelCvars.Length; i++)
                     if (e.Buffs.HasCustomVar(LevelCvars[i])) e.Buffs.RemoveCustomVar(LevelCvars[i]);
 #if SC_V34
